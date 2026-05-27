@@ -1,0 +1,28 @@
+# Nuxt
+.nuxt
+.output
+dist
+dist-embed
+
+# Dependencies
+node_modules
+
+# Logs
+*.log
+npm-debug.log*
+
+# Env
+.env
+.env.*
+
+# Local SQLite database
+/data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea
+.vscode/*
+!.vscode/extensions.json

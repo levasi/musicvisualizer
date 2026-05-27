@@ -1,0 +1,172 @@
+<script setup lang="ts">
+import { PRESET_LIST, type VisualizerPreset, type VisualizerSettings } from '~/types/visualizer'
+
+const props = defineProps<{
+  settings: VisualizerSettings
+  preset: VisualizerPreset
+}>()
+
+const emit = defineEmits<{
+  'update:settings': [value: Partial<VisualizerSettings>]
+  'update:preset': [value: VisualizerPreset]
+}>()
+
+const bgFileInput = ref<HTMLInputElement | null>(null)
+
+function patch(partial: Partial<VisualizerSettings>) {
+  emit('update:settings', partial)
+}
+
+function onBgImageSelect(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  const url = URL.createObjectURL(file)
+  patch({ backgroundImage: url })
+}
+</script>
+
+<template>
+  <div class="panel p-4 flex flex-col gap-5 overflow-y-auto max-h-full">
+    <div>
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">
+        Visual Style
+      </h3>
+      <div class="grid grid-cols-1 gap-2">
+        <button
+          v-for="p in PRESET_LIST"
+          :key="p.id"
+          type="button"
+          class="text-left px-3 py-2 rounded-lg border transition-colors"
+          :class="preset === p.id
+            ? 'border-accent bg-accent/15 text-white'
+            : 'border-white/10 text-gray-400 hover:border-white/20 hover:text-gray-200'"
+          @click="emit('update:preset', p.id)"
+        >
+          <span class="block text-sm font-medium">{{ p.label }}</span>
+          <span class="block text-xs opacity-70">{{ p.description }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">
+        Colors
+      </h3>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1 text-xs text-gray-400">
+          Primary
+          <input
+            type="color"
+            :value="settings.primaryColor"
+            class="h-9 w-full rounded cursor-pointer bg-transparent"
+            @input="patch({ primaryColor: ($event.target as HTMLInputElement).value })"
+          >
+        </label>
+        <label class="flex flex-col gap-1 text-xs text-gray-400">
+          Secondary
+          <input
+            type="color"
+            :value="settings.secondaryColor"
+            class="h-9 w-full rounded cursor-pointer bg-transparent"
+            @input="patch({ secondaryColor: ($event.target as HTMLInputElement).value })"
+          >
+        </label>
+        <label class="flex flex-col gap-1 text-xs text-gray-400 col-span-2">
+          Background
+          <input
+            type="color"
+            :value="settings.backgroundColor"
+            class="h-9 w-full rounded cursor-pointer bg-transparent"
+            @input="patch({ backgroundColor: ($event.target as HTMLInputElement).value })"
+          >
+        </label>
+      </div>
+      <button
+        type="button"
+        class="btn-ghost w-full mt-2 text-xs"
+        @click="bgFileInput?.click()"
+      >
+        Upload background image
+      </button>
+      <input
+        ref="bgFileInput"
+        type="file"
+        accept="image/*"
+        class="hidden"
+        @change="onBgImageSelect"
+      >
+    </div>
+
+    <div>
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">
+        Audio Reactivity
+      </h3>
+      <label class="flex flex-col gap-1 text-xs text-gray-400 mb-3">
+        Sensitivity ({{ settings.sensitivity.toFixed(1) }})
+        <input
+          type="range"
+          min="0.5"
+          max="3"
+          step="0.1"
+          :value="settings.sensitivity"
+          class="slider-track"
+          @input="patch({ sensitivity: parseFloat(($event.target as HTMLInputElement).value) })"
+        >
+      </label>
+      <label class="flex flex-col gap-1 text-xs text-gray-400 mb-3">
+        Smoothing ({{ settings.smoothing.toFixed(2) }})
+        <input
+          type="range"
+          min="0"
+          max="0.95"
+          step="0.05"
+          :value="settings.smoothing"
+          class="slider-track"
+          @input="patch({ smoothing: parseFloat(($event.target as HTMLInputElement).value) })"
+        >
+      </label>
+      <label class="flex flex-col gap-1 text-xs text-gray-400">
+        Glow intensity ({{ settings.glowIntensity.toFixed(1) }})
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          :value="settings.glowIntensity"
+          class="slider-track"
+          @input="patch({ glowIntensity: parseFloat(($event.target as HTMLInputElement).value) })"
+        >
+      </label>
+    </div>
+
+    <div>
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">
+        Canvas
+      </h3>
+      <label class="flex flex-col gap-1 text-xs text-gray-400 mb-3">
+        Particle count ({{ settings.particleCount }})
+        <input
+          type="range"
+          min="20"
+          max="300"
+          step="10"
+          :value="settings.particleCount"
+          class="slider-track"
+          @input="patch({ particleCount: parseInt(($event.target as HTMLInputElement).value, 10) })"
+        >
+      </label>
+      <label class="flex flex-col gap-1 text-xs text-gray-400">
+        Aspect ratio
+        <select
+          :value="settings.aspectRatio"
+          class="input-field"
+          @change="patch({ aspectRatio: ($event.target as HTMLSelectElement).value as VisualizerSettings['aspectRatio'] })"
+        >
+          <option value="16:9">16:9 Landscape</option>
+          <option value="9:16">9:16 Portrait</option>
+          <option value="1:1">1:1 Square</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,311 @@
+import type { AudioReactiveState } from '~/types/visualizer'
+import type { LayerAnimProperty, LayerAudioDrive, LayerType, VisualizerLayer } from '~/types/layers'
+import { LAYER_ANIM_PROPERTIES } from '~/types/layers'
+import {
+  DEFAULT_PARAM_AUDIO,
+  DEFAULT_PARAM_TIMELINE,
+  IMAGE_LAYER_PARAM_KEYS,
+  LAYER_PARAM_KEYS_BY_TYPE,
+  TEXT_LAYER_PARAM_KEYS,
+  type LayerParamAudioBinding,
+  type LayerParamKey,
+  type LayerParamModulation,
+  type LayerParamModulations,
+  type LayerParamTimelineBinding,
+} from '~/types/layerParamModulation'
+import { applyEasing, easingToBipolar } from '~/utils/easing'
+import { combineAudioDrives, resolveLayerAudioAnimation } from '~/utils/layerAudioAnimation'
+
+export const PARAM_MOD_SCALE_FACTOR = 0.14
+export const PARAM_MOD_OFFSET_RANGE = 0.05
+export const PARAM_MOD_ROTATION_DEG = 4
+export const PARAM_MOD_OPACITY_FACTOR = 0.15
+export const PARAM_MOD_FONT_SIZE_FACTOR = 0.2
+
+function legacyAnimPropertyForParam(key: LayerParamKey): LayerAnimProperty | null {
+  switch (key) {
+    case 'scale':
+      return 'scale'
+    case 'offsetX':
+    case 'offsetY':
+      return 'position'
+    case 'rotation':
+      return 'rotation'
+    case 'opacity':
+      return 'opacity'
+    default:
+      return null
+  }
+}
+
+function mergeAudioBinding(
+  stored: LayerParamAudioBinding | undefined,
+  legacyDrives: LayerAudioDrive[],
+): LayerParamAudioBinding {
+  const base = {
+    ...DEFAULT_PARAM_AUDIO,
+    ...stored,
+    drives: stored?.drives ? [...stored.drives] : [],
+    bezier: stored?.bezier ? [...stored.bezier] as [number, number, number, number] : DEFAULT_PARAM_AUDIO.bezier,
+  }
+  if (!stored && legacyDrives.length) {
+    return { ...base, enabled: true, drives: [...legacyDrives] }
+  }
+  return base
+}
+
+function mergeTimelineBinding(
+  stored: LayerParamTimelineBinding | undefined,
+): LayerParamTimelineBinding {
+  return {
+    ...DEFAULT_PARAM_TIMELINE,
+    ...stored,
+    bezier: stored?.bezier
+      ? [...stored.bezier] as [number, number, number, number]
+      : DEFAULT_PARAM_TIMELINE.bezier,
+  }
+}
+
+function cloneParamModulationEntry(entry: LayerParamModulation): LayerParamModulation {
+  return {
+    audio: entry.audio
+      ? {
+        ...DEFAULT_PARAM_AUDIO,
+        ...entry.audio,
+        drives: [...entry.audio.drives],
+        bezier: entry.audio.bezier
+          ? [...entry.audio.bezier] as [number, number, number, number]
+          : DEFAULT_PARAM_AUDIO.bezier,
+      }
+      : undefined,
+    timeline: entry.timeline
+      ? {
+        ...DEFAULT_PARAM_TIMELINE,
+        ...entry.timeline,
+        bezier: entry.timeline.bezier
+          ? [...entry.timeline.bezier] as [number, number, number, number]
+          : DEFAULT_PARAM_TIMELINE.bezier,
+      }
+      : undefined,
+  }
+}
+
+/** Preserve and normalize per-parameter animation settings for project save/load. */
+export function normalizeLayerParamModulations(
+  layerType: LayerType,
+  stored?: LayerParamModulations,
+): LayerParamModulations | undefined {
+  if (!stored) return undefined
+  const keys = LAYER_PARAM_KEYS_BY_TYPE[layerType]
+  const out: LayerParamModulations = {}
+  for (const key of keys) {
+    const entry = stored[key]
+    if (!entry) continue
+    out[key] = cloneParamModulationEntry({
+      audio: mergeAudioBinding(entry.audio, []),
+      timeline: mergeTimelineBinding(entry.timeline),
+    })
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+export function resolveParamModulation(
+  layer: VisualizerLayer,
+  key: LayerParamKey,
+): LayerParamModulation {
+  const stored = layer.paramModulations?.[key]
+  const legacy = resolveLayerAudioAnimation(layer)
+  const legacyProp = legacyAnimPropertyForParam(key)
+  const legacyDrives = legacyProp ? legacy[legacyProp] : []
+
+  return {
+    audio: mergeAudioBinding(stored?.audio, legacyDrives),
+    timeline: mergeTimelineBinding(stored?.timeline),
+  }
+}
+
+export function resolveAllParamModulations(layer: VisualizerLayer): Record<LayerParamKey, LayerParamModulation> {
+  const keys = LAYER_PARAM_KEYS_BY_TYPE[layer.type]
+  const out = {} as Record<LayerParamKey, LayerParamModulation>
+  for (const key of keys) {
+    out[key] = resolveParamModulation(layer, key)
+  }
+  return out
+}
+
+export function paramModulationIsDefault(mod: LayerParamModulation): boolean {
+  const audio = mod.audio!
+  const timeline = mod.timeline!
+  return !audio.enabled
+    && audio.drives.length === 0
+    && audio.amount === DEFAULT_PARAM_AUDIO.amount
+    && audio.frequency === DEFAULT_PARAM_AUDIO.frequency
+    && !audio.reverse
+    && audio.easing === DEFAULT_PARAM_AUDIO.easing
+    && !timeline.enabled
+    && timeline.amount === DEFAULT_PARAM_TIMELINE.amount
+    && timeline.frequency === DEFAULT_PARAM_TIMELINE.frequency
+    && !timeline.reverse
+    && timeline.duration === DEFAULT_PARAM_TIMELINE.duration
+    && timeline.delay === DEFAULT_PARAM_TIMELINE.delay
+    && timeline.easing === DEFAULT_PARAM_TIMELINE.easing
+    && timeline.loop === DEFAULT_PARAM_TIMELINE.loop
+    && timeline.alternate === DEFAULT_PARAM_TIMELINE.alternate
+}
+
+export function layerParamModulationsAtDefaults(layer: VisualizerLayer): boolean {
+  const keys = LAYER_PARAM_KEYS_BY_TYPE[layer.type]
+  const legacy = resolveLayerAudioAnimation(layer)
+  const hasLegacy = LAYER_ANIM_PROPERTIES.some((p) => legacy[p].length > 0)
+  if (hasLegacy && !layer.paramModulations) return false
+  return keys.every((key) => paramModulationIsDefault(resolveParamModulation(layer, key)))
+}
+
+export function resetLayerParamModulations(layer: VisualizerLayer): LayerParamModulations {
+  const keys = LAYER_PARAM_KEYS_BY_TYPE[layer.type]
+  const out: LayerParamModulations = {}
+  for (const key of keys) {
+    out[key] = {
+      audio: { ...DEFAULT_PARAM_AUDIO, drives: [] },
+      timeline: { ...DEFAULT_PARAM_TIMELINE },
+    }
+  }
+  return out
+}
+
+export function updateParamModulation(
+  layer: VisualizerLayer,
+  key: LayerParamKey,
+  patch: Partial<LayerParamModulation>,
+): LayerParamModulations {
+  const current = resolveParamModulation(layer, key)
+  const next: LayerParamModulation = {
+    audio: { ...current.audio!, ...patch.audio },
+    timeline: { ...current.timeline!, ...patch.timeline },
+  }
+  return {
+    ...layer.paramModulations,
+    [key]: cloneParamModulationEntry(next),
+  }
+}
+
+export function computeAudioContribution(
+  binding: LayerParamAudioBinding,
+  audio: AudioReactiveState,
+  mix: number,
+  elapsed: number,
+): number {
+  if (!binding.enabled || !binding.drives.length) return 0
+  const drive = combineAudioDrives(audio, binding.drives)
+  if (drive <= 0.001) return 0
+
+  const freq = Math.max(0.1, binding.frequency ?? 1)
+  const cycleT = (elapsed * freq) % 1
+  let shaped = applyEasing(cycleT, binding.easing, binding.bezier)
+  if (binding.reverse) shaped = easingToBipolar(shaped)
+
+  return shaped * binding.amount * drive * mix
+}
+
+export function computeTimelineContribution(
+  binding: LayerParamTimelineBinding,
+  elapsed: number,
+): number {
+  if (!binding.enabled || binding.duration <= 0) return 0
+  const elapsedAfterDelay = elapsed - binding.delay
+  if (elapsedAfterDelay < 0) return 0
+
+  const freq = binding.frequency ?? 1
+
+  let t: number
+  if (binding.loop) {
+    t = ((elapsedAfterDelay * freq) % binding.duration) / binding.duration
+    if (binding.alternate) {
+      const cycle = Math.floor((elapsedAfterDelay * freq) / binding.duration)
+      if (cycle % 2 === 1) t = 1 - t
+    }
+  } else {
+    if (elapsedAfterDelay >= binding.duration) return 0
+    t = Math.min(1, (elapsedAfterDelay * freq) / binding.duration)
+  }
+
+  let shaped = applyEasing(t, binding.easing, binding.bezier)
+  if (binding.reverse) shaped = easingToBipolar(shaped)
+  return shaped * binding.amount
+}
+
+export interface LayerModulationDeltas {
+  scaleMul: number
+  offsetXAdd: number
+  offsetYAdd: number
+  rotationAddDeg: number
+  opacityAdd: number
+  fontSizeMul: number
+}
+
+export function computeLayerModulationDeltas(
+  layer: VisualizerLayer,
+  audio: AudioReactiveState,
+  elapsed: number,
+  mix: number,
+  viewWidth: number,
+  viewHeight: number,
+): LayerModulationDeltas {
+  const mods = resolveAllParamModulations(layer)
+  const deltas: LayerModulationDeltas = {
+    scaleMul: 1,
+    offsetXAdd: 0,
+    offsetYAdd: 0,
+    rotationAddDeg: 0,
+    opacityAdd: 0,
+    fontSizeMul: 1,
+  }
+
+  const wobbleSpeedX = 3.2
+  const wobbleSpeedY = 2.7
+
+  for (const key of LAYER_PARAM_KEYS_BY_TYPE[layer.type]) {
+    const { audio: audioBinding, timeline: timelineBinding } = mods[key]
+    const audioFreq = audioBinding!.frequency ?? 1
+    const timelineFreq = timelineBinding!.frequency ?? 1
+    const wobbleFreq = Math.max(audioFreq, timelineFreq)
+
+    const audioAmt = computeAudioContribution(audioBinding!, audio, mix, elapsed)
+    const timelineAmt = computeTimelineContribution(timelineBinding!, elapsed)
+    const total = audioAmt + timelineAmt
+    if (total === 0) continue
+
+    switch (key) {
+      case 'scale':
+        deltas.scaleMul += total * PARAM_MOD_SCALE_FACTOR
+        break
+      case 'offsetX': {
+        const wobble = Math.sin(elapsed * wobbleSpeedX * wobbleFreq)
+        deltas.offsetXAdd += wobble * total * PARAM_MOD_OFFSET_RANGE * viewWidth * mix
+        break
+      }
+      case 'offsetY': {
+        const wobble = Math.cos(elapsed * wobbleSpeedY * wobbleFreq)
+        deltas.offsetYAdd += wobble * total * PARAM_MOD_OFFSET_RANGE * viewHeight * mix
+        break
+      }
+      case 'rotation':
+        deltas.rotationAddDeg += total * PARAM_MOD_ROTATION_DEG * mix
+        break
+      case 'opacity':
+        deltas.opacityAdd += total * PARAM_MOD_OPACITY_FACTOR * mix
+        break
+      case 'fontSize':
+        deltas.fontSizeMul += total * PARAM_MOD_FONT_SIZE_FACTOR
+        break
+      default:
+        break
+    }
+  }
+
+  return deltas
+}
+
+export function layerParamKeysForType(layerType: VisualizerLayer['type']): LayerParamKey[] {
+  return layerType === 'image' ? IMAGE_LAYER_PARAM_KEYS : TEXT_LAYER_PARAM_KEYS
+}

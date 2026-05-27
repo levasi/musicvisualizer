@@ -1,0 +1,19 @@
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.rel = 'noopener'
+  a.style.display = 'none'
+  document.body.appendChild(a)
+  a.click()
+  window.setTimeout(() => {
+    a.remove()
+    URL.revokeObjectURL(url)
+  }, 200)
+}
+
+export function sanitizeFilename(name: string, ext: string) {
+  const base = name.trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-') || 'visualizer-export'
+  return `${base}.${ext}`
+}

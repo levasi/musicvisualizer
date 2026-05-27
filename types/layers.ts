@@ -1,0 +1,256 @@
+import type { LayerParamModulations } from '~/types/layerParamModulation'
+
+export type LayerType = 'image' | 'text'
+
+/** Live audio signals that can drive layer motion. */
+export type LayerAudioDrive =
+  | 'kick'
+  | 'bass'
+  | 'mids'
+  | 'treble'
+  | 'snare'
+  | 'hihat'
+  | 'beat'
+  | 'volume'
+  | 'transient'
+  | 'vocals'
+  | 'energy'
+  | 'mood'
+
+/** Transform properties that can be animated from audio. */
+export type LayerAnimProperty = 'scale' | 'position' | 'rotation' | 'opacity'
+
+export interface LayerAudioAnimation {
+  scale?: LayerAudioDrive[]
+  position?: LayerAudioDrive[]
+  rotation?: LayerAudioDrive[]
+  opacity?: LayerAudioDrive[]
+}
+
+export const LAYER_ANIM_PROPERTIES: LayerAnimProperty[] = [
+  'scale',
+  'position',
+  'rotation',
+  'opacity',
+]
+
+export const LAYER_AUDIO_DRIVE_LABELS: Record<LayerAudioDrive, string> = {
+  kick: 'Kick',
+  bass: 'Bass',
+  mids: 'Mids',
+  treble: 'Treble',
+  snare: 'Snare',
+  hihat: 'Hi-hat',
+  beat: 'Beat',
+  volume: 'Volume',
+  transient: 'Transient',
+  vocals: 'Vocals',
+  energy: 'Energy',
+  mood: 'Mood',
+}
+
+export const LAYER_ANIM_PROPERTY_LABELS: Record<LayerAnimProperty, string> = {
+  scale: 'Scale',
+  position: 'Position',
+  rotation: 'Rotation',
+  opacity: 'Opacity',
+}
+
+/** Drives offered in the panel per layer type. */
+export const LAYER_AUDIO_DRIVES_BY_TYPE: Record<LayerType, LayerAudioDrive[]> = {
+  image: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+  text: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+}
+
+/** No drives selected — user opts in per property. */
+const EMPTY_LAYER_ANIMATION_DEFAULTS: Record<LayerAnimProperty, LayerAudioDrive[]> = {
+  scale: [],
+  position: [],
+  rotation: [],
+  opacity: [],
+}
+
+export const IMAGE_LAYER_ANIMATION_DEFAULTS = {
+  scale: [...EMPTY_LAYER_ANIMATION_DEFAULTS.scale],
+  position: [...EMPTY_LAYER_ANIMATION_DEFAULTS.position],
+  rotation: [...EMPTY_LAYER_ANIMATION_DEFAULTS.rotation],
+  opacity: [...EMPTY_LAYER_ANIMATION_DEFAULTS.opacity],
+}
+
+export const TEXT_LAYER_ANIMATION_DEFAULTS = {
+  scale: [...EMPTY_LAYER_ANIMATION_DEFAULTS.scale],
+  position: [...EMPTY_LAYER_ANIMATION_DEFAULTS.position],
+  rotation: [...EMPTY_LAYER_ANIMATION_DEFAULTS.rotation],
+  opacity: [...EMPTY_LAYER_ANIMATION_DEFAULTS.opacity],
+}
+
+export type ImageFitMode = 'contain' | 'cover'
+
+export type TextAlign = 'left' | 'center' | 'right'
+
+export interface BaseLayer {
+  id: string
+  name: string
+  type: LayerType
+  visible: boolean
+  opacity: number
+  /** @deprecated Use `paramModulations` per parameter. Kept for older projects. */
+  audioAnimation?: LayerAudioAnimation
+  /** Per-parameter audio + timeline animation (see layer settings on each control). */
+  paramModulations?: LayerParamModulations
+}
+
+export interface ImageLayer extends BaseLayer {
+  type: 'image'
+  imageUrl: string | null
+  /** How the image fills the canvas. */
+  fit: ImageFitMode
+  /** Size multiplier when fit is contain; zoom when fit is cover. */
+  scale: number
+  /** Horizontal offset from center (-1 … 1). */
+  offsetX: number
+  /** Vertical offset from center (-1 … 1). */
+  offsetY: number
+  /** Rotation in degrees. */
+  rotation: number
+  flipH: boolean
+  flipV: boolean
+  /** Multiply tint (#ffffff = no tint). */
+  tint: string
+}
+
+export interface TextLayer extends BaseLayer {
+  type: 'text'
+  text: string
+  color: string
+  fontSize: number
+  fontFamily: string
+  fontWeight: string
+  textAlign: TextAlign
+  scale: number
+  offsetX: number
+  offsetY: number
+  rotation: number
+}
+
+export type VisualizerLayer = ImageLayer | TextLayer
+
+export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
+  image: 'Image',
+  text: 'Text',
+}
+
+export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {
+  contain: 'Fit inside',
+  cover: 'Cover canvas',
+}
+
+/** Default values for image layer controls (reset targets). */
+export const IMAGE_LAYER_DEFAULTS = {
+  name: 'Image layer',
+  visible: true,
+  opacity: 1,
+  fit: 'contain' as ImageFitMode,
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  rotation: 0,
+  flipH: false,
+  flipV: false,
+  tint: '#ffffff',
+} as const
+
+export const TEXT_LAYER_DEFAULTS = {
+  name: 'Text layer',
+  visible: true,
+  opacity: 1,
+  text: 'Your text',
+  color: '#ffffff',
+  fontSize: 48,
+  fontFamily: 'Inter, system-ui, sans-serif',
+  fontWeight: '600',
+  textAlign: 'center' as TextAlign,
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  rotation: 0,
+} as const
+
+function resolveFit(partial?: Partial<ImageLayer>): ImageFitMode {
+  if (partial?.fit) return partial.fit
+  if (partial && 'fullScreen' in partial && (partial as { fullScreen?: boolean }).fullScreen) {
+    return 'cover'
+  }
+  return 'contain'
+}
+
+export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
+  return {
+    id: partial?.id ?? crypto.randomUUID(),
+    name: partial?.name ?? IMAGE_LAYER_DEFAULTS.name,
+    type: 'image',
+    visible: partial?.visible ?? IMAGE_LAYER_DEFAULTS.visible,
+    opacity: partial?.opacity ?? IMAGE_LAYER_DEFAULTS.opacity,
+    imageUrl: partial?.imageUrl ?? null,
+    fit: resolveFit(partial),
+    scale: partial?.scale ?? IMAGE_LAYER_DEFAULTS.scale,
+    offsetX: partial?.offsetX ?? IMAGE_LAYER_DEFAULTS.offsetX,
+    offsetY: partial?.offsetY ?? IMAGE_LAYER_DEFAULTS.offsetY,
+    rotation: partial?.rotation ?? IMAGE_LAYER_DEFAULTS.rotation,
+    flipH: partial?.flipH ?? IMAGE_LAYER_DEFAULTS.flipH,
+    flipV: partial?.flipV ?? IMAGE_LAYER_DEFAULTS.flipV,
+    tint: partial?.tint ?? IMAGE_LAYER_DEFAULTS.tint,
+    paramModulations: partial?.paramModulations,
+    audioAnimation: partial?.audioAnimation ?? {
+      scale: [...IMAGE_LAYER_ANIMATION_DEFAULTS.scale],
+      position: [...IMAGE_LAYER_ANIMATION_DEFAULTS.position],
+      rotation: [...IMAGE_LAYER_ANIMATION_DEFAULTS.rotation],
+      opacity: [...IMAGE_LAYER_ANIMATION_DEFAULTS.opacity],
+    },
+  }
+}
+
+export function createTextLayer(partial?: Partial<TextLayer>): TextLayer {
+  return {
+    id: partial?.id ?? crypto.randomUUID(),
+    name: partial?.name ?? TEXT_LAYER_DEFAULTS.name,
+    type: 'text',
+    visible: partial?.visible ?? TEXT_LAYER_DEFAULTS.visible,
+    opacity: partial?.opacity ?? TEXT_LAYER_DEFAULTS.opacity,
+    text: partial?.text ?? TEXT_LAYER_DEFAULTS.text,
+    color: partial?.color ?? TEXT_LAYER_DEFAULTS.color,
+    fontSize: partial?.fontSize ?? TEXT_LAYER_DEFAULTS.fontSize,
+    fontFamily: partial?.fontFamily ?? TEXT_LAYER_DEFAULTS.fontFamily,
+    fontWeight: partial?.fontWeight ?? TEXT_LAYER_DEFAULTS.fontWeight,
+    textAlign: partial?.textAlign ?? TEXT_LAYER_DEFAULTS.textAlign,
+    scale: partial?.scale ?? TEXT_LAYER_DEFAULTS.scale,
+    offsetX: partial?.offsetX ?? TEXT_LAYER_DEFAULTS.offsetX,
+    offsetY: partial?.offsetY ?? TEXT_LAYER_DEFAULTS.offsetY,
+    rotation: partial?.rotation ?? TEXT_LAYER_DEFAULTS.rotation,
+    paramModulations: partial?.paramModulations,
+    audioAnimation: partial?.audioAnimation ?? {
+      scale: [...TEXT_LAYER_ANIMATION_DEFAULTS.scale],
+      position: [...TEXT_LAYER_ANIMATION_DEFAULTS.position],
+      rotation: [...TEXT_LAYER_ANIMATION_DEFAULTS.rotation],
+      opacity: [...TEXT_LAYER_ANIMATION_DEFAULTS.opacity],
+    },
+  }
+}
+
+/** Read fit from layers saved before `fit` replaced `fullScreen`. */
+export function imageLayerFit(layer: ImageLayer): ImageFitMode {
+  if (layer.fit) return layer.fit
+  const legacy = layer as ImageLayer & { fullScreen?: boolean }
+  return legacy.fullScreen ? 'cover' : 'contain'
+}
+
+export function textLayerContentKey(layer: TextLayer): string {
+  return [
+    layer.text,
+    layer.color,
+    layer.fontSize,
+    layer.fontFamily,
+    layer.fontWeight,
+    layer.textAlign,
+  ].join('|')
+}
