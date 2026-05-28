@@ -33,6 +33,44 @@ export function logXToHz(
   return 10 ** (lo + t * (hi - lo))
 }
 
+/**
+ * Hz window centered on `centerHz` with constant visual width on a log-frequency axis.
+ * `halfWidthLogFraction` is each side as a fraction of the full log span (e.g. 0.06 ≈ 12% of graph width).
+ */
+export function hzRangeFromLogCenter(
+  centerHz: number,
+  halfWidthLogFraction: number,
+  minHz = 20,
+  maxHz = 16_000,
+): { lowHz: number; highHz: number } {
+  const lo = Math.log10(minHz)
+  const hi = Math.log10(maxHz)
+  const center = Math.log10(Math.max(minHz, Math.min(maxHz, centerHz)))
+  const half = halfWidthLogFraction * (hi - lo)
+  return {
+    lowHz: Math.max(minHz, 10 ** (center - half)),
+    highHz: Math.min(maxHz, 10 ** (center + half)),
+  }
+}
+
+/** Mean FFT energy (0–1) inside an Hz window. */
+export function bandEnergy(
+  data: Uint8Array,
+  sampleRate: number,
+  fftSize: number,
+  minHz: number,
+  maxHz: number,
+): number {
+  const b0 = hzToBin(minHz, sampleRate, fftSize)
+  const b1 = hzToBin(maxHz, sampleRate, fftSize)
+  if (b1 < b0) return 0
+  let sum = 0
+  for (let i = b0; i <= b1; i++) {
+    sum += (data[i] ?? 0) / 255
+  }
+  return sum / (b1 - b0 + 1)
+}
+
 export function formatSpectrumHz(hz: number): string {
   if (hz >= 10_000) return `${Math.round(hz / 1000)} kHz`
   if (hz >= 1000) return `${(hz / 1000).toFixed(1)} kHz`

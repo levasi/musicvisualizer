@@ -2,9 +2,12 @@ export interface FrequencySpectrumFrame {
   data: Uint8Array
   sampleRate: number
   fftSize: number
-  kickFrequencyHz: number
-  kickBandHalfWidthHz: number
-  snareFrequencyHz: number
-  snareBandHalfWidthHz: number
   isActive: boolean
+}
+
+/** User-defined band on the frequency spectrum graph. */
+export interface SpectrumFrequencyBand {
+  id: string
+  name: string
+  centerHz: number
 }

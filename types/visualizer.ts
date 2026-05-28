@@ -1,4 +1,5 @@
 import type { VisualizerLayer } from '~/types/layers'
+import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 
 /** Legacy canvas presets (fallback) */
 export type LegacyVisualizerPreset =
@@ -137,8 +138,6 @@ export interface VisualizerSettings {
   essentiaEnabled: boolean
   /** How often Essentia runs analysis (Hz). Lower = less CPU. */
   essentiaAnalysisHz: number
-  /** Hit LED onset sensitivity (higher = more triggers). */
-  hitLedSensitivity: number
   /** Kick drum detection only (higher = more kick hits; independent of other LEDs). */
   kickSensitivity: number
   /** Center frequency for kick detection band (35–500 Hz). */
@@ -151,6 +150,8 @@ export interface VisualizerSettings {
   snareFrequencyHz: number
   /** Half-width of isolated snare band in Hz (detects center ± this value). */
   snareBandHalfWidthHz: number
+  /** Custom frequency bands on the spectrum graph. */
+  frequencyBands: SpectrumFrequencyBand[]
 }
 
 export const DEFAULT_POST_FX: PostFXSettings = {
@@ -202,13 +203,13 @@ export const DEFAULT_SETTINGS: VisualizerSettings = {
   quality: 'auto',
   essentiaEnabled: true,
   essentiaAnalysisHz: 10,
-  hitLedSensitivity: 1,
   kickSensitivity: 1,
   kickFrequencyHz: 60,
   kickBandHalfWidthHz: 25,
   snareSensitivity: 1,
   snareFrequencyHz: 220,
   snareBandHalfWidthHz: 100,
+  frequencyBands: [],
 }
 
 export interface MusicVisualizerProps {

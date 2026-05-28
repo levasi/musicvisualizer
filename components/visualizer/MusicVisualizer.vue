@@ -42,7 +42,6 @@ const { settings, preset, updateSettings, setPreset } = useVisualizerSettings({
 const smoothingRef = computed(() => settings.smoothing)
 const essentiaEnabledRef = computed(() => settings.essentiaEnabled)
 const essentiaHzRef = computed(() => settings.essentiaAnalysisHz)
-const hitLedSensitivityRef = computed(() => settings.hitLedSensitivity)
 const kickSensitivityRef = computed(() => settings.kickSensitivity)
 const kickFrequencyHzRef = computed(() => settings.kickFrequencyHz)
 const kickBandHalfWidthHzRef = computed(() => settings.kickBandHalfWidthHz)
@@ -54,7 +53,6 @@ const audioReactive = useAudioReactive({
   smoothing: smoothingRef,
   essentiaEnabled: essentiaEnabledRef,
   essentiaAnalysisHz: essentiaHzRef,
-  hitLedSensitivity: hitLedSensitivityRef,
   kickSensitivity: kickSensitivityRef,
   kickFrequencyHz: kickFrequencyHzRef,
   kickBandHalfWidthHz: kickBandHalfWidthHzRef,
@@ -357,7 +355,6 @@ defineExpose({
   getAudioBlob: () => analyzer.getAudioBlob(),
   getBands: () => ({ ...analyzer.smoothedBands.value }),
   getReactive: () => ({ ...audioReactive.reactive.value }),
-  getLedLevels: () => ({ ...audioReactive.ledLevels.value }),
   getFrequencyFrame: () => {
     const ctx = analyzer.audioContext.value
     const node = analyzer.analyser.value
@@ -366,10 +363,6 @@ defineExpose({
       data: analyzer.frequencyData.value,
       sampleRate: ctx.sampleRate,
       fftSize: node.fftSize,
-      kickFrequencyHz: settings.kickFrequencyHz ?? 60,
-      kickBandHalfWidthHz: settings.kickBandHalfWidthHz ?? 25,
-      snareFrequencyHz: settings.snareFrequencyHz ?? 220,
-      snareBandHalfWidthHz: settings.snareBandHalfWidthHz ?? 100,
       isActive: analyzer.state.isReady,
     }
   },

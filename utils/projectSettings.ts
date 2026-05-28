@@ -5,11 +5,37 @@ import {
   type TextLayer,
   type VisualizerLayer,
 } from '~/types/layers'
+import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 import {
   DEFAULT_SETTINGS,
   type VisualizerSettings,
 } from '~/types/visualizer'
 import { normalizeLayerParamModulations } from '~/utils/layerParamModulation'
+
+const MIN_SPECTRUM_HZ = 20
+const MAX_SPECTRUM_HZ = 16_000
+
+function normalizeFrequencyBand(
+  band: Partial<SpectrumFrequencyBand>,
+  index: number,
+): SpectrumFrequencyBand {
+  const centerRaw = Number(band.centerHz)
+  const centerHz = Number.isFinite(centerRaw)
+    ? Math.max(MIN_SPECTRUM_HZ, Math.min(MAX_SPECTRUM_HZ, Math.round(centerRaw)))
+    : 440
+  const name = typeof band.name === 'string' && band.name.trim()
+    ? band.name.trim()
+    : `Band ${index + 1}`
+  const id = typeof band.id === 'string' && band.id.trim()
+    ? band.id.trim()
+    : `band-${index}`
+  return { id, name, centerHz }
+}
+
+function normalizeFrequencyBands(bands: unknown): SpectrumFrequencyBand[] {
+  if (!Array.isArray(bands)) return []
+  return bands.map((band, index) => normalizeFrequencyBand(band as Partial<SpectrumFrequencyBand>, index))
+}
 
 function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
   const paramModulations = normalizeLayerParamModulations(layer.type, layer.paramModulations)
@@ -49,6 +75,7 @@ export function normalizeVisualizerSettings(
   return {
     ...merged,
     layers: (merged.layers ?? []).map(normalizeLayer),
+    frequencyBands: normalizeFrequencyBands(merged.frequencyBands),
     selectedLayerId:
       merged.selectedLayerId
       && (merged.layers ?? []).some(l => l.id === merged.selectedLayerId)

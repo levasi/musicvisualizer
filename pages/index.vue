@@ -10,7 +10,6 @@ useHead({ title: 'Music Visualizer — Cinematic Studio' })
 
 const visualizerRef = ref<{
   loadFile: (file: File) => Promise<void>
-  getLedLevels: () => Record<string, number>
   getFrequencyFrame: () => FrequencySpectrumFrame | null
   getAudioBlob: () => Promise<{ blob: Blob; name: string } | null>
   applyProject: (project: MusicVisualizerProject) => Promise<void>
@@ -59,10 +58,6 @@ const { settings, preset, updateSettings, setPreset, loadSettings } = useVisuali
   selectedLayerId: null,
 })
 const hasAudio = ref(true)
-
-function readLedLevels() {
-  return visualizerRef.value?.getLedLevels() ?? {}
-}
 
 function readFrequencyFrame() {
   return visualizerRef.value?.getFrequencyFrame() ?? null
@@ -263,21 +258,13 @@ function onPresetChange(p: VisualizerPreset) {
           @toggle-mute="visualizerRef.togglePlaybackMute?.()"
         />
 
-        <div class="studio-sidebar-scroll flex flex-col gap-2 min-h-0 overflow-y-auto shrink-0 max-h-[38vh] xl:max-h-[42vh]">
-        <AudioFrequencyGraph :get-frame="readFrequencyFrame" class="shrink-0" />
-
-        <AudioHitLeds :get-led-levels="readLedLevels" :sensitivity="settings.hitLedSensitivity"
-          :kick-sensitivity="settings.kickSensitivity" :kick-frequency-hz="settings.kickFrequencyHz"
-          :kick-band-half-width-hz="settings.kickBandHalfWidthHz"
-          :snare-sensitivity="settings.snareSensitivity" :snare-frequency-hz="settings.snareFrequencyHz"
-          :snare-band-half-width-hz="settings.snareBandHalfWidthHz" class="shrink-0"
-          @update:sensitivity="onSettingsPatch({ hitLedSensitivity: $event })"
-          @update:kick-sensitivity="onSettingsPatch({ kickSensitivity: $event })"
-          @update:kick-frequency-hz="onSettingsPatch({ kickFrequencyHz: $event })"
-          @update:kick-band-half-width-hz="onSettingsPatch({ kickBandHalfWidthHz: $event })"
-          @update:snare-sensitivity="onSettingsPatch({ snareSensitivity: $event })"
-          @update:snare-frequency-hz="onSettingsPatch({ snareFrequencyHz: $event })"
-          @update:snare-band-half-width-hz="onSettingsPatch({ snareBandHalfWidthHz: $event })" />
+        <div class="studio-sidebar-scroll mb-8">
+        <AudioFrequencyGraph
+          :get-frame="readFrequencyFrame"
+          :frequency-bands="settings.frequencyBands"
+          class="shrink-0"
+          @update:frequency-bands="onSettingsPatch({ frequencyBands: $event })"
+        />
         </div>
       </section>
     </main>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { formatKickBandLabel, resolveKickIsolatedBand } from '~/utils/kickFrequency'
-import { formatSnareBandLabel, resolveSnareIsolatedBand } from '~/utils/snareFrequency'
 import {
+  bandEnergy,
   formatSpectrumHz,
+  hzRangeFromLogCenter,
   hzToLogX,
   logXToHz,
   sampleSpectrumBars,
@@ -10,10 +10,17 @@ import {
   SPECTRUM_HZ_LABELS,
 } from '~/utils/frequencySpectrum'
 
-import type { FrequencySpectrumFrame } from '~/types/frequencySpectrum'
+import type { FrequencySpectrumFrame, SpectrumFrequencyBand } from '~/types/frequencySpectrum'
+
+const BAND_HIT_LATCH_MS = 220
 
 const props = defineProps<{
   getFrame: () => FrequencySpectrumFrame | null | undefined
+  frequencyBands: SpectrumFrequencyBand[]
+}>()
+
+const emit = defineEmits<{
+  'update:frequencyBands': [bands: SpectrumFrequencyBand[]]
 }>()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -22,39 +29,263 @@ const hoverHz = ref<number | null>(null)
 const hoverXCss = ref(0)
 const hoverCanvasX = ref<number | null>(null)
 
+const selectedBandId = ref<string | null>(null)
+const editingBandId = ref<string | null>(null)
+const editingName = ref('')
+
 const BAR_COUNT = 72
 const MIN_HZ = 20
 const MAX_HZ = 16_000
+/** Each side of a custom band as a fraction of the log axis (constant pixel width). */
+const DEFAULT_BAND_HALF_WIDTH_LOG = 0.007
 
 interface BandOverlayStyle {
   fill: string
   stroke: string
   edge: string
-  labelStroke: string
-  labelBg: string
-  labelText: string
 }
 
-const KICK_STYLE: BandOverlayStyle = {
-  fill: 'rgba(255, 45, 149, 0.14)',
-  stroke: 'rgba(255, 45, 149, 0.55)',
-  edge: 'rgba(255, 45, 149, 0.25)',
-  labelStroke: 'rgba(255, 45, 149, 0.7)',
-  labelBg: 'rgba(8, 8, 12, 0.92)',
-  labelText: '#ff6eb4',
+const CUSTOM_STYLE: BandOverlayStyle = {
+  fill: 'rgba(120, 230, 140, 0.12)',
+  stroke: 'rgba(120, 230, 140, 0.5)',
+  edge: 'rgba(120, 230, 140, 0.28)',
 }
 
-const SNARE_STYLE: BandOverlayStyle = {
-  fill: 'rgba(77, 159, 255, 0.14)',
-  stroke: 'rgba(77, 159, 255, 0.55)',
-  edge: 'rgba(77, 159, 255, 0.28)',
-  labelStroke: 'rgba(77, 159, 255, 0.75)',
-  labelBg: 'rgba(8, 8, 12, 0.92)',
-  labelText: '#7ec8ff',
+const CUSTOM_STYLE_SELECTED: BandOverlayStyle = {
+  fill: 'rgba(120, 230, 140, 0.2)',
+  stroke: 'rgba(160, 255, 175, 0.85)',
+  edge: 'rgba(160, 255, 175, 0.45)',
 }
+
+const CUSTOM_STYLE_HIT: BandOverlayStyle = {
+  fill: 'rgba(160, 255, 175, 0.28)',
+  stroke: 'rgba(200, 255, 210, 0.95)',
+  edge: 'rgba(200, 255, 210, 0.55)',
+}
+
+interface BandHitTracker {
+  prevEnergy: number
+  lastHitAt: number
+}
+
+const bandHitTrackers = new Map<string, BandHitTracker>()
+const bandHitLevels = ref<Record<string, number>>({})
 
 let rafId = 0
 let ro: ResizeObserver | null = null
+const isDraggingBand = ref(false)
+let dragBandId: string | null = null
+let pointerDownHz: number | null = null
+let didDrag = false
+
+function clampHz(hz: number) {
+  return Math.max(MIN_HZ, Math.min(MAX_HZ, hz))
+}
+
+function newBandId() {
+  return globalThis.crypto?.randomUUID?.() ?? `band-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+}
+
+function setBands(next: SpectrumFrequencyBand[]) {
+  emit('update:frequencyBands', next)
+}
+
+function patchBand(id: string, patch: Partial<SpectrumFrequencyBand>) {
+  setBands(props.frequencyBands.map(b => (b.id === id ? { ...b, ...patch } : b)))
+}
+
+function bandRange(band: SpectrumFrequencyBand) {
+  return hzRangeFromLogCenter(band.centerHz, DEFAULT_BAND_HALF_WIDTH_LOG, MIN_HZ, MAX_HZ)
+}
+
+function customBandAtHz(hz: number): SpectrumFrequencyBand | null {
+  return props.frequencyBands.find((band) => {
+    const { lowHz, highHz } = bandRange(band)
+    return hz >= lowHz && hz <= highHz
+  }) ?? null
+}
+
+function clientXToHz(clientX: number) {
+  const canvas = canvasRef.value
+  if (!canvas) return MIN_HZ
+  const rect = canvas.getBoundingClientRect()
+  const xCss = clientX - rect.left
+  return logXToHz(xCss, rect.width, MIN_HZ, MAX_HZ)
+}
+
+function addCustomBand(centerHz: number) {
+  const band: SpectrumFrequencyBand = {
+    id: newBandId(),
+    name: `Band ${props.frequencyBands.length + 1}`,
+    centerHz: Math.round(clampHz(centerHz)),
+  }
+  setBands([...props.frequencyBands, band])
+  selectedBandId.value = band.id
+}
+
+function removeCustomBand(id: string) {
+  setBands(props.frequencyBands.filter(b => b.id !== id))
+  bandHitTrackers.delete(id)
+  const next = { ...bandHitLevels.value }
+  delete next[id]
+  bandHitLevels.value = next
+  if (selectedBandId.value === id) selectedBandId.value = null
+  if (editingBandId.value === id) editingBandId.value = null
+}
+
+function updateCustomBandHits(frame: FrequencySpectrumFrame) {
+  const now = performance.now()
+  const next: Record<string, number> = {}
+
+  for (const band of props.frequencyBands) {
+    const { lowHz, highHz } = bandRange(band)
+    const energy = bandEnergy(frame.data, frame.sampleRate, frame.fftSize, lowHz, highHz)
+    let tracker = bandHitTrackers.get(band.id)
+    if (!tracker) {
+      tracker = { prevEnergy: energy, lastHitAt: 0 }
+      bandHitTrackers.set(band.id, tracker)
+    }
+
+    const hit = energy > 0.12 && energy - tracker.prevEnergy >= 0.04
+    if (hit) tracker.lastHitAt = now
+    tracker.prevEnergy = energy
+
+    const latched = now - tracker.lastHitAt < BAND_HIT_LATCH_MS
+    next[band.id] = latched ? 1 : Math.min(0.5, energy * 0.85)
+  }
+
+  bandHitLevels.value = next
+}
+
+function customBandLabelClass(bandId: string) {
+  const level = bandHitLevels.value[bandId] ?? 0
+  const isHit = level >= 0.95
+  const isSelected = selectedBandId.value === bandId
+
+  if (isHit) {
+    return 'border-[#c8ffd4] bg-[#142818]/95 text-white shadow-[0_0_16px_rgba(160,255,175,0.9)] transition-[box-shadow,color,background-color,border-color] duration-75'
+  }
+  if (isSelected) {
+    return 'border-[#b8ffc8]/80 bg-[#0a0a0f]/95 text-[#b8ffc8]'
+  }
+  if (level > 0.12) {
+    return 'border-[#8ef0a8]/65 bg-[#0a0a0f]/90 text-[#a8f8b8]'
+  }
+  return 'border-[#8ef0a8]/50 bg-[#0a0a0f]/90 text-[#8ef0a8]'
+}
+
+function customBandOverlayStyle(bandId: string): BandOverlayStyle {
+  const level = bandHitLevels.value[bandId] ?? 0
+  if (level >= 0.95) return CUSTOM_STYLE_HIT
+  if (selectedBandId.value === bandId) return CUSTOM_STYLE_SELECTED
+  return CUSTOM_STYLE
+}
+
+function customBandLabelStyle(band: SpectrumFrequencyBand) {
+  const canvas = canvasRef.value
+  if (!canvas) return {}
+  const rect = canvas.getBoundingClientRect()
+  const { lowHz, highHz } = bandRange(band)
+  const xLo = hzToLogX(lowHz, rect.width, MIN_HZ, MAX_HZ)
+  const xHi = hzToLogX(highHz, rect.width, MIN_HZ, MAX_HZ)
+  return {
+    left: `${(xLo + xHi) / 2}px`,
+    top: '4px',
+  }
+}
+
+function startRename(band: SpectrumFrequencyBand) {
+  editingBandId.value = band.id
+  editingName.value = band.name
+  selectedBandId.value = band.id
+  nextTick(() => {
+    const input = document.querySelector<HTMLInputElement>(`[data-band-rename="${band.id}"]`)
+    input?.focus()
+    input?.select()
+  })
+}
+
+function commitRename() {
+  const id = editingBandId.value
+  if (!id) return
+  const name = editingName.value.trim()
+  if (name) {
+    patchBand(id, { name })
+  }
+  editingBandId.value = null
+  editingName.value = ''
+}
+
+function cancelRename() {
+  editingBandId.value = null
+  editingName.value = ''
+}
+
+function onWindowPointerMove(event: MouseEvent) {
+  if (!dragBandId) return
+  patchBand(dragBandId, { centerHz: Math.round(clampHz(clientXToHz(event.clientX))) })
+  didDrag = true
+  isDraggingBand.value = true
+}
+
+function endPointerDrag() {
+  window.removeEventListener('mousemove', onWindowPointerMove)
+  window.removeEventListener('mouseup', onWindowPointerUp)
+  dragBandId = null
+  isDraggingBand.value = false
+}
+
+function onWindowPointerUp() {
+  const wasDragging = didDrag
+  endPointerDrag()
+
+  if (!wasDragging && pointerDownHz != null) {
+    const hit = customBandAtHz(pointerDownHz)
+    if (!hit) addCustomBand(pointerDownHz)
+  }
+  pointerDownHz = null
+  didDrag = false
+}
+
+function onCanvasPointerDown(event: MouseEvent) {
+  if (editingBandId.value) return
+  const hz = clientXToHz(event.clientX)
+  const hit = customBandAtHz(hz)
+  pointerDownHz = hz
+  didDrag = false
+
+  if (hit) {
+    selectedBandId.value = hit.id
+    dragBandId = hit.id
+    isDraggingBand.value = true
+  } else {
+    selectedBandId.value = null
+    dragBandId = null
+  }
+
+  window.addEventListener('mousemove', onWindowPointerMove)
+  window.addEventListener('mouseup', onWindowPointerUp)
+}
+
+function onCanvasPointerDownLabel(event: MouseEvent, band: SpectrumFrequencyBand) {
+  event.stopPropagation()
+  if (editingBandId.value) return
+  selectedBandId.value = band.id
+  pointerDownHz = band.centerHz
+  didDrag = false
+  dragBandId = band.id
+  isDraggingBand.value = true
+  window.addEventListener('mousemove', onWindowPointerMove)
+  window.addEventListener('mouseup', onWindowPointerUp)
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  if (editingBandId.value) return
+  if ((event.key === 'Delete' || event.key === 'Backspace') && selectedBandId.value) {
+    event.preventDefault()
+    removeCustomBand(selectedBandId.value)
+  }
+}
 
 function resizeCanvas() {
   const canvas = canvasRef.value
@@ -73,21 +304,15 @@ function resizeCanvas() {
 function drawIsolatedBand(
   ctx: CanvasRenderingContext2D,
   w: number,
-  labelBandH: number,
   plotTop: number,
   plotBottom: number,
   plotH: number,
-  canvasH: number,
   lowHz: number,
   highHz: number,
-  label: string,
   style: BandOverlayStyle,
-  labelRow: 0 | 1,
 ) {
   const xLo = hzToLogX(lowHz, w, MIN_HZ, MAX_HZ)
   const xHi = hzToLogX(highHz, w, MIN_HZ, MAX_HZ)
-
-  drawBandLabel(ctx, w, labelBandH, xLo, xHi, label, canvasH, style, labelRow)
 
   ctx.fillStyle = style.fill
   ctx.fillRect(xLo, plotTop, xHi - xLo, plotH)
@@ -117,8 +342,8 @@ function draw() {
   const w = canvas.width
   const h = canvas.height
   const padBottom = Math.floor(h * 0.14)
-  const labelBandH = Math.max(Math.floor(26 * (window.devicePixelRatio || 1)), Math.floor(h * 0.24))
-  const plotTop = labelBandH + Math.floor(h * 0.04)
+  const padTop = Math.max(Math.floor(22 * (window.devicePixelRatio || 1)), Math.floor(h * 0.1))
+  const plotTop = padTop
   const plotBottom = h - padBottom
   const plotH = Math.max(8, plotBottom - plotTop)
   const maxBarH = plotH
@@ -136,43 +361,19 @@ function draw() {
     return
   }
 
-  const kickBand = resolveKickIsolatedBand(
-    frame.kickFrequencyHz,
-    frame.kickBandHalfWidthHz ?? 25,
-  )
-  const snareBand = resolveSnareIsolatedBand(
-    frame.snareFrequencyHz,
-    frame.snareBandHalfWidthHz ?? 100,
-  )
-
-  drawIsolatedBand(
-    ctx,
-    w,
-    labelBandH,
-    plotTop,
-    plotBottom,
-    plotH,
-    h,
-    kickBand.lowHz,
-    kickBand.highHz,
-    formatKickBandLabel(kickBand.centerHz, kickBand.halfWidthHz),
-    KICK_STYLE,
-    0,
-  )
-  drawIsolatedBand(
-    ctx,
-    w,
-    labelBandH,
-    plotTop,
-    plotBottom,
-    plotH,
-    h,
-    snareBand.lowHz,
-    snareBand.highHz,
-    formatSnareBandLabel(snareBand.centerHz, snareBand.halfWidthHz),
-    SNARE_STYLE,
-    1,
-  )
+  for (const band of props.frequencyBands) {
+    const { lowHz, highHz } = bandRange(band)
+    drawIsolatedBand(
+      ctx,
+      w,
+      plotTop,
+      plotBottom,
+      plotH,
+      lowHz,
+      highHz,
+      customBandOverlayStyle(band.id),
+    )
+  }
 
   for (const hz of SPECTRUM_HZ_LABELS) {
     const x = hzToLogX(hz, w, MIN_HZ, MAX_HZ)
@@ -233,7 +434,7 @@ function draw() {
 
 function onPointerMove(event: MouseEvent) {
   const canvas = canvasRef.value
-  if (!canvas) return
+  if (!canvas || isDraggingBand.value) return
   const rect = canvas.getBoundingClientRect()
   if (rect.width <= 0) return
   const xCss = event.clientX - rect.left
@@ -244,69 +445,9 @@ function onPointerMove(event: MouseEvent) {
 }
 
 function onPointerLeave() {
+  if (isDraggingBand.value) return
   hoverHz.value = null
   hoverCanvasX.value = null
-}
-
-function drawBandLabel(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  labelBandH: number,
-  xLo: number,
-  xHi: number,
-  text: string,
-  h: number,
-  style: BandOverlayStyle,
-  labelRow: 0 | 1,
-) {
-  const fontSize = Math.max(9, Math.floor(h * 0.1))
-  ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`
-  const centerX = (xLo + xHi) / 2
-  const metrics = ctx.measureText(text)
-  const padX = 6
-  const padY = 3
-  const boxW = metrics.width + padX * 2
-  const boxH = fontSize + padY * 2
-  let boxX = centerX - boxW / 2
-  boxX = Math.max(4, Math.min(w - boxW - 4, boxX))
-  const rowOffset = labelRow === 0 ? 0 : boxH + 4
-  const boxY = Math.max(4, (labelBandH - boxH * 2 - 4) / 2 + rowOffset)
-
-  ctx.fillStyle = style.labelBg
-  ctx.strokeStyle = style.labelStroke
-  ctx.lineWidth = Math.max(1, dprLine())
-  roundRect(ctx, boxX, boxY, boxW, boxH, 4)
-  ctx.fill()
-  ctx.stroke()
-
-  ctx.fillStyle = style.labelText
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(text, boxX + boxW / 2, boxY + boxH / 2)
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'alphabetic'
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-) {
-  const r = Math.min(radius, width / 2, height / 2)
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.lineTo(x + width - r, y)
-  ctx.quadraticCurveTo(x + width, y, x + width, y + r)
-  ctx.lineTo(x + width, y + height - r)
-  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height)
-  ctx.lineTo(x + r, y + height)
-  ctx.quadraticCurveTo(x, y + height, x, y + height - r)
-  ctx.lineTo(x, y + r)
-  ctx.quadraticCurveTo(x, y, x + r, y)
-  ctx.closePath()
 }
 
 function dprLine() {
@@ -314,6 +455,13 @@ function dprLine() {
 }
 
 function tick() {
+  const frame = props.getFrame?.()
+  if (frame?.data?.length && frame.isActive && props.frequencyBands.length) {
+    updateCustomBandHits(frame)
+  } else {
+    bandHitLevels.value = {}
+  }
+
   draw()
   rafId = requestAnimationFrame(tick)
 }
@@ -322,11 +470,14 @@ onMounted(() => {
   ro = new ResizeObserver(() => resizeCanvas())
   if (wrapRef.value) ro.observe(wrapRef.value)
   rafId = requestAnimationFrame(tick)
+  window.addEventListener('keydown', onKeyDown)
 })
 
 onUnmounted(() => {
   ro?.disconnect()
   cancelAnimationFrame(rafId)
+  endPointerDrag()
+  window.removeEventListener('keydown', onKeyDown)
 })
 </script>
 
@@ -342,9 +493,49 @@ onUnmounted(() => {
         aria-label="Real-time audio frequency spectrum"
         @mousemove="onPointerMove"
         @mouseleave="onPointerLeave"
+        @mousedown="onCanvasPointerDown"
       />
       <div
-        v-if="hoverHz != null"
+        v-for="band in frequencyBands"
+        :key="band.id"
+        class="absolute z-20 -translate-x-1/2 flex items-center gap-0.5 pointer-events-auto"
+        :class="selectedBandId === band.id ? 'z-30' : ''"
+        :style="customBandLabelStyle(band)"
+        @mousedown="onCanvasPointerDownLabel($event, band)"
+      >
+        <input
+          v-if="editingBandId === band.id"
+          :data-band-rename="band.id"
+          v-model="editingName"
+          type="text"
+          class="w-24 max-w-[40vw] px-1.5 py-0.5 rounded border border-[#8ef0a8]/70 bg-[#0a0a0f] text-[10px] font-semibold text-[#b8ffc8] outline-none"
+          @mousedown.stop
+          @click.stop
+          @blur="commitRename"
+          @keydown.enter.prevent="commitRename"
+          @keydown.escape.prevent="cancelRename"
+        >
+        <span
+          v-else
+          class="px-1.5 py-0.5 rounded border text-[10px] font-semibold tabular-nums cursor-grab active:cursor-grabbing select-none"
+          :class="customBandLabelClass(band.id)"
+          @dblclick.stop="startRename(band)"
+        >
+          {{ band.name }}
+        </span>
+        <button
+          v-if="selectedBandId === band.id && editingBandId !== band.id"
+          type="button"
+          class="w-4 h-4 flex items-center justify-center rounded text-[10px] leading-none text-gray-400 hover:text-white hover:bg-white/10"
+          title="Remove band"
+          @mousedown.stop
+          @click.stop="removeCustomBand(band.id)"
+        >
+          ×
+        </button>
+      </div>
+      <div
+        v-if="hoverHz != null && !isDraggingBand"
         class="freq-graph-tooltip pointer-events-none absolute z-10 px-2 py-0.5 rounded-md border border-white/40 bg-[#0a0a0f]/95 text-[10px] font-medium text-gray-200 tabular-nums shadow-lg -translate-x-1/2"
         :style="{ left: `${hoverXCss}px`, top: '6px' }"
       >
@@ -352,9 +543,7 @@ onUnmounted(() => {
       </div>
     </div>
     <p class="text-[9px] text-gray-600 mt-1.5 leading-snug">
-      Log scale · hover for frequency ·
-      <span class="text-[#ff6eb4]">pink</span> = kick ·
-      <span class="text-[#7ec8ff]">blue</span> = snare
+      Log scale · hover for frequency · click to add band · drag to move · double-click to rename
     </p>
   </div>
 </template>

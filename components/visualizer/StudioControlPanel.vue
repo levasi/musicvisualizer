@@ -211,10 +211,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <input type="range" min="0.4" max="2.5" step="0.1" :value="settings.snareSensitivity" class="slider-track accent-[#4d9fff]" title="Snare drum hit sensitivity only" @input="patch({ snareSensitivity: parseFloat(($event.target as HTMLInputElement).value) })">
           </label>
           <label class="studio-label">
-            Hit LED detection ({{ settings.hitLedSensitivity.toFixed(1) }})
-            <input type="range" min="0.4" max="2.5" step="0.1" :value="settings.hitLedSensitivity" class="slider-track" @input="patch({ hitLedSensitivity: parseFloat(($event.target as HTMLInputElement).value) })">
-          </label>
-          <label class="studio-label">
             Smoothing ({{ settings.smoothing.toFixed(2) }})
             <input type="range" min="0" max="0.95" step="0.05" :value="settings.smoothing" class="slider-track" @input="patch({ smoothing: parseFloat(($event.target as HTMLInputElement).value) })">
           </label>

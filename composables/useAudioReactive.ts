@@ -7,11 +7,6 @@ import {
 } from '~/utils/audioAnalysis'
 import { fuseAudioReactive } from '~/utils/combinedAudioFusion'
 import { EssentiaClient } from '~/utils/essentiaClient'
-import {
-  computeLedLevels,
-  detectChannelHit,
-  HIT_LED_CHANNELS,
-} from '~/utils/hitLedState'
 import type { EssentiaStatus } from '~/types/audioMir'
 import type { AudioReactiveState, FrequencyBands } from '~/types/visualizer'
 
@@ -23,7 +18,6 @@ export function useAudioReactive(options?: {
   smoothing?: Ref<number> | ComputedRef<number>
   essentiaEnabled?: Ref<boolean> | ComputedRef<boolean>
   essentiaAnalysisHz?: Ref<number> | ComputedRef<number>
-  hitLedSensitivity?: Ref<number> | ComputedRef<number>
   kickSensitivity?: Ref<number> | ComputedRef<number>
   kickFrequencyHz?: Ref<number> | ComputedRef<number>
   kickBandHalfWidthHz?: Ref<number> | ComputedRef<number>
@@ -38,12 +32,9 @@ export function useAudioReactive(options?: {
   const essentia = import.meta.client ? new EssentiaClient() : null
 
   const reactive = ref<AudioReactiveState>(createEmptyReactive())
-  const prevReactive = ref<AudioReactiveState>(createEmptyReactive())
   const smoothed = ref<AudioReactiveState>(createEmptyReactive())
   const bands = ref<FrequencyBands>({ volume: 0, bass: 0, mids: 0, treble: 0 })
   const essentiaStatus = ref<EssentiaStatus>('off')
-  const hitLatch = ref<Record<string, number>>({})
-  const ledLevels = ref<Record<string, number>>({})
 
   function syncEssentiaConfig() {
     if (!essentia) return
@@ -120,21 +111,9 @@ export function useAudioReactive(options?: {
     const mirWeight = essentia?.fusionWeight() ?? 0
     const raw = fuseAudioReactive(rawRealtime, essentia?.mapped.value ?? null, mirWeight)
 
-    const hitSens = options?.hitLedSensitivity?.value ?? 1
-    const kickSens = options?.kickSensitivity?.value ?? 1
-    const snareSens = options?.snareSensitivity?.value ?? 1
-    const now = performance.now()
-    for (const ch of HIT_LED_CHANNELS) {
-      if (detectChannelHit(ch.id, raw, prevReactive.value, hitSens, kickSens, snareSens)) {
-        hitLatch.value = { ...hitLatch.value, [ch.id]: now }
-      }
-    }
-    prevReactive.value = { ...raw }
-
     bands.value = rawBands
     reactive.value = raw
     smoothed.value = smoothReactive(smoothed.value, raw, getSmoothingFactor())
-    ledLevels.value = computeLedLevels(raw, hitLatch.value, now, hitSens, kickSens, snareSens)
   }
 
   function reset() {
@@ -142,12 +121,9 @@ export function useAudioReactive(options?: {
     snareDetector.reset()
     essentia?.setEnabled(false)
     essentia?.setEnabled(options?.essentiaEnabled?.value ?? true)
-    prevReactive.value = createEmptyReactive()
     reactive.value = createEmptyReactive()
     smoothed.value = createEmptyReactive()
     bands.value = { volume: 0, bass: 0, mids: 0, treble: 0 }
-    hitLatch.value = {}
-    ledLevels.value = {}
   }
 
   onUnmounted(() => {
@@ -159,7 +135,6 @@ export function useAudioReactive(options?: {
     smoothed,
     bands,
     essentiaStatus,
-    ledLevels,
     sample,
     reset,
     getBass: () => smoothed.value.bass,
