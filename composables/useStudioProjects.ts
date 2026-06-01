@@ -51,6 +51,7 @@ export function useStudioProjects(options: {
   const saveAsMode = ref(false)
 
   const currentLabel = computed(() => {
+    if (!authLoaded.value) return 'Checking account…'
     if (!isLoggedIn.value) return 'Not signed in'
     const name = projectName.value.trim() || 'Untitled project'
     return isDirty.value ? `${name} ·` : name

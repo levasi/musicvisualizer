@@ -12,6 +12,7 @@ const props = defineProps<{
   saveAsMode: boolean
   currentLabel: string
   isLoggedIn: boolean
+  authLoaded: boolean
 }>()
 
 const emit = defineEmits<{
@@ -111,13 +112,13 @@ watch(() => props.open, (isOpen) => {
       {{ currentLabel }}
     </span>
 
-    <template v-if="!isLoggedIn">
+    <template v-if="authLoaded && !isLoggedIn">
       <button type="button" class="btn-ghost text-sm" @click="emit('login')">
         Sign in to save
       </button>
     </template>
 
-    <template v-else>
+    <template v-else-if="authLoaded && isLoggedIn">
       <button
         type="button"
         class="btn-primary text-sm px-3"

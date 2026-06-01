@@ -89,6 +89,7 @@ const {
   saveAsMode,
   currentLabel,
   isLoggedIn,
+  authLoaded,
   markDirty,
   toggleMenu,
   save: saveProject,
@@ -163,6 +164,7 @@ function onPresetChange(p: VisualizerPreset) {
             :save-as-mode="saveAsMode"
             :current-label="currentLabel"
             :is-logged-in="isLoggedIn"
+            :auth-loaded="authLoaded"
             @rename-project="renameProjectById($event.id, $event.name)"
             @set-draft-name="setDraftProjectName($event)"
             @save="saveProject()"
