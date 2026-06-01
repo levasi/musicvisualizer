@@ -37,6 +37,7 @@ export function useStudioProjects(options: {
 }) {
   const router = useRouter()
   const { user, isLoggedIn, loaded: authLoaded } = useAuth()
+  const { confirm } = useConfirmDialog()
 
   const menuOpen = ref(false)
   const projects = ref<StoredProjectMeta[]>([])
@@ -234,7 +235,7 @@ export function useStudioProjects(options: {
 
   async function openProject(id: string) {
     if (isDirty.value && currentProjectId.value !== id) {
-      const leave = window.confirm('You have unsaved changes. Open another project anyway?')
+      const leave = await confirm('You have unsaved changes. Open another project anyway?')
       if (!leave) return
     }
 
@@ -258,7 +259,12 @@ export function useStudioProjects(options: {
   }
 
   async function removeProject(id: string, name: string) {
-    if (!window.confirm(`Delete “${name}”? This cannot be undone.`)) return
+    const confirmed = await confirm(`Delete “${name}”? This cannot be undone.`, {
+      title: 'Delete project',
+      confirmLabel: 'Delete',
+      destructive: true,
+    })
+    if (!confirmed) return
 
     try {
       await deleteProjectFromAccount(id)
@@ -277,7 +283,7 @@ export function useStudioProjects(options: {
 
   async function createNew() {
     if (isDirty.value) {
-      const leave = window.confirm('You have unsaved changes. Start a new project anyway?')
+      const leave = await confirm('You have unsaved changes. Start a new project anyway?')
       if (!leave) return
     }
 

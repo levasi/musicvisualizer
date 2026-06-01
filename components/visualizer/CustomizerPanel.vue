@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toColorInputValue } from '~/utils/colorInput'
 import { PRESET_LIST, type VisualizerPreset, type VisualizerSettings } from '~/types/visualizer'
 
 const props = defineProps<{
@@ -57,7 +58,7 @@ function onBgImageSelect(e: Event) {
           Primary
           <input
             type="color"
-            :value="settings.primaryColor"
+            :value="toColorInputValue(settings.primaryColor, '#ff2d95')"
             class="h-9 w-full rounded cursor-pointer bg-transparent"
             @input="patch({ primaryColor: ($event.target as HTMLInputElement).value })"
           >
@@ -66,7 +67,7 @@ function onBgImageSelect(e: Event) {
           Secondary
           <input
             type="color"
-            :value="settings.secondaryColor"
+            :value="toColorInputValue(settings.secondaryColor, '#4d9fff')"
             class="h-9 w-full rounded cursor-pointer bg-transparent"
             @input="patch({ secondaryColor: ($event.target as HTMLInputElement).value })"
           >
@@ -75,7 +76,7 @@ function onBgImageSelect(e: Event) {
           Background
           <input
             type="color"
-            :value="settings.backgroundColor"
+            :value="toColorInputValue(settings.backgroundColor, '#050508')"
             class="h-9 w-full rounded cursor-pointer bg-transparent"
             @input="patch({ backgroundColor: ($event.target as HTMLInputElement).value })"
           >

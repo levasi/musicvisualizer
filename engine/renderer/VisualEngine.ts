@@ -39,6 +39,8 @@ export class VisualEngine {
   private running = false
   private mouse = new THREE.Vector2()
   private frequencyData: Uint8Array | null = null
+  private spectrumSampleRate = 44100
+  private spectrumFftSize = 2048
   private fallbackPreset: CinematicPreset
 
   constructor(options: VisualEngineOptions) {
@@ -160,11 +162,22 @@ export class VisualEngine {
     ;(this as unknown as { _ro: ResizeObserver })._ro = ro
   }
 
-  setAudio(audio: AudioReactiveState, frequencyData?: Uint8Array) {
+  setAudio(
+    audio: AudioReactiveState,
+    frequencyData?: Uint8Array,
+    sampleRate?: number,
+    fftSize?: number,
+  ) {
     this.audio = audio
     this.frequencyData = frequencyData ?? null
+    if (sampleRate) this.spectrumSampleRate = sampleRate
+    if (fftSize) this.spectrumFftSize = fftSize
     const compositor = this.presetScene as LayerCompositor
-    compositor.setFrequencyData?.(frequencyData ?? new Uint8Array(0))
+    compositor.setFrequencyData?.(
+      frequencyData ?? new Uint8Array(0),
+      this.spectrumSampleRate,
+      this.spectrumFftSize,
+    )
   }
 
   setSettings(settings: VisualizerSettings) {

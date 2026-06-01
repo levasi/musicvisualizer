@@ -12,6 +12,7 @@ import {
 } from '~/utils/imageLayerFit'
 import { loadUprightImageTexture } from '~/utils/loadUprightImage'
 import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
+import { SpectrumBandHitTrackerStore, type SpectrumDriveSnapshot } from '~/utils/spectrumBandHits'
 
 interface LayerMeshEntry {
   mesh: THREE.Mesh
@@ -35,6 +36,8 @@ export class LayerCompositor implements IPresetScene {
   private layerMeshes = new Map<string, LayerMeshEntry>()
   private layerStructureSignature = ''
   private viewportKey = ''
+  private spectrum: SpectrumDriveSnapshot | null = null
+  private readonly bandHitStore = new SpectrumBandHitTrackerStore()
   private readonly bgColor = new THREE.Color()
 
   init(ctx: PresetSceneContext) {
@@ -45,7 +48,12 @@ export class LayerCompositor implements IPresetScene {
   }
 
   private applyBackground(ctx: PresetSceneContext) {
-    this.bgColor.set(ctx.settings.backgroundColor)
+    const bg = ctx.settings.backgroundColor
+    if (bg === 'transparent' || bg === '#00000000') {
+      ctx.scene.background = null
+      return
+    }
+    this.bgColor.set(bg)
     ctx.scene.background = this.bgColor
   }
 
@@ -329,13 +337,15 @@ export class LayerCompositor implements IPresetScene {
     }
   }
 
-  setFrequencyData(_data: Uint8Array) {
-    // Plain layers do not use frequency data.
+  setFrequencyData(data: Uint8Array, sampleRate = 44100, fftSize = 2048) {
+    this.spectrum = { data, sampleRate, fftSize }
   }
 
   /** Motion from per-parameter audio + timeline modulation settings. */
   private applyLayerModulations(ctx: PresetSceneContext) {
     const { audio, settings, elapsed } = ctx
+    const bands = settings.frequencyBands ?? []
+    this.bandHitStore.update(bands, this.spectrum)
     const mix = settings.intensity * audio.intensity
     const view = getViewPlaneSize(ctx.size)
 
@@ -351,6 +361,8 @@ export class LayerCompositor implements IPresetScene {
         mix,
         view.width,
         view.height,
+        bands,
+        this.bandHitStore,
       )
 
       const baseX = (layer.offsetX ?? 0) * view.width * 0.5

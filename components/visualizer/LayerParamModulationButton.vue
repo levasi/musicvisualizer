@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { LayerAudioDrive, LayerType, VisualizerLayer } from '~/types/layers'
-import { LAYER_AUDIO_DRIVE_LABELS, LAYER_AUDIO_DRIVES_BY_TYPE } from '~/types/layers'
+import type { LayerType, VisualizerLayer } from '~/types/layers'
+import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 import {
   DEFAULT_PARAM_AUDIO,
   DEFAULT_PARAM_TIMELINE,
@@ -22,16 +22,15 @@ const props = defineProps<{
   layer: VisualizerLayer
   layerType: LayerType
   paramKey: LayerParamKey
+  frequencyBands: SpectrumFrequencyBand[]
 }>()
 
 const emit = defineEmits<{
   patch: [paramModulations: LayerParamModulations]
 }>()
 
-const open = ref(false)
-const rootRef = ref<HTMLElement | null>(null)
+const expanded = ref(false)
 
-const drives = computed(() => LAYER_AUDIO_DRIVES_BY_TYPE[props.layerType])
 const resolved = computed(() => resolveParamModulation(props.layer, props.paramKey))
 const isActive = computed(() => !paramModulationIsDefault(resolved.value))
 
@@ -39,12 +38,12 @@ function emitMod(patch: Partial<LayerParamModulation>) {
   emit('patch', updateParamModulation(props.layer, props.paramKey, patch))
 }
 
-function toggleDrive(drive: LayerAudioDrive) {
+function toggleBand(bandId: string) {
   const audio = resolved.value.audio!
   const list = [...audio.drives]
-  const idx = list.indexOf(drive)
+  const idx = list.indexOf(bandId)
   if (idx >= 0) list.splice(idx, 1)
-  else list.push(drive)
+  else list.push(bandId)
   emitMod({
     audio: {
       ...audio,
@@ -105,73 +104,57 @@ function bezierString(bezier?: [number, number, number, number]) {
   return bezier?.join(', ') ?? '0, 0, 0.58, 1'
 }
 
-function openPopover() {
-  open.value = true
+function toggleExpanded() {
+  expanded.value = !expanded.value
 }
-
-function closePopover() {
-  open.value = false
-}
-
-function onDocClick(e: MouseEvent) {
-  if (!open.value || !rootRef.value) return
-  if (!rootRef.value.contains(e.target as Node)) closePopover()
-}
-
-onMounted(() => document.addEventListener('click', onDocClick))
-onUnmounted(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <div ref="rootRef" class="relative shrink-0">
-    <button
-      type="button"
-      class="layer-mod-settings"
-      :class="{ 'layer-mod-settings--on': isActive || open }"
-      :title="`Animation: ${LAYER_PARAM_LABELS[paramKey]}`"
-      :aria-expanded="open"
-      @click.stop="openPopover"
+  <div class="layer-mod-accordion">
+    <div
+      class="layer-mod-accordion-toggle"
+      :class="{ 'layer-mod-accordion-toggle--open': expanded, 'layer-mod-accordion-toggle--active': isActive }"
     >
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5" aria-hidden="true">
-        <path fill-rule="evenodd" d="M7.84 1.804A1 1 0 0 1 8.82 1h2.36a1 1 0 0 1 .98.804l.331 1.652a6.993 6.993 0 0 1 1.929 1.115l1.598-.54a1 1 0 0 1 1.186.447l1.18 2.042a1 1 0 0 1-.033 1.132l-1.254 1.254a6.993 6.993 0 0 1 0 2.771l1.254 1.254a1 1 0 0 1 .033 1.132l-1.18 2.042a1 1 0 0 1-1.186.447l-1.598-.54a6.993 6.993 0 0 1-1.929 1.115l-.331 1.652a1 1 0 0 1-.98.804H8.82a1 1 0 0 1-.98-.804l-.331-1.652a6.993 6.993 0 0 1-1.929-1.115l-1.598.54a1 1 0 0 1-1.186-.447l-1.18-2.042a1 1 0 0 1 .033-1.132l1.254-1.254a6.993 6.993 0 0 1 0-2.771L2.818 5.68a1 1 0 0 1-.033-1.132l1.18-2.042a1 1 0 0 1 1.186-.447l1.598.54A6.993 6.993 0 0 1 7.84 1.804ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd" />
-      </svg>
-    </button>
+      <button
+        type="button"
+        class="layer-mod-accordion-toggle-main"
+        :aria-expanded="expanded"
+        @click="toggleExpanded"
+      >
+        <svg
+          class="layer-mod-chevron shrink-0 w-3 h-3 text-gray-500"
+          :class="{ 'layer-mod-chevron--open': expanded }"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd" />
+        </svg>
+        <span class="text-[10px] uppercase tracking-wider text-gray-500 truncate">
+          {{ LAYER_PARAM_LABELS[paramKey] }} animation
+        </span>
+        <span
+          v-if="isActive"
+          class="shrink-0 w-1.5 h-1.5 rounded-full bg-[#ff2d95]"
+          aria-hidden="true"
+        />
+      </button>
+      <button
+        type="button"
+        class="layer-field-reset"
+        title="Reset animation"
+        :disabled="!isActive"
+        @click.stop="resetModulation"
+      >
+        ↺
+      </button>
+    </div>
 
     <div
-      v-if="open"
-      class="layer-mod-popover"
-      @click.stop
+      v-show="expanded"
+      class="layer-mod-accordion-body"
     >
-      <header class="layer-mod-popover-header">
-        <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] uppercase tracking-widest text-gray-400">
-            {{ LAYER_PARAM_LABELS[paramKey] }}
-          </p>
-          <div class="flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              class="layer-field-reset"
-              title="Reset animation"
-              :disabled="!isActive"
-              @click.stop="resetModulation"
-            >
-              ↺
-            </button>
-            <button
-              type="button"
-              class="layer-field-reset"
-              title="Close"
-              aria-label="Close"
-              @click.stop="closePopover"
-            >
-              ×
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div class="layer-mod-popover-body">
-      <section class="space-y-2 border-b border-white/5 pb-3 mb-3">
+      <section class="layer-mod-section">
         <label class="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer">
           <input
             type="checkbox"
@@ -183,16 +166,22 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         </label>
 
         <p class="text-[10px] text-gray-600">Audio triggers</p>
-        <div class="flex flex-wrap gap-1">
+        <p
+          v-if="frequencyBands.length === 0"
+          class="text-[10px] text-gray-500 leading-snug"
+        >
+          Add bands on the frequency spectrum graph first.
+        </p>
+        <div v-else class="flex flex-wrap gap-1">
           <button
-            v-for="drive in drives"
-            :key="drive"
+            v-for="band in frequencyBands"
+            :key="band.id"
             type="button"
             class="layer-anim-chip"
-            :class="{ 'layer-anim-chip--on': resolved.audio!.drives.includes(drive) }"
-            @click="toggleDrive(drive)"
+            :class="{ 'layer-anim-chip--on': resolved.audio!.drives.includes(band.id) }"
+            @click="toggleBand(band.id)"
           >
-            {{ LAYER_AUDIO_DRIVE_LABELS[drive] }}
+            {{ band.name }}
           </button>
         </div>
 
@@ -269,7 +258,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         </label>
       </section>
 
-      <section class="space-y-2">
+      <section class="layer-mod-section">
         <label class="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer">
           <input
             type="checkbox"
@@ -319,32 +308,31 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
           Reverse (up and down)
         </label>
 
-        <div class="grid grid-cols-2 gap-2">
-          <label class="studio-label !gap-0.5">
-            <span>Duration (s)</span>
-            <input
-              type="number"
-              min="0.1"
-              max="60"
-              step="0.1"
-              class="input-field normal-case tracking-normal text-xs"
-              :value="resolved.timeline!.duration"
-              @input="emitMod({ timeline: { ...resolved.timeline!, duration: Math.max(0.1, Number(($event.target as HTMLInputElement).value)) } })"
-            />
-          </label>
-          <label class="studio-label !gap-0.5">
-            <span>Delay (s)</span>
-            <input
-              type="number"
-              min="0"
-              max="60"
-              step="0.1"
-              class="input-field normal-case tracking-normal text-xs"
-              :value="resolved.timeline!.delay"
-              @input="emitMod({ timeline: { ...resolved.timeline!, delay: Math.max(0, Number(($event.target as HTMLInputElement).value)) } })"
-            />
-          </label>
-        </div>
+        <label class="studio-label !gap-0.5">
+          <span>Duration (s)</span>
+          <input
+            type="number"
+            min="0.1"
+            max="60"
+            step="0.1"
+            class="input-field normal-case tracking-normal text-xs"
+            :value="resolved.timeline!.duration"
+            @input="emitMod({ timeline: { ...resolved.timeline!, duration: Math.max(0.1, Number(($event.target as HTMLInputElement).value)) } })"
+          />
+        </label>
+
+        <label class="studio-label !gap-0.5">
+          <span>Delay (s)</span>
+          <input
+            type="number"
+            min="0"
+            max="60"
+            step="0.1"
+            class="input-field normal-case tracking-normal text-xs"
+            :value="resolved.timeline!.delay"
+            @input="emitMod({ timeline: { ...resolved.timeline!, delay: Math.max(0, Number(($event.target as HTMLInputElement).value)) } })"
+          />
+        </label>
 
         <div class="space-y-1">
           <p class="text-[10px] text-gray-600">Easing curve</p>
@@ -382,7 +370,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
           />
         </label>
 
-        <div class="flex flex-wrap gap-3">
+        <div class="flex flex-col gap-2">
           <label class="flex items-center gap-1.5 text-[10px] text-gray-400 cursor-pointer">
             <input
               type="checkbox"
@@ -403,28 +391,42 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
           </label>
         </div>
       </section>
-      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.layer-mod-settings {
-  @apply w-6 h-6 flex items-center justify-center rounded text-gray-500
-    hover:text-white hover:bg-white/10 transition-colors;
+.layer-mod-accordion {
+  @apply w-full;
 }
-.layer-mod-settings--on {
-  @apply text-[#ff9ed4] bg-[#ff2d95]/15;
+.layer-mod-accordion-toggle {
+  @apply w-full flex items-center justify-between gap-2 px-1 py-1 rounded-md border border-white/5
+    bg-white/[0.02] transition-colors;
 }
-.layer-mod-popover {
-  @apply absolute right-0 top-full z-40 mt-1 flex w-[min(100vw-2rem,280px)] flex-col overflow-hidden rounded-lg border border-white/10
-    bg-[#14141a] shadow-xl max-h-[min(70vh,420px)];
+.layer-mod-accordion-toggle-main {
+  @apply flex-1 flex items-center gap-1.5 min-w-0 px-1 py-0.5 rounded text-left
+    hover:bg-white/5 transition-colors;
 }
-.layer-mod-popover-header {
-  @apply shrink-0 border-b border-white/10 bg-[#14141a] px-3 py-2.5;
+.layer-mod-accordion-toggle--open {
+  @apply rounded-b-none border-b-0 bg-white/[0.04];
 }
-.layer-mod-popover-body {
-  @apply min-h-0 flex-1 overflow-y-auto px-3 py-3;
+.layer-mod-accordion-toggle--active {
+  @apply border-[#ff2d95]/25;
+}
+.layer-mod-chevron {
+  @apply transition-transform duration-150;
+}
+.layer-mod-chevron--open {
+  @apply rotate-90;
+}
+.layer-mod-accordion-body {
+  @apply px-2 py-3 space-y-3 rounded-b-md border border-t-0 border-white/10 bg-[#0e0e14];
+}
+.layer-mod-section {
+  @apply flex flex-col gap-2;
+}
+.layer-mod-section + .layer-mod-section {
+  @apply pt-3 border-t border-white/5;
 }
 .layer-anim-chip {
   @apply px-2 py-0.5 rounded text-[10px] text-gray-500 border border-white/10 bg-white/5

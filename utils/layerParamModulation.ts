@@ -1,3 +1,4 @@
+import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 import type { AudioReactiveState } from '~/types/visualizer'
 import type { LayerAnimProperty, LayerAudioDrive, LayerType, VisualizerLayer } from '~/types/layers'
 import { LAYER_ANIM_PROPERTIES } from '~/types/layers'
@@ -14,7 +15,9 @@ import {
   type LayerParamTimelineBinding,
 } from '~/types/layerParamModulation'
 import { applyEasing, easingToBipolar } from '~/utils/easing'
-import { combineAudioDrives, resolveLayerAudioAnimation } from '~/utils/layerAudioAnimation'
+import { combineBandDrives } from '~/utils/layerBandDrives'
+import type { SpectrumBandHitTrackerStore } from '~/utils/spectrumBandHits'
+import { resolveLayerAudioAnimation } from '~/utils/layerAudioAnimation'
 
 export const PARAM_MOD_SCALE_FACTOR = 0.14
 export const PARAM_MOD_OFFSET_RANGE = 0.05
@@ -194,9 +197,11 @@ export function computeAudioContribution(
   audio: AudioReactiveState,
   mix: number,
   elapsed: number,
+  bands: SpectrumFrequencyBand[],
+  bandHits: SpectrumBandHitTrackerStore | null,
 ): number {
   if (!binding.enabled || !binding.drives.length) return 0
-  const drive = combineAudioDrives(audio, binding.drives)
+  const drive = combineBandDrives(binding.drives, bands, bandHits, audio)
   if (drive <= 0.001) return 0
 
   const freq = Math.max(0.1, binding.frequency ?? 1)
@@ -250,6 +255,8 @@ export function computeLayerModulationDeltas(
   mix: number,
   viewWidth: number,
   viewHeight: number,
+  bands: SpectrumFrequencyBand[],
+  bandHits: SpectrumBandHitTrackerStore | null,
 ): LayerModulationDeltas {
   const mods = resolveAllParamModulations(layer)
   const deltas: LayerModulationDeltas = {
@@ -270,7 +277,7 @@ export function computeLayerModulationDeltas(
     const timelineFreq = timelineBinding!.frequency ?? 1
     const wobbleFreq = Math.max(audioFreq, timelineFreq)
 
-    const audioAmt = computeAudioContribution(audioBinding!, audio, mix, elapsed)
+    const audioAmt = computeAudioContribution(audioBinding!, audio, mix, elapsed, bands, bandHits)
     const timelineAmt = computeTimelineContribution(timelineBinding!, elapsed)
     const total = audioAmt + timelineAmt
     if (total === 0) continue

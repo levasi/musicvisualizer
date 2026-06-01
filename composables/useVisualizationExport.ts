@@ -106,20 +106,6 @@ export function useVisualizationExport(options: {
     stopResolve?.()
   }
 
-  async function exportSnapshot() {
-    const canvas = options.getCanvas()
-    if (!canvas) {
-      error.value = 'Canvas not ready.'
-      return
-    }
-    error.value = null
-    const rec = createExportRecorder({ getCanvas: options.getCanvas })
-    const blob = await rec.captureFrame()
-    if (blob) {
-      downloadBlob(blob, sanitizeFilename(options.getTrackTitle(), 'png'))
-    }
-  }
-
   onUnmounted(() => {
     clearProgressTimer()
     if (status.value === 'recording') {
@@ -134,7 +120,6 @@ export function useVisualizationExport(options: {
     error,
     exportFullVideo,
     stopExportEarly,
-    exportSnapshot,
     isExporting: computed(() => status.value !== 'idle'),
   }
 }

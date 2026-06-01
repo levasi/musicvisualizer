@@ -17,7 +17,6 @@ const visualizerRef = ref<{
   updateSettings: (s: Partial<VisualizerSettings>) => void
   setPreset: (p: VisualizerPreset) => void
   exportFullVideo: () => Promise<void>
-  exportSnapshot: () => Promise<void>
   stopExportEarly: () => Promise<void>
   exportStatus?: ExportStatus
   exportProgress?: number
@@ -36,7 +35,7 @@ const visualizerRef = ref<{
   restart?: () => void
   seek?: (ratio: number) => void
   getState?: () => { preset: VisualizerPreset; settings: VisualizerSettings }
-  loadAudio?: (url: string) => Promise<void>
+  loadAudio?: (url: string, displayName?: string) => Promise<void>
   playbackVolume?: number
   playbackMuted?: boolean
   setPlaybackVolume?: (v: number) => void
@@ -131,12 +130,6 @@ function onLayerImage({ layerId, url }: { layerId: string; url: string }) {
   visualizerRef.value?.loadImage(url, layerId)
 }
 
-function onPresetChange(p: VisualizerPreset) {
-  setPreset(p)
-  visualizerRef.value?.setPreset(p)
-  markDirty()
-}
-
 </script>
 
 <template>
@@ -146,11 +139,8 @@ function onPresetChange(p: VisualizerPreset) {
         <div>
           <h1
             class="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-[#ff2d95] to-[#4d9fff] bg-clip-text text-transparent">
-            Cinematic Visualizer
+            Music Visualizer
           </h1>
-          <p class="text-sm text-gray-500 mt-0.5">
-            WebGL shaders · GPU particles · Post-processing · Music-reactive artwork
-          </p>
         </div>
         <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
           <ProjectMenu
@@ -197,17 +187,6 @@ function onPresetChange(p: VisualizerPreset) {
             Export video
           </button>
 
-          <button type="button" class="btn-ghost text-sm hidden sm:inline-flex"
-            :disabled="!!visualizerRef?.exportStatus && visualizerRef.exportStatus !== 'idle'"
-            title="Export current frame as PNG" @click="visualizerRef?.exportSnapshot()">
-            PNG
-          </button>
-
-          <NuxtLink to="/embed/visualizer?preset=neon-pulse&embed=transparent" target="_blank"
-            class="btn-ghost text-sm hidden md:inline-flex">
-            Embed →
-          </NuxtLink>
-
           <div class="w-px h-6 bg-white/10 hidden sm:block" aria-hidden="true" />
 
           <AuthNav />
@@ -224,10 +203,8 @@ function onPresetChange(p: VisualizerPreset) {
       <aside
         class="studio-sidebar-scroll w-full xl:w-[320px] shrink-0 flex flex-col gap-3 min-h-0 max-h-[38vh] xl:max-h-none overflow-y-auto">
         <AudioUploader @select="onFileSelect" />
-        <LayersPanel :settings="settings" class="shrink-0" @update:settings="onSettingsPatch"
+        <LayersPanel :settings="settings" class="shrink-0 flex-1 min-h-0" @update:settings="onSettingsPatch"
           @layer-image="onLayerImage" />
-        <StudioControlPanel :settings="settings" :preset="preset" class="flex-1 min-h-0"
-          @update:settings="onSettingsPatch" @update:preset="onPresetChange" />
       </aside>
 
       <section class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
@@ -282,5 +259,7 @@ Embed:
 <code class="text-accent-glow/90">/embed/visualizer?preset=trap-nation&amp;embed=transparent</code>
 </p> -->
     </footer>
+
+    <ConfirmDialog />
   </div>
 </template>

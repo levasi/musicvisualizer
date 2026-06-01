@@ -291,7 +291,6 @@ export interface VisualizerAPI {
   updateSettings: (partial: Partial<VisualizerSettings>) => void
   toggleFullscreen: () => Promise<void>
   exportFullVideo: () => Promise<void>
-  exportSnapshot: () => Promise<void>
   stopExport: () => Promise<void>
   getState: () => { preset: VisualizerPreset; settings: VisualizerSettings }
 }

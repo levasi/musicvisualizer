@@ -1,4 +1,4 @@
-import type { LayerAudioDrive, LayerType } from '~/types/layers'
+import type { LayerType } from '~/types/layers'
 
 /** Layer parameters that support audio / timeline modulation. */
 export type LayerParamKey =
@@ -29,7 +29,8 @@ export type CubicBezier = [number, number, number, number]
 
 export interface LayerParamAudioBinding {
   enabled: boolean
-  drives: LayerAudioDrive[]
+  /** `SpectrumFrequencyBand.id` values from the frequency graph. */
+  drives: string[]
   /** 0–2 — strength of the audio-driven change (1 = default). */
   amount: number
   /** Oscillation speed multiplier (1 = default). */

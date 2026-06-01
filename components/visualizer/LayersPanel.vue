@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toColorInputValue } from '~/utils/colorInput'
 import type { VisualizerSettings } from '~/types/visualizer'
 import {
   createImageLayer,
@@ -46,6 +47,7 @@ const expandedLayers = ref<Record<string, boolean>>({})
 const openAddMenuAfterIndex = ref<number | null>(null)
 
 const layers = computed(() => props.settings.layers ?? [])
+const frequencyBands = computed(() => props.settings.frequencyBands ?? [])
 const selectedId = computed(() => props.settings.selectedLayerId)
 
 function patch(partial: Partial<VisualizerSettings>) {
@@ -489,16 +491,10 @@ watch(
                 }}
               </p>
 
-              <label class="studio-label">
-                <span class="layer-field-head">
-                  <span>{{ imageLayerFit(asImage(layer)) === 'cover' ? 'Zoom' : 'Scale' }}</span>
-                  <span class="flex items-center gap-0.5 shrink-0">
-                    <LayerParamModulationButton
-                      :layer="layer"
-                      layer-type="image"
-                      param-key="scale"
-                      @patch="patchLayerModulations(layer.id, $event)"
-                    />
+              <div class="layer-param-stack">
+                <label class="studio-label">
+                  <span class="layer-field-head">
+                    <span>{{ imageLayerFit(asImage(layer)) === 'cover' ? 'Zoom' : 'Scale' }}</span>
                     <button
                       type="button"
                       class="layer-field-reset"
@@ -509,39 +505,38 @@ watch(
                       ×
                     </button>
                   </span>
-                </span>
-                <input
-                  type="range"
-                  min="0.25"
-                  max="2"
-                  step="0.05"
-                  class="w-full accent-[#ff2d95]"
-                  :value="asImage(layer).scale"
-                  @input="patchLayer(layer.id, { scale: Number(($event.target as HTMLInputElement).value) })"
+                  <input
+                    type="range"
+                    min="0.25"
+                    max="2"
+                    step="0.05"
+                    class="w-full accent-[#ff2d95]"
+                    :value="asImage(layer).scale"
+                    @input="patchLayer(layer.id, { scale: Number(($event.target as HTMLInputElement).value) })"
+                  />
+                </label>
+                <LayerParamModulationButton
+                  :layer="layer"
+                  :frequency-bands="frequencyBands"
+                  layer-type="image"
+                  param-key="scale"
+                  @patch="patchLayerModulations(layer.id, $event)"
                 />
-              </label>
+              </div>
 
-              <div class="grid grid-cols-2 gap-2">
+              <div class="layer-param-stack">
                 <label class="studio-label">
                   <span class="layer-field-head">
                     <span>Position X</span>
-                    <span class="flex items-center gap-0.5 shrink-0">
-                      <LayerParamModulationButton
-                        :layer="layer"
-                        layer-type="image"
-                        param-key="offsetX"
-                        @patch="patchLayerModulations(layer.id, $event)"
-                      />
-                      <button
-                        type="button"
-                        class="layer-field-reset"
-                        title="Reset to default"
-                        :disabled="asImage(layer).offsetX === IMAGE_LAYER_DEFAULTS.offsetX"
-                        @click="patchLayer(layer.id, { offsetX: IMAGE_LAYER_DEFAULTS.offsetX })"
-                      >
-                        ×
-                      </button>
-                    </span>
+                    <button
+                      type="button"
+                      class="layer-field-reset"
+                      title="Reset to default"
+                      :disabled="asImage(layer).offsetX === IMAGE_LAYER_DEFAULTS.offsetX"
+                      @click="patchLayer(layer.id, { offsetX: IMAGE_LAYER_DEFAULTS.offsetX })"
+                    >
+                      ×
+                    </button>
                   </span>
                   <input
                     type="range"
@@ -553,26 +548,28 @@ watch(
                     @input="patchLayer(layer.id, { offsetX: Number(($event.target as HTMLInputElement).value) })"
                   />
                 </label>
+                <LayerParamModulationButton
+                  :layer="layer"
+                  :frequency-bands="frequencyBands"
+                  layer-type="image"
+                  param-key="offsetX"
+                  @patch="patchLayerModulations(layer.id, $event)"
+                />
+              </div>
+
+              <div class="layer-param-stack">
                 <label class="studio-label">
                   <span class="layer-field-head">
                     <span>Position Y</span>
-                    <span class="flex items-center gap-0.5 shrink-0">
-                      <LayerParamModulationButton
-                        :layer="layer"
-                        layer-type="image"
-                        param-key="offsetY"
-                        @patch="patchLayerModulations(layer.id, $event)"
-                      />
-                      <button
-                        type="button"
-                        class="layer-field-reset"
-                        title="Reset to default"
-                        :disabled="asImage(layer).offsetY === IMAGE_LAYER_DEFAULTS.offsetY"
-                        @click="patchLayer(layer.id, { offsetY: IMAGE_LAYER_DEFAULTS.offsetY })"
-                      >
-                        ×
-                      </button>
-                    </span>
+                    <button
+                      type="button"
+                      class="layer-field-reset"
+                      title="Reset to default"
+                      :disabled="asImage(layer).offsetY === IMAGE_LAYER_DEFAULTS.offsetY"
+                      @click="patchLayer(layer.id, { offsetY: IMAGE_LAYER_DEFAULTS.offsetY })"
+                    >
+                      ×
+                    </button>
                   </span>
                   <input
                     type="range"
@@ -584,18 +581,19 @@ watch(
                     @input="patchLayer(layer.id, { offsetY: Number(($event.target as HTMLInputElement).value) })"
                   />
                 </label>
+                <LayerParamModulationButton
+                  :layer="layer"
+                  :frequency-bands="frequencyBands"
+                  layer-type="image"
+                  param-key="offsetY"
+                  @patch="patchLayerModulations(layer.id, $event)"
+                />
               </div>
 
-              <label class="studio-label">
-                <span class="layer-field-head">
-                  <span>Rotation</span>
-                  <span class="flex items-center gap-0.5 shrink-0">
-                    <LayerParamModulationButton
-                      :layer="layer"
-                      layer-type="image"
-                      param-key="rotation"
-                      @patch="patchLayerModulations(layer.id, $event)"
-                    />
+              <div class="layer-param-stack">
+                <label class="studio-label">
+                  <span class="layer-field-head">
+                    <span>Rotation</span>
                     <button
                       type="button"
                       class="layer-field-reset"
@@ -606,17 +604,24 @@ watch(
                       ×
                     </button>
                   </span>
-                </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="360"
-                  step="1"
-                  class="w-full accent-[#ff2d95]"
-                  :value="asImage(layer).rotation"
-                  @input="patchLayer(layer.id, { rotation: Number(($event.target as HTMLInputElement).value) })"
+                  <input
+                    type="range"
+                    min="0"
+                    max="360"
+                    step="1"
+                    class="w-full accent-[#ff2d95]"
+                    :value="asImage(layer).rotation"
+                    @input="patchLayer(layer.id, { rotation: Number(($event.target as HTMLInputElement).value) })"
+                  />
+                </label>
+                <LayerParamModulationButton
+                  :layer="layer"
+                  :frequency-bands="frequencyBands"
+                  layer-type="image"
+                  param-key="rotation"
+                  @patch="patchLayerModulations(layer.id, $event)"
                 />
-              </label>
+              </div>
 
               <div class="space-y-2">
                 <div class="layer-field-head">
@@ -678,7 +683,7 @@ watch(
                   <input
                     type="color"
                     class="studio-color w-12 shrink-0"
-                    :value="asImage(layer).tint"
+                    :value="toColorInputValue(asImage(layer).tint, '#ffffff')"
                     @input="patchLayer(layer.id, { tint: ($event.target as HTMLInputElement).value })"
                   />
                   <input
@@ -691,16 +696,10 @@ watch(
               </label>
             </template>
 
-            <label class="studio-label">
-              <span class="layer-field-head">
-                <span>Opacity</span>
-                <span class="flex items-center gap-0.5 shrink-0">
-                  <LayerParamModulationButton
-                    :layer="layer"
-                    layer-type="image"
-                    param-key="opacity"
-                    @patch="patchLayerModulations(layer.id, $event)"
-                  />
+            <div class="layer-param-stack">
+              <label class="studio-label">
+                <span class="layer-field-head">
+                  <span>Opacity</span>
                   <button
                     type="button"
                     class="layer-field-reset"
@@ -711,17 +710,24 @@ watch(
                     ×
                   </button>
                 </span>
-              </span>
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.01"
-                class="w-full accent-[#ff2d95]"
-                :value="layer.opacity"
-                @input="patchLayer(layer.id, { opacity: Number(($event.target as HTMLInputElement).value) })"
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  class="w-full accent-[#ff2d95]"
+                  :value="layer.opacity"
+                  @input="patchLayer(layer.id, { opacity: Number(($event.target as HTMLInputElement).value) })"
+                />
+              </label>
+              <LayerParamModulationButton
+                :layer="layer"
+                :frequency-bands="frequencyBands"
+                layer-type="image"
+                param-key="opacity"
+                @patch="patchLayerModulations(layer.id, $event)"
               />
-            </label>
+            </div>
 
             <button
               type="button"
@@ -774,7 +780,7 @@ watch(
                 <input
                   type="color"
                   class="studio-color w-12 shrink-0"
-                  :value="asText(layer).color"
+                  :value="toColorInputValue(asText(layer).color, '#ffffff')"
                   @input="patchLayer(layer.id, { color: ($event.target as HTMLInputElement).value })"
                 />
                 <input
@@ -786,16 +792,10 @@ watch(
               </div>
             </label>
 
-            <label class="studio-label">
-              <span class="layer-field-head">
-                <span>Font size</span>
-                <span class="flex items-center gap-0.5 shrink-0">
-                  <LayerParamModulationButton
-                    :layer="layer"
-                    layer-type="text"
-                    param-key="fontSize"
-                    @patch="patchLayerModulations(layer.id, $event)"
-                  />
+            <div class="layer-param-stack">
+              <label class="studio-label">
+                <span class="layer-field-head">
+                  <span>Font size</span>
                   <button
                     type="button"
                     class="layer-field-reset"
@@ -806,17 +806,24 @@ watch(
                     ×
                   </button>
                 </span>
-              </span>
-              <input
-                type="range"
-                min="12"
-                max="160"
-                step="1"
-                class="w-full accent-[#ff2d95]"
-                :value="asText(layer).fontSize"
-                @input="patchLayer(layer.id, { fontSize: Number(($event.target as HTMLInputElement).value) })"
+                <input
+                  type="range"
+                  min="12"
+                  max="160"
+                  step="1"
+                  class="w-full accent-[#ff2d95]"
+                  :value="asText(layer).fontSize"
+                  @input="patchLayer(layer.id, { fontSize: Number(($event.target as HTMLInputElement).value) })"
+                />
+              </label>
+              <LayerParamModulationButton
+                :layer="layer"
+                :frequency-bands="frequencyBands"
+                layer-type="text"
+                param-key="fontSize"
+                @patch="patchLayerModulations(layer.id, $event)"
               />
-            </label>
+            </div>
 
             <label class="studio-label">
               <span class="layer-field-head">
@@ -842,16 +849,10 @@ watch(
               </select>
             </label>
 
-            <label class="studio-label">
-              <span class="layer-field-head">
-                <span>Scale</span>
-                <span class="flex items-center gap-0.5 shrink-0">
-                  <LayerParamModulationButton
-                    :layer="layer"
-                    layer-type="text"
-                    param-key="scale"
-                    @patch="patchLayerModulations(layer.id, $event)"
-                  />
+            <div class="layer-param-stack">
+              <label class="studio-label">
+                <span class="layer-field-head">
+                  <span>Scale</span>
                   <button
                     type="button"
                     class="layer-field-reset"
@@ -862,39 +863,38 @@ watch(
                     ×
                   </button>
                 </span>
-              </span>
-              <input
-                type="range"
-                min="0.25"
-                max="2"
-                step="0.05"
-                class="w-full accent-[#ff2d95]"
-                :value="asText(layer).scale"
-                @input="patchLayer(layer.id, { scale: Number(($event.target as HTMLInputElement).value) })"
+                <input
+                  type="range"
+                  min="0.25"
+                  max="2"
+                  step="0.05"
+                  class="w-full accent-[#ff2d95]"
+                  :value="asText(layer).scale"
+                  @input="patchLayer(layer.id, { scale: Number(($event.target as HTMLInputElement).value) })"
+                />
+              </label>
+              <LayerParamModulationButton
+                :layer="layer"
+                :frequency-bands="frequencyBands"
+                layer-type="text"
+                param-key="scale"
+                @patch="patchLayerModulations(layer.id, $event)"
               />
-            </label>
+            </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div class="layer-param-stack">
               <label class="studio-label">
                 <span class="layer-field-head">
                   <span>Position X</span>
-                  <span class="flex items-center gap-0.5 shrink-0">
-                    <LayerParamModulationButton
-                      :layer="layer"
-                      layer-type="text"
-                      param-key="offsetX"
-                      @patch="patchLayerModulations(layer.id, $event)"
-                    />
-                    <button
-                      type="button"
-                      class="layer-field-reset"
-                      title="Reset to default"
-                      :disabled="asText(layer).offsetX === TEXT_LAYER_DEFAULTS.offsetX"
-                      @click="patchLayer(layer.id, { offsetX: TEXT_LAYER_DEFAULTS.offsetX })"
-                    >
-                      ×
-                    </button>
-                  </span>
+                  <button
+                    type="button"
+                    class="layer-field-reset"
+                    title="Reset to default"
+                    :disabled="asText(layer).offsetX === TEXT_LAYER_DEFAULTS.offsetX"
+                    @click="patchLayer(layer.id, { offsetX: TEXT_LAYER_DEFAULTS.offsetX })"
+                  >
+                    ×
+                  </button>
                 </span>
                 <input
                   type="range"
@@ -906,26 +906,28 @@ watch(
                   @input="patchLayer(layer.id, { offsetX: Number(($event.target as HTMLInputElement).value) })"
                 />
               </label>
+              <LayerParamModulationButton
+                :layer="layer"
+                :frequency-bands="frequencyBands"
+                layer-type="text"
+                param-key="offsetX"
+                @patch="patchLayerModulations(layer.id, $event)"
+              />
+            </div>
+
+            <div class="layer-param-stack">
               <label class="studio-label">
                 <span class="layer-field-head">
                   <span>Position Y</span>
-                  <span class="flex items-center gap-0.5 shrink-0">
-                    <LayerParamModulationButton
-                      :layer="layer"
-                      layer-type="text"
-                      param-key="offsetY"
-                      @patch="patchLayerModulations(layer.id, $event)"
-                    />
-                    <button
-                      type="button"
-                      class="layer-field-reset"
-                      title="Reset to default"
-                      :disabled="asText(layer).offsetY === TEXT_LAYER_DEFAULTS.offsetY"
-                      @click="patchLayer(layer.id, { offsetY: TEXT_LAYER_DEFAULTS.offsetY })"
-                    >
-                      ×
-                    </button>
-                  </span>
+                  <button
+                    type="button"
+                    class="layer-field-reset"
+                    title="Reset to default"
+                    :disabled="asText(layer).offsetY === TEXT_LAYER_DEFAULTS.offsetY"
+                    @click="patchLayer(layer.id, { offsetY: TEXT_LAYER_DEFAULTS.offsetY })"
+                  >
+                    ×
+                  </button>
                 </span>
                 <input
                   type="range"
@@ -937,18 +939,19 @@ watch(
                   @input="patchLayer(layer.id, { offsetY: Number(($event.target as HTMLInputElement).value) })"
                 />
               </label>
+              <LayerParamModulationButton
+                :layer="layer"
+                :frequency-bands="frequencyBands"
+                layer-type="text"
+                param-key="offsetY"
+                @patch="patchLayerModulations(layer.id, $event)"
+              />
             </div>
 
-            <label class="studio-label">
-              <span class="layer-field-head">
-                <span>Rotation</span>
-                <span class="flex items-center gap-0.5 shrink-0">
-                  <LayerParamModulationButton
-                    :layer="layer"
-                    layer-type="text"
-                    param-key="rotation"
-                    @patch="patchLayerModulations(layer.id, $event)"
-                  />
+            <div class="layer-param-stack">
+              <label class="studio-label">
+                <span class="layer-field-head">
+                  <span>Rotation</span>
                   <button
                     type="button"
                     class="layer-field-reset"
@@ -959,28 +962,29 @@ watch(
                     ×
                   </button>
                 </span>
-              </span>
-              <input
-                type="range"
-                min="0"
-                max="360"
-                step="1"
-                class="w-full accent-[#ff2d95]"
-                :value="asText(layer).rotation"
-                @input="patchLayer(layer.id, { rotation: Number(($event.target as HTMLInputElement).value) })"
+                <input
+                  type="range"
+                  min="0"
+                  max="360"
+                  step="1"
+                  class="w-full accent-[#ff2d95]"
+                  :value="asText(layer).rotation"
+                  @input="patchLayer(layer.id, { rotation: Number(($event.target as HTMLInputElement).value) })"
+                />
+              </label>
+              <LayerParamModulationButton
+                :layer="layer"
+                :frequency-bands="frequencyBands"
+                layer-type="text"
+                param-key="rotation"
+                @patch="patchLayerModulations(layer.id, $event)"
               />
-            </label>
+            </div>
 
-            <label class="studio-label">
-              <span class="layer-field-head">
-                <span>Opacity</span>
-                <span class="flex items-center gap-0.5 shrink-0">
-                  <LayerParamModulationButton
-                    :layer="layer"
-                    layer-type="text"
-                    param-key="opacity"
-                    @patch="patchLayerModulations(layer.id, $event)"
-                  />
+            <div class="layer-param-stack">
+              <label class="studio-label">
+                <span class="layer-field-head">
+                  <span>Opacity</span>
                   <button
                     type="button"
                     class="layer-field-reset"
@@ -991,17 +995,24 @@ watch(
                     ×
                   </button>
                 </span>
-              </span>
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.01"
-                class="w-full accent-[#ff2d95]"
-                :value="layer.opacity"
-                @input="patchLayer(layer.id, { opacity: Number(($event.target as HTMLInputElement).value) })"
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  class="w-full accent-[#ff2d95]"
+                  :value="layer.opacity"
+                  @input="patchLayer(layer.id, { opacity: Number(($event.target as HTMLInputElement).value) })"
+                />
+              </label>
+              <LayerParamModulationButton
+                :layer="layer"
+                :frequency-bands="frequencyBands"
+                layer-type="text"
+                param-key="opacity"
+                @patch="patchLayerModulations(layer.id, $event)"
               />
-            </label>
+            </div>
 
             <button
               type="button"
@@ -1076,6 +1087,9 @@ watch(
 }
 .layer-field-reset {
   @apply shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-gray-500;
+}
+.layer-param-stack {
+  @apply flex flex-col gap-1.5;
 }
 .layer-add-btn {
   @apply w-7 h-7 flex items-center justify-center rounded-full text-base leading-none text-gray-400 border border-white/10 hover:text-white hover:border-accent/50 hover:bg-accent/10 transition-colors;

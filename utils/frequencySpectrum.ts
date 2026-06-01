@@ -33,6 +33,9 @@ export function logXToHz(
   return 10 ** (lo + t * (hi - lo))
 }
 
+/** Log-fraction half-width for spectrum band windows (matches the frequency graph). */
+export const SPECTRUM_BAND_HALF_WIDTH_LOG = 0.007
+
 /**
  * Hz window centered on `centerHz` with constant visual width on a log-frequency axis.
  * `halfWidthLogFraction` is each side as a fraction of the full log span (e.g. 0.06 ≈ 12% of graph width).

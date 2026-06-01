@@ -81,7 +81,6 @@ const {
   error: exportError,
   exportFullVideo,
   stopExportEarly,
-  exportSnapshot,
   isExporting,
 } = useVisualizationExport({
   getCanvas: getExportCanvas,
@@ -187,10 +186,11 @@ async function applyProject(project: MusicVisualizerProject) {
   reloadEngineImages()
 }
 
-async function loadAudioUrl(url: string) {
-  fileName.value = url.includes('reverent-bit')
-    ? DEFAULT_TRACK_NAME
-    : url.split('/').pop() ?? 'Remote track'
+async function loadAudioUrl(url: string, displayName?: string) {
+  fileName.value = displayName
+    ?? (url.includes('reverent-bit')
+      ? DEFAULT_TRACK_NAME
+      : url.split('/').pop() ?? 'Remote track')
   audioReactive.reset()
   await analyzer.loadFromUrl(url)
   if (props.autoplay) {
@@ -218,6 +218,15 @@ function loadImage(url: string, layerId?: string) {
   }
   webglRef.value?.loadImage(url, targetId)
 }
+
+const spectrumMeta = computed(() => {
+  const ctx = analyzer.audioContext.value
+  const node = analyzer.analyser.value
+  return {
+    sampleRate: ctx?.sampleRate ?? 44100,
+    fftSize: node?.fftSize ?? 2048,
+  }
+})
 
 const hasLayerContent = computed(() =>
   (settings.layers ?? []).some((l) => {
@@ -340,7 +349,6 @@ const api: import('~/types/visualizer').VisualizerAPI = {
   updateSettings: (s: Partial<VisualizerSettings>) => updateSettings(s),
   toggleFullscreen,
   exportFullVideo,
-  exportSnapshot,
   stopExport: stopExportEarly,
   getState: () => ({
     preset: preset.value,
@@ -366,11 +374,10 @@ defineExpose({
       isActive: analyzer.state.isReady,
     }
   },
-  captureFrame: exportSnapshot,
+  captureFrame: () => webglRef.value?.captureFrame() ?? Promise.resolve(null),
   toggleFullscreen,
   exportFullVideo,
   stopExportEarly,
-  exportSnapshot,
   exportStatus,
   exportProgress,
   exportError,
@@ -425,6 +432,8 @@ defineExpose({
         :settings="settings"
         :audio="currentFrame?.reactive ?? emptyReactive"
         :frequency-data="currentFrame?.frequencyData ?? null"
+        :sample-rate="spectrumMeta.sampleRate"
+        :fft-size="spectrumMeta.fftSize"
         :is-playing="analyzer.state.isPlaying"
         :transparent="transparentEmbed"
         class="absolute inset-0 h-full w-full"

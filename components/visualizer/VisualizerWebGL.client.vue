@@ -7,6 +7,8 @@ const props = defineProps<{
   settings: VisualizerSettings
   audio: AudioReactiveState
   frequencyData: Uint8Array | null
+  sampleRate?: number
+  fftSize?: number
   isPlaying: boolean
   transparent?: boolean
 }>()
@@ -26,7 +28,12 @@ function initEngine() {
     preset: props.preset,
     transparent: props.transparent,
   })
-  engine.setAudio(props.audio, props.frequencyData ?? undefined)
+  engine.setAudio(
+    props.audio,
+    props.frequencyData ?? undefined,
+    props.sampleRate,
+    props.fftSize,
+  )
   engine.start()
 }
 
@@ -49,10 +56,15 @@ watch(
 )
 
 watch(
-  () => [props.audio, props.frequencyData, props.isPlaying] as const,
+  () => [props.audio, props.frequencyData, props.sampleRate, props.fftSize, props.isPlaying] as const,
   () => {
     if (engine && props.isPlaying) {
-      engine.setAudio(props.audio, props.frequencyData ?? undefined)
+      engine.setAudio(
+        props.audio,
+        props.frequencyData ?? undefined,
+        props.sampleRate,
+        props.fftSize,
+      )
     }
   },
 )

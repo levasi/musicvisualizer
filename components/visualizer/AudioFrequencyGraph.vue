@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import {
-  bandEnergy,
   formatSpectrumHz,
   hzRangeFromLogCenter,
   hzToLogX,
   logXToHz,
   sampleSpectrumBars,
   shapeSpectrumBarHeight,
+  SPECTRUM_BAND_HALF_WIDTH_LOG,
   SPECTRUM_HZ_LABELS,
 } from '~/utils/frequencySpectrum'
 
 import type { FrequencySpectrumFrame, SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 
-const BAND_HIT_LATCH_MS = 220
+import { SpectrumBandHitTrackerStore } from '~/utils/spectrumBandHits'
 
 const props = defineProps<{
   getFrame: () => FrequencySpectrumFrame | null | undefined
@@ -36,9 +36,6 @@ const editingName = ref('')
 const BAR_COUNT = 72
 const MIN_HZ = 20
 const MAX_HZ = 16_000
-/** Each side of a custom band as a fraction of the log axis (constant pixel width). */
-const DEFAULT_BAND_HALF_WIDTH_LOG = 0.007
-
 interface BandOverlayStyle {
   fill: string
   stroke: string
@@ -63,12 +60,7 @@ const CUSTOM_STYLE_HIT: BandOverlayStyle = {
   edge: 'rgba(200, 255, 210, 0.55)',
 }
 
-interface BandHitTracker {
-  prevEnergy: number
-  lastHitAt: number
-}
-
-const bandHitTrackers = new Map<string, BandHitTracker>()
+const bandHitStore = new SpectrumBandHitTrackerStore()
 const bandHitLevels = ref<Record<string, number>>({})
 
 let rafId = 0
@@ -95,7 +87,7 @@ function patchBand(id: string, patch: Partial<SpectrumFrequencyBand>) {
 }
 
 function bandRange(band: SpectrumFrequencyBand) {
-  return hzRangeFromLogCenter(band.centerHz, DEFAULT_BAND_HALF_WIDTH_LOG, MIN_HZ, MAX_HZ)
+  return hzRangeFromLogCenter(band.centerHz, SPECTRUM_BAND_HALF_WIDTH_LOG, MIN_HZ, MAX_HZ)
 }
 
 function customBandAtHz(hz: number): SpectrumFrequencyBand | null {
@@ -125,7 +117,7 @@ function addCustomBand(centerHz: number) {
 
 function removeCustomBand(id: string) {
   setBands(props.frequencyBands.filter(b => b.id !== id))
-  bandHitTrackers.delete(id)
+  bandHitStore.removeBand(id)
   const next = { ...bandHitLevels.value }
   delete next[id]
   bandHitLevels.value = next
@@ -134,26 +126,15 @@ function removeCustomBand(id: string) {
 }
 
 function updateCustomBandHits(frame: FrequencySpectrumFrame) {
-  const now = performance.now()
+  bandHitStore.update(props.frequencyBands, {
+    data: frame.data,
+    sampleRate: frame.sampleRate,
+    fftSize: frame.fftSize,
+  })
   const next: Record<string, number> = {}
-
   for (const band of props.frequencyBands) {
-    const { lowHz, highHz } = bandRange(band)
-    const energy = bandEnergy(frame.data, frame.sampleRate, frame.fftSize, lowHz, highHz)
-    let tracker = bandHitTrackers.get(band.id)
-    if (!tracker) {
-      tracker = { prevEnergy: energy, lastHitAt: 0 }
-      bandHitTrackers.set(band.id, tracker)
-    }
-
-    const hit = energy > 0.12 && energy - tracker.prevEnergy >= 0.04
-    if (hit) tracker.lastHitAt = now
-    tracker.prevEnergy = energy
-
-    const latched = now - tracker.lastHitAt < BAND_HIT_LATCH_MS
-    next[band.id] = latched ? 1 : Math.min(0.5, energy * 0.85)
+    next[band.id] = bandHitStore.getDisplayLevel(band.id)
   }
-
   bandHitLevels.value = next
 }
 

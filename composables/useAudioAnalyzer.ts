@@ -184,7 +184,7 @@ export function useAudioAnalyzer(options?: {
     await loadFromUrl(objectUrl)
   }
 
-  async function loadFromUrl(url: string): Promise<void> {
+  async function loadFromUrl(url: string, options?: { cacheName?: string }): Promise<void> {
     const audio = audioRef.value
     if (!audio) {
       throw new Error('Audio element not attached')
@@ -233,7 +233,9 @@ export function useAudioAnalyzer(options?: {
       const res = await fetch(url)
       if (!res.ok) return
       const blob = await res.blob()
-      const name = url.split('/').pop()?.split('?')[0] || 'audio'
+      const name = options?.cacheName
+        ?? url.split('/').pop()?.split('?')[0]
+        ?? 'audio'
       cachedAudioBlob = { blob, name }
     } catch {
       cachedAudioBlob = null
