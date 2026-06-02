@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { TextAlign } from '~/types/layers'
+import { TEXT_TEXTURE_RENDER_FONT_SIZE } from '~/utils/textLayerFit'
 
 const PADDING = 20
 const MAX_SIZE = 2048
@@ -7,7 +8,6 @@ const MAX_SIZE = 2048
 export interface TextTextureOptions {
   text: string
   color: string
-  fontSize: number
   fontFamily: string
   fontWeight: string
   textAlign: TextAlign
@@ -17,14 +17,15 @@ export function createTextLayerTexture(
   options: TextTextureOptions,
 ): { texture: THREE.CanvasTexture; width: number; height: number } {
   const displayText = options.text.trim() || ' '
-  const font = `${options.fontWeight} ${options.fontSize}px ${options.fontFamily}`
+  const renderFontSize = TEXT_TEXTURE_RENDER_FONT_SIZE
+  const font = `${options.fontWeight} ${renderFontSize}px ${options.fontFamily}`
 
   const measure = document.createElement('canvas')
   const measureCtx = measure.getContext('2d')!
   measureCtx.font = font
   const metrics = measureCtx.measureText(displayText)
   const textWidth = Math.ceil(metrics.width)
-  const textHeight = Math.ceil(options.fontSize * 1.3)
+  const textHeight = Math.ceil(renderFontSize * 1.3)
 
   const canvas = document.createElement('canvas')
   canvas.width = Math.min(MAX_SIZE, Math.max(4, textWidth + PADDING * 2))
@@ -52,6 +53,8 @@ export function createTextLayerTexture(
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.premultiplyAlpha = false
+  texture.minFilter = THREE.LinearFilter
+  texture.magFilter = THREE.LinearFilter
   texture.needsUpdate = true
 
   return {

@@ -1,6 +1,6 @@
 import type { MusicVisualizerProject } from '~/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
-import { DEFAULT_SETTINGS } from '~/types/visualizer'
+import { createDefaultProject, DEFAULT_PROJECT_NAME } from '~/utils/defaultProject'
 import {
   deleteProjectFromAccount,
   listAccountProjects,
@@ -10,7 +10,6 @@ import {
   updateProjectInAccount,
 } from '~/utils/projectAccount'
 import { buildProjectFile } from '~/utils/projectFile'
-import { normalizeVisualizerSettings } from '~/utils/projectSettings'
 import type { StoredProjectMeta } from '~/utils/projectStore'
 
 const LAST_PROJECT_KEY = 'mv-last-project-id'
@@ -46,7 +45,7 @@ export function useStudioProjects(options: {
   const message = ref<string | null>(null)
 
   const currentProjectId = ref<string | null>(null)
-  const projectName = ref('Untitled project')
+  const projectName = ref(DEFAULT_PROJECT_NAME)
   const savedProjectName = ref<string | null>(null)
   const isDirty = ref(false)
   const saveAsMode = ref(false)
@@ -281,47 +280,62 @@ export function useStudioProjects(options: {
     }
   }
 
+  async function applyDefaultProject() {
+    const project = createDefaultProject()
+    currentProjectId.value = null
+    projectName.value = project.name
+    savedProjectName.value = null
+    saveAsMode.value = false
+    await options.applyLoadedProject(project)
+    options.onNewProject?.()
+    clearDirty()
+  }
+
   async function createNew() {
     if (isDirty.value) {
       const leave = await confirm('You have unsaved changes. Start a new project anyway?')
       if (!leave) return
     }
 
-    currentProjectId.value = null
-    projectName.value = 'Untitled project'
-    savedProjectName.value = null
-    saveAsMode.value = false
-    options.loadSettings(normalizeVisualizerSettings(DEFAULT_SETTINGS))
-    options.setPreset('neon-pulse')
-    options.syncVisualizerSettings()
-    options.visualizerRef.value?.setPreset('neon-pulse')
-    options.onNewProject?.()
-    clearDirty()
-    closeMenu()
-    setMessage('New project started.')
+    busy.value = true
+    setMessage(null)
+    try {
+      await applyDefaultProject()
+      closeMenu()
+      setMessage('New project started.')
+    } finally {
+      busy.value = false
+    }
   }
 
-  const restoredLastSession = ref(false)
+  const studioInitialized = ref(false)
 
-  async function restoreLastProject() {
-    if (!isLoggedIn.value || !user.value || restoredLastSession.value) return
-    const key = lastProjectStorageKey()
-    if (!key) return
-    const id = localStorage.getItem(key)
-    if (!id) return
+  async function initializeStudio() {
+    if (studioInitialized.value || !authLoaded.value) return
+    if (!options.visualizerRef.value?.applyProject) return
 
-    restoredLastSession.value = true
-    try {
-      const project = await loadProjectFromAccount(id)
-      await options.applyLoadedProject(project)
-      currentProjectId.value = id
-      projectName.value = project.name
-      savedProjectName.value = project.name
-      clearDirty()
-      setMessage(`Restored “${project.name}”.`)
-    } catch {
-      localStorage.removeItem(key)
+    studioInitialized.value = true
+
+    if (isLoggedIn.value && user.value) {
+      const key = lastProjectStorageKey()
+      const id = key ? localStorage.getItem(key) : null
+      if (id) {
+        try {
+          const project = await loadProjectFromAccount(id)
+          await options.applyLoadedProject(project)
+          currentProjectId.value = id
+          projectName.value = project.name
+          savedProjectName.value = project.name
+          clearDirty()
+          setMessage(`Restored “${project.name}”.`)
+          return
+        } catch {
+          if (key) localStorage.removeItem(key)
+        }
+      }
     }
+
+    await applyDefaultProject()
   }
 
   function goToLogin() {
@@ -329,22 +343,29 @@ export function useStudioProjects(options: {
   }
 
   watch(
-    () => authLoaded.value && isLoggedIn.value,
-    async (ready) => {
-      if (ready) {
-        await restoreLastProject()
-        return
-      }
-      if (authLoaded.value && !isLoggedIn.value) {
-        restoredLastSession.value = false
-        currentProjectId.value = null
-        projectName.value = 'Untitled project'
-        savedProjectName.value = null
-        projects.value = []
-        menuOpen.value = false
-      }
+    () => [authLoaded.value, options.visualizerRef.value] as const,
+    async ([loaded]) => {
+      if (!loaded) return
+      await initializeStudio()
     },
     { immediate: true },
+  )
+
+  watch(
+    () => authLoaded.value && !isLoggedIn.value,
+    async (signedOut) => {
+      if (!signedOut) return
+      studioInitialized.value = false
+      currentProjectId.value = null
+      projectName.value = DEFAULT_PROJECT_NAME
+      savedProjectName.value = null
+      projects.value = []
+      menuOpen.value = false
+      if (options.visualizerRef.value?.applyProject) {
+        await applyDefaultProject()
+        studioInitialized.value = true
+      }
+    },
   )
 
   return {

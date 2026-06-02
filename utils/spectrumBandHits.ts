@@ -17,6 +17,8 @@ export const SPECTRUM_BAND_HIT_ENERGY_MIN = 0.12
 export const SPECTRUM_BAND_HIT_RISE_DELTA = 0.04
 /** How long a hit stays active after detection (ms). */
 export const SPECTRUM_BAND_HIT_LATCH_MS = 220
+/** Layer modulation pulse decay after a band hit (ms). */
+export const SPECTRUM_BAND_HIT_PULSE_MS = 160
 
 export interface SpectrumBandHitTracker {
   prevEnergy: number
@@ -97,6 +99,16 @@ export class SpectrumBandHitTrackerStore {
 
   isLatched(bandId: string): boolean {
     return this.latched.get(bandId) ?? false
+  }
+
+  /** Decaying 0–1 pulse for layer modulation — spikes on hit, not sustained while latched. */
+  getHitPulse(bandId: string, now = performance.now()): number {
+    const tracker = this.trackers.get(bandId)
+    if (!tracker || tracker.lastHitAt <= 0) return 0
+    const age = now - tracker.lastHitAt
+    if (age >= SPECTRUM_BAND_HIT_PULSE_MS) return 0
+    const t = age / SPECTRUM_BAND_HIT_PULSE_MS
+    return 1 - t * t
   }
 
   getDisplayLevel(bandId: string): number {

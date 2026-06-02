@@ -107,6 +107,14 @@ function bezierString(bezier?: [number, number, number, number]) {
 function toggleExpanded() {
   expanded.value = !expanded.value
 }
+
+function formatModAmount(value: number) {
+  return value.toFixed(2)
+}
+
+function formatModFrequency(value: number) {
+  return value.toFixed(1)
+}
 </script>
 
 <template>
@@ -187,27 +195,25 @@ function toggleExpanded() {
 
         <label class="studio-label !gap-0.5">
           <span>Change amount</span>
-          <input
-            type="range"
-            min="0"
-            max="2"
-            step="0.05"
-            class="w-full accent-[#ff2d95]"
-            :value="resolved.audio!.amount"
-            @input="emitMod({ audio: { ...resolved.audio!, amount: Number(($event.target as HTMLInputElement).value) } })"
+          <RangeWithTooltip
+            :model-value="resolved.audio!.amount"
+            :min="0"
+            :max="2"
+            :step="0.05"
+            :format="formatModAmount"
+            @update:model-value="emitMod({ audio: { ...resolved.audio!, amount: $event } })"
           />
         </label>
 
         <label class="studio-label !gap-0.5">
           <span>Frequency</span>
-          <input
-            type="range"
-            min="0.1"
-            max="8"
-            step="0.1"
-            class="w-full accent-[#ff2d95]"
-            :value="resolved.audio!.frequency"
-            @input="emitMod({ audio: { ...resolved.audio!, frequency: Number(($event.target as HTMLInputElement).value) } })"
+          <RangeWithTooltip
+            :model-value="resolved.audio!.frequency"
+            :min="0.1"
+            :max="8"
+            :step="0.1"
+            :format="formatModFrequency"
+            @update:model-value="emitMod({ audio: { ...resolved.audio!, frequency: $event } })"
           />
         </label>
 
@@ -274,27 +280,25 @@ function toggleExpanded() {
 
         <label class="studio-label !gap-0.5">
           <span>Change amount</span>
-          <input
-            type="range"
-            min="0"
-            max="2"
-            step="0.05"
-            class="w-full accent-[#ff2d95]"
-            :value="resolved.timeline!.amount"
-            @input="emitMod({ timeline: { ...resolved.timeline!, amount: Number(($event.target as HTMLInputElement).value) } })"
+          <RangeWithTooltip
+            :model-value="resolved.timeline!.amount"
+            :min="0"
+            :max="2"
+            :step="0.05"
+            :format="formatModAmount"
+            @update:model-value="emitMod({ timeline: { ...resolved.timeline!, amount: $event } })"
           />
         </label>
 
         <label class="studio-label !gap-0.5">
           <span>Frequency</span>
-          <input
-            type="range"
-            min="0.1"
-            max="8"
-            step="0.1"
-            class="w-full accent-[#ff2d95]"
-            :value="resolved.timeline!.frequency"
-            @input="emitMod({ timeline: { ...resolved.timeline!, frequency: Number(($event.target as HTMLInputElement).value) } })"
+          <RangeWithTooltip
+            :model-value="resolved.timeline!.frequency"
+            :min="0.1"
+            :max="8"
+            :step="0.1"
+            :format="formatModFrequency"
+            @update:model-value="emitMod({ timeline: { ...resolved.timeline!, frequency: $event } })"
           />
         </label>
 

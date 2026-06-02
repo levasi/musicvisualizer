@@ -139,7 +139,7 @@ function triggerUpload(layerId: string) {
 
 function onImageSelect(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
-  ;(e.target as HTMLInputElement).value = ''
+    ; (e.target as HTMLInputElement).value = ''
   const layerId = uploadTargetLayerId.value
   if (!file || !layerId) return
   applyImageToLayer(layerId, file)
@@ -188,6 +188,26 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
   if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
   return false
+}
+
+function formatScaleValue(value: number) {
+  return value.toFixed(2)
+}
+
+function formatOffsetValue(value: number) {
+  return value.toFixed(2)
+}
+
+function formatRotationValue(value: number) {
+  return `${Math.round(value)}°`
+}
+
+function formatOpacityValue(value: number) {
+  return `${Math.round(value * 100)}%`
+}
+
+function formatFontSizeValue(value: number) {
+  return String(Math.round(value))
 }
 
 function asImage(layer: VisualizerLayer): ImageLayer {
@@ -311,100 +331,53 @@ watch(
       <p class="text-[10px] text-gray-500 uppercase tracking-widest mt-0.5">Images and text on the canvas</p>
     </div>
 
-    <input
-      ref="imageInput"
-      type="file"
-      accept="image/*"
-      class="hidden"
-      @change="onImageSelect"
-    />
+    <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="onImageSelect" />
 
     <div class="overflow-visible divide-y divide-white/5">
       <template v-for="(layer, index) in layers" :key="layer.id">
-        <section
-          class="layer-accordion"
-          :class="selectedId === layer.id ? 'layer-accordion--active' : ''"
-        >
-          <div
-            role="button"
-            tabindex="0"
-            class="studio-section-header layer-accordion-header"
-            @click="toggleAccordion(layer.id)"
-            @keydown.enter.prevent="toggleAccordion(layer.id)"
-            @keydown.space.prevent="toggleAccordion(layer.id)"
-          >
+        <section class="layer-accordion" :class="selectedId === layer.id ? 'layer-accordion--active' : ''">
+          <div role="button" tabindex="0" class="studio-section-header layer-accordion-header"
+            @click="toggleAccordion(layer.id)" @keydown.enter.prevent="toggleAccordion(layer.id)"
+            @keydown.space.prevent="toggleAccordion(layer.id)">
             <span class="flex items-center gap-2 min-w-0 flex-1 normal-case tracking-normal">
-              <button
-                type="button"
-                class="text-gray-400 hover:text-white p-0.5 shrink-0"
-                :title="layer.visible ? 'Hide layer' : 'Show layer'"
-                @click="toggleVisibility(layer, $event)"
-              >
+              <button type="button" class="text-gray-400 hover:text-white p-0.5 shrink-0"
+                :title="layer.visible ? 'Hide layer' : 'Show layer'" @click="toggleVisibility(layer, $event)">
                 <span v-if="layer.visible" class="text-xs">👁</span>
                 <span v-else class="text-xs opacity-40">👁‍🗨</span>
               </button>
-              <span
-                v-if="layer.type === 'image' && asImage(layer).imageUrl"
-                class="w-7 h-7 rounded overflow-hidden shrink-0 border border-white/10 bg-black/40"
-              >
-                <img
-                  :src="asImage(layer).imageUrl!"
-                  alt=""
-                  class="w-full h-full object-cover"
-                />
+              <span v-if="layer.type === 'image' && asImage(layer).imageUrl"
+                class="w-7 h-7 rounded overflow-hidden shrink-0 border border-white/10 bg-black/40">
+                <img :src="asImage(layer).imageUrl!" alt="" class="w-full h-full object-cover" />
               </span>
-              <span
-                v-else-if="layer.type === 'text'"
-                class="w-7 h-7 rounded shrink-0 border border-white/10 bg-black/40 flex items-center justify-center text-[10px] font-semibold text-gray-300"
-              >
+              <span v-else-if="layer.type === 'text'"
+                class="w-7 h-7 rounded shrink-0 border border-white/10 bg-black/40 flex items-center justify-center text-[10px] font-semibold text-gray-300">
                 Aa
               </span>
-              <span
-                v-else
-                class="w-7 h-7 rounded shrink-0 border border-dashed border-white/15 flex items-center justify-center text-[10px] text-gray-600"
-              >
+              <span v-else
+                class="w-7 h-7 rounded shrink-0 border border-dashed border-white/15 flex items-center justify-center text-[10px] text-gray-600">
                 ?
               </span>
               <span class="min-w-0 text-left flex-1">
-                <input
-                  type="text"
-                  class="layer-accordion-name-input"
-                  :value="layer.name"
-                  :title="layer.name"
-                  @click.stop
-                  @keydown.space.stop
-                  @input="patchLayer(layer.id, { name: ($event.target as HTMLInputElement).value })"
-                />
+                <input type="text" class="layer-accordion-name-input" :value="layer.name" :title="layer.name"
+                  @click.stop @keydown.space.stop
+                  @input="patchLayer(layer.id, { name: ($event.target as HTMLInputElement).value })" />
                 <span class="block text-[10px] text-gray-500 normal-case tracking-normal">
                   {{ layerHasContent(layer) ? layerLabel(layer) : (layer.type === 'text' ? 'Empty text' : 'No image') }}
                 </span>
               </span>
             </span>
             <span class="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                class="layer-field-reset"
-                title="Clear all settings"
-                :disabled="isLayerAtDefaults(layer)"
-                @click="clearAllLayerSettings(layer, $event)"
-              >
+              <button type="button" class="layer-field-reset" title="Clear all settings"
+                :disabled="isLayerAtDefaults(layer)" @click="clearAllLayerSettings(layer, $event)">
                 ×
               </button>
               <span class="flex flex-col gap-0.5" @click.stop>
-                <button
-                  type="button"
-                  class="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
-                  :disabled="index === 0"
-                  @click="reorder(layer.id, 'up', $event)"
-                >
+                <button type="button" class="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
+                  :disabled="index === 0" @click="reorder(layer.id, 'up', $event)">
                   ↑
                 </button>
-                <button
-                  type="button"
-                  class="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
-                  :disabled="index === layers.length - 1"
-                  @click="reorder(layer.id, 'down', $event)"
-                >
+                <button type="button" class="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
+                  :disabled="index === layers.length - 1" @click="reorder(layer.id, 'down', $event)">
                   ↓
                 </button>
               </span>
@@ -412,43 +385,25 @@ watch(
             </span>
           </div>
 
-          <div
-            v-show="isExpanded(layer.id) && layer.type === 'image'"
-            class="layer-accordion-body p-3 space-y-3 border-t border-white/5"
-            @dragover.prevent="isDragging = true"
-            @dragleave.prevent="isDragging = false"
-            @drop="onDrop($event, layer.id)"
-          >
+          <div v-show="isExpanded(layer.id) && layer.type === 'image'"
+            class="layer-accordion-body p-3 space-y-3 border-t border-white/5" @dragover.prevent="isDragging = true"
+            @dragleave.prevent="isDragging = false" @drop="onDrop($event, layer.id)">
             <div>
               <p class="studio-label mb-1.5">Image</p>
-              <div
-                class="rounded-lg border border-dashed transition-colors overflow-hidden"
-                :class="isDragging ? 'border-accent/50 bg-accent/5' : 'border-white/15 bg-white/[0.02]'"
-              >
+              <div class="rounded-lg border border-dashed transition-colors overflow-hidden"
+                :class="isDragging ? 'border-accent/50 bg-accent/5' : 'border-white/15 bg-white/[0.02]'">
                 <div v-if="asImage(layer).imageUrl" class="relative max-h-36 bg-black/50">
-                  <img
-                    :src="asImage(layer).imageUrl!"
-                    alt="Layer preview"
-                    class="w-full max-h-36 object-contain"
-                  />
+                  <img :src="asImage(layer).imageUrl!" alt="Layer preview" class="w-full max-h-36 object-contain" />
                 </div>
                 <div v-else class="flex flex-col items-center justify-center gap-2 p-4 min-h-[5rem]">
                   <p class="text-sm text-gray-400 text-center">Upload an image to show it on the canvas</p>
                 </div>
                 <div class="p-2 border-t border-white/10 flex gap-2">
-                  <button
-                    type="button"
-                    class="btn-primary flex-1 text-sm"
-                    @click="triggerUpload(layer.id)"
-                  >
+                  <button type="button" class="btn-primary flex-1 text-sm" @click="triggerUpload(layer.id)">
                     {{ asImage(layer).imageUrl ? 'Replace image' : 'Upload image' }}
                   </button>
-                  <button
-                    v-if="asImage(layer).imageUrl"
-                    type="button"
-                    class="btn-ghost text-sm px-3"
-                    @click="patchLayer(layer.id, { imageUrl: null })"
-                  >
+                  <button v-if="asImage(layer).imageUrl" type="button" class="btn-ghost text-sm px-3"
+                    @click="patchLayer(layer.id, { imageUrl: null })">
                     Remove
                   </button>
                 </div>
@@ -456,33 +411,22 @@ watch(
             </div>
 
             <template v-if="asImage(layer).imageUrl">
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Fit</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="imageLayerFit(asImage(layer)) === IMAGE_LAYER_DEFAULTS.fit"
-                    @click="patchLayer(layer.id, { fit: IMAGE_LAYER_DEFAULTS.fit })"
-                  >
+                    @click.stop="patchLayer(layer.id, { fit: IMAGE_LAYER_DEFAULTS.fit })">
                     ×
                   </button>
                 </span>
-                <select
-                  class="input-field normal-case tracking-normal"
-                  :value="imageLayerFit(asImage(layer))"
-                  @change="patchLayer(layer.id, { fit: ($event.target as HTMLSelectElement).value as ImageFitMode })"
-                >
-                  <option
-                    v-for="(label, mode) in IMAGE_FIT_LABELS"
-                    :key="mode"
-                    :value="mode"
-                  >
+                <select class="input-field normal-case tracking-normal" :value="imageLayerFit(asImage(layer))"
+                  @change="patchLayer(layer.id, { fit: ($event.target as HTMLSelectElement).value as ImageFitMode })">
+                  <option v-for="(label, mode) in IMAGE_FIT_LABELS" :key="mode" :value="mode">
                     {{ label }}
                   </option>
                 </select>
-              </label>
+              </div>
               <p class="text-[10px] text-gray-500 -mt-2">
                 {{
                   imageLayerFit(asImage(layer)) === 'cover'
@@ -492,567 +436,385 @@ watch(
               </p>
 
               <div class="layer-param-stack">
-                <label class="studio-label">
+                <div class="studio-label">
                   <span class="layer-field-head">
                     <span>{{ imageLayerFit(asImage(layer)) === 'cover' ? 'Zoom' : 'Scale' }}</span>
-                    <button
-                      type="button"
-                      class="layer-field-reset"
-                      title="Reset to default"
+                    <button type="button" class="layer-field-reset" title="Reset to default"
                       :disabled="asImage(layer).scale === IMAGE_LAYER_DEFAULTS.scale"
-                      @click="patchLayer(layer.id, { scale: IMAGE_LAYER_DEFAULTS.scale })"
-                    >
+                      @click.stop="patchLayer(layer.id, { scale: IMAGE_LAYER_DEFAULTS.scale })">
                       ×
                     </button>
                   </span>
-                  <input
-                    type="range"
-                    min="0.25"
-                    max="2"
-                    step="0.05"
-                    class="w-full accent-[#ff2d95]"
-                    :value="asImage(layer).scale"
-                    @input="patchLayer(layer.id, { scale: Number(($event.target as HTMLInputElement).value) })"
+                  <RangeWithTooltip
+                    :model-value="asImage(layer).scale"
+                    :min="0.25"
+                    :max="2"
+                    :step="0.05"
+                    :format="formatScaleValue"
+                    @update:model-value="patchLayer(layer.id, { scale: $event })"
                   />
-                </label>
-                <LayerParamModulationButton
-                  :layer="layer"
-                  :frequency-bands="frequencyBands"
-                  layer-type="image"
-                  param-key="scale"
-                  @patch="patchLayerModulations(layer.id, $event)"
-                />
+                </div>
+                <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="image"
+                  param-key="scale" @patch="patchLayerModulations(layer.id, $event)" />
               </div>
 
               <div class="layer-param-stack">
-                <label class="studio-label">
+                <div class="studio-label">
                   <span class="layer-field-head">
                     <span>Position X</span>
-                    <button
-                      type="button"
-                      class="layer-field-reset"
-                      title="Reset to default"
+                    <button type="button" class="layer-field-reset" title="Reset to default"
                       :disabled="asImage(layer).offsetX === IMAGE_LAYER_DEFAULTS.offsetX"
-                      @click="patchLayer(layer.id, { offsetX: IMAGE_LAYER_DEFAULTS.offsetX })"
-                    >
+                      @click.stop="patchLayer(layer.id, { offsetX: IMAGE_LAYER_DEFAULTS.offsetX })">
                       ×
                     </button>
                   </span>
-                  <input
-                    type="range"
-                    min="-1"
-                    max="1"
-                    step="0.01"
-                    class="w-full accent-[#ff2d95]"
-                    :value="asImage(layer).offsetX"
-                    @input="patchLayer(layer.id, { offsetX: Number(($event.target as HTMLInputElement).value) })"
+                  <RangeWithTooltip
+                    :model-value="asImage(layer).offsetX"
+                    :min="-1"
+                    :max="1"
+                    :step="0.01"
+                    :format="formatOffsetValue"
+                    @update:model-value="patchLayer(layer.id, { offsetX: $event })"
                   />
-                </label>
-                <LayerParamModulationButton
-                  :layer="layer"
-                  :frequency-bands="frequencyBands"
-                  layer-type="image"
-                  param-key="offsetX"
-                  @patch="patchLayerModulations(layer.id, $event)"
-                />
+                </div>
+                <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="image"
+                  param-key="offsetX" @patch="patchLayerModulations(layer.id, $event)" />
               </div>
 
               <div class="layer-param-stack">
-                <label class="studio-label">
+                <div class="studio-label">
                   <span class="layer-field-head">
                     <span>Position Y</span>
-                    <button
-                      type="button"
-                      class="layer-field-reset"
-                      title="Reset to default"
+                    <button type="button" class="layer-field-reset" title="Reset to default"
                       :disabled="asImage(layer).offsetY === IMAGE_LAYER_DEFAULTS.offsetY"
-                      @click="patchLayer(layer.id, { offsetY: IMAGE_LAYER_DEFAULTS.offsetY })"
-                    >
+                      @click.stop="patchLayer(layer.id, { offsetY: IMAGE_LAYER_DEFAULTS.offsetY })">
                       ×
                     </button>
                   </span>
-                  <input
-                    type="range"
-                    min="-1"
-                    max="1"
-                    step="0.01"
-                    class="w-full accent-[#ff2d95]"
-                    :value="asImage(layer).offsetY"
-                    @input="patchLayer(layer.id, { offsetY: Number(($event.target as HTMLInputElement).value) })"
+                  <RangeWithTooltip
+                    :model-value="asImage(layer).offsetY"
+                    :min="-1"
+                    :max="1"
+                    :step="0.01"
+                    :format="formatOffsetValue"
+                    @update:model-value="patchLayer(layer.id, { offsetY: $event })"
                   />
-                </label>
-                <LayerParamModulationButton
-                  :layer="layer"
-                  :frequency-bands="frequencyBands"
-                  layer-type="image"
-                  param-key="offsetY"
-                  @patch="patchLayerModulations(layer.id, $event)"
-                />
+                </div>
+                <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="image"
+                  param-key="offsetY" @patch="patchLayerModulations(layer.id, $event)" />
               </div>
 
               <div class="layer-param-stack">
-                <label class="studio-label">
+                <div class="studio-label">
                   <span class="layer-field-head">
                     <span>Rotation</span>
-                    <button
-                      type="button"
-                      class="layer-field-reset"
-                      title="Reset to default"
+                    <button type="button" class="layer-field-reset" title="Reset to default"
                       :disabled="asImage(layer).rotation === IMAGE_LAYER_DEFAULTS.rotation"
-                      @click="patchLayer(layer.id, { rotation: IMAGE_LAYER_DEFAULTS.rotation })"
-                    >
+                      @click.stop="patchLayer(layer.id, { rotation: IMAGE_LAYER_DEFAULTS.rotation })">
                       ×
                     </button>
                   </span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="360"
-                    step="1"
-                    class="w-full accent-[#ff2d95]"
-                    :value="asImage(layer).rotation"
-                    @input="patchLayer(layer.id, { rotation: Number(($event.target as HTMLInputElement).value) })"
+                  <RangeWithTooltip
+                    :model-value="asImage(layer).rotation"
+                    :min="0"
+                    :max="360"
+                    :step="1"
+                    :format="formatRotationValue"
+                    @update:model-value="patchLayer(layer.id, { rotation: $event })"
                   />
-                </label>
-                <LayerParamModulationButton
-                  :layer="layer"
-                  :frequency-bands="frequencyBands"
-                  layer-type="image"
-                  param-key="rotation"
-                  @patch="patchLayerModulations(layer.id, $event)"
-                />
+                </div>
+                <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="image"
+                  param-key="rotation" @patch="patchLayerModulations(layer.id, $event)" />
               </div>
 
               <div class="space-y-2">
                 <div class="layer-field-head">
                   <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      class="accent-[#ff2d95] w-4 h-4"
-                      :checked="asImage(layer).flipH"
-                      @change="patchLayer(layer.id, { flipH: ($event.target as HTMLInputElement).checked })"
-                    />
+                    <input type="checkbox" class="accent-[#ff2d95] w-4 h-4" :checked="asImage(layer).flipH"
+                      @change="patchLayer(layer.id, { flipH: ($event.target as HTMLInputElement).checked })" />
                     Flip horizontal
                   </label>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="!asImage(layer).flipH"
-                    @click="patchLayer(layer.id, { flipH: IMAGE_LAYER_DEFAULTS.flipH })"
-                  >
+                    @click.stop="patchLayer(layer.id, { flipH: IMAGE_LAYER_DEFAULTS.flipH })">
                     ×
                   </button>
                 </div>
                 <div class="layer-field-head">
                   <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      class="accent-[#ff2d95] w-4 h-4"
-                      :checked="asImage(layer).flipV"
-                      @change="patchLayer(layer.id, { flipV: ($event.target as HTMLInputElement).checked })"
-                    />
+                    <input type="checkbox" class="accent-[#ff2d95] w-4 h-4" :checked="asImage(layer).flipV"
+                      @change="patchLayer(layer.id, { flipV: ($event.target as HTMLInputElement).checked })" />
                     Flip vertical
                   </label>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="!asImage(layer).flipV"
-                    @click="patchLayer(layer.id, { flipV: IMAGE_LAYER_DEFAULTS.flipV })"
-                  >
+                    @click.stop="patchLayer(layer.id, { flipV: IMAGE_LAYER_DEFAULTS.flipV })">
                     ×
                   </button>
                 </div>
               </div>
 
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Tint</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="asImage(layer).tint === IMAGE_LAYER_DEFAULTS.tint"
-                    @click="patchLayer(layer.id, { tint: IMAGE_LAYER_DEFAULTS.tint })"
-                  >
+                    @click.stop="patchLayer(layer.id, { tint: IMAGE_LAYER_DEFAULTS.tint })">
                     ×
                   </button>
                 </span>
                 <div class="flex items-center gap-2">
-                  <input
-                    type="color"
-                    class="studio-color w-12 shrink-0"
+                  <input type="color" class="studio-color w-12 shrink-0"
                     :value="toColorInputValue(asImage(layer).tint, '#ffffff')"
-                    @input="patchLayer(layer.id, { tint: ($event.target as HTMLInputElement).value })"
-                  />
-                  <input
-                    type="text"
-                    class="input-field flex-1 font-mono text-xs normal-case tracking-normal"
+                    @input="patchLayer(layer.id, { tint: ($event.target as HTMLInputElement).value })" />
+                  <input type="text" class="input-field flex-1 font-mono text-xs normal-case tracking-normal"
                     :value="asImage(layer).tint"
-                    @input="patchLayer(layer.id, { tint: ($event.target as HTMLInputElement).value })"
-                  />
+                    @input="patchLayer(layer.id, { tint: ($event.target as HTMLInputElement).value })" />
                 </div>
-              </label>
+              </div>
             </template>
 
             <div class="layer-param-stack">
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Opacity</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="layer.opacity === IMAGE_LAYER_DEFAULTS.opacity"
-                    @click="patchLayer(layer.id, { opacity: IMAGE_LAYER_DEFAULTS.opacity })"
-                  >
+                    @click.stop="patchLayer(layer.id, { opacity: IMAGE_LAYER_DEFAULTS.opacity })">
                     ×
                   </button>
                 </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  class="w-full accent-[#ff2d95]"
-                  :value="layer.opacity"
-                  @input="patchLayer(layer.id, { opacity: Number(($event.target as HTMLInputElement).value) })"
+                <RangeWithTooltip
+                  :model-value="layer.opacity"
+                  :min="0"
+                  :max="1"
+                  :step="0.01"
+                  :format="formatOpacityValue"
+                  @update:model-value="patchLayer(layer.id, { opacity: $event })"
                 />
-              </label>
-              <LayerParamModulationButton
-                :layer="layer"
-                :frequency-bands="frequencyBands"
-                layer-type="image"
-                param-key="opacity"
-                @patch="patchLayerModulations(layer.id, $event)"
-              />
+              </div>
+              <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="image"
+                param-key="opacity" @patch="patchLayerModulations(layer.id, $event)" />
             </div>
 
-            <button
-              type="button"
-              class="btn-ghost w-full text-sm text-red-300 border border-red-500/20"
-              @click="deleteLayer(layer.id)"
-            >
+            <button type="button" class="btn-ghost w-full text-sm text-red-300 border border-red-500/20"
+              @click="deleteLayer(layer.id)">
               Delete layer
             </button>
           </div>
 
-          <div
-            v-show="isExpanded(layer.id) && layer.type === 'text'"
-            class="layer-accordion-body p-3 space-y-3 border-t border-white/5"
-          >
-            <label class="studio-label">
+          <div v-show="isExpanded(layer.id) && layer.type === 'text'"
+            class="layer-accordion-body p-3 space-y-3 border-t border-white/5">
+            <div class="studio-label">
               <span class="layer-field-head">
                 <span>Text</span>
-                <button
-                  type="button"
-                  class="layer-field-reset"
-                  title="Reset to default"
+                <button type="button" class="layer-field-reset" title="Reset to default"
                   :disabled="asText(layer).text === TEXT_LAYER_DEFAULTS.text"
-                  @click="patchLayer(layer.id, { text: TEXT_LAYER_DEFAULTS.text })"
-                >
+                  @click.stop="patchLayer(layer.id, { text: TEXT_LAYER_DEFAULTS.text })">
                   ×
                 </button>
               </span>
-              <textarea
-                rows="3"
-                class="input-field normal-case tracking-normal resize-y min-h-[72px]"
+              <textarea rows="3" class="input-field normal-case tracking-normal resize-y min-h-[72px]"
                 :value="asText(layer).text"
-                @input="patchLayer(layer.id, { text: ($event.target as HTMLTextAreaElement).value })"
-              />
-            </label>
+                @input="patchLayer(layer.id, { text: ($event.target as HTMLTextAreaElement).value })" />
+            </div>
 
-            <label class="studio-label">
+            <div class="studio-label">
               <span class="layer-field-head">
                 <span>Color</span>
-                <button
-                  type="button"
-                  class="layer-field-reset"
-                  title="Reset to default"
+                <button type="button" class="layer-field-reset" title="Reset to default"
                   :disabled="asText(layer).color === TEXT_LAYER_DEFAULTS.color"
-                  @click="patchLayer(layer.id, { color: TEXT_LAYER_DEFAULTS.color })"
-                >
+                  @click.stop="patchLayer(layer.id, { color: TEXT_LAYER_DEFAULTS.color })">
                   ×
                 </button>
               </span>
               <div class="flex items-center gap-2">
-                <input
-                  type="color"
-                  class="studio-color w-12 shrink-0"
+                <input type="color" class="studio-color w-12 shrink-0"
                   :value="toColorInputValue(asText(layer).color, '#ffffff')"
-                  @input="patchLayer(layer.id, { color: ($event.target as HTMLInputElement).value })"
-                />
-                <input
-                  type="text"
-                  class="input-field flex-1 font-mono text-xs normal-case tracking-normal"
+                  @input="patchLayer(layer.id, { color: ($event.target as HTMLInputElement).value })" />
+                <input type="text" class="input-field flex-1 font-mono text-xs normal-case tracking-normal"
                   :value="asText(layer).color"
-                  @input="patchLayer(layer.id, { color: ($event.target as HTMLInputElement).value })"
-                />
+                  @input="patchLayer(layer.id, { color: ($event.target as HTMLInputElement).value })" />
               </div>
-            </label>
+            </div>
 
             <div class="layer-param-stack">
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Font size</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="asText(layer).fontSize === TEXT_LAYER_DEFAULTS.fontSize"
-                    @click="patchLayer(layer.id, { fontSize: TEXT_LAYER_DEFAULTS.fontSize })"
-                  >
+                    @click.stop="patchLayer(layer.id, { fontSize: TEXT_LAYER_DEFAULTS.fontSize })">
                     ×
                   </button>
                 </span>
-                <input
-                  type="range"
-                  min="12"
-                  max="160"
-                  step="1"
-                  class="w-full accent-[#ff2d95]"
-                  :value="asText(layer).fontSize"
-                  @input="patchLayer(layer.id, { fontSize: Number(($event.target as HTMLInputElement).value) })"
+                <RangeWithTooltip
+                  :model-value="asText(layer).fontSize"
+                  :min="12"
+                  :max="160"
+                  :step="1"
+                  :format="formatFontSizeValue"
+                  @update:model-value="patchLayer(layer.id, { fontSize: $event })"
                 />
-              </label>
-              <LayerParamModulationButton
-                :layer="layer"
-                :frequency-bands="frequencyBands"
-                layer-type="text"
-                param-key="fontSize"
-                @patch="patchLayerModulations(layer.id, $event)"
-              />
+              </div>
+              <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="text"
+                param-key="fontSize" @patch="patchLayerModulations(layer.id, $event)" />
             </div>
 
-            <label class="studio-label">
+            <div class="studio-label">
               <span class="layer-field-head">
                 <span>Align</span>
-                <button
-                  type="button"
-                  class="layer-field-reset"
-                  title="Reset to default"
+                <button type="button" class="layer-field-reset" title="Reset to default"
                   :disabled="asText(layer).textAlign === TEXT_LAYER_DEFAULTS.textAlign"
-                  @click="patchLayer(layer.id, { textAlign: TEXT_LAYER_DEFAULTS.textAlign })"
-                >
+                  @click.stop="patchLayer(layer.id, { textAlign: TEXT_LAYER_DEFAULTS.textAlign })">
                   ×
                 </button>
               </span>
-              <select
-                class="input-field normal-case tracking-normal"
-                :value="asText(layer).textAlign"
-                @change="patchLayer(layer.id, { textAlign: ($event.target as HTMLSelectElement).value as TextAlign })"
-              >
+              <select class="input-field normal-case tracking-normal" :value="asText(layer).textAlign"
+                @change="patchLayer(layer.id, { textAlign: ($event.target as HTMLSelectElement).value as TextAlign })">
                 <option value="left">Left</option>
                 <option value="center">Center</option>
                 <option value="right">Right</option>
               </select>
-            </label>
+            </div>
 
             <div class="layer-param-stack">
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Scale</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="asText(layer).scale === TEXT_LAYER_DEFAULTS.scale"
-                    @click="patchLayer(layer.id, { scale: TEXT_LAYER_DEFAULTS.scale })"
-                  >
+                    @click.stop="patchLayer(layer.id, { scale: TEXT_LAYER_DEFAULTS.scale })">
                     ×
                   </button>
                 </span>
-                <input
-                  type="range"
-                  min="0.25"
-                  max="2"
-                  step="0.05"
-                  class="w-full accent-[#ff2d95]"
-                  :value="asText(layer).scale"
-                  @input="patchLayer(layer.id, { scale: Number(($event.target as HTMLInputElement).value) })"
+                <RangeWithTooltip
+                  :model-value="asText(layer).scale"
+                  :min="0.25"
+                  :max="2"
+                  :step="0.05"
+                  :format="formatScaleValue"
+                  @update:model-value="patchLayer(layer.id, { scale: $event })"
                 />
-              </label>
-              <LayerParamModulationButton
-                :layer="layer"
-                :frequency-bands="frequencyBands"
-                layer-type="text"
-                param-key="scale"
-                @patch="patchLayerModulations(layer.id, $event)"
-              />
+              </div>
+              <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="text"
+                param-key="scale" @patch="patchLayerModulations(layer.id, $event)" />
             </div>
 
             <div class="layer-param-stack">
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Position X</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="asText(layer).offsetX === TEXT_LAYER_DEFAULTS.offsetX"
-                    @click="patchLayer(layer.id, { offsetX: TEXT_LAYER_DEFAULTS.offsetX })"
-                  >
+                    @click.stop="patchLayer(layer.id, { offsetX: TEXT_LAYER_DEFAULTS.offsetX })">
                     ×
                   </button>
                 </span>
-                <input
-                  type="range"
-                  min="-1"
-                  max="1"
-                  step="0.01"
-                  class="w-full accent-[#ff2d95]"
-                  :value="asText(layer).offsetX"
-                  @input="patchLayer(layer.id, { offsetX: Number(($event.target as HTMLInputElement).value) })"
+                <RangeWithTooltip
+                  :model-value="asText(layer).offsetX"
+                  :min="-1"
+                  :max="1"
+                  :step="0.01"
+                  :format="formatOffsetValue"
+                  @update:model-value="patchLayer(layer.id, { offsetX: $event })"
                 />
-              </label>
-              <LayerParamModulationButton
-                :layer="layer"
-                :frequency-bands="frequencyBands"
-                layer-type="text"
-                param-key="offsetX"
-                @patch="patchLayerModulations(layer.id, $event)"
-              />
+              </div>
+              <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="text"
+                param-key="offsetX" @patch="patchLayerModulations(layer.id, $event)" />
             </div>
 
             <div class="layer-param-stack">
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Position Y</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="asText(layer).offsetY === TEXT_LAYER_DEFAULTS.offsetY"
-                    @click="patchLayer(layer.id, { offsetY: TEXT_LAYER_DEFAULTS.offsetY })"
-                  >
+                    @click.stop="patchLayer(layer.id, { offsetY: TEXT_LAYER_DEFAULTS.offsetY })">
                     ×
                   </button>
                 </span>
-                <input
-                  type="range"
-                  min="-1"
-                  max="1"
-                  step="0.01"
-                  class="w-full accent-[#ff2d95]"
-                  :value="asText(layer).offsetY"
-                  @input="patchLayer(layer.id, { offsetY: Number(($event.target as HTMLInputElement).value) })"
+                <RangeWithTooltip
+                  :model-value="asText(layer).offsetY"
+                  :min="-1"
+                  :max="1"
+                  :step="0.01"
+                  :format="formatOffsetValue"
+                  @update:model-value="patchLayer(layer.id, { offsetY: $event })"
                 />
-              </label>
-              <LayerParamModulationButton
-                :layer="layer"
-                :frequency-bands="frequencyBands"
-                layer-type="text"
-                param-key="offsetY"
-                @patch="patchLayerModulations(layer.id, $event)"
-              />
+              </div>
+              <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="text"
+                param-key="offsetY" @patch="patchLayerModulations(layer.id, $event)" />
             </div>
 
             <div class="layer-param-stack">
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Rotation</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="asText(layer).rotation === TEXT_LAYER_DEFAULTS.rotation"
-                    @click="patchLayer(layer.id, { rotation: TEXT_LAYER_DEFAULTS.rotation })"
-                  >
+                    @click.stop="patchLayer(layer.id, { rotation: TEXT_LAYER_DEFAULTS.rotation })">
                     ×
                   </button>
                 </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="360"
-                  step="1"
-                  class="w-full accent-[#ff2d95]"
-                  :value="asText(layer).rotation"
-                  @input="patchLayer(layer.id, { rotation: Number(($event.target as HTMLInputElement).value) })"
+                <RangeWithTooltip
+                  :model-value="asText(layer).rotation"
+                  :min="0"
+                  :max="360"
+                  :step="1"
+                  :format="formatRotationValue"
+                  @update:model-value="patchLayer(layer.id, { rotation: $event })"
                 />
-              </label>
-              <LayerParamModulationButton
-                :layer="layer"
-                :frequency-bands="frequencyBands"
-                layer-type="text"
-                param-key="rotation"
-                @patch="patchLayerModulations(layer.id, $event)"
-              />
+              </div>
+              <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="text"
+                param-key="rotation" @patch="patchLayerModulations(layer.id, $event)" />
             </div>
 
             <div class="layer-param-stack">
-              <label class="studio-label">
+              <div class="studio-label">
                 <span class="layer-field-head">
                   <span>Opacity</span>
-                  <button
-                    type="button"
-                    class="layer-field-reset"
-                    title="Reset to default"
+                  <button type="button" class="layer-field-reset" title="Reset to default"
                     :disabled="layer.opacity === TEXT_LAYER_DEFAULTS.opacity"
-                    @click="patchLayer(layer.id, { opacity: TEXT_LAYER_DEFAULTS.opacity })"
-                  >
+                    @click.stop="patchLayer(layer.id, { opacity: TEXT_LAYER_DEFAULTS.opacity })">
                     ×
                   </button>
                 </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  class="w-full accent-[#ff2d95]"
-                  :value="layer.opacity"
-                  @input="patchLayer(layer.id, { opacity: Number(($event.target as HTMLInputElement).value) })"
+                <RangeWithTooltip
+                  :model-value="layer.opacity"
+                  :min="0"
+                  :max="1"
+                  :step="0.01"
+                  :format="formatOpacityValue"
+                  @update:model-value="patchLayer(layer.id, { opacity: $event })"
                 />
-              </label>
-              <LayerParamModulationButton
-                :layer="layer"
-                :frequency-bands="frequencyBands"
-                layer-type="text"
-                param-key="opacity"
-                @patch="patchLayerModulations(layer.id, $event)"
-              />
+              </div>
+              <LayerParamModulationButton :layer="layer" :frequency-bands="frequencyBands" layer-type="text"
+                param-key="opacity" @patch="patchLayerModulations(layer.id, $event)" />
             </div>
 
-            <button
-              type="button"
-              class="btn-ghost w-full text-sm text-red-300 border border-red-500/20"
-              @click="deleteLayer(layer.id)"
-            >
+            <button type="button" class="btn-ghost w-full text-sm text-red-300 border border-red-500/20"
+              @click="deleteLayer(layer.id)">
               Delete layer
             </button>
           </div>
-        </section>
 
-        <div class="layer-insert-row relative flex justify-center py-1.5 border-b border-white/5 bg-black/10">
-          <button
-            type="button"
-            class="layer-add-btn"
-            title="Add layer below"
-            @click="toggleAddMenu(index, $event)"
-          >
-            +
-          </button>
-          <div
-            v-if="openAddMenuAfterIndex === index"
-            class="absolute left-1/2 top-full z-30 mt-1 min-w-[140px] -translate-x-1/2 rounded-lg border border-white/10 bg-[#14141a] shadow-xl py-1"
-          >
-            <button
-              type="button"
-              class="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-white/5"
-              @click="insertImageLayerAfter(index)"
-            >
-              {{ LAYER_TYPE_LABELS.image }}
+          <div class="layer-accordion-after">
+            <button type="button" class="layer-add-btn" title="Add layer below" @click="toggleAddMenu(index, $event)">
+              +
             </button>
-            <button
-              type="button"
-              class="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-white/5"
-              @click="insertTextLayerAfter(index)"
-            >
-              {{ LAYER_TYPE_LABELS.text }}
-            </button>
+            <div v-if="openAddMenuAfterIndex === index" class="layer-accordion-after-menu">
+              <button type="button" class="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-white/5"
+                @click="insertImageLayerAfter(index)">
+                {{ LAYER_TYPE_LABELS.image }}
+              </button>
+              <button type="button" class="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-white/5"
+                @click="insertTextLayerAfter(index)">
+                {{ LAYER_TYPE_LABELS.text }}
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
       </template>
     </div>
   </div>
@@ -1062,35 +824,59 @@ watch(
 .studio-section-header {
   @apply w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-400 hover:bg-white/5 transition-colors cursor-pointer;
 }
+
 .studio-label {
   @apply flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500;
 }
+
 .studio-color {
   @apply h-9 rounded cursor-pointer bg-transparent border border-white/10 p-0.5;
 }
+
+.layer-accordion {
+  @apply relative overflow-visible;
+}
+
 .layer-accordion-header {
   @apply gap-2;
 }
+
 .layer-accordion--active .layer-accordion-header {
   @apply bg-accent/10 text-white;
 }
+
 .layer-accordion-name-input {
-  @apply block w-full min-w-0 text-sm truncate text-white bg-transparent border-0 p-0 outline-none
-    normal-case tracking-normal placeholder:text-gray-500
-    focus:ring-1 focus:ring-accent/40 rounded;
+  @apply block w-full min-w-0 text-sm truncate text-white bg-transparent border-0 p-0 outline-none normal-case tracking-normal placeholder:text-gray-500 focus:ring-1 focus:ring-accent/40 rounded;
 }
+
 .layer-accordion-body {
   @apply bg-black/20;
 }
+
+.layer-accordion-after {
+  @apply absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 justify-center pointer-events-none;
+}
+
+.layer-accordion-after-menu {
+  @apply pointer-events-auto absolute left-1/2 top-full z-30 mt-1 min-w-[140px] -translate-x-1/2 rounded-lg border border-white/10 bg-[#14141a] shadow-xl py-1;
+}
+
+.layer-accordion-after .layer-add-btn {
+  @apply pointer-events-auto bg-[#0c0c10];
+}
+
 .layer-field-head {
   @apply flex items-center justify-between gap-2 w-full;
 }
+
 .layer-field-reset {
   @apply shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-gray-500;
 }
+
 .layer-param-stack {
   @apply flex flex-col gap-1.5;
 }
+
 .layer-add-btn {
   @apply w-7 h-7 flex items-center justify-center rounded-full text-base leading-none text-gray-400 border border-white/10 hover:text-white hover:border-accent/50 hover:bg-accent/10 transition-colors;
 }

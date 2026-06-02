@@ -19,7 +19,7 @@ export function getBandDriveValue(
 ): number {
   const band = bands.find((b) => b.id === driveId)
   if (band) {
-    return bandHits?.isLatched(band.id) ? 1 : 0
+    return bandHits?.getHitPulse(band.id) ?? 0
   }
   if (isLegacyAudioDrive(driveId)) {
     return getAudioDriveValue(audio, driveId)
@@ -27,7 +27,7 @@ export function getBandDriveValue(
   return 0
 }
 
-/** Peak drive across selected bands (latched hits only for spectrum bands). */
+/** Peak drive across selected bands (hit pulse for spectrum bands). */
 export function combineBandDrives(
   driveIds: string[],
   bands: SpectrumFrequencyBand[],

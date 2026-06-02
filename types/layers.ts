@@ -166,7 +166,7 @@ export const TEXT_LAYER_DEFAULTS = {
   opacity: 1,
   text: 'Your text',
   color: '#ffffff',
-  fontSize: 48,
+  fontSize: 40,
   fontFamily: 'Inter, system-ui, sans-serif',
   fontWeight: '600',
   textAlign: 'center' as TextAlign,
@@ -248,7 +248,6 @@ export function textLayerContentKey(layer: TextLayer): string {
   return [
     layer.text,
     layer.color,
-    layer.fontSize,
     layer.fontFamily,
     layer.fontWeight,
     layer.textAlign,

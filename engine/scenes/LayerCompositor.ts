@@ -5,11 +5,12 @@ import type { EngineSize, IPresetScene, PresetSceneContext } from '~/engine/type
 import type { CinematicPreset } from '~/types/visualizer'
 import { createTextLayerTexture } from '~/utils/createTextLayerTexture'
 import {
-  computeContainPlaneSize,
   computeCoverPlaneSize,
+  computeContainPlaneSize,
   getViewPlaneSize,
   resetTextureFit,
 } from '~/utils/imageLayerFit'
+import { computeTextPlaneSize } from '~/utils/textLayerFit'
 import { loadUprightImageTexture } from '~/utils/loadUprightImage'
 import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
 import { SpectrumBandHitTrackerStore, type SpectrumDriveSnapshot } from '~/utils/spectrumBandHits'
@@ -218,18 +219,20 @@ export class LayerCompositor implements IPresetScene {
   private fitTextLayer(entry: LayerMeshEntry, layer: TextLayer, ctx: PresetSceneContext) {
     if (!entry.texture) return
 
-    const view = getViewPlaneSize(ctx.size)
     resetTextureFit(entry.texture)
 
-    const contain = computeContainPlaneSize(
+    const view = getViewPlaneSize(ctx.size)
+    const plane = computeTextPlaneSize(
       entry.planeWidth,
       entry.planeHeight,
       view,
+      ctx.size.height,
+      layer.fontSize,
       layer.scale ?? 1,
     )
 
     const prevGeometry = entry.mesh.geometry
-    entry.mesh.geometry = new THREE.PlaneGeometry(contain.width, contain.height)
+    entry.mesh.geometry = new THREE.PlaneGeometry(plane.width, plane.height)
     prevGeometry.dispose()
 
     this.applyTextMaterial(entry.material, layer)
@@ -282,7 +285,6 @@ export class LayerCompositor implements IPresetScene {
     const { texture, width, height } = createTextLayerTexture({
       text: layer.text,
       color: layer.color,
-      fontSize: layer.fontSize,
       fontFamily: layer.fontFamily,
       fontWeight: layer.fontWeight,
       textAlign: layer.textAlign,
@@ -430,11 +432,6 @@ export class LayerCompositor implements IPresetScene {
     if (!this.lastCtx) return
     this.lastCtx = { ...this.lastCtx, size }
     this.refitAllLayers(this.lastCtx)
-    for (const layer of this.lastCtx.settings.layers ?? []) {
-      if (layer.type === 'text' && this.layerIsRenderable(layer)) {
-        this.applyTextTexture(layer.id, layer as TextLayer, this.lastCtx)
-      }
-    }
   }
 
   onSettingsChange(settings: import('~/types/visualizer').VisualizerSettings) {

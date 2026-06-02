@@ -24,6 +24,22 @@ function onBgImageSelect(e: Event) {
   const url = URL.createObjectURL(file)
   patch({ backgroundImage: url })
 }
+
+function formatSensitivity(value: number) {
+  return value.toFixed(1)
+}
+
+function formatSmoothing(value: number) {
+  return value.toFixed(2)
+}
+
+function formatGlow(value: number) {
+  return value.toFixed(1)
+}
+
+function formatParticleCount(value: number) {
+  return String(Math.round(value))
+}
 </script>
 
 <template>
@@ -103,40 +119,40 @@ function onBgImageSelect(e: Event) {
         Audio Reactivity
       </h3>
       <label class="flex flex-col gap-1 text-xs text-gray-400 mb-3">
-        Sensitivity ({{ settings.sensitivity.toFixed(1) }})
-        <input
-          type="range"
-          min="0.5"
-          max="3"
-          step="0.1"
-          :value="settings.sensitivity"
-          class="slider-track"
-          @input="patch({ sensitivity: parseFloat(($event.target as HTMLInputElement).value) })"
-        >
+        Sensitivity
+        <RangeWithTooltip
+          :model-value="settings.sensitivity"
+          :min="0.5"
+          :max="3"
+          :step="0.1"
+          input-class="slider-track"
+          :format="formatSensitivity"
+          @update:model-value="patch({ sensitivity: $event })"
+        />
       </label>
       <label class="flex flex-col gap-1 text-xs text-gray-400 mb-3">
-        Smoothing ({{ settings.smoothing.toFixed(2) }})
-        <input
-          type="range"
-          min="0"
-          max="0.95"
-          step="0.05"
-          :value="settings.smoothing"
-          class="slider-track"
-          @input="patch({ smoothing: parseFloat(($event.target as HTMLInputElement).value) })"
-        >
+        Smoothing
+        <RangeWithTooltip
+          :model-value="settings.smoothing"
+          :min="0"
+          :max="0.95"
+          :step="0.05"
+          input-class="slider-track"
+          :format="formatSmoothing"
+          @update:model-value="patch({ smoothing: $event })"
+        />
       </label>
       <label class="flex flex-col gap-1 text-xs text-gray-400">
-        Glow intensity ({{ settings.glowIntensity.toFixed(1) }})
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          :value="settings.glowIntensity"
-          class="slider-track"
-          @input="patch({ glowIntensity: parseFloat(($event.target as HTMLInputElement).value) })"
-        >
+        Glow intensity
+        <RangeWithTooltip
+          :model-value="settings.glowIntensity"
+          :min="0"
+          :max="1"
+          :step="0.05"
+          input-class="slider-track"
+          :format="formatGlow"
+          @update:model-value="patch({ glowIntensity: $event })"
+        />
       </label>
     </div>
 
@@ -145,16 +161,16 @@ function onBgImageSelect(e: Event) {
         Canvas
       </h3>
       <label class="flex flex-col gap-1 text-xs text-gray-400 mb-3">
-        Particle count ({{ settings.particleCount }})
-        <input
-          type="range"
-          min="20"
-          max="300"
-          step="10"
-          :value="settings.particleCount"
-          class="slider-track"
-          @input="patch({ particleCount: parseInt(($event.target as HTMLInputElement).value, 10) })"
-        >
+        Particle count
+        <RangeWithTooltip
+          :model-value="settings.particleCount"
+          :min="20"
+          :max="300"
+          :step="10"
+          input-class="slider-track"
+          :format="formatParticleCount"
+          @update:model-value="patch({ particleCount: Math.round($event) })"
+        />
       </label>
       <label class="flex flex-col gap-1 text-xs text-gray-400">
         Aspect ratio

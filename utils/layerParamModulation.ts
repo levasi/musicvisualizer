@@ -15,7 +15,7 @@ import {
   type LayerParamTimelineBinding,
 } from '~/types/layerParamModulation'
 import { applyEasing, easingToBipolar } from '~/utils/easing'
-import { combineBandDrives } from '~/utils/layerBandDrives'
+import { combineBandDrives, isLegacyAudioDrive } from '~/utils/layerBandDrives'
 import type { SpectrumBandHitTrackerStore } from '~/utils/spectrumBandHits'
 import { resolveLayerAudioAnimation } from '~/utils/layerAudioAnimation'
 
@@ -201,15 +201,30 @@ export function computeAudioContribution(
   bandHits: SpectrumBandHitTrackerStore | null,
 ): number {
   if (!binding.enabled || !binding.drives.length) return 0
-  const drive = combineBandDrives(binding.drives, bands, bandHits, audio)
-  if (drive <= 0.001) return 0
 
-  const freq = Math.max(0.1, binding.frequency ?? 1)
-  const cycleT = (elapsed * freq) % 1
-  let shaped = applyEasing(cycleT, binding.easing, binding.bezier)
-  if (binding.reverse) shaped = easingToBipolar(shaped)
+  const bandDriveIds = binding.drives.filter(id => bands.some(b => b.id === id))
+  const legacyDriveIds = binding.drives.filter(id => isLegacyAudioDrive(id))
+  let total = 0
 
-  return shaped * binding.amount * drive * mix
+  if (bandDriveIds.length && bandHits) {
+    const drive = combineBandDrives(bandDriveIds, bands, bandHits, audio)
+    if (drive > 0.001) {
+      total += drive * binding.amount * mix
+    }
+  }
+
+  if (legacyDriveIds.length) {
+    const drive = combineBandDrives(legacyDriveIds, bands, bandHits, audio)
+    if (drive > 0.001) {
+      const freq = Math.max(0.1, binding.frequency ?? 1)
+      const cycleT = (elapsed * freq) % 1
+      let shaped = applyEasing(cycleT, binding.easing, binding.bezier)
+      if (binding.reverse) shaped = easingToBipolar(shaped)
+      total += shaped * binding.amount * drive * mix
+    }
+  }
+
+  return total
 }
 
 export function computeTimelineContribution(

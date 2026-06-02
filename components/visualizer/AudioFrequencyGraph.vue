@@ -28,6 +28,27 @@ const wrapRef = ref<HTMLDivElement | null>(null)
 const hoverHz = ref<number | null>(null)
 const hoverXCss = ref(0)
 const hoverCanvasX = ref<number | null>(null)
+const dragHz = ref<number | null>(null)
+const dragXCss = ref(0)
+const canvasLayoutTick = ref(0)
+
+const tooltipHz = computed(() => {
+  if (isDraggingBand.value && dragHz.value != null) return dragHz.value
+  if (!isDraggingBand.value && hoverHz.value != null) return hoverHz.value
+  return null
+})
+
+const tooltipXCss = computed(() => (isDraggingBand.value ? dragXCss.value : hoverXCss.value))
+
+const PLOT_BOTTOM_PAD_RATIO = 0.14
+
+const tooltipTopCss = computed(() => {
+  canvasLayoutTick.value
+  const canvas = canvasRef.value
+  if (!canvas) return 0
+  const rect = canvas.getBoundingClientRect()
+  return rect.height * (1 - PLOT_BOTTOM_PAD_RATIO)
+})
 
 const selectedBandId = ref<string | null>(null)
 const editingBandId = ref<string | null>(null)
@@ -95,6 +116,15 @@ function customBandAtHz(hz: number): SpectrumFrequencyBand | null {
     const { lowHz, highHz } = bandRange(band)
     return hz >= lowHz && hz <= highHz
   }) ?? null
+}
+
+function setDragTooltip(clientX: number, hz: number) {
+  dragHz.value = Math.round(clampHz(hz))
+  const canvas = canvasRef.value
+  if (canvas) {
+    const rect = canvas.getBoundingClientRect()
+    dragXCss.value = clientX - rect.left
+  }
 }
 
 function clientXToHz(clientX: number) {
@@ -204,7 +234,9 @@ function cancelRename() {
 
 function onWindowPointerMove(event: MouseEvent) {
   if (!dragBandId) return
-  patchBand(dragBandId, { centerHz: Math.round(clampHz(clientXToHz(event.clientX))) })
+  const hz = clampHz(clientXToHz(event.clientX))
+  patchBand(dragBandId, { centerHz: Math.round(hz) })
+  setDragTooltip(event.clientX, hz)
   didDrag = true
   isDraggingBand.value = true
 }
@@ -214,6 +246,7 @@ function endPointerDrag() {
   window.removeEventListener('mouseup', onWindowPointerUp)
   dragBandId = null
   isDraggingBand.value = false
+  dragHz.value = null
 }
 
 function onWindowPointerUp() {
@@ -239,6 +272,7 @@ function onCanvasPointerDown(event: MouseEvent) {
     selectedBandId.value = hit.id
     dragBandId = hit.id
     isDraggingBand.value = true
+    setDragTooltip(event.clientX, hz)
   } else {
     selectedBandId.value = null
     dragBandId = null
@@ -256,6 +290,7 @@ function onCanvasPointerDownLabel(event: MouseEvent, band: SpectrumFrequencyBand
   didDrag = false
   dragBandId = band.id
   isDraggingBand.value = true
+  setDragTooltip(event.clientX, band.centerHz)
   window.addEventListener('mousemove', onWindowPointerMove)
   window.addEventListener('mouseup', onWindowPointerUp)
 }
@@ -280,6 +315,7 @@ function resizeCanvas() {
     canvas.width = w
     canvas.height = h
   }
+  canvasLayoutTick.value++
 }
 
 function drawIsolatedBand(
@@ -516,11 +552,11 @@ onUnmounted(() => {
         </button>
       </div>
       <div
-        v-if="hoverHz != null && !isDraggingBand"
-        class="freq-graph-tooltip pointer-events-none absolute z-10 px-2 py-0.5 rounded-md border border-white/40 bg-[#0a0a0f]/95 text-[10px] font-medium text-gray-200 tabular-nums shadow-lg -translate-x-1/2"
-        :style="{ left: `${hoverXCss}px`, top: '6px' }"
+        v-if="tooltipHz != null"
+        class="freq-graph-tooltip pointer-events-none absolute z-10 px-2 py-0.5 rounded-md border border-white/40 bg-[#0a0a0f]/95 text-[10px] font-medium text-gray-200 tabular-nums shadow-lg -translate-x-1/2 -translate-y-full"
+        :style="{ left: `${tooltipXCss}px`, top: `${tooltipTopCss}px` }"
       >
-        {{ formatSpectrumHz(hoverHz) }}
+        {{ formatSpectrumHz(tooltipHz) }}
       </div>
     </div>
     <p class="text-[9px] text-gray-600 mt-1.5 leading-snug">

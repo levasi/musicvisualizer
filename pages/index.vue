@@ -3,8 +3,12 @@ import type { FrequencySpectrumFrame } from '~/types/frequencySpectrum'
 import type { MusicVisualizerProject } from '~/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_TRACK_URL } from '~/utils/defaultTrack'
+import { createDefaultProject, DEFAULT_PROJECT_PRESET } from '~/utils/defaultProject'
 import type { ExportStatus } from '~/composables/useVisualizationExport'
 import { mergeProjectSettings } from '~/utils/projectFile'
+
+const starterProject = createDefaultProject()
+const starterSettings = mergeProjectSettings(starterProject)
 
 useHead({ title: 'Music Visualizer — Cinematic Studio' })
 
@@ -52,10 +56,8 @@ const canExport = computed(() => {
   if (!v) return false
   return visualizerReady() && (v.exportStatus ?? 'idle') === 'idle'
 })
-const { settings, preset, updateSettings, setPreset, loadSettings } = useVisualizerSettings({
-  layers: [],
-  selectedLayerId: null,
-})
+const { settings, preset, updateSettings, setPreset, loadSettings } = useVisualizerSettings(starterSettings)
+preset.value = DEFAULT_PROJECT_PRESET
 const hasAudio = ref(true)
 
 function readFrequencyFrame() {
