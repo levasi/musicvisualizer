@@ -328,7 +328,6 @@ watch(
   <div class="studio-panel flex flex-col bg-[#0c0c10] border border-white/5 rounded-xl">
     <div class="px-4 py-3 border-b border-white/5 shrink-0">
       <h2 class="text-sm font-semibold tracking-wide text-white">Layers</h2>
-      <p class="text-[10px] text-gray-500 uppercase tracking-widest mt-0.5">Images and text on the canvas</p>
     </div>
 
     <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="onImageSelect" />
@@ -340,6 +339,16 @@ watch(
             @click="toggleAccordion(layer.id)" @keydown.enter.prevent="toggleAccordion(layer.id)"
             @keydown.space.prevent="toggleAccordion(layer.id)">
             <span class="flex items-center gap-2 min-w-0 flex-1 normal-case tracking-normal">
+              <span class="flex flex-col gap-0.5" @click.stop>
+                <button type="button" class="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
+                  :disabled="index === 0" @click="reorder(layer.id, 'up', $event)">
+                  ↑
+                </button>
+                <button type="button" class="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
+                  :disabled="index === layers.length - 1" @click="reorder(layer.id, 'down', $event)">
+                  ↓
+                </button>
+              </span>
               <button type="button" class="text-gray-400 hover:text-white p-0.5 shrink-0"
                 :title="layer.visible ? 'Hide layer' : 'Show layer'" @click="toggleVisibility(layer, $event)">
                 <span v-if="layer.visible" class="text-xs">👁</span>
@@ -371,16 +380,6 @@ watch(
                 :disabled="isLayerAtDefaults(layer)" @click="clearAllLayerSettings(layer, $event)">
                 ×
               </button>
-              <span class="flex flex-col gap-0.5" @click.stop>
-                <button type="button" class="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
-                  :disabled="index === 0" @click="reorder(layer.id, 'up', $event)">
-                  ↑
-                </button>
-                <button type="button" class="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
-                  :disabled="index === layers.length - 1" @click="reorder(layer.id, 'down', $event)">
-                  ↓
-                </button>
-              </span>
               <span class="text-gray-500">{{ isExpanded(layer.id) ? '−' : '+' }}</span>
             </span>
           </div>

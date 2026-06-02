@@ -1,6 +1,6 @@
 # Music Visualizer
 
-Production-ready music visualizer built with **Nuxt 3**, **Vue 3**, **TypeScript**, **Tailwind CSS**, and the **Web Audio API**. Upload audio, pick from 5 visual presets, customize colors and reactivity, and embed in any web app.
+A production-ready **cinematic music visualizer studio** built with **Nuxt 3**, **Vue 3**, **TypeScript**, **Tailwind CSS**, **Three.js**, and the **Web Audio API**. Upload a track, compose image and text layers, tune audio reactivity, save projects, and export a synced video—or embed the visualizer in any web app.
 
 ## Quick start
 
@@ -11,23 +11,73 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
-## Features
+Set `NUXT_AUTH_SECRET` (min 16 characters) before running in production.
 
-- **Audio**: MP3, WAV, OGG upload (drag & drop), play / pause / restart, timeline scrubber
-- **Analysis**: `AnalyserNode` → volume, bass, mids, treble via FFT bin grouping
-- **5 presets**: circular spectrum, waveform, bars, particles, album pulse
-- **Customization**: colors, background, sensitivity, smoothing, glow, particles, aspect ratio (16:9, 9:16, 1:1)
-- **Embed**: Vue component, iframe route, `<music-visualizer>` web component
+## Main features
+
+### Studio editor
+
+- **Project menu** — rename projects, upload audio (MP3 / WAV / OGG), set BPM (0 = auto-detect), save, save-as, and switch between saved projects
+- **Layers panel** — stack **image** and **text** layers with drag-and-drop ordering, visibility toggles, and per-layer settings
+- **Frequency spectrum** — interactive graph with custom bands (e.g. kick, snare, hi-hat); bands drive layer parameter modulations
+- **Audio player** — play, pause, restart, scrub timeline, volume, and mute
+- **Video export** — record the full visualization with synced audio to **WebM**
+- **Starter project** — loads with a curated background, text layer, frequency bands, and audio-reactive modulations out of the box
+
+### Visual engine (WebGL)
+
+- **8 cinematic presets** — `neon-pulse`, `liquid-bass`, `dark-energy`, `hologram`, `dreamwave`, `trap-nation`, `cyber-glitch`, `cosmic-space`
+- **5 legacy canvas presets** — circular spectrum, waveform, bars, particles, album pulse (fallback mode)
+- **GPU pipeline** — Three.js scenes, GLSL shaders, bloom, chromatic aberration, trails, vignette, film grain, and adaptive performance tiers
+- **Aspect ratios** — 16:9, 9:16, 1:1
+- **Post-FX & camera** — bloom, motion blur, god rays, auto-orbit, bass shake, zoom pulses
+
+### Audio analysis & reactivity
+
+- **Real-time FFT** — volume, bass, mids, treble, transients, kick / snare / hi-hat hits
+- **Beat detection** — BPM estimation, bar phase, beat pulse envelope
+- **Essentia.js** — optional enhanced analysis via a Web Worker
+- **Custom frequency bands** — user-placed bands on the spectrum graph trigger short hit pulses for tight, musical layer motion
+- **Layer modulations** — bind any layer parameter (opacity, scale, position, rotation, font size) to spectrum bands or MIR signals (kick, bass, snare, beat, vocals, energy, mood, etc.) with amount, easing, and reverse controls
+
+### Projects & accounts
+
+- **Cloud projects** — register, sign in, and persist projects to SQLite (settings, embedded audio, and image assets as base64)
+- **Guest mode** — edit locally without an account; saving prompts login
+- **Portable format** — `.mvproj.json` project snapshots with versioned settings
+
+### Embedding
+
+- **Vue / Nuxt component** — drop in `<MusicVisualizer />` with props for preset, settings, and audio URL
+- **iframe route** — `/embed/visualizer` with query-param configuration
+- **Web component** — `<music-visualizer>` custom element
+- **postMessage API** — parent ↔ iframe control (play, pause, preset changes, settings updates)
+- **Runtime API** — `window.visualizerAPI` for play/pause, preset switching, image/audio loading
+
+See [docs/VISUAL_ENGINE.md](docs/VISUAL_ENGINE.md) for engine architecture, shader pipeline, and embed API details.
+
+## Tech stack
+
+| Layer | Tools |
+|-------|-------|
+| App | Nuxt 3, Vue 3, TypeScript, Tailwind CSS |
+| Visuals | Three.js, GLSL shaders, EffectComposer post-processing |
+| Audio | Web Audio API, AnalyserNode, Essentia.js (Web Worker) |
+| Backend | Nitro server routes, SQLite (`better-sqlite3`), JWT sessions |
+| Export | Canvas capture + MediaRecorder (WebM) |
 
 ## Project structure
 
 ```
-components/visualizer/   # UI + canvas + presets
-composables/             # useAudioAnalyzer, useVisualizerSettings, useEmbedMessaging
-utils/frequencyBands.ts  # Band extraction + embed query parsing
-types/visualizer.ts      # Shared TypeScript types
-pages/index.vue          # Full studio UI
-pages/embed/visualizer.vue  # Minimal embed (no chrome)
+components/visualizer/   # Studio UI, canvas/WebGL, presets, layers panel
+components/auth/           # Login, register, nav
+composables/             # Audio analyzer, reactive state, projects, export
+engine/                    # Three.js visual engine, shaders, export recorder
+pages/                     # Studio (index), auth, embed routes
+server/api/                # Auth + project CRUD
+types/                     # Visualizer, layer, project, and spectrum types
+utils/                     # Audio analysis, layer modulations, project I/O
+docs/VISUAL_ENGINE.md      # Engine architecture reference
 ```
 
 ## Embedding
@@ -37,7 +87,7 @@ pages/embed/visualizer.vue  # Minimal embed (no chrome)
 ```vue
 <MusicVisualizer
   :audio-url="audioUrl"
-  preset="bars"
+  preset="neon-pulse"
   :settings="{ primaryColor: '#8b5cf6', sensitivity: 1.5 }"
   :autoplay="false"
 />
@@ -47,7 +97,7 @@ pages/embed/visualizer.vue  # Minimal embed (no chrome)
 
 ```html
 <iframe
-  src="https://your-domain.com/embed/visualizer?preset=bars&bg=%23000000&primary=8b5cf6"
+  src="https://your-domain.com/embed/visualizer?preset=neon-pulse&bg=%23000000&primary=8b5cf6"
   width="100%"
   height="500"
   allow="autoplay"
@@ -62,29 +112,26 @@ pages/embed/visualizer.vue  # Minimal embed (no chrome)
 iframe.contentWindow.postMessage({
   source: 'music-visualizer-parent',
   type: 'play', // pause | restart | changePreset | updateSettings | loadAudio
-  payload: { preset: 'particles' },
+  payload: { preset: 'liquid-bass' },
 }, '*')
 ```
 
 **iframe → parent**: `ready`, `playing`, `paused`, `timeupdate`, `ended`
 
-### Web Component
+### Web component
 
 ```html
-<music-visualizer preset="circular" audio="/track.mp3" height="500px"></music-visualizer>
+<music-visualizer preset="neon-pulse" audio="/track.mp3" height="500px"></music-visualizer>
 ```
 
-## Web Audio flow
+## Scripts
 
-1. `HTMLAudioElement` plays the uploaded file
-2. On first play, `AudioContext` + `createMediaElementSource(audio)` → `AnalyserNode` → destination
-3. Each animation frame (while playing): `getByteFrequencyData` / `getByteTimeDomainData`
-4. `extractFrequencyBands()` maps bins to bass (20–250 Hz), mids (250–2 kHz), treble (2–16 kHz)
-5. Preset renderers draw to `<canvas>` via `requestAnimationFrame`
-
-## Future exports
-
-Types in `types/visualizer.ts` include `ExportCapabilities` placeholders for video export, reels, templates, accounts, and saved presets.
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start dev server |
+| `npm run build` | Production build |
+| `npm run preview` | Preview production build |
+| `npm run typecheck` | TypeScript check |
 
 ## License
 

@@ -51,10 +51,10 @@ export function useStudioProjects(options: {
   const saveAsMode = ref(false)
 
   const currentLabel = computed(() => {
-    if (!authLoaded.value) return 'Checking account…'
-    if (!isLoggedIn.value) return 'Not signed in'
     const name = projectName.value.trim() || 'Untitled project'
-    return isDirty.value ? `${name} ·` : name
+    if (!authLoaded.value) return 'Checking account…'
+    if (isDirty.value) return `${name} ·`
+    return name
   })
 
   function lastProjectStorageKey() {
@@ -112,9 +112,8 @@ export function useStudioProjects(options: {
   }
 
   async function toggleMenu() {
-    if (!requireAuth('manage projects')) return
     menuOpen.value = !menuOpen.value
-    if (menuOpen.value) {
+    if (menuOpen.value && isLoggedIn.value) {
       await refreshProjects()
     }
   }
@@ -191,6 +190,7 @@ export function useStudioProjects(options: {
 
   function setDraftProjectName(name: string) {
     projectName.value = name.trim() || 'Untitled project'
+    markDirty()
   }
 
   async function save(asNew = false) {
@@ -225,7 +225,6 @@ export function useStudioProjects(options: {
   }
 
   function startSaveAs() {
-    if (!requireAuth('save projects')) return
     saveAsMode.value = true
     currentProjectId.value = null
     markDirty()
@@ -233,6 +232,7 @@ export function useStudioProjects(options: {
   }
 
   async function openProject(id: string) {
+    if (!requireAuth('open saved projects')) return
     if (isDirty.value && currentProjectId.value !== id) {
       const leave = await confirm('You have unsaved changes. Open another project anyway?')
       if (!leave) return
@@ -258,6 +258,7 @@ export function useStudioProjects(options: {
   }
 
   async function removeProject(id: string, name: string) {
+    if (!requireAuth('delete projects')) return
     const confirmed = await confirm(`Delete “${name}”? This cannot be undone.`, {
       title: 'Delete project',
       confirmLabel: 'Delete',

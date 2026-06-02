@@ -2,7 +2,7 @@
 import type { FrequencySpectrumFrame } from '~/types/frequencySpectrum'
 import type { MusicVisualizerProject } from '~/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
-import { DEFAULT_TRACK_URL } from '~/utils/defaultTrack'
+import { DEFAULT_TRACK_URL, DEFAULT_TRACK_NAME } from '~/utils/defaultTrack'
 import { createDefaultProject, DEFAULT_PROJECT_PRESET } from '~/utils/defaultProject'
 import type { ExportStatus } from '~/composables/useVisualizationExport'
 import { mergeProjectSettings } from '~/utils/projectFile'
@@ -59,6 +59,8 @@ const canExport = computed(() => {
 const { settings, preset, updateSettings, setPreset, loadSettings } = useVisualizerSettings(starterSettings)
 preset.value = DEFAULT_PROJECT_PRESET
 const hasAudio = ref(true)
+
+const audioFileName = computed(() => visualizerRef.value?.fileName || DEFAULT_TRACK_NAME)
 
 function readFrequencyFrame() {
   return visualizerRef.value?.getFrequencyFrame() ?? null
@@ -148,6 +150,8 @@ function onLayerImage({ layerId, url }: { layerId: string; url: string }) {
           <ProjectMenu
             v-model:open="menuOpen"
             :project-name="projectName"
+            :project-bpm="settings.projectBpm"
+            :audio-file-name="audioFileName"
             :projects="projects"
             :projects-loading="projectsLoading"
             :busy="projectBusy"
@@ -166,6 +170,8 @@ function onLayerImage({ layerId, url }: { layerId: string; url: string }) {
             @delete="removeProject($event.id, $event.name)"
             @login="goToLogin()"
             @toggle="toggleMenu()"
+            @audio-select="onFileSelect"
+            @update:project-bpm="onSettingsPatch({ projectBpm: $event })"
           />
 
           <div v-if="visualizerRef?.exportStatus && visualizerRef.exportStatus !== 'idle'"
@@ -204,7 +210,6 @@ function onLayerImage({ layerId, url }: { layerId: string; url: string }) {
       class="flex-1 min-h-0 flex flex-col xl:flex-row max-w-[1800px] mx-auto w-full p-3 lg:p-5 gap-3 overflow-hidden">
       <aside
         class="studio-sidebar-scroll w-full xl:w-[320px] shrink-0 flex flex-col gap-3 min-h-0 max-h-[38vh] xl:max-h-none overflow-y-auto">
-        <AudioUploader @select="onFileSelect" />
         <LayersPanel :settings="settings" class="shrink-0 flex-1 min-h-0" @update:settings="onSettingsPatch"
           @layer-image="onLayerImage" />
       </aside>
