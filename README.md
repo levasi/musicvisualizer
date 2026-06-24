@@ -1,6 +1,6 @@
 # Music Visualizer
 
-A production-ready **cinematic music visualizer studio** built with **Nuxt 3**, **Vue 3**, **TypeScript**, **Tailwind CSS**, **Three.js**, and the **Web Audio API**. Upload a track, compose image and text layers, tune audio reactivity, save projects, and export a synced video—or embed the visualizer in any web app.
+A production-ready **cinematic music visualizer studio** built with **Next.js**, **React**, **TypeScript**, **Tailwind CSS**, **Three.js**, and the **Web Audio API**. Upload a track, compose image and text layers, tune audio reactivity, save projects, and export a synced video—or embed the visualizer in any web app.
 
 ## Quick start
 
@@ -11,7 +11,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
-Set `NUXT_AUTH_SECRET` (min 16 characters) before running in production.
+Set `AUTH_SECRET` (min 16 characters) before running in production. `NUXT_AUTH_SECRET` is still accepted for compatibility.
 
 ## Main features
 
@@ -60,7 +60,7 @@ See [docs/VISUAL_ENGINE.md](docs/VISUAL_ENGINE.md) for engine architecture, shad
 
 | Layer | Tools |
 |-------|-------|
-| App | Nuxt 3, Vue 3, TypeScript, Tailwind CSS |
+| App | Next.js 15, React 19, TypeScript, Tailwind CSS |
 | Visuals | Three.js, GLSL shaders, EffectComposer post-processing |
 | Audio | Web Audio API, AnalyserNode, Essentia.js (Web Worker) |
 | Backend | Nitro server routes, SQLite (`better-sqlite3`), JWT sessions |
@@ -69,12 +69,13 @@ See [docs/VISUAL_ENGINE.md](docs/VISUAL_ENGINE.md) for engine architecture, shad
 ## Project structure
 
 ```
-components/visualizer/   # Studio UI, canvas/WebGL, presets, layers panel
+app/                       # Next.js App Router pages & API routes
+components/visualizer/     # Studio UI, canvas/WebGL, presets, layers panel
 components/auth/           # Login, register, nav
-composables/             # Audio analyzer, reactive state, projects, export
+lib/hooks/                 # Audio analyzer, reactive state, projects, export
+lib/providers/             # Auth & confirm dialog context
+lib/server/                # SQLite, JWT sessions, project validation
 engine/                    # Three.js visual engine, shaders, export recorder
-pages/                     # Studio (index), auth, embed routes
-server/api/                # Auth + project CRUD
 types/                     # Visualizer, layer, project, and spectrum types
 utils/                     # Audio analysis, layer modulations, project I/O
 docs/VISUAL_ENGINE.md      # Engine architecture reference
@@ -84,12 +85,14 @@ docs/VISUAL_ENGINE.md      # Engine architecture reference
 
 ### Vue / Nuxt component
 
-```vue
+```tsx
+import { MusicVisualizer } from '@/components/visualizer/MusicVisualizer'
+
 <MusicVisualizer
-  :audio-url="audioUrl"
+  audioUrl={audioUrl}
   preset="neon-pulse"
-  :settings="{ primaryColor: '#8b5cf6', sensitivity: 1.5 }"
-  :autoplay="false"
+  settings={{ primaryColor: '#8b5cf6', sensitivity: 1.5 }}
+  autoplay={false}
 />
 ```
 
@@ -130,7 +133,7 @@ iframe.contentWindow.postMessage({
 |---------|-------------|
 | `npm run dev` | Start dev server |
 | `npm run build` | Production build |
-| `npm run preview` | Preview production build |
+| `npm run start` | Start production server |
 | `npm run typecheck` | TypeScript check |
 
 ## License

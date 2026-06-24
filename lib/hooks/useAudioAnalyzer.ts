@@ -1,0 +1,433 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { extractFrequencyBands, smoothBands } from '@/utils/frequencyBands'
+import type { FrequencyBands } from '@/types/visualizer'
+
+export interface AudioAnalyzerState {
+  isPlaying: boolean
+  isReady: boolean
+  currentTime: number
+  duration: number
+  progress: number
+}
+
+type SmoothingSource = number | (() => number)
+
+function resolveSmoothing(source: SmoothingSource | undefined): number {
+  if (source === undefined) return 0.75
+  return typeof source === 'function' ? source() : source
+}
+
+/**
+ * Web Audio API analyzer hook.
+ */
+export function useAudioAnalyzer(options?: {
+  fftSize?: number
+  smoothing?: SmoothingSource
+}) {
+  const fftSize = options?.fftSize ?? 2048
+  const smoothingOption = options?.smoothing
+
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const audioContextRef = useRef<AudioContext | null>(null)
+  const analyserRef = useRef<AnalyserNode | null>(null)
+  const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null)
+  const gainNodeRef = useRef<GainNode | null>(null)
+
+  const [playbackVolume, setPlaybackVolumeState] = useState(1)
+  const [playbackMuted, setPlaybackMutedState] = useState(false)
+  const volumeBeforeMuteRef = useRef(1)
+
+  const frequencyDataRef = useRef(new Uint8Array(fftSize / 2))
+  const waveformDataRef = useRef(new Uint8Array(fftSize))
+  const floatWaveformDataRef = useRef(new Float32Array(fftSize))
+  const bandsRef = useRef<FrequencyBands>({ volume: 0, bass: 0, mids: 0, treble: 0 })
+  const smoothedBandsRef = useRef<FrequencyBands>({ volume: 0, bass: 0, mids: 0, treble: 0 })
+
+  const [state, setState] = useState<AudioAnalyzerState>({
+    isPlaying: false,
+    isReady: false,
+    currentTime: 0,
+    duration: 0,
+    progress: 0,
+  })
+
+  const objectUrlRef = useRef<string | null>(null)
+  const lastSourceFileRef = useRef<File | null>(null)
+  const cachedAudioBlobRef = useRef<{ blob: Blob; name: string } | null>(null)
+
+  const getSmoothingFactor = useCallback((): number => {
+    const s = resolveSmoothing(smoothingOption)
+    return Math.max(0, Math.min(0.95, s))
+  }, [smoothingOption])
+
+  const initAudioGraph = useCallback(
+    (audio: HTMLAudioElement) => {
+      if (sourceNodeRef.current) return
+
+      const ctx = new AudioContext()
+      const analyserNode = ctx.createAnalyser()
+      analyserNode.fftSize = fftSize
+      analyserNode.smoothingTimeConstant = 0.8
+
+      const gain = ctx.createGain()
+      gain.gain.value = playbackMuted ? 0 : playbackVolume
+
+      const source = ctx.createMediaElementSource(audio)
+      source.connect(analyserNode)
+      source.connect(gain)
+      gain.connect(ctx.destination)
+
+      audioContextRef.current = ctx
+      analyserRef.current = analyserNode
+      gainNodeRef.current = gain
+      sourceNodeRef.current = source
+
+      frequencyDataRef.current = new Uint8Array(analyserNode.frequencyBinCount)
+      waveformDataRef.current = new Uint8Array(analyserNode.fftSize)
+    },
+    [fftSize, playbackMuted, playbackVolume],
+  )
+
+  const ensureContextRunning = useCallback(async () => {
+    const ctx = audioContextRef.current
+    if (ctx?.state === 'suspended') {
+      try {
+        await ctx.resume()
+      } catch {
+        // Autoplay policy — resume on next user gesture
+      }
+    }
+  }, [])
+
+  const sampleFrame = useCallback(
+    (sensitivity = 1) => {
+      const node = analyserRef.current
+      const ctx = audioContextRef.current
+      if (!node || !ctx) return
+
+      const freq = frequencyDataRef.current
+      const wave = waveformDataRef.current
+      node.getByteFrequencyData(freq)
+      node.getByteTimeDomainData(wave)
+      if (floatWaveformDataRef.current.length !== node.fftSize) {
+        floatWaveformDataRef.current = new Float32Array(node.fftSize)
+      }
+      node.getFloatTimeDomainData(floatWaveformDataRef.current)
+
+      const raw = extractFrequencyBands(freq, ctx.sampleRate, node.fftSize, sensitivity)
+      bandsRef.current = raw
+      smoothedBandsRef.current = smoothBands(
+        smoothedBandsRef.current,
+        raw,
+        getSmoothingFactor(),
+      )
+    },
+    [getSmoothingFactor],
+  )
+
+  const applyGainLevel = useCallback(() => {
+    const gain = gainNodeRef.current
+    const ctx = audioContextRef.current
+    if (!gain || !ctx) return
+    const level = playbackMuted ? 0 : playbackVolume
+    gain.gain.setValueAtTime(level, ctx.currentTime)
+  }, [playbackMuted, playbackVolume])
+
+  const setPlaybackVolume = useCallback(
+    (level: number) => {
+      const v = Math.max(0, Math.min(1, level))
+      setPlaybackVolumeState(v)
+      if (v > 0) setPlaybackMutedState(false)
+      const gain = gainNodeRef.current
+      const ctx = audioContextRef.current
+      if (gain && ctx) {
+        gain.gain.setValueAtTime(v, ctx.currentTime)
+      }
+    },
+    [],
+  )
+
+  const setPlaybackMuted = useCallback((muted: boolean) => {
+    setPlaybackMutedState((prev) => {
+      if (muted === prev) return prev
+      if (muted) {
+        volumeBeforeMuteRef.current = playbackVolume > 0 ? playbackVolume : 1
+      } else {
+        setPlaybackVolumeState((vol) => (vol === 0 ? volumeBeforeMuteRef.current : vol))
+      }
+      return muted
+    })
+  }, [playbackVolume])
+
+  useEffect(() => {
+    applyGainLevel()
+  }, [applyGainLevel, playbackMuted, playbackVolume])
+
+  const togglePlaybackMute = useCallback(() => {
+    setPlaybackMuted(!playbackMuted)
+  }, [playbackMuted, setPlaybackMuted])
+
+  const attachAudioElement = useCallback((el: HTMLAudioElement) => {
+    audioRef.current = el
+
+    el.addEventListener('loadedmetadata', () => {
+      setState((prev) => ({
+        ...prev,
+        duration: el.duration || 0,
+        isReady: true,
+      }))
+    })
+
+    el.addEventListener('timeupdate', () => {
+      setState((prev) => ({
+        ...prev,
+        currentTime: el.currentTime,
+        progress: prev.duration > 0 ? el.currentTime / prev.duration : 0,
+      }))
+    })
+
+    el.addEventListener('play', () => {
+      setState((prev) => ({ ...prev, isPlaying: true }))
+    })
+
+    el.addEventListener('pause', () => {
+      setState((prev) => ({ ...prev, isPlaying: false }))
+    })
+
+    el.addEventListener('ended', () => {
+      setState((prev) => ({ ...prev, isPlaying: false }))
+    })
+  }, [])
+
+  const loadFromUrl = useCallback(
+    async (url: string, loadOptions?: { cacheName?: string }): Promise<void> => {
+      const audio = audioRef.current
+      if (!audio) {
+        throw new Error('Audio element not attached')
+      }
+
+      audio.pause()
+      setState((prev) => ({
+        ...prev,
+        isReady: false,
+        isPlaying: false,
+        currentTime: 0,
+        progress: 0,
+      }))
+
+      if (/^https?:\/\//i.test(url)) {
+        audio.crossOrigin = 'anonymous'
+      } else {
+        audio.removeAttribute('crossorigin')
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        const onReady = () => {
+          cleanup()
+          setState((prev) => ({
+            ...prev,
+            duration: audio.duration || 0,
+            isReady: true,
+          }))
+          resolve()
+        }
+        const onError = () => {
+          cleanup()
+          reject(new Error(`Failed to load audio: ${url}`))
+        }
+        const cleanup = () => {
+          audio.removeEventListener('loadedmetadata', onReady)
+          audio.removeEventListener('canplaythrough', onReady)
+          audio.removeEventListener('error', onError)
+        }
+
+        audio.addEventListener('loadedmetadata', onReady, { once: true })
+        audio.addEventListener('canplaythrough', onReady, { once: true })
+        audio.addEventListener('error', onError, { once: true })
+        audio.src = url
+        audio.load()
+      })
+
+      if (lastSourceFileRef.current || url.startsWith('blob:')) return
+
+      try {
+        const res = await fetch(url)
+        if (!res.ok) return
+        const blob = await res.blob()
+        const name =
+          loadOptions?.cacheName ?? url.split('/').pop()?.split('?')[0] ?? 'audio'
+        cachedAudioBlobRef.current = { blob, name }
+      } catch {
+        cachedAudioBlobRef.current = null
+      }
+    },
+    [],
+  )
+
+  const loadFromFile = useCallback(
+    async (file: File) => {
+      lastSourceFileRef.current = file
+      cachedAudioBlobRef.current = { blob: file, name: file.name }
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = URL.createObjectURL(file)
+      await loadFromUrl(objectUrlRef.current)
+    },
+    [loadFromUrl],
+  )
+
+  const play = useCallback(async () => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    if (!state.isReady) {
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          audio.removeEventListener('loadedmetadata', done)
+          audio.removeEventListener('canplaythrough', done)
+          resolve()
+        }
+        if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) {
+          resolve()
+          return
+        }
+        audio.addEventListener('loadedmetadata', done, { once: true })
+        audio.addEventListener('canplaythrough', done, { once: true })
+      })
+      setState((prev) => ({
+        ...prev,
+        isReady: true,
+        duration: audio.duration || 0,
+      }))
+    }
+
+    if (!sourceNodeRef.current) {
+      initAudioGraph(audio)
+    }
+    await ensureContextRunning()
+    try {
+      await audio.play()
+    } catch (err) {
+      console.warn('[audio] play() blocked or failed:', err)
+      throw err
+    }
+  }, [ensureContextRunning, initAudioGraph, state.isReady])
+
+  const pause = useCallback(() => {
+    audioRef.current?.pause()
+  }, [])
+
+  const restart = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    audio.currentTime = 0
+    void play()
+  }, [play])
+
+  const seek = useCallback((ratio: number) => {
+    const audio = audioRef.current
+    if (!audio || !state.duration) return
+    const prev = audio.currentTime
+    audio.currentTime = Math.max(0, Math.min(state.duration, ratio * state.duration))
+    if (audio.currentTime < prev - 0.05) {
+      setState((s) => ({
+        ...s,
+        currentTime: audio.currentTime,
+        progress: s.duration > 0 ? audio.currentTime / s.duration : 0,
+      }))
+    }
+  }, [state.duration])
+
+  const getAudioBlob = useCallback(async (): Promise<{ blob: Blob; name: string } | null> => {
+    if (lastSourceFileRef.current) {
+      return { blob: lastSourceFileRef.current, name: lastSourceFileRef.current.name }
+    }
+    if (cachedAudioBlobRef.current) return cachedAudioBlobRef.current
+    const audio = audioRef.current
+    if (!audio?.src || audio.src.startsWith('blob:')) return null
+    try {
+      const res = await fetch(audio.src)
+      if (!res.ok) return null
+      const blob = await res.blob()
+      const name = audio.src.split('/').pop()?.split('?')[0] || 'audio'
+      cachedAudioBlobRef.current = { blob, name }
+      return cachedAudioBlobRef.current
+    } catch {
+      return null
+    }
+  }, [])
+
+  const dispose = useCallback(() => {
+    pause()
+    lastSourceFileRef.current = null
+    cachedAudioBlobRef.current = null
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+    }
+    audioContextRef.current?.close().catch(() => {})
+    audioContextRef.current = null
+    analyserRef.current = null
+    sourceNodeRef.current = null
+    gainNodeRef.current = null
+  }, [pause])
+
+  useEffect(() => {
+    return () => {
+      pause()
+      lastSourceFileRef.current = null
+      cachedAudioBlobRef.current = null
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current)
+        objectUrlRef.current = null
+      }
+      audioContextRef.current?.close().catch(() => {})
+      audioContextRef.current = null
+      analyserRef.current = null
+      sourceNodeRef.current = null
+      gainNodeRef.current = null
+    }
+  }, [pause])
+
+  return {
+    audioRef,
+    get audioContext() {
+      return audioContextRef.current
+    },
+    get analyser() {
+      return analyserRef.current
+    },
+    get frequencyData() {
+      return frequencyDataRef.current
+    },
+    get waveformData() {
+      return waveformDataRef.current
+    },
+    get floatWaveformData() {
+      return floatWaveformDataRef.current
+    },
+    get bands() {
+      return bandsRef.current
+    },
+    get smoothedBands() {
+      return smoothedBandsRef.current
+    },
+    state,
+    attachAudioElement,
+    loadFromFile,
+    loadFromUrl,
+    play,
+    pause,
+    restart,
+    seek,
+    sampleFrame,
+    getAudioBlob,
+    playbackVolume,
+    playbackMuted,
+    setPlaybackVolume,
+    setPlaybackMuted,
+    togglePlaybackMute,
+    dispose,
+  }
+}

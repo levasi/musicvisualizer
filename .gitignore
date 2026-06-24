@@ -1,4 +1,8 @@
-# Nuxt
+# Next.js
+.next
+out
+
+# Legacy Nuxt (removed)
 .nuxt
 .output
 dist

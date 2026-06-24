@@ -286,7 +286,7 @@ export interface VisualizerAPI {
   restart: () => void
   setPreset: (preset: VisualizerPreset) => void
   setIntensity: (value: number) => void
-  loadImage: (url: string) => void
+  loadImage: (url: string, layerId?: string) => void
   loadAudio: (url: string) => Promise<void>
   updateSettings: (partial: Partial<VisualizerSettings>) => void
   toggleFullscreen: () => Promise<void>

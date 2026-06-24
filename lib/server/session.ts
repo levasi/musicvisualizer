@@ -1,0 +1,87 @@
+import { cookies } from 'next/headers'
+import { SignJWT, jwtVerify } from 'jose'
+import type { AuthUser } from '@/types/auth'
+import { getAuthSecret } from './api-error'
+import { getDatabase, type UserRow } from './database'
+
+const COOKIE_NAME = 'mv_session'
+const MAX_AGE_SEC = 60 * 60 * 24 * 30
+
+interface SessionPayload {
+  sub: string
+  email: string
+}
+
+function secretKey(secret: string) {
+  return new TextEncoder().encode(secret)
+}
+
+export async function signSessionToken(payload: SessionPayload): Promise<string> {
+  return new SignJWT({ email: payload.email })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(payload.sub)
+    .setIssuedAt()
+    .setExpirationTime(`${MAX_AGE_SEC}s`)
+    .sign(secretKey(getAuthSecret()))
+}
+
+export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, secretKey(getAuthSecret()))
+    const sub = payload.sub
+    const email = payload.email
+    if (typeof sub !== 'string' || typeof email !== 'string') return null
+    return { sub, email }
+  } catch {
+    return null
+  }
+}
+
+export async function setSessionCookie(token: string) {
+  const cookieStore = await cookies()
+  cookieStore.set(COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: MAX_AGE_SEC,
+  })
+}
+
+export async function clearSessionCookie() {
+  const cookieStore = await cookies()
+  cookieStore.delete(COOKIE_NAME)
+}
+
+export function rowToAuthUser(row: UserRow): AuthUser {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    createdAt: row.created_at,
+  }
+}
+
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  const cookieStore = await cookies()
+  const token = cookieStore.get(COOKIE_NAME)?.value
+  if (!token) return null
+
+  const payload = await verifySessionToken(token)
+  if (!payload) return null
+
+  const row = getDatabase()
+    .prepare('SELECT id, email, password_hash, name, created_at FROM users WHERE id = ?')
+    .get(payload.sub) as UserRow | undefined
+
+  if (!row || row.email.toLowerCase() !== payload.email.toLowerCase()) return null
+  return rowToAuthUser(row)
+}
+
+export async function requireUser(): Promise<AuthUser> {
+  const user = await getCurrentUser()
+  if (!user) {
+    throw new (await import('./api-error')).ApiError(401, 'Unauthorized')
+  }
+  return user
+}

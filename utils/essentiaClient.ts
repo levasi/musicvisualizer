@@ -1,18 +1,19 @@
-import { ref, type Ref } from 'vue'
 import type {
   EssentiaStatus,
   EssentiaWorkerInMessage,
   EssentiaWorkerOutMessage,
   MirMappedSignals,
-} from '~/types/audioMir'
-import { mapMirToSignals } from '~/utils/mirFeatureMap'
+} from '@/types/audioMir'
+import { mapMirToSignals } from '@/utils/mirFeatureMap'
 
 const WASM_URL = '/essentia/essentia-wasm.web.wasm'
 
+type MutableRef<T> = { value: T }
+
 export class EssentiaClient {
   private worker: Worker | null = null
-  readonly status: Ref<EssentiaStatus> = ref('off')
-  readonly mapped: Ref<MirMappedSignals | null> = ref(null)
+  readonly status: MutableRef<EssentiaStatus> = { value: 'off' }
+  readonly mapped: MutableRef<MirMappedSignals | null> = { value: null }
   private lastPush = 0
   private enabled = false
   private analysisHz = 10
@@ -72,7 +73,7 @@ export class EssentiaClient {
   }
 
   private ensureWorker() {
-    if (!import.meta.client) return
+    if (typeof window === 'undefined') return
     if (this.worker) return
 
     this.status.value = 'loading'
