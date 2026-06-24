@@ -49,13 +49,15 @@ export class PostProcessingPipeline {
     this.trailPass = new ShaderPass({
       uniforms: {
         tDiffuse: { value: null },
-        tFeedback: { value: this.feedbackTarget.texture },
+        // Set after construction — ShaderPass clones uniforms and cannot clone render-target textures.
+        tFeedback: { value: null },
         uTrail: { value: 0.35 },
         uTime: { value: 0 },
       },
       vertexShader: COPY_VERTEX,
       fragmentShader: TRAIL_FRAGMENT,
     })
+    this.trailPass.uniforms.tFeedback!.value = this.feedbackTarget.texture
     this.composer.addPass(this.trailPass)
 
     this.chromaticPass = new ShaderPass({

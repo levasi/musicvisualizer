@@ -97,8 +97,7 @@ export function AuthNav() {
   }
 
   return (
-    <div className="flex items-center gap-2" role="status" aria-label="Not signed in">
-      <span className="text-[11px] text-gray-500 hidden sm:inline">Not signed in</span>
+    <div className="flex items-center gap-2">
       <Link href="/login" className="btn-ghost text-sm">
         Sign in
       </Link>

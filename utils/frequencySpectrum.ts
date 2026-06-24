@@ -109,6 +109,64 @@ export function sampleSpectrumBars(
 
 export const SPECTRUM_HZ_LABELS = [100, 500, 1000, 5000, 10000] as const
 
+/** Snap dragged band centers to sensible steps (kick / snare / hi-hat ranges). */
+export function snapSpectrumDragHz(
+  hz: number,
+  options?: { fine?: boolean; minHz?: number; maxHz?: number },
+): number {
+  const minHz = options?.minHz ?? 20
+  const maxHz = options?.maxHz ?? 16_000
+  const clamped = Math.max(minHz, Math.min(maxHz, hz))
+  if (options?.fine) return Math.round(clamped)
+
+  let snapped: number
+  if (clamped < 250) snapped = Math.round(clamped)
+  else if (clamped < 2500) snapped = Math.round(clamped / 5) * 5
+  else if (clamped < 10_000) snapped = Math.round(clamped / 10) * 10
+  else snapped = Math.round(clamped / 25) * 25
+
+  return Math.max(minHz, Math.min(maxHz, snapped))
+}
+
+const DRUM_MAGNET_TARGETS: Record<string, number[]> = {
+  kick: [60, 80, 100, 120, 150, 180, 200],
+  snare: [150, 180, 200, 220, 250, 1000, 1100, 1200, 2000, 2500],
+  hihat: [5000, 6000, 7000, 8000, 9000, 10_000, 12_000, 14_000],
+}
+
+/** Gentle magnetic snap for named drum bands when the pointer is already close. */
+export function magnetSpectrumDragHz(bandName: string, hz: number): number {
+  const key = bandName.trim().toLowerCase()
+  const targets = DRUM_MAGNET_TARGETS[key]
+  if (!targets?.length) return hz
+
+  const logHz = Math.log10(hz)
+  let best = hz
+  let bestDist = Infinity
+  for (const target of targets) {
+    const dist = Math.abs(Math.log10(target) - logHz)
+    if (dist < bestDist) {
+      bestDist = dist
+      best = target
+    }
+  }
+  return bestDist <= 0.018 ? best : hz
+}
+
+/** Preserve grab offset on a log-frequency axis while dragging. */
+export function hzFromLogDragOffset(
+  pointerHz: number,
+  offsetLog: number,
+  minHz = 20,
+  maxHz = 16_000,
+): number {
+  const lo = Math.log10(minHz)
+  const hi = Math.log10(maxHz)
+  const pointerLog = Math.log10(Math.max(minHz, Math.min(maxHz, pointerHz)))
+  const nextLog = Math.max(lo, Math.min(hi, pointerLog + offsetLog))
+  return 10 ** nextLog
+}
+
 /** Compress 0–1 FFT peaks for display (bass rarely saturates the canvas). */
 export function shapeSpectrumBarHeight(
   bars: number[],

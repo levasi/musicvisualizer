@@ -11,7 +11,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
-Set `AUTH_SECRET` (min 16 characters) before running in production. `NUXT_AUTH_SECRET` is still accepted for compatibility.
+Set `AUTH_SECRET` (min 16 characters) before running in production.
 
 ## Main features
 
@@ -48,7 +48,7 @@ Set `AUTH_SECRET` (min 16 characters) before running in production. `NUXT_AUTH_S
 
 ### Embedding
 
-- **Vue / Nuxt component** — drop in `<MusicVisualizer />` with props for preset, settings, and audio URL
+- **React component** — drop in `<MusicVisualizer />` with props for preset, settings, and audio URL
 - **iframe route** — `/embed/visualizer` with query-param configuration
 - **Web component** — `<music-visualizer>` custom element
 - **postMessage API** — parent ↔ iframe control (play, pause, preset changes, settings updates)
@@ -63,7 +63,7 @@ See [docs/VISUAL_ENGINE.md](docs/VISUAL_ENGINE.md) for engine architecture, shad
 | App | Next.js 15, React 19, TypeScript, Tailwind CSS |
 | Visuals | Three.js, GLSL shaders, EffectComposer post-processing |
 | Audio | Web Audio API, AnalyserNode, Essentia.js (Web Worker) |
-| Backend | Nitro server routes, SQLite (`better-sqlite3`), JWT sessions |
+| Backend | Next.js API routes, SQLite (`better-sqlite3`), JWT sessions |
 | Export | Canvas capture + MediaRecorder (WebM) |
 
 ## Project structure
@@ -83,7 +83,7 @@ docs/VISUAL_ENGINE.md      # Engine architecture reference
 
 ## Embedding
 
-### Vue / Nuxt component
+### React component
 
 ```tsx
 import { MusicVisualizer } from '@/components/visualizer/MusicVisualizer'

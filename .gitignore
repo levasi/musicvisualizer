@@ -2,11 +2,8 @@
 .next
 out
 
-# Legacy Nuxt (removed)
-.nuxt
-.output
+# Build artifacts
 dist
-dist-embed
 
 # Dependencies
 node_modules

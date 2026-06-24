@@ -16,6 +16,12 @@ export interface VisualizerWebGLHandle {
   captureFrame: () => Promise<Blob | null>
   getCanvas: () => HTMLCanvasElement | null
   resize: () => void
+  updateFrame: (
+    audio: AudioReactiveState,
+    frequencyData: Uint8Array | null,
+    sampleRate?: number,
+    fftSize?: number,
+  ) => void
 }
 
 interface VisualizerWebGLProps {
@@ -65,6 +71,14 @@ export const VisualizerWebGL = forwardRef<VisualizerWebGLHandle, VisualizerWebGL
         captureFrame: () => engineRef.current?.captureFrame() ?? Promise.resolve(null),
         getCanvas: () => engineRef.current?.getCanvas() ?? null,
         resize,
+        updateFrame: (audio, frequencyData, sampleRate, fftSize) => {
+          engineRef.current?.setAudio(
+            audio,
+            frequencyData ?? undefined,
+            sampleRate,
+            fftSize,
+          )
+        },
       }),
       [resize],
     )
@@ -95,17 +109,6 @@ export const VisualizerWebGL = forwardRef<VisualizerWebGLHandle, VisualizerWebGL
     useEffect(() => {
       engineRef.current?.setSettings(settings)
     }, [settings])
-
-    useEffect(() => {
-      if (engineRef.current && isPlaying) {
-        engineRef.current.setAudio(
-          audio,
-          frequencyData ?? undefined,
-          sampleRate,
-          fftSize,
-        )
-      }
-    }, [audio, fftSize, frequencyData, isPlaying, sampleRate])
 
     useEffect(() => {
       const url = settings.artworkImage || settings.backgroundImage

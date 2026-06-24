@@ -129,6 +129,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     const [fileName, setFileName] = useState('')
     const [albumArtUrl, setAlbumArtUrl] = useState<string | null>(null)
     const [currentFrame, setCurrentFrame] = useState<AnalyserFrame | null>(null)
+    const currentFrameRef = useRef<AnalyserFrame | null>(null)
 
     const emptyReactive = useMemo(() => createEmptyReactive(), [])
     const useWebGL = settings.renderMode === 'webgl'
@@ -182,13 +183,14 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       const resume = async () => {
         document.removeEventListener('click', resume)
         document.removeEventListener('keydown', resume)
-        if (analyzer.state.isReady && !analyzer.state.isPlaying) {
-          await analyzer.play().catch(() => {})
+        const a = analyzerRef.current
+        if (a.state.isReady && !a.state.isPlaying) {
+          await a.play().catch(() => {})
         }
       }
       document.addEventListener('click', resume, { once: true })
       document.addEventListener('keydown', resume, { once: true })
-    }, [analyzer])
+    }, [])
 
     const resizePreview = useCallback(() => {
       requestAnimationFrame(() => {
@@ -217,33 +219,33 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               ? DEFAULT_TRACK_NAME
               : (url.split('/').pop() ?? 'Remote track')),
         )
-        audioReactive.reset()
-        await analyzer.loadFromUrl(url)
+        audioReactiveRef.current.reset()
+        await analyzerRef.current.loadFromUrl(url)
         if (autoplay) {
           try {
-            await analyzer.play()
+            await analyzerRef.current.play()
           } catch {
             bindGesturePlay()
           }
         }
       },
-      [analyzer, audioReactive, autoplay, bindGesturePlay],
+      [autoplay, bindGesturePlay],
     )
 
     const onFileSelect = useCallback(
       async (file: File) => {
         setFileName(file.name)
         setAlbumArtUrl(null)
-        audioReactive.reset()
-        await analyzer.loadFromFile(file)
-        if (autoplay) await analyzer.play()
+        audioReactiveRef.current.reset()
+        await analyzerRef.current.loadFromFile(file)
+        if (autoplay) await analyzerRef.current.play()
       },
-      [analyzer, audioReactive, autoplay],
+      [autoplay],
     )
 
     const applyProject = useCallback(
       async (project: MusicVisualizerProject) => {
-        audioReactive.reset()
+        audioReactiveRef.current.reset()
         if (project.audio) {
           await onFileSelect(projectAudioToFile(project.audio))
         } else if (audioUrl) {
@@ -251,7 +253,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         }
         reloadEngineImages()
       },
-      [audioReactive, audioUrl, loadAudioUrl, onFileSelect, reloadEngineImages],
+      [audioUrl, loadAudioUrl, onFileSelect, reloadEngineImages],
     )
 
     const loadImage = useCallback(
@@ -282,7 +284,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         sampleRate: ctx?.sampleRate ?? 44100,
         fftSize: node?.fftSize ?? 2048,
       }
-    }, [analyzer.audioContext, analyzer.analyser, analyzer.state.isReady])
+    }, [analyzer.audioContext, analyzer.analyser])
 
     const hasLayerContent = useMemo(
       () =>
@@ -299,12 +301,12 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     const seekWithReset = useCallback(
       (ratio: number) => {
         const prev = audioElRef.current?.currentTime ?? 0
-        analyzer.seek(ratio)
+        analyzerRef.current.seek(ratio)
         if (audioElRef.current && audioElRef.current.currentTime < prev - 0.05) {
-          audioReactive.reset()
+          audioReactiveRef.current.reset()
         }
       },
-      [analyzer, audioReactive],
+      [],
     )
 
     useEffect(() => {
@@ -318,19 +320,18 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     }, [settingsProp, updateSettings])
 
     useEffect(() => {
-      audioReactive.reset()
-    }, [settings.projectBpm, audioReactive])
+      audioReactiveRef.current.reset()
+    }, [settings.projectBpm])
 
     useEffect(() => {
       resizePreview()
       requestAnimationFrame(() => resizePreview())
     }, [isFullscreen, resizePreview])
 
-    useEffect(() => {
-      if (audioUrl && audioElRef.current) {
-        void loadAudioUrl(audioUrl)
-      }
-    }, [audioUrl, loadAudioUrl])
+    const attachAudioElementRef = useCallback((el: HTMLAudioElement | null) => {
+      audioElRef.current = el
+      if (el) analyzerRef.current.attachAudioElement(el)
+    }, [])
 
     useEffect(() => {
       if (analyzer.state.isPlaying) onPlaying?.()
@@ -338,24 +339,21 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     }, [analyzer.state.isPlaying, onPaused, onPlaying])
 
     useEffect(() => {
-      onTimeupdate?.({
-        currentTime: analyzer.state.currentTime,
-        duration: analyzer.state.duration,
-        progress: analyzer.state.progress,
-      })
-    }, [
-      analyzer.state.currentTime,
-      analyzer.state.duration,
-      analyzer.state.progress,
-      onTimeupdate,
-    ])
+      if (!onTimeupdate) return
+      let rafId = 0
+      const pushTimeupdate = () => {
+        onTimeupdate({
+          currentTime: analyzerRef.current.state.currentTime,
+          duration: analyzerRef.current.state.duration,
+          progress: analyzerRef.current.state.progress,
+        })
+        rafId = requestAnimationFrame(pushTimeupdate)
+      }
+      rafId = requestAnimationFrame(pushTimeupdate)
+      return () => cancelAnimationFrame(rafId)
+    }, [onTimeupdate])
 
     useEffect(() => {
-      const audioEl = audioElRef.current
-      if (!audioEl) return
-
-      analyzerRef.current.attachAudioElement(audioEl)
-
       const animationLoop = () => {
         const a = analyzerRef.current
         const ar = audioReactiveRef.current
@@ -386,45 +384,36 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               a.state.currentTime,
               a.floatWaveformData,
             )
+            webglRef.current?.updateFrame(
+              ar.smoothed,
+              a.frequencyData,
+              ctx.sampleRate,
+              node.fftSize,
+            )
           }
-          setCurrentFrame({
-            frequencyData: a.frequencyData,
-            waveformData: a.waveformData,
-            bands: { ...a.smoothedBands },
-            reactive: { ...ar.smoothed },
-            time: a.state.currentTime,
-          })
+          if (!useWebGL) {
+            const frame: AnalyserFrame = {
+              frequencyData: a.frequencyData,
+              waveformData: a.waveformData,
+              bands: { ...a.smoothedBands },
+              reactive: { ...ar.smoothed },
+              time: a.state.currentTime,
+            }
+            currentFrameRef.current = frame
+            setCurrentFrame(frame)
+          }
         }
         rafIdRef.current = requestAnimationFrame(animationLoop)
       }
 
       rafIdRef.current = requestAnimationFrame(animationLoop)
 
-      const init = async () => {
-        if (audioUrl) {
-          try {
-            await loadAudioUrl(audioUrl)
-            if (autoplay) {
-              try {
-                await analyzerRef.current.play()
-              } catch {
-                bindGesturePlay()
-              }
-            }
-          } catch (err) {
-            console.error('[visualizer] Failed to load default track:', err)
-          }
-        }
-        onReady?.()
-      }
-
-      void init()
+      onReady?.()
 
       return () => {
         cancelAnimationFrame(rafIdRef.current)
-        analyzerRef.current.dispose()
       }
-      // Mount-only: attach audio element, RAF loop, and initial track load.
+      // Mount-only: RAF loop and signal readiness to studio (analyzer disposed on page leave).
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
@@ -441,9 +430,9 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
     const api: VisualizerAPI = useMemo(
       () => ({
-        play: () => analyzer.play(),
-        pause: () => analyzer.pause(),
-        restart: () => analyzer.restart(),
+        play: () => analyzerRef.current.play(),
+        pause: () => analyzerRef.current.pause(),
+        restart: () => analyzerRef.current.restart(),
         loadAudio: loadAudioUrl,
         loadImage,
         setPreset: (p: VisualizerPreset) => {
@@ -467,7 +456,6 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         }),
       }),
       [
-        analyzer,
         exportFullVideo,
         loadAudioUrl,
         loadImage,
@@ -488,18 +476,19 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         ...api,
         loadFile: onFileSelect,
         applyProject,
-        getAudioBlob: () => analyzer.getAudioBlob(),
-        getBands: () => ({ ...analyzer.smoothedBands }),
-        getReactive: () => ({ ...audioReactive.reactive }),
+        getAudioBlob: () => analyzerRef.current.getAudioBlob(),
+        getBands: () => ({ ...analyzerRef.current.smoothedBands }),
+        getReactive: () => ({ ...audioReactiveRef.current.reactive }),
         getFrequencyFrame: () => {
-          const ctx = analyzer.audioContext
-          const node = analyzer.analyser
+          const a = analyzerRef.current
+          const ctx = a.audioContext
+          const node = a.analyser
           if (!ctx || !node) return null
           return {
-            data: analyzer.frequencyData,
+            data: a.frequencyData,
             sampleRate: ctx.sampleRate,
             fftSize: node.fftSize,
-            isActive: analyzer.state.isReady,
+            isActive: a.state.isReady,
           }
         },
         captureFrame: () => webglRef.current?.captureFrame() ?? Promise.resolve(null),
@@ -517,27 +506,27 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           return isExporting
         },
         get isReady() {
-          return analyzer.state.isReady
+          return analyzerRef.current.state.isReady
         },
-        state: analyzer.state,
+        get state() {
+          return analyzerRef.current.state
+        },
         get fileName() {
           return fileName
         },
         seek: seekWithReset,
         get playbackVolume() {
-          return analyzer.playbackVolume
+          return analyzerRef.current.playbackVolume
         },
         get playbackMuted() {
-          return analyzer.playbackMuted
+          return analyzerRef.current.playbackMuted
         },
-        setPlaybackVolume: (v: number) => analyzer.setPlaybackVolume(v),
-        togglePlaybackMute: () => analyzer.togglePlaybackMute(),
+        setPlaybackVolume: (v: number) => analyzerRef.current.setPlaybackVolume(v),
+        togglePlaybackMute: () => analyzerRef.current.togglePlaybackMute(),
       }),
       [
-        analyzer,
         api,
         applyProject,
-        audioReactive,
         exportError,
         exportProgress,
         exportStatus,
@@ -569,7 +558,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
     return (
       <div className={rootClassName}>
-        <audio ref={audioElRef} className="hidden" preload="auto" />
+        <audio ref={attachAudioElementRef} className="hidden" preload="auto" />
 
         <div ref={previewRef} className={previewClassName}>
           <div className="preview-stage-toolbar absolute top-3 right-3 z-30 flex items-center gap-2">
@@ -586,8 +575,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               ref={webglRef}
               preset={cinematicPreset}
               settings={settings}
-              audio={currentFrame?.reactive ?? emptyReactive}
-              frequencyData={currentFrame?.frequencyData ?? null}
+              audio={emptyReactive}
+              frequencyData={null}
               sampleRate={spectrumMeta.sampleRate}
               fftSize={spectrumMeta.fftSize}
               isPlaying={analyzer.state.isPlaying}

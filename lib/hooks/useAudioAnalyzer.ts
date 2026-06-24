@@ -56,6 +56,30 @@ export function useAudioAnalyzer(options?: {
   const objectUrlRef = useRef<string | null>(null)
   const lastSourceFileRef = useRef<File | null>(null)
   const cachedAudioBlobRef = useRef<{ blob: Blob; name: string } | null>(null)
+  const loadedUrlRef = useRef<string | null>(null)
+  const playbackSyncRafRef = useRef<number | null>(null)
+  const pendingPlaybackRef = useRef({
+    currentTime: 0,
+    duration: 0,
+    progress: 0,
+  })
+
+  const schedulePlaybackStateSync = useCallback(() => {
+    if (playbackSyncRafRef.current != null) return
+    playbackSyncRafRef.current = requestAnimationFrame(() => {
+      playbackSyncRafRef.current = null
+      const { currentTime, duration, progress } = pendingPlaybackRef.current
+      setState((prev) => {
+        if (
+          Math.abs(prev.currentTime - currentTime) < 0.05 &&
+          prev.duration === duration
+        ) {
+          return prev
+        }
+        return { ...prev, currentTime, duration, progress }
+      })
+    })
+  }, [])
 
   const getSmoothingFactor = useCallback((): number => {
     const s = resolveSmoothing(smoothingOption)
@@ -169,44 +193,96 @@ export function useAudioAnalyzer(options?: {
     setPlaybackMuted(!playbackMuted)
   }, [playbackMuted, setPlaybackMuted])
 
+  const listenersCleanupRef = useRef<(() => void) | null>(null)
+
   const attachAudioElement = useCallback((el: HTMLAudioElement) => {
+    if (audioRef.current === el && listenersCleanupRef.current) return
+
+    listenersCleanupRef.current?.()
     audioRef.current = el
 
-    el.addEventListener('loadedmetadata', () => {
+    const onLoadedMetadata = () => {
       setState((prev) => ({
         ...prev,
         duration: el.duration || 0,
         isReady: true,
       }))
-    })
+    }
 
-    el.addEventListener('timeupdate', () => {
-      setState((prev) => ({
-        ...prev,
-        currentTime: el.currentTime,
-        progress: prev.duration > 0 ? el.currentTime / prev.duration : 0,
-      }))
-    })
+    const onTimeupdate = () => {
+      const currentTime = el.currentTime
+      const duration = el.duration || 0
+      pendingPlaybackRef.current = {
+        currentTime,
+        duration,
+        progress: duration > 0 ? currentTime / duration : 0,
+      }
+      schedulePlaybackStateSync()
+    }
 
-    el.addEventListener('play', () => {
-      setState((prev) => ({ ...prev, isPlaying: true }))
-    })
+    const onPlay = () => {
+      setState((prev) => (prev.isPlaying ? prev : { ...prev, isPlaying: true }))
+    }
 
-    el.addEventListener('pause', () => {
-      setState((prev) => ({ ...prev, isPlaying: false }))
-    })
+    const onPause = () => {
+      setState((prev) => (!prev.isPlaying ? prev : { ...prev, isPlaying: false }))
+    }
 
-    el.addEventListener('ended', () => {
-      setState((prev) => ({ ...prev, isPlaying: false }))
-    })
+    const onEnded = () => {
+      setState((prev) => (!prev.isPlaying ? prev : { ...prev, isPlaying: false }))
+    }
+
+    el.addEventListener('loadedmetadata', onLoadedMetadata)
+    el.addEventListener('timeupdate', onTimeupdate)
+    el.addEventListener('play', onPlay)
+    el.addEventListener('pause', onPause)
+    el.addEventListener('ended', onEnded)
+
+    listenersCleanupRef.current = () => {
+      el.removeEventListener('loadedmetadata', onLoadedMetadata)
+      el.removeEventListener('timeupdate', onTimeupdate)
+      el.removeEventListener('play', onPlay)
+      el.removeEventListener('pause', onPause)
+      el.removeEventListener('ended', onEnded)
+    }
+  }, [schedulePlaybackStateSync])
+
+  const waitForAudioElement = useCallback(async (timeoutMs = 5000) => {
+    const deadline = Date.now() + timeoutMs
+    while (!audioRef.current && Date.now() < deadline) {
+      await new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 16)
+      })
+    }
+    return audioRef.current
   }, [])
 
   const loadFromUrl = useCallback(
     async (url: string, loadOptions?: { cacheName?: string }): Promise<void> => {
-      const audio = audioRef.current
+      const audio = audioRef.current ?? (await waitForAudioElement())
       if (!audio) {
         throw new Error('Audio element not attached')
       }
+
+      if (
+        loadedUrlRef.current === url &&
+        audio.src &&
+        audio.readyState >= HTMLMediaElement.HAVE_METADATA &&
+        (audio.src === url ||
+          audio.src.endsWith(url) ||
+          (typeof window !== 'undefined' &&
+            audio.src === new URL(url, window.location.href).href))
+      ) {
+        setState((prev) => ({
+          ...prev,
+          duration: audio.duration || prev.duration,
+          isReady: true,
+        }))
+        return
+      }
+
+      loadedUrlRef.current = url
+      lastSourceFileRef.current = null
 
       audio.pause()
       setState((prev) => ({
@@ -263,12 +339,13 @@ export function useAudioAnalyzer(options?: {
         cachedAudioBlobRef.current = null
       }
     },
-    [],
+    [waitForAudioElement],
   )
 
   const loadFromFile = useCallback(
     async (file: File) => {
       lastSourceFileRef.current = file
+      loadedUrlRef.current = null
       cachedAudioBlobRef.current = { blob: file, name: file.name }
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
       objectUrlRef.current = URL.createObjectURL(file)
@@ -360,6 +437,14 @@ export function useAudioAnalyzer(options?: {
 
   const dispose = useCallback(() => {
     pause()
+    if (playbackSyncRafRef.current != null) {
+      cancelAnimationFrame(playbackSyncRafRef.current)
+      playbackSyncRafRef.current = null
+    }
+    listenersCleanupRef.current?.()
+    listenersCleanupRef.current = null
+    audioRef.current = null
+    loadedUrlRef.current = null
     lastSourceFileRef.current = null
     cachedAudioBlobRef.current = null
     if (objectUrlRef.current) {
@@ -371,23 +456,6 @@ export function useAudioAnalyzer(options?: {
     analyserRef.current = null
     sourceNodeRef.current = null
     gainNodeRef.current = null
-  }, [pause])
-
-  useEffect(() => {
-    return () => {
-      pause()
-      lastSourceFileRef.current = null
-      cachedAudioBlobRef.current = null
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current)
-        objectUrlRef.current = null
-      }
-      audioContextRef.current?.close().catch(() => {})
-      audioContextRef.current = null
-      analyserRef.current = null
-      sourceNodeRef.current = null
-      gainNodeRef.current = null
-    }
   }, [pause])
 
   return {

@@ -57,6 +57,9 @@ export function useStudioProjects(options: {
   const [saveAsMode, setSaveAsMode] = useState(false)
 
   const studioInitialized = useRef(false)
+  const studioInitInFlight = useRef(false)
+  const optionsRef = useRef(options)
+  optionsRef.current = options
 
   const currentLabel = useMemo(() => {
     const name = projectName.trim() || 'Untitled project'
@@ -368,10 +371,10 @@ export function useStudioProjects(options: {
     setProjectName(project.name)
     setSavedProjectName(null)
     setSaveAsMode(false)
-    await options.applyLoadedProject(project)
-    await options.onNewProject?.()
+    await optionsRef.current.applyLoadedProject(project)
+    await optionsRef.current.onNewProject?.()
     clearDirty()
-  }, [options, clearDirty])
+  }, [clearDirty])
 
   const createNew = useCallback(async () => {
     if (isDirty) {
@@ -391,34 +394,38 @@ export function useStudioProjects(options: {
   }, [isDirty, confirm, applyDefaultProject, closeMenu, setMessage])
 
   const initializeStudio = useCallback(async () => {
-    if (studioInitialized.current || !authLoaded) return
-    if (!options.visualizerRef.current?.applyProject) return
+    if (studioInitialized.current || studioInitInFlight.current || !authLoaded) return
+    if (!optionsRef.current.visualizerRef.current?.applyProject) return
 
-    studioInitialized.current = true
-
-    if (isLoggedIn && user) {
-      const key = lastProjectStorageKey()
-      const id = key ? localStorage.getItem(key) : null
-      if (id) {
-        try {
-          const project = await loadProjectFromAccount(id)
-          await options.applyLoadedProject(project)
-          setCurrentProjectId(id)
-          setProjectName(project.name)
-          setSavedProjectName(project.name)
-          clearDirty()
-          setMessage(`Restored “${project.name}”.`)
-          return
-        } catch {
-          if (key) localStorage.removeItem(key)
+    studioInitInFlight.current = true
+    try {
+      if (isLoggedIn && user) {
+        const key = lastProjectStorageKey()
+        const id = key ? localStorage.getItem(key) : null
+        if (id) {
+          try {
+            const project = await loadProjectFromAccount(id)
+            await optionsRef.current.applyLoadedProject(project)
+            setCurrentProjectId(id)
+            setProjectName(project.name)
+            setSavedProjectName(project.name)
+            clearDirty()
+            setMessage(`Restored “${project.name}”.`)
+            studioInitialized.current = true
+            return
+          } catch {
+            if (key) localStorage.removeItem(key)
+          }
         }
       }
-    }
 
-    await applyDefaultProject()
+      await applyDefaultProject()
+      studioInitialized.current = true
+    } finally {
+      studioInitInFlight.current = false
+    }
   }, [
     authLoaded,
-    options,
     isLoggedIn,
     user,
     lastProjectStorageKey,
@@ -432,26 +439,9 @@ export function useStudioProjects(options: {
   }, [router])
 
   useEffect(() => {
-    if (!authLoaded || !options.visualizerReady) return
+    if (!authLoaded || !optionsRef.current.visualizerReady) return
     void initializeStudio()
   }, [authLoaded, options.visualizerReady, initializeStudio])
-
-  useEffect(() => {
-    if (!authLoaded || isLoggedIn) return
-
-    studioInitialized.current = false
-    setCurrentProjectId(null)
-    setProjectName(DEFAULT_PROJECT_NAME)
-    setSavedProjectName(null)
-    setProjects([])
-    setMenuOpen(false)
-
-    if (options.visualizerRef.current?.applyProject) {
-      void applyDefaultProject().then(() => {
-        studioInitialized.current = true
-      })
-    }
-  }, [authLoaded, isLoggedIn, applyDefaultProject, options.visualizerRef])
 
   return {
     menuOpen,

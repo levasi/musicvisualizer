@@ -261,9 +261,6 @@ export function ProjectMenu({
             {!authLoaded && (
               <p className="text-[10px] text-gray-500 mt-1">Checking account…</p>
             )}
-            {authLoaded && !isLoggedIn && (
-              <p className="text-[10px] text-gray-500 mt-1">Edit locally — sign in when you save.</p>
-            )}
             {authLoaded && isLoggedIn && saveAsMode && (
               <p className="text-[10px] text-amber-400/90 mt-1">
                 Save as new — next save creates a separate project.

@@ -39,6 +39,9 @@ export default function StudioPage() {
   const { settings, preset, updateSettings, setPreset, loadSettings } =
     useVisualizerSettings(starterSettings)
 
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+
   useEffect(() => {
     setPreset(DEFAULT_PROJECT_PRESET)
   }, [setPreset])
@@ -55,8 +58,8 @@ export default function StudioPage() {
   }, [])
 
   const syncVisualizerSettings = useCallback(() => {
-    visualizerRef.current?.updateSettings({ ...settings })
-  }, [settings])
+    visualizerRef.current?.updateSettings({ ...settingsRef.current })
+  }, [])
 
   const applyLoadedProject = useCallback(
     async (project: MusicVisualizerProject) => {
@@ -103,9 +106,8 @@ export default function StudioPage() {
     setPreset,
     syncVisualizerSettings,
     applyLoadedProject,
-    onNewProject: async () => {
+    onNewProject: () => {
       setHasAudio(true)
-      await visualizerRef.current?.loadAudio?.(DEFAULT_TRACK_URL)
     },
   })
 
@@ -179,6 +181,35 @@ export default function StudioPage() {
               onAudioSelect={(file) => void onFileSelect(file)}
               onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
             />
+
+            <button
+              type="button"
+              className="btn-ghost text-sm inline-flex items-center gap-1.5"
+              disabled={projectBusy}
+              title={
+                !authLoaded
+                  ? 'Checking account…'
+                  : !isLoggedIn
+                    ? 'Sign in to save'
+                    : saveAsMode
+                      ? 'Save as new project'
+                      : isDirty
+                        ? 'Save changes'
+                        : 'Save project'
+              }
+              onClick={() => {
+                if (!isLoggedIn) {
+                  goToLogin()
+                  return
+                }
+                void saveProject()
+              }}
+            >
+              {isDirty && !projectBusy && (
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
+              )}
+              {projectBusy ? 'Saving…' : 'Save'}
+            </button>
 
             {visualizer?.exportStatus && visualizer.exportStatus !== 'idle' ? (
               <div className="hidden sm:flex items-center gap-2 min-w-[140px]">
