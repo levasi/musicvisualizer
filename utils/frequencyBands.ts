@@ -124,7 +124,6 @@ export function parseEmbedQuery(query: Record<string, unknown>): {
   preset?: string
   settings: Partial<import('~/types/visualizer').VisualizerSettings>
   audioUrl?: string
-  autoplay?: boolean
 } {
   const str = (key: string) => {
     const v = query[key]
@@ -152,6 +151,5 @@ export function parseEmbedQuery(query: Record<string, unknown>): {
     preset: str('preset'),
     settings,
     audioUrl: str('audio') || str('audioUrl'),
-    autoplay: str('autoplay') === 'true' || str('autoplay') === '1',
   }
 }

@@ -37,7 +37,6 @@ export default function EmbedVisualizerPageContent() {
     ...parsed.settings,
   })
   const [audioUrl, setAudioUrl] = useState<string | null>(parsed.audioUrl ?? DEFAULT_TRACK_URL)
-  const [autoplay, setAutoplay] = useState(parsed.autoplay ?? false)
 
   useEffect(() => {
     const p = parseEmbedQuery(searchParamsToQuery(searchParams))
@@ -46,7 +45,6 @@ export default function EmbedVisualizerPageContent() {
     }
     setSettings((prev) => ({ ...prev, ...p.settings }))
     if (p.audioUrl) setAudioUrl(p.audioUrl)
-    if (p.autoplay !== undefined) setAutoplay(p.autoplay)
   }, [searchParams, validPresets])
 
   const transparent = settings.embedDisplayMode === 'transparent'
@@ -107,7 +105,6 @@ export default function EmbedVisualizerPageContent() {
         audioUrl={audioUrl}
         preset={preset}
         settings={settings}
-        autoplay={autoplay}
         showControls={false}
         embedMode
         onPlaying={onPlaying}

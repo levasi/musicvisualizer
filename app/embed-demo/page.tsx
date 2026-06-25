@@ -46,7 +46,6 @@ export default function EmbedDemoPage() {
         src="/embed/visualizer?preset=bars&bg=%230a0a0f"
         className="w-full rounded-xl border border-white/10"
         style={{ height: 480 }}
-        allow="autoplay"
         title="Music visualizer embed"
       />
     </div>

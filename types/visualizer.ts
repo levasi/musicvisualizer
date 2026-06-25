@@ -216,7 +216,6 @@ export interface MusicVisualizerProps {
   audioUrl?: string | null
   preset?: VisualizerPreset
   settings?: Partial<VisualizerSettings>
-  autoplay?: boolean
   showControls?: boolean
   embedMode?: boolean
 }

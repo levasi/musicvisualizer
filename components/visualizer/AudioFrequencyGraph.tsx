@@ -7,7 +7,6 @@ import {
   hzRangeFromLogCenter,
   hzToLogX,
   logXToHz,
-  magnetSpectrumDragHz,
   sampleSpectrumBars,
   shapeSpectrumBarHeight,
   snapSpectrumDragHz,
@@ -25,9 +24,12 @@ export interface AudioFrequencyGraphProps {
 }
 
 const PLOT_BOTTOM_PAD_RATIO = 0.14
+const PLOT_TOP_RATIO = 0.1
 const BAR_COUNT = 72
 const MIN_HZ = 20
 const MAX_HZ = 16_000
+/** Wider hit target than the drawn band overlay for easier grab/drag. */
+const SPECTRUM_BAND_HIT_HALF_WIDTH_LOG = 0.022
 
 interface BandOverlayStyle {
   fill: string
@@ -61,6 +63,26 @@ function newBandId() {
   return globalThis.crypto?.randomUUID?.() ?? `band-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
 
+function safeSetPointerCapture(element: HTMLElement | null | undefined, pointerId: number) {
+  if (!element || pointerId < 0) return
+  try {
+    element.setPointerCapture(pointerId)
+  } catch {
+    // Pointer may already be captured or inactive.
+  }
+}
+
+function safeReleasePointerCapture(element: HTMLElement | null | undefined, pointerId: number) {
+  if (!element || pointerId < 0) return
+  try {
+    if (element.hasPointerCapture(pointerId)) {
+      element.releasePointerCapture(pointerId)
+    }
+  } catch {
+    // Browser may reject release when the pointer is no longer active.
+  }
+}
+
 function clampHz(hz: number) {
   return Math.max(MIN_HZ, Math.min(MAX_HZ, hz))
 }
@@ -78,6 +100,8 @@ export function AudioFrequencyGraph({
     dragBandId: null as string | null,
     dragBandName: '',
     pointerDownHz: null as number | null,
+    pointerDownClientX: 0,
+    startCenterHz: 0,
     dragOffsetLog: 0,
     didDrag: false,
     fineSnap: false,
@@ -85,7 +109,7 @@ export function AudioFrequencyGraph({
   })
   const dragPreviewHzRef = useRef<number | null>(null)
   const dragPointerXRef = useRef(0)
-  const dragPreviewRafRef = useRef<number | null>(null)
+  const removeWindowPointerListenersRef = useRef<(() => void) | null>(null)
 
   const [hoverHz, setHoverHz] = useState<number | null>(null)
   const [hoverXCss, setHoverXCss] = useState(0)
@@ -178,16 +202,25 @@ export function AudioFrequencyGraph({
     return hzRangeFromLogCenter(bandCenterHz(band), SPECTRUM_BAND_HALF_WIDTH_LOG, MIN_HZ, MAX_HZ)
   }, [bandCenterHz])
 
+  const bandHitRange = useCallback((band: SpectrumFrequencyBand) => {
+    return hzRangeFromLogCenter(
+      bandCenterHz(band),
+      SPECTRUM_BAND_HIT_HALF_WIDTH_LOG,
+      MIN_HZ,
+      MAX_HZ,
+    )
+  }, [bandCenterHz])
+
   const customBandAtHz = useCallback(
     (hz: number): SpectrumFrequencyBand | null => {
       return (
         frequencyBandsRef.current.find((band) => {
-          const { lowHz, highHz } = bandRange(band)
+          const { lowHz, highHz } = bandHitRange(band)
           return hz >= lowHz && hz <= highHz
         }) ?? null
       )
     },
-    [bandRange],
+    [bandHitRange],
   )
 
   const clientXToHz = useCallback((clientX: number) => {
@@ -198,7 +231,7 @@ export function AudioFrequencyGraph({
     return logXToHz(xCss, rect.width, MIN_HZ, MAX_HZ)
   }, [])
 
-  const resolveDragHz = useCallback((clientX: number, bandName: string) => {
+  const resolveDragHz = useCallback((clientX: number, _bandName: string) => {
     const pointerHz = clampHz(clientXToHz(clientX))
     const raw = hzFromLogDragOffset(pointerHz, dragStateRef.current.dragOffsetLog, MIN_HZ, MAX_HZ)
     const snapped = snapSpectrumDragHz(raw, {
@@ -206,30 +239,21 @@ export function AudioFrequencyGraph({
       minHz: MIN_HZ,
       maxHz: MAX_HZ,
     })
-    return Math.round(magnetSpectrumDragHz(bandName, snapped))
+    return Math.round(snapped)
   }, [clientXToHz])
 
-  const scheduleDragPreview = useCallback(
-    (clientX: number, bandName: string) => {
-      const hz = resolveDragHz(clientX, bandName)
-      dragPreviewHzRef.current = hz
-      dragPointerXRef.current = clientX
-      if (dragPreviewRafRef.current != null) return
-      dragPreviewRafRef.current = requestAnimationFrame(() => {
-        dragPreviewRafRef.current = null
-        const next = dragPreviewHzRef.current
-        if (next == null) return
-        setDragPreviewHz(next)
-        setDragHz(next)
-        const canvas = canvasRef.current
-        if (canvas) {
-          const rect = canvas.getBoundingClientRect()
-          setDragXCss(dragPointerXRef.current - rect.left)
-        }
-      })
-    },
-    [resolveDragHz],
-  )
+  const applyDragPreview = useCallback((clientX: number, bandName: string) => {
+    const hz = resolveDragHz(clientX, bandName)
+    dragPreviewHzRef.current = hz
+    dragPointerXRef.current = clientX
+    setDragPreviewHz(hz)
+    setDragHz(hz)
+    const canvas = canvasRef.current
+    if (canvas) {
+      const rect = canvas.getBoundingClientRect()
+      setDragXCss(clientX - rect.left)
+    }
+  }, [resolveDragHz])
 
   const addCustomBand = useCallback(
     (centerHz: number) => {
@@ -305,28 +329,58 @@ export function AudioFrequencyGraph({
     [bandCenterHz],
   )
 
+  const customBandDragZoneStyle = useCallback(
+    (band: SpectrumFrequencyBand) => {
+      const canvas = canvasRef.current
+      if (!canvas) return { display: 'none' } as const
+      const rect = canvas.getBoundingClientRect()
+      const { lowHz, highHz } = bandHitRange(band)
+      const xLo = hzToLogX(lowHz, rect.width, MIN_HZ, MAX_HZ)
+      const xHi = hzToLogX(highHz, rect.width, MIN_HZ, MAX_HZ)
+      const top = rect.height * PLOT_TOP_RATIO
+      const height = rect.height * (1 - PLOT_BOTTOM_PAD_RATIO) - top
+      return {
+        left: `${xLo}px`,
+        width: `${Math.max(10, xHi - xLo)}px`,
+        top: `${top}px`,
+        height: `${Math.max(10, height)}px`,
+      }
+    },
+    [bandHitRange],
+  )
+
+  const removeWindowPointerListeners = useCallback(() => {
+    removeWindowPointerListenersRef.current?.()
+    removeWindowPointerListenersRef.current = null
+  }, [])
+
   const releasePointerCapture = useCallback((pointerId: number) => {
-    wrapRef.current?.releasePointerCapture(pointerId)
+    safeReleasePointerCapture(wrapRef.current, pointerId)
   }, [])
 
   const endPointerDrag = useCallback(
-    (commit = true) => {
-      const { dragBandId, pointerId } = dragStateRef.current
+    (commit = true, finalClientX?: number) => {
+      const { dragBandId, dragBandName, pointerId } = dragStateRef.current
+      removeWindowPointerListeners()
       if (pointerId >= 0) {
         releasePointerCapture(pointerId)
       }
-      if (dragPreviewRafRef.current != null) {
-        cancelAnimationFrame(dragPreviewRafRef.current)
-        dragPreviewRafRef.current = null
-      }
 
-      if (commit && dragBandId && dragPreviewHzRef.current != null) {
-        patchBand(dragBandId, { centerHz: dragPreviewHzRef.current })
+      if (commit && dragBandId) {
+        const committedHz =
+          finalClientX != null
+            ? resolveDragHz(finalClientX, dragBandName)
+            : dragPreviewHzRef.current
+        if (committedHz != null) {
+          patchBand(dragBandId, { centerHz: committedHz })
+        }
       }
 
       dragStateRef.current.dragBandId = null
       dragStateRef.current.dragBandName = ''
       dragStateRef.current.dragOffsetLog = 0
+      dragStateRef.current.pointerDownClientX = 0
+      dragStateRef.current.startCenterHz = 0
       dragStateRef.current.pointerId = -1
       dragStateRef.current.didDrag = false
       dragPreviewHzRef.current = null
@@ -334,7 +388,7 @@ export function AudioFrequencyGraph({
       setIsDraggingBand(false)
       setDragHz(null)
     },
-    [patchBand, releasePointerCapture],
+    [patchBand, releasePointerCapture, removeWindowPointerListeners, resolveDragHz],
   )
 
   const beginBandDrag = useCallback(
@@ -346,6 +400,8 @@ export function AudioFrequencyGraph({
 
       setSelectedBandId(band.id)
       dragStateRef.current.pointerDownHz = pointerHz
+      dragStateRef.current.pointerDownClientX = event.clientX
+      dragStateRef.current.startCenterHz = centerHz
       dragStateRef.current.didDrag = false
       dragStateRef.current.fineSnap = event.shiftKey
       dragStateRef.current.dragBandId = band.id
@@ -355,12 +411,83 @@ export function AudioFrequencyGraph({
       dragPreviewHzRef.current = centerHz
       setDragPreviewHz(centerHz)
       setIsDraggingBand(true)
-      scheduleDragPreview(event.clientX, band.name)
+      applyDragPreview(event.clientX, band.name)
 
-      wrapRef.current?.setPointerCapture(event.pointerId)
+      safeSetPointerCapture(wrapRef.current, event.pointerId)
       event.preventDefault()
     },
-    [clientXToHz, scheduleDragPreview],
+    [clientXToHz, applyDragPreview],
+  )
+
+  const handleWindowPointerMoveRef = useRef<(event: PointerEvent) => void>(() => {})
+  const handleWindowPointerUpRef = useRef<(event: PointerEvent) => void>(() => {})
+
+  handleWindowPointerMoveRef.current = (event: PointerEvent) => {
+    if (event.pointerId !== dragStateRef.current.pointerId) return
+    const { dragBandId, dragBandName } = dragStateRef.current
+    if (!dragBandId) return
+
+    event.preventDefault()
+    dragStateRef.current.fineSnap = event.shiftKey
+    if (Math.abs(event.clientX - dragStateRef.current.pointerDownClientX) > 1) {
+      dragStateRef.current.didDrag = true
+    }
+    setIsDraggingBand(true)
+    applyDragPreview(event.clientX, dragBandName)
+  }
+
+  handleWindowPointerUpRef.current = (event: PointerEvent) => {
+    if (event.pointerId !== dragStateRef.current.pointerId) return
+
+    const wasDragging = dragStateRef.current.didDrag
+    const pointerDownHz = dragStateRef.current.pointerDownHz
+    const dragBandId = dragStateRef.current.dragBandId
+    const moved =
+      wasDragging ||
+      Math.abs(event.clientX - dragStateRef.current.pointerDownClientX) > 1
+
+    if (dragBandId && moved) {
+      endPointerDrag(true, event.clientX)
+    } else {
+      endPointerDrag(false)
+    }
+
+    if (!wasDragging && pointerDownHz != null && !dragBandId) {
+      const hit = customBandAtHz(pointerDownHz)
+      if (!hit) addCustomBand(pointerDownHz)
+    }
+
+    dragStateRef.current.pointerDownHz = null
+    dragStateRef.current.didDrag = false
+  }
+
+  const attachWindowPointerListeners = useCallback(() => {
+    removeWindowPointerListeners()
+    const onMove = (event: PointerEvent) => handleWindowPointerMoveRef.current(event)
+    const onUp = (event: PointerEvent) => handleWindowPointerUpRef.current(event)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    removeWindowPointerListenersRef.current = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+  }, [removeWindowPointerListeners])
+
+  const onBandPointerDown = useCallback(
+    (event: React.PointerEvent, band: SpectrumFrequencyBand) => {
+      if (event.button !== 0) return
+      if (editingBandIdRef.current) return
+      if ((event.target as HTMLElement).closest('button')) return
+      if (dragStateRef.current.pointerId >= 0) return
+
+      event.preventDefault()
+      event.stopPropagation()
+      beginBandDrag(event, band)
+      attachWindowPointerListeners()
+    },
+    [attachWindowPointerListeners, beginBandDrag],
   )
 
   const onWrapPointerDown = useCallback(
@@ -369,66 +496,30 @@ export function AudioFrequencyGraph({
       if (editingBandIdRef.current) return
       if ((event.target as HTMLElement).closest('input[data-band-rename]')) return
       if ((event.target as HTMLElement).closest('button')) return
-
-      const chip = (event.target as HTMLElement).closest('[data-band-chip]')
-      const chipId = chip?.getAttribute('data-band-id')
-      const chipBand = chipId
-        ? frequencyBandsRef.current.find((band) => band.id === chipId)
-        : null
-
-      if (chipBand) {
-        beginBandDrag(event, chipBand)
-        return
-      }
+      if ((event.target as HTMLElement).closest('[data-band-chip]')) return
+      if ((event.target as HTMLElement).closest('[data-band-drag-zone]')) return
+      if (dragStateRef.current.pointerId >= 0) return
 
       const hz = clientXToHz(event.clientX)
       const hit = customBandAtHz(hz)
       dragStateRef.current.pointerDownHz = hz
+      dragStateRef.current.pointerDownClientX = event.clientX
       dragStateRef.current.didDrag = false
       dragStateRef.current.fineSnap = event.shiftKey
       dragStateRef.current.pointerId = event.pointerId
 
       if (hit) {
         beginBandDrag(event, hit)
+        attachWindowPointerListeners()
         return
       }
 
       setSelectedBandId(null)
       dragStateRef.current.dragBandId = null
-      wrapRef.current?.setPointerCapture(event.pointerId)
+      safeSetPointerCapture(wrapRef.current, event.pointerId)
+      attachWindowPointerListeners()
     },
-    [beginBandDrag, clientXToHz, customBandAtHz],
-  )
-
-  const onWrapPointerMove = useCallback(
-    (event: React.PointerEvent) => {
-      const dragBandId = dragStateRef.current.dragBandId
-      if (!dragBandId || event.pointerId !== dragStateRef.current.pointerId) return
-
-      dragStateRef.current.fineSnap = event.shiftKey
-      scheduleDragPreview(event.clientX, dragStateRef.current.dragBandName)
-      dragStateRef.current.didDrag = true
-      setIsDraggingBand(true)
-    },
-    [scheduleDragPreview],
-  )
-
-  const onWrapPointerUp = useCallback(
-    (event: React.PointerEvent) => {
-      if (event.pointerId !== dragStateRef.current.pointerId) return
-
-      const wasDragging = dragStateRef.current.didDrag
-      const pointerDownHz = dragStateRef.current.pointerDownHz
-      endPointerDrag(wasDragging)
-
-      if (!wasDragging && pointerDownHz != null) {
-        const hit = customBandAtHz(pointerDownHz)
-        if (!hit) addCustomBand(pointerDownHz)
-      }
-      dragStateRef.current.pointerDownHz = null
-      dragStateRef.current.didDrag = false
-    },
-    [addCustomBand, customBandAtHz, endPointerDrag],
+    [attachWindowPointerListeners, beginBandDrag, clientXToHz, customBandAtHz],
   )
 
   const startRename = useCallback((band: SpectrumFrequencyBand) => {
@@ -683,11 +774,11 @@ export function AudioFrequencyGraph({
     return () => {
       ro.disconnect()
       cancelAnimationFrame(rafId)
-      if (dragPreviewRafRef.current != null) cancelAnimationFrame(dragPreviewRafRef.current)
+      removeWindowPointerListeners()
       endPointerDrag(false)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [bandCenterHz, draw, endPointerDrag, getFrame, onKeyDown, resizeCanvas])
+  }, [bandCenterHz, draw, endPointerDrag, getFrame, onKeyDown, removeWindowPointerListeners, resizeCanvas])
 
   return (
     <div className={['freq-graph panel px-3 py-2.5 shrink-0', className].filter(Boolean).join(' ')}>
@@ -696,28 +787,44 @@ export function AudioFrequencyGraph({
         ref={wrapRef}
         className="freq-graph-canvas-wrap relative rounded-lg border border-white/5 overflow-hidden bg-[#0a0a0f] touch-none select-none"
         onPointerDown={onWrapPointerDown}
-        onPointerMove={onWrapPointerMove}
-        onPointerUp={onWrapPointerUp}
-        onPointerCancel={onWrapPointerUp}
       >
         <canvas
           ref={canvasRef}
-          className="block w-full h-[128px] sm:h-[156px] cursor-crosshair"
+          className="block w-full h-[128px] sm:h-[156px] cursor-crosshair relative z-0"
           aria-label="Real-time audio frequency spectrum"
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
         />
         {frequencyBands.map((band) => (
           <div
+            key={`drag-${band.id}`}
+            data-band-drag-zone
+            data-band-id={band.id}
+            className={[
+              'absolute z-10 touch-none rounded-sm pointer-events-auto',
+              isDraggingBand && dragStateRef.current.dragBandId === band.id
+                ? 'cursor-grabbing pointer-events-none'
+                : 'cursor-grab hover:bg-[#8ef0a8]/5',
+            ].join(' ')}
+            style={customBandDragZoneStyle(band)}
+            aria-hidden="true"
+            onPointerDown={(event) => onBandPointerDown(event, band)}
+          />
+        ))}
+        {frequencyBands.map((band) => (
+          <div
             key={band.id}
             data-band-chip
             data-band-id={band.id}
             className={[
-              'absolute z-20 -translate-x-1/2 flex items-center gap-0.5 pointer-events-auto',
+              'absolute z-20 -translate-x-1/2 flex items-center gap-0.5 pointer-events-auto touch-none',
               selectedBandId === band.id ? 'z-30' : '',
-              isDraggingBand && dragStateRef.current.dragBandId === band.id ? 'cursor-grabbing' : '',
+              isDraggingBand && dragStateRef.current.dragBandId === band.id
+                ? 'cursor-grabbing pointer-events-none'
+                : '',
             ].join(' ')}
             style={customBandLabelStyle(band)}
+            onPointerDown={(event) => onBandPointerDown(event, band)}
           >
             {editingBandId === band.id ? (
               <input
@@ -741,8 +848,10 @@ export function AudioFrequencyGraph({
               />
             ) : (
               <span
+                data-band-label
+                draggable={false}
                 className={[
-                  'px-2 py-1 min-w-[2.75rem] rounded border text-[10px] font-semibold tabular-nums cursor-grab active:cursor-grabbing select-none text-center',
+                  'px-2 py-1 min-w-[2.75rem] rounded border text-[10px] font-semibold tabular-nums cursor-grab active:cursor-grabbing select-none text-center touch-none',
                   customBandLabelClass(band.id),
                 ].join(' ')}
                 onDoubleClick={(e) => {
@@ -779,8 +888,8 @@ export function AudioFrequencyGraph({
         )}
       </div>
       <p className="text-[9px] text-gray-600 mt-1.5 leading-snug">
-        Log scale · hover for frequency · click to add band · drag label or band to move · hold Shift for fine
-        tuning · double-click to rename
+        Log scale · hover for frequency · click empty area to add band · click and drag bands to move · hold Shift
+        for fine tuning · double-click label to rename
       </p>
     </div>
   )

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
@@ -60,13 +60,6 @@ export function useStudioProjects(options: {
   const studioInitInFlight = useRef(false)
   const optionsRef = useRef(options)
   optionsRef.current = options
-
-  const currentLabel = useMemo(() => {
-    const name = projectName.trim() || 'Untitled project'
-    if (!authLoaded) return 'Checking account…'
-    if (isDirty) return `${name} ·`
-    return name
-  }, [projectName, authLoaded, isDirty])
 
   const lastProjectStorageKey = useCallback(() => {
     return user ? `${LAST_PROJECT_KEY}:${user.id}` : null
@@ -454,7 +447,6 @@ export function useStudioProjects(options: {
     projectName,
     isDirty,
     saveAsMode,
-    currentLabel,
     isLoggedIn,
     authLoaded,
     markDirty,

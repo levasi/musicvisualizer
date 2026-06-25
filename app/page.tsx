@@ -85,7 +85,6 @@ export default function StudioPage() {
     projectName,
     isDirty,
     saveAsMode,
-    currentLabel,
     isLoggedIn,
     authLoaded,
     markDirty,
@@ -148,10 +147,19 @@ export default function StudioPage() {
     <div className="studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden bg-[#050508]">
       <header className="shrink-0 border-b border-white/5 px-4 py-3 lg:px-8">
         <div className="max-w-[1800px] mx-auto flex items-center justify-between">
-          <div>
+          <div className="flex items-center gap-2 sm:gap-3">
             <h1 className="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-[#ff2d95] to-[#4d9fff] bg-clip-text text-transparent">
               Music Visualizer
             </h1>
+            <button
+              type="button"
+              className="btn-ghost text-sm"
+              disabled={projectBusy}
+              title="Create a new project"
+              onClick={() => void createNew()}
+            >
+              Create New Project
+            </button>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
             <ProjectMenu
@@ -166,14 +174,11 @@ export default function StudioPage() {
               currentProjectId={currentProjectId}
               isDirty={isDirty}
               saveAsMode={saveAsMode}
-              currentLabel={currentLabel}
               isLoggedIn={isLoggedIn}
               authLoaded={authLoaded}
               onRenameProject={(event) => renameProjectById(event.id, event.name)}
               onSetDraftName={setDraftProjectName}
-              onSave={() => void saveProject()}
               onSaveAs={startSaveAs}
-              onNew={() => void createNew()}
               onOpenProject={(id) => void openProject(id)}
               onDelete={(event) => void removeProject(event.id, event.name)}
               onLogin={goToLogin}
@@ -272,7 +277,6 @@ export default function StudioPage() {
               audioUrl={DEFAULT_TRACK_URL}
               preset={preset}
               settings={settings}
-              autoplay
               showControls={false}
               className="h-full min-h-0"
               onReady={() => setVisualizerReady(true)}

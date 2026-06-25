@@ -90,7 +90,6 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       audioUrl = null,
       preset: presetProp = 'neon-pulse',
       settings: settingsProp = {},
-      autoplay = false,
       showControls = true,
       embedMode = false,
       className,
@@ -169,28 +168,12 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     const { isFullscreen, isSupported, toggle: toggleFullscreen } = useFullscreenPreview(previewRef)
 
     const rafIdRef = useRef(0)
-    const gesturePlayBoundRef = useRef(false)
     const settingsRef = useRef(settings)
     const analyzerRef = useRef(analyzer)
     const audioReactiveRef = useRef(audioReactive)
     settingsRef.current = settings
     analyzerRef.current = analyzer
     audioReactiveRef.current = audioReactive
-
-    const bindGesturePlay = useCallback(() => {
-      if (gesturePlayBoundRef.current || typeof window === 'undefined') return
-      gesturePlayBoundRef.current = true
-      const resume = async () => {
-        document.removeEventListener('click', resume)
-        document.removeEventListener('keydown', resume)
-        const a = analyzerRef.current
-        if (a.state.isReady && !a.state.isPlaying) {
-          await a.play().catch(() => {})
-        }
-      }
-      document.addEventListener('click', resume, { once: true })
-      document.addEventListener('keydown', resume, { once: true })
-    }, [])
 
     const resizePreview = useCallback(() => {
       requestAnimationFrame(() => {
@@ -221,15 +204,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         )
         audioReactiveRef.current.reset()
         await analyzerRef.current.loadFromUrl(url)
-        if (autoplay) {
-          try {
-            await analyzerRef.current.play()
-          } catch {
-            bindGesturePlay()
-          }
-        }
       },
-      [autoplay, bindGesturePlay],
+      [],
     )
 
     const onFileSelect = useCallback(
@@ -238,9 +214,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         setAlbumArtUrl(null)
         audioReactiveRef.current.reset()
         await analyzerRef.current.loadFromFile(file)
-        if (autoplay) await analyzerRef.current.play()
       },
-      [autoplay],
+      [],
     )
 
     const applyProject = useCallback(

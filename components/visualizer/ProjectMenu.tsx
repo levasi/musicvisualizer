@@ -15,14 +15,11 @@ export interface ProjectMenuProps {
   audioFileName: string
   isDirty: boolean
   saveAsMode: boolean
-  currentLabel: string
   isLoggedIn: boolean
   authLoaded: boolean
   onOpenChange: (open: boolean) => void
   onToggle: () => void
-  onSave: () => void
   onSaveAs: () => void
-  onNew: () => void
   onOpenProject: (id: string) => void
   onRenameProject: (payload: { id: string; name: string }) => void
   onSetDraftName: (name: string) => void
@@ -57,14 +54,11 @@ export function ProjectMenu({
   audioFileName,
   isDirty,
   saveAsMode,
-  currentLabel,
   isLoggedIn,
   authLoaded,
   onOpenChange,
   onToggle,
-  onSave,
   onSaveAs,
-  onNew,
   onOpenProject,
   onRenameProject,
   onSetDraftName,
@@ -80,14 +74,6 @@ export function ProjectMenu({
   const [draftName, setDraftName] = useState('')
 
   const isEditingDraft = editingKey === 'draft'
-
-  const saveLabel = busy
-    ? 'Saving…'
-    : !isLoggedIn
-      ? 'Save project'
-      : currentProjectId && !saveAsMode
-        ? 'Save'
-        : 'Save project'
 
   function focusEditInput() {
     requestAnimationFrame(() => {
@@ -141,15 +127,6 @@ export function ProjectMenu({
 
   function closeMenu() {
     onOpenChange(false)
-  }
-
-  function onSaveClick() {
-    if (!isLoggedIn) {
-      onLogin()
-      closeMenu()
-      return
-    }
-    onSave()
   }
 
   function onSaveAsClick() {
@@ -226,7 +203,7 @@ export function ProjectMenu({
         className="btn-ghost text-sm inline-flex items-center gap-1.5 max-w-[min(100vw-10rem,220px)]"
         aria-haspopup="menu"
         aria-expanded={open}
-        title={currentLabel}
+        title="Project settings"
         onClick={(e) => {
           e.stopPropagation()
           onToggle()
@@ -235,7 +212,7 @@ export function ProjectMenu({
         {isDirty && (
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
         )}
-        <span className="truncate">{projectName.trim() || 'Untitled project'}</span>
+        <span>Project settings</span>
         <svg
           className={['w-3 h-3 shrink-0 text-gray-500 transition-transform', open ? 'rotate-180' : ''].join(' ')}
           viewBox="0 0 20 20"
@@ -330,17 +307,8 @@ export function ProjectMenu({
             </label>
           </div>
 
-          <div className="p-1.5 flex flex-col gap-0.5 border-b border-white/5">
-            <button
-              type="button"
-              role="menuitem"
-              className="w-full text-left px-3 py-2 text-sm rounded-lg transition-colors text-white bg-[#ff2d95]/15 hover:bg-[#ff2d95]/20 disabled:opacity-50 whitespace-nowrap"
-              disabled={busy}
-              onClick={onSaveClick}
-            >
-              {saveLabel}
-            </button>
-            {isLoggedIn && (
+          {isLoggedIn && (
+            <div className="p-1.5 flex flex-col gap-0.5 border-b border-white/5">
               <button
                 type="button"
                 role="menuitem"
@@ -350,17 +318,8 @@ export function ProjectMenu({
               >
                 Save as…
               </button>
-            )}
-            <button
-              type="button"
-              role="menuitem"
-              className="w-full text-left px-3 py-2 text-sm text-gray-300 rounded-lg hover:bg-white/5 hover:text-white transition-colors disabled:opacity-50 whitespace-nowrap"
-              disabled={busy}
-              onClick={onNew}
-            >
-              New project
-            </button>
-          </div>
+            </div>
+          )}
 
           {isLoggedIn && (
             <div className="px-3 py-2">
