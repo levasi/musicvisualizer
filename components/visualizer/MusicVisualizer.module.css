@@ -4,7 +4,7 @@
   max-width: none;
   max-height: none;
   flex: none;
-  background-color: #050508;
+  background-color: var(--background);
   box-shadow: none;
 }
 

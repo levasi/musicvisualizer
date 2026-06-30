@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <radialGradient id="disc" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#3a3a42"/>
+      <stop offset="35%" stop-color="#141418"/>
+      <stop offset="72%" stop-color="#0a0a0e"/>
+      <stop offset="100%" stop-color="#050508"/>
+    </radialGradient>
+    <radialGradient id="label" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f4f4f5"/>
+      <stop offset="70%" stop-color="#d4d4d8"/>
+      <stop offset="100%" stop-color="#a1a1aa"/>
+    </radialGradient>
+  </defs>
+  <circle cx="400" cy="400" r="390" fill="url(#disc)" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
+  <g stroke="#ffffff" stroke-opacity="0.06">
+    <circle cx="400" cy="400" r="360"/>
+    <circle cx="400" cy="400" r="330"/>
+    <circle cx="400" cy="400" r="300"/>
+    <circle cx="400" cy="400" r="270"/>
+    <circle cx="400" cy="400" r="240"/>
+    <circle cx="400" cy="400" r="210"/>
+    <circle cx="400" cy="400" r="180"/>
+    <circle cx="400" cy="400" r="150"/>
+  </g>
+  <circle cx="400" cy="400" r="118" fill="url(#label)"/>
+  <circle cx="400" cy="400" r="18" fill="#0a0a0c" stroke="#27272a" stroke-width="3"/>
+  <circle cx="400" cy="400" r="390" fill="none" stroke="#8b5cf6" stroke-opacity="0.12" stroke-width="4"/>
+</svg>

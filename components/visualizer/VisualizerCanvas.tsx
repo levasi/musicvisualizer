@@ -34,8 +34,8 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
     { preset, settings, frame, isPlaying, albumImageUrl, className },
     ref,
   ) {
-    const { outerRef, boxSize, boxStyle, isReady, updateSize } = usePreviewViewport(
-      () => settings.aspectRatio,
+    const { viewportRef, boxRef, boxStyle, boxSize, isReady, updateSize } = usePreviewViewport(
+      settings.aspectRatio,
     )
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
     const [albumImage, setAlbumImage] = useState<HTMLImageElement | null>(null)
@@ -124,11 +124,12 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
 
     return (
       <div
-        ref={outerRef}
-        className={`preview-viewport visualizer-canvas-container ${className ?? ''}`}
+        ref={viewportRef}
+        className={`preview-viewport preview-viewport--size-container visualizer-canvas-container ${className ?? ''}`}
       >
         <div
-          className="preview-canvas-box"
+          ref={boxRef}
+          className="preview-canvas-box preview-canvas-box--formatted"
           style={{
             ...boxStyle,
             backgroundColor: settings.backgroundColor,
@@ -139,7 +140,7 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
             backgroundPosition: 'center',
           }}
         >
-          <canvas ref={canvasRef} aria-label="Music visualizer canvas" />
+          <canvas ref={canvasRef} className="block w-full h-full" aria-label="Music visualizer canvas" />
         </div>
       </div>
     )

@@ -30,12 +30,15 @@ A full-stack Next.js application for cinematic, audio-reactive music visualizati
 
 | Technology | Role |
 |------------|------|
-| [Tailwind CSS](https://tailwindcss.com/) 3.4 | Utility-first styling |
-| PostCSS + Autoprefixer | CSS processing pipeline |
-| Custom `globals.css` | Base styles, component classes (`.panel`, `.btn-primary`, etc.) |
-| Google Fonts | Inter (UI), Space Grotesk (display) |
+| [Tailwind CSS](https://tailwindcss.com/) 4.x | Utility-first styling (`@import "tailwindcss"`, `@theme inline`) |
+| [shadcn/ui](https://ui.shadcn.com/) 4.x | Accessible UI primitives (Button, Input, Card, Dialog, Select, Slider, etc.) in `components/ui/` |
+| [Radix UI](https://www.radix-ui.com/) | Headless primitives via shadcn components |
+| [Lucide React](https://lucide.dev/) | Icons |
+| PostCSS + `@tailwindcss/postcss` | CSS processing pipeline |
+| Custom `globals.css` | Theme tokens (OKLCH), studio preview/sidebar styles |
+| Geist | UI font |
 
-Tailwind is extended with a dark theme: custom `surface` and `accent` color tokens, glow shadows, and font families.
+The app uses the shadcn/ui **neutral** theme in **light mode**. All studio UI uses shadcn semantic tokens (`background`, `foreground`, `muted`, `border`, `primary`, `destructive`) and components (`Button`, `Card`, `Input`, `Label`, etc.) with no custom color palette.
 
 ### 3D visualization engine
 
@@ -80,6 +83,7 @@ The `useAudioAnalyzer` hook drives playback and frequency data. The `essentiaAna
 app/                    # Pages (studio, login, register, embed)
 components/
   auth/                 # AuthNav, AuthFormCard
+  ui/                   # shadcn/ui components (button, input, card, dialog, …)
   visualizer/           # MusicVisualizer, layers, audio player, project menu
 lib/
   hooks/                # Audio, settings, projects, export, embed, fullscreen
@@ -91,8 +95,9 @@ workers/                # essentia.js Web Worker
 
 Main routes:
 
-- `/` — Studio (editor + visualizer)
-- `/login`, `/register` — Authentication
+- `/` — Marketing homepage with template gallery
+- `/editor` — Studio (editor + visualizer)
+- `/login` — Google sign-in (`/register` redirects here)
 - `/embed/visualizer` — Embeddable visualizer (iframe)
 - `/embed-demo` — Embed integration demo
 
@@ -113,8 +118,8 @@ Main routes:
 
 | Route | Methods | Purpose |
 |-------|---------|---------|
-| `/api/auth/register` | POST | Create account |
-| `/api/auth/login` | POST | Sign in |
+| `/api/auth/google` | GET | Start Google OAuth flow |
+| `/api/auth/google/callback` | GET | OAuth callback, create session |
 | `/api/auth/logout` | POST | Clear session |
 | `/api/auth/me` | GET | Current user |
 | `/api/projects` | GET, POST | List / create projects |
@@ -131,7 +136,7 @@ All project routes require an authenticated session.
 
 Schema (`lib/server/database.ts`):
 
-- **`users`** — `id`, `email`, `password_hash`, `name`, `created_at`
+- **`users`** — `id`, `email`, `password_hash` (legacy), `google_id`, `name`, `created_at`
 - **`projects`** — `id`, `user_id`, `name`, `saved_at`, `data` (JSON blob)
 
 No ORM — queries use prepared statements directly.
@@ -140,27 +145,30 @@ No ORM — queries use prepared statements directly.
 
 | Technology | Role |
 |------------|------|
-| [bcryptjs](https://github.com/dcodeIO/bcrypt.js) | Password hashing (12 rounds) |
+| **Google OAuth 2.0** | Sign-in and account creation |
 | [jose](https://github.com/panva/jose) | JWT creation and verification (HS256) |
 | **HTTP-only cookies** | Session token (`mv_session`, 30-day max age) |
 
 Session flow:
 
-1. Login/register issues a signed JWT (`sub` = user id, `email` claim).
-2. Token is stored in an `httpOnly`, `sameSite: lax` cookie.
-3. `getCurrentUser()` verifies the JWT and loads the user from SQLite.
-4. Protected routes call `requireUser()` and return `401` when unauthenticated.
+1. User clicks “Continue with Google” → `/api/auth/google` redirects to Google.
+2. Callback exchanges the code, upserts the user in SQLite, and issues a signed JWT (`sub` = user id, `email` claim).
+3. Token is stored in an `httpOnly`, `sameSite: lax` cookie.
+4. `getCurrentUser()` verifies the JWT and loads the user from SQLite.
+5. Protected routes call `requireUser()` and return `401` when unauthenticated.
 
-Server utilities live in `lib/server/` (`session.ts`, `password.ts`, `validation.ts`, `handler.ts`, `api-error.ts`).
+Server utilities live in `lib/server/` (`session.ts`, `google-oauth.ts`, `google-user.ts`, `validation.ts`, `handler.ts`, `api-error.ts`).
 
 ### Environment variables
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
 | `AUTH_SECRET` | Production (min 16 chars) | JWT signing key |
+| `GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth client secret |
 | `NODE_ENV` | Auto | Enables `secure` cookie flag in production |
 
-Local secrets belong in `.env.local` (gitignored). On Vercel, set `AUTH_SECRET` via the dashboard or `vercel env add`.
+Local secrets belong in `.env.local` (gitignored). Configure the Google OAuth redirect URI as `{origin}/api/auth/google/callback`.
 
 > **Note:** `better-sqlite3` writes to the filesystem (`data/app.sqlite`). On serverless hosts, the database file is ephemeral unless backed by persistent storage. For production persistence on Vercel, consider migrating to a hosted database (e.g. Neon Postgres via the Vercel Marketplace).
 
@@ -200,6 +208,5 @@ For clarity when comparing to common stacks:
 - **Not** a Turborepo / next-forge monorepo
 - **Not** Prisma, Drizzle, or another ORM
 - **Not** Clerk, Auth.js, or NextAuth
-- **Not** shadcn/ui or a component library
 - **Not** Redis, Postgres, or Vercel Blob (current persistence is SQLite + IndexedDB)
 - **Not** AI SDK or server-side AI features

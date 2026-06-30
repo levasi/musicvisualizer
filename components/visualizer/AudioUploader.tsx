@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import { cn } from '@/lib/utils'
 
 const ACCEPTED = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp3', 'audio/x-wav']
 const ACCEPTED_EXT = '.mp3,.wav,.ogg'
@@ -62,13 +63,13 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
 
   return (
     <div
-      className={[
+      className={cn(
         'relative border-2 border-dashed rounded-xl text-center transition-colors cursor-pointer',
         compact ? 'p-3' : 'p-6',
         isDragging
-          ? 'border-accent bg-accent/10'
-          : 'border-white/15 hover:border-accent/50 hover:bg-white/5',
-      ].join(' ')}
+          ? 'border-primary bg-primary/10'
+          : 'border-border hover:border-primary/50 hover:bg-accent',
+      )}
       onClick={openPicker}
       onDrop={onDrop}
       onDragOver={onDragOver}
@@ -84,7 +85,7 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
 
       <div className="flex flex-col items-center gap-2">
         <svg
-          className={`text-accent-glow opacity-80 ${compact ? 'w-7 h-7' : 'w-10 h-10'}`}
+          className={cn('text-primary opacity-80', compact ? 'w-7 h-7' : 'w-10 h-10')}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -96,13 +97,13 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
             d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
           />
         </svg>
-        <p className={`font-medium text-gray-200 ${compact ? 'text-xs' : 'text-sm'}`}>
+        <p className={cn('font-medium text-foreground', compact ? 'text-xs' : 'text-sm')}>
           Drop audio here or click to upload
         </p>
-        <p className={`text-gray-500 ${compact ? 'text-[10px]' : 'text-xs'}`}>MP3, WAV, OGG</p>
+        <p className={cn('text-muted-foreground', compact ? 'text-[10px]' : 'text-xs')}>MP3, WAV, OGG</p>
       </div>
 
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
     </div>
   )
 }

@@ -1,0 +1,355 @@
+import { Application, Container } from 'pixi.js'
+import { PixiLayerCompositor } from '~/engine/pixi/PixiLayerCompositor'
+import type { EngineSize } from '~/engine/types'
+import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
+import { parsePixiBackground } from '~/utils/pixiColor'
+
+import type { TextLayerTransformPatch } from '~/engine/pixi/PixiTextLayerTransform'
+
+export interface PixiVisualEngineOptions {
+  container: HTMLElement
+  settings: VisualizerSettings
+  transparent?: boolean
+  enableLayerSelection?: boolean
+  onLayerSelect?: (layerId: string) => void
+  onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
+}
+
+/**
+ * PixiJS visual engine for 2D layer compositing in the editor preview.
+ */
+export class PixiVisualEngine {
+  private app: Application | null = null
+  private readonly container: HTMLElement
+  private readonly compositor: PixiLayerCompositor
+  private readonly layerRoot: Container
+  private settings: VisualizerSettings
+  private audio: AudioReactiveState
+  private elapsed = 0
+  private rafId = 0
+  private running = false
+  private frequencyData: Uint8Array | null = null
+  private spectrumSampleRate = 44100
+  private spectrumFftSize = 2048
+  private initPromise: Promise<void>
+  private disposed = false
+  private enableLayerSelection: boolean
+  private onLayerSelect?: (layerId: string) => void
+  private onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
+
+  constructor(options: PixiVisualEngineOptions) {
+    this.container = options.container
+    this.settings = options.settings
+    this.enableLayerSelection = options.enableLayerSelection ?? false
+    this.onLayerSelect = options.onLayerSelect
+    this.onLayerTransform = options.onLayerTransform
+    this.audio = this.emptyAudio()
+    this.layerRoot = new Container()
+    this.compositor = new PixiLayerCompositor(this.layerRoot)
+    this.initPromise = this.initApp(options.transparent ?? false)
+  }
+
+  private async initApp(transparent: boolean) {
+    const { width, height } = this.getContainerSize()
+    const bg = parsePixiBackground(this.settings.backgroundColor)
+
+    const app = new Application()
+    await app.init({
+      width,
+      height,
+      background: bg.color,
+      backgroundAlpha: transparent ? 0 : bg.alpha,
+      antialias: true,
+      resolution: Math.min(window.devicePixelRatio, 2),
+      autoDensity: true,
+      autoStart: false,
+      preserveDrawingBuffer: true,
+    })
+
+    if (this.disposed) {
+      app.destroy(true, { children: true, texture: true })
+      return
+    }
+
+    app.canvas.style.display = 'block'
+    app.canvas.style.width = '100%'
+    app.canvas.style.height = '100%'
+    app.canvas.style.touchAction = 'none'
+    this.container.appendChild(app.canvas)
+    app.stage.eventMode = 'static'
+    this.layerRoot.eventMode = 'static'
+    this.layerRoot.interactiveChildren = true
+    app.stage.addChild(this.layerRoot)
+    this.app = app
+
+    this.compositor.setInteractionCanvas(app.canvas)
+    this.compositor.setLayerSelection(
+      this.enableLayerSelection,
+      this.onLayerSelect,
+      this.wrapLayerTransform(this.onLayerTransform),
+    )
+    this.syncCompositor()
+
+    const ro = new ResizeObserver(() => {
+      if (this.disposed) return
+      requestAnimationFrame(() => {
+        if (!this.disposed) this.resize()
+      })
+    })
+    ro.observe(this.container)
+      ; (this as unknown as { _ro: ResizeObserver })._ro = ro
+  }
+
+  private emptyAudio(): AudioReactiveState {
+    return {
+      volume: 0,
+      bass: 0,
+      mids: 0,
+      treble: 0,
+      kick: 0,
+      kickHit: false,
+      snare: 0,
+      snareHit: false,
+      hihat: 0,
+      vocals: 0,
+      beat: 0,
+      energy: 0,
+      mood: 0,
+      rms: 0,
+      beatPulse: 0,
+      intensity: 0,
+      transient: 0,
+      envelopes: { bass: 0, mids: 0, treble: 0, master: 0 },
+      time: 0,
+      bpmEstimate: 120,
+      barPhase: 0,
+    }
+  }
+
+  private getContainerSize(): EngineSize {
+    const width = this.container.clientWidth
+    const height = this.container.clientHeight
+    if (width > 0 && height > 0) {
+      return {
+        width: Math.max(1, width),
+        height: Math.max(1, height),
+      }
+    }
+    const rect = this.container.getBoundingClientRect()
+    return {
+      width: Math.max(1, Math.round(rect.width)),
+      height: Math.max(1, Math.round(rect.height)),
+    }
+  }
+
+  private applyBackground() {
+    if (!this.app) return
+    const bg = parsePixiBackground(this.settings.backgroundColor)
+    this.app.renderer.background.color = bg.color
+    this.app.renderer.background.alpha = bg.alpha
+  }
+
+  private compositorContext(): import('~/engine/pixi/PixiLayerCompositor').PixiCompositorContext {
+    return {
+      settings: this.settings,
+      audio: this.audio,
+      size: this.getContainerSize(),
+      elapsed: this.elapsed,
+    }
+  }
+
+  private syncCompositor() {
+    this.compositor.onSettingsChange(this.settings, this.compositorContext())
+  }
+
+  async ready() {
+    await this.initPromise
+  }
+
+  setAudio(
+    audio: AudioReactiveState,
+    frequencyData?: Uint8Array,
+    sampleRate?: number,
+    fftSize?: number,
+  ) {
+    this.audio = audio
+    this.frequencyData = frequencyData ?? null
+    if (sampleRate) this.spectrumSampleRate = sampleRate
+    if (fftSize) this.spectrumFftSize = fftSize
+    this.compositor.setFrequencyData(
+      frequencyData ?? new Uint8Array(0),
+      this.spectrumSampleRate,
+      this.spectrumFftSize,
+    )
+  }
+
+  setSettings(settings: VisualizerSettings) {
+    if (this.disposed) return
+    this.settings = settings
+    this.applyBackground()
+    this.compositor.onSettingsChange(settings, this.compositorContext())
+  }
+
+  patchLayer(layerId: string, patch: TextLayerTransformPatch) {
+    const layers = this.settings.layers ?? []
+    this.settings = {
+      ...this.settings,
+      layers: layers.map((layer) =>
+        layer.id === layerId ? ({ ...layer, ...patch } as typeof layer) : layer,
+      ),
+    }
+  }
+
+  setLayerSelection(
+    enabled: boolean,
+    onSelect?: (layerId: string) => void,
+    onTransform?: (layerId: string, patch: TextLayerTransformPatch) => void,
+  ) {
+    this.enableLayerSelection = enabled
+    this.onLayerSelect = onSelect
+    this.onLayerTransform = onTransform
+    this.compositor.setLayerSelection(
+      enabled,
+      onSelect,
+      this.wrapLayerTransform(onTransform),
+    )
+    if (this.app) {
+      this.compositor.setInteractionCanvas(this.app.canvas)
+    }
+  }
+
+  private wrapLayerTransform(
+    onTransform?: (layerId: string, patch: TextLayerTransformPatch) => void,
+  ) {
+    if (!onTransform) return undefined
+    return (layerId: string, patch: TextLayerTransformPatch) => {
+      this.patchLayer(layerId, patch)
+      onTransform(layerId, patch)
+    }
+  }
+
+  loadImage(_url: string, _layerId?: string) {
+    this.compositor.onSettingsChange(this.settings, this.compositorContext())
+  }
+
+  resize() {
+    if (this.disposed || !this.app) return
+    const size = this.getContainerSize()
+    if (size.width <= 0 || size.height <= 0) return
+    this.app.renderer.resize(size.width, size.height)
+    this.compositor.onResize(size)
+    this.syncCompositor()
+  }
+
+  start() {
+    if (this.disposed || this.running) return
+    this.running = true
+    void this.initPromise.then(() => {
+      if (!this.disposed && this.running) this.loop()
+    })
+  }
+
+  stop() {
+    this.running = false
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId)
+      this.rafId = 0
+    }
+  }
+
+  private loop = () => {
+    if (!this.running || this.disposed || !this.app) return
+
+    const app = this.app
+
+    if (document.hidden) {
+      this.rafId = requestAnimationFrame(this.loop)
+      return
+    }
+
+    const size = this.getContainerSize()
+    if (size.width <= 0 || size.height <= 0) {
+      this.rafId = requestAnimationFrame(this.loop)
+      return
+    }
+
+    const dt = 1 / 60
+    this.elapsed += dt
+
+    const audio = {
+      ...this.audio,
+      intensity: Math.min(1, this.audio.intensity * this.settings.intensity),
+    }
+
+    try {
+      this.compositor.update(
+        {
+          settings: this.settings,
+          audio,
+          size,
+          elapsed: this.elapsed,
+        },
+        dt,
+      )
+
+      if (!this.disposed && this.running && this.app === app) {
+        app.render()
+      }
+    } catch {
+      this.stop()
+      return
+    }
+
+    if (this.running && !this.disposed && this.app) {
+      this.rafId = requestAnimationFrame(this.loop)
+    }
+  }
+
+  getCanvas(): HTMLCanvasElement | null {
+    return this.app?.canvas ?? null
+  }
+
+  async captureFrame(): Promise<Blob | null> {
+    if (!this.app) return null
+    this.app.render()
+    return new Promise((resolve) => {
+      this.app!.canvas.toBlob(resolve, 'image/png')
+    })
+  }
+
+  dispose() {
+    if (this.disposed) return
+    this.disposed = true
+    this.running = false
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId)
+      this.rafId = 0
+    }
+
+    const ro = (this as unknown as { _ro?: ResizeObserver })._ro
+    ro?.disconnect()
+
+    const app = this.app
+    this.app = null
+
+    if (app) {
+      try {
+        app.ticker.stop()
+        app.canvas.remove()
+        app.stage.removeChild(this.layerRoot)
+      } catch {
+        /* ignore teardown races */
+      }
+    }
+
+    this.compositor.dispose()
+
+    if (app) {
+      try {
+        app.destroy(true, { children: true, texture: true })
+      } catch {
+        /* ignore teardown races */
+      }
+    }
+  }
+}

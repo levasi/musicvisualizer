@@ -202,6 +202,7 @@ export function useAudioAnalyzer(options?: {
     audioRef.current = el
 
     const onLoadedMetadata = () => {
+      initAudioGraph(el)
       setState((prev) => ({
         ...prev,
         duration: el.duration || 0,
@@ -245,7 +246,11 @@ export function useAudioAnalyzer(options?: {
       el.removeEventListener('pause', onPause)
       el.removeEventListener('ended', onEnded)
     }
-  }, [schedulePlaybackStateSync])
+
+    if (el.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      onLoadedMetadata()
+    }
+  }, [initAudioGraph, schedulePlaybackStateSync])
 
   const waitForAudioElement = useCallback(async (timeoutMs = 5000) => {
     const deadline = Date.now() + timeoutMs
@@ -273,6 +278,7 @@ export function useAudioAnalyzer(options?: {
           (typeof window !== 'undefined' &&
             audio.src === new URL(url, window.location.href).href))
       ) {
+        initAudioGraph(audio)
         setState((prev) => ({
           ...prev,
           duration: audio.duration || prev.duration,
@@ -302,6 +308,7 @@ export function useAudioAnalyzer(options?: {
       await new Promise<void>((resolve, reject) => {
         const onReady = () => {
           cleanup()
+          initAudioGraph(audio)
           setState((prev) => ({
             ...prev,
             duration: audio.duration || 0,
@@ -339,7 +346,7 @@ export function useAudioAnalyzer(options?: {
         cachedAudioBlobRef.current = null
       }
     },
-    [waitForAudioElement],
+    [waitForAudioElement, initAudioGraph],
   )
 
   const loadFromFile = useCallback(

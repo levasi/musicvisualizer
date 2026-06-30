@@ -51,10 +51,9 @@ export const VisualizerWebGL = forwardRef<VisualizerWebGLHandle, VisualizerWebGL
     },
     ref,
   ) {
-    const { outerRef, boxSize, boxStyle, isReady, updateSize } = usePreviewViewport(
-      () => settings.aspectRatio,
+    const { viewportRef, boxRef, boxStyle, boxSize, isReady, updateSize } = usePreviewViewport(
+      settings.aspectRatio,
     )
-    const containerRef = useRef<HTMLDivElement | null>(null)
     const engineRef = useRef<VisualEngine | null>(null)
     const settingsRef = useRef(settings)
     settingsRef.current = settings
@@ -84,10 +83,10 @@ export const VisualizerWebGL = forwardRef<VisualizerWebGLHandle, VisualizerWebGL
     )
 
     useEffect(() => {
-      if (!isReady || !containerRef.current || engineRef.current) return
+      if (!isReady || !boxRef.current || engineRef.current) return
 
       const engine = new VisualEngine({
-        container: containerRef.current,
+        container: boxRef.current,
         settings: settingsRef.current,
         preset,
         transparent,
@@ -125,11 +124,15 @@ export const VisualizerWebGL = forwardRef<VisualizerWebGLHandle, VisualizerWebGL
 
     return (
       <div
-        ref={outerRef}
-        className={`preview-viewport visualizer-webgl ${transparent ? 'bg-transparent' : ''} ${className ?? ''}`}
+        ref={viewportRef}
+        className={`preview-viewport preview-viewport--size-container visualizer-webgl ${transparent ? 'bg-transparent' : ''} ${className ?? ''}`}
         aria-label="Cinematic music visualizer"
       >
-        <div ref={containerRef} className="preview-canvas-box" style={boxStyle} />
+        <div
+          ref={boxRef}
+          className="preview-canvas-box preview-canvas-box--formatted"
+          style={boxStyle}
+        />
       </div>
     )
   },

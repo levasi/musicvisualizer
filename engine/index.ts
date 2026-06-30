@@ -1,3 +1,6 @@
+export { PixiVisualEngine } from '~/engine/pixi/PixiVisualEngine'
+export type { PixiVisualEngineOptions } from '~/engine/pixi/PixiVisualEngine'
+export { PixiLayerCompositor } from '~/engine/pixi/PixiLayerCompositor'
 export { VisualEngine } from '~/engine/renderer/VisualEngine'
 export type { VisualEngineOptions } from '~/engine/renderer/VisualEngine'
 export { PostProcessingPipeline } from '~/engine/renderer/PostProcessingPipeline'

@@ -11,9 +11,3 @@ export function assertValidEmail(email: string) {
     throw new ApiError(400, 'Invalid email address')
   }
 }
-
-export function assertValidPassword(password: string) {
-  if (password.length < 8) {
-    throw new ApiError(400, 'Password must be at least 8 characters')
-  }
-}

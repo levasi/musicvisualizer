@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 import { AudioUploader } from '@/components/visualizer/AudioUploader'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 
 export interface ProjectMenuProps {
   open: boolean
@@ -27,6 +31,11 @@ export interface ProjectMenuProps {
   onLogin: () => void
   onAudioSelect: (file: File) => void
   onProjectBpmChange: (value: number) => void
+  triggerClassName?: string
+  isForkedBuiltinTemplate?: boolean
+  forkTemplateName?: string | null
+  onSaveAsTemplate?: () => void
+  onExportTemplateJson?: () => void
 }
 
 function formatWhen(iso: string) {
@@ -66,6 +75,11 @@ export function ProjectMenu({
   onLogin,
   onAudioSelect,
   onProjectBpmChange,
+  triggerClassName,
+  isForkedBuiltinTemplate,
+  forkTemplateName,
+  onSaveAsTemplate,
+  onExportTemplateJson,
 }: ProjectMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const editInputRef = useRef<HTMLInputElement>(null)
@@ -161,7 +175,7 @@ export function ProjectMenu({
 
   const renderEditControls = (inputClass: string, iconClass: string) => (
     <>
-      <input
+      <Input
         ref={editInputRef}
         type="text"
         className={inputClass}
@@ -171,9 +185,11 @@ export function ProjectMenu({
         onChange={(e) => setDraftName(e.target.value)}
         onKeyDown={onEditKeydown}
       />
-      <button
+      <Button
         type="button"
-        className="shrink-0 p-1.5 rounded-lg text-emerald-400 hover:bg-white/5"
+        variant="ghost"
+        size="icon-sm"
+        className="shrink-0"
         title="Apply name"
         disabled={busy}
         onClick={commitRename}
@@ -181,10 +197,12 @@ export function ProjectMenu({
         <svg className={iconClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
         </svg>
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="shrink-0 p-1.5 rounded-lg text-gray-400 hover:bg-white/5"
+        variant="ghost"
+        size="icon-sm"
+        className="shrink-0 text-muted-foreground"
         title="Cancel"
         disabled={busy}
         onClick={cancelRename}
@@ -192,15 +210,20 @@ export function ProjectMenu({
         <svg className={iconClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
-      </button>
+      </Button>
     </>
   )
 
   return (
     <div ref={menuRef} className="relative shrink-0">
-      <button
+      <Button
         type="button"
-        className="btn-ghost text-sm inline-flex items-center gap-1.5 max-w-[min(100vw-10rem,220px)]"
+        variant="ghost"
+        size="sm"
+        className={cn(
+          'inline-flex items-center gap-1.5 max-w-[min(100vw-10rem,220px)]',
+          triggerClassName,
+        )}
         aria-haspopup="menu"
         aria-expanded={open}
         title="Project settings"
@@ -214,7 +237,7 @@ export function ProjectMenu({
         )}
         <span>Project settings</span>
         <svg
-          className={['w-3 h-3 shrink-0 text-gray-500 transition-transform', open ? 'rotate-180' : ''].join(' ')}
+          className={['w-3 h-3 shrink-0 text-muted-foreground transition-transform', open ? 'rotate-180' : ''].join(' ')}
           viewBox="0 0 20 20"
           fill="currentColor"
           aria-hidden="true"
@@ -225,43 +248,51 @@ export function ProjectMenu({
             clipRule="evenodd"
           />
         </svg>
-      </button>
+      </Button>
 
       {open && (
         <div
-          className="absolute right-0 top-full mt-2 z-50 w-[22rem] max-w-[min(100vw-2rem,22rem)] rounded-xl border border-white/10 bg-[#0c0c10] shadow-xl overflow-hidden"
+          className="absolute right-0 top-full mt-2 z-50 w-[22rem] max-w-[min(100vw-2rem,22rem)] rounded-xl border bg-popover shadow-xl overflow-hidden"
           role="menu"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="px-3 py-2 border-b border-white/5">
-            <p className="text-[10px] uppercase tracking-wider text-gray-500">Project settings</p>
+          <div className="px-3 py-2 border-b border-border">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Project settings</p>
             {!authLoaded && (
-              <p className="text-[10px] text-gray-500 mt-1">Checking account…</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Checking account…</p>
             )}
             {authLoaded && isLoggedIn && saveAsMode && (
-              <p className="text-[10px] text-amber-400/90 mt-1">
+              <p className="text-[10px] text-amber-600 mt-1">
                 Save as new — next save creates a separate project.
               </p>
             )}
             {authLoaded && isLoggedIn && !saveAsMode && isDirty && (
-              <p className="text-[10px] text-gray-500 mt-1">Unsaved changes</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Unsaved changes</p>
+            )}
+            {isForkedBuiltinTemplate && (
+              <p className="text-[10px] text-violet-300/90 mt-1">
+                Editing a copy of {forkTemplateName ?? 'this template'} — save to keep it in your
+                account.
+              </p>
             )}
           </div>
 
-          <div className="px-3 py-2.5 border-b border-white/5">
-            <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Name</p>
+          <div className="px-3 py-2.5 border-b border-border">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Name</p>
             {isEditingDraft || editingKey === currentProjectId ? (
               <div className="flex items-center gap-1.5">
-                {renderEditControls('input-field text-sm w-48 max-w-full', 'w-4 h-4')}
+                {renderEditControls('text-sm w-48 max-w-full', 'w-4 h-4')}
               </div>
             ) : (
               <div className="flex items-center gap-1">
-                <p className="text-sm text-gray-200 font-medium whitespace-nowrap" title={projectName}>
+                <p className="text-sm text-foreground font-medium whitespace-nowrap" title={projectName}>
                   {projectName}
                 </p>
-                <button
+                <Button
                   type="button"
-                  className="shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 text-muted-foreground"
                   title="Rename"
                   disabled={busy}
                   onClick={(e) => startRename(renameKeyForCurrentProject(), projectName, e)}
@@ -273,88 +304,121 @@ export function ProjectMenu({
                       d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
                     />
                   </svg>
-                </button>
+                </Button>
               </div>
             )}
           </div>
 
-          <div className="px-3 py-2.5 border-b border-white/5 space-y-2">
+          <div className="px-3 py-2.5 border-b border-border space-y-2">
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Audio</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Audio</p>
               {audioFileName && (
-                <p className="text-[10px] text-gray-500 mb-2 truncate" title={audioFileName}>
+                <p className="text-[10px] text-muted-foreground mb-2 truncate" title={audioFileName}>
                   Current: {audioFileName}
                 </p>
               )}
               <AudioUploader compact onSelect={onAudioSelect} />
             </div>
 
-            <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+            <Label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground font-normal">
               <span className="flex items-center justify-between gap-2">
                 <span>BPM</span>
-                <span className="text-[10px] normal-case tracking-normal text-gray-500">0 = auto</span>
+                <span className="text-[10px] normal-case tracking-normal text-muted-foreground">0 = auto</span>
               </span>
-              <input
+              <Input
                 type="number"
                 min={0}
                 max={200}
                 step={1}
-                className="input-field text-sm normal-case tracking-normal"
+                className="text-sm normal-case tracking-normal"
                 value={projectBpm}
                 placeholder="Auto"
                 onChange={onBpmInput}
               />
-            </label>
+            </Label>
           </div>
 
-          {isLoggedIn && (
-            <div className="p-1.5 flex flex-col gap-0.5 border-b border-white/5">
-              <button
+          <div className="p-1.5 flex flex-col gap-0.5 border-b border-border">
+            {isLoggedIn ? (
+              <Button
                 type="button"
+                variant="ghost"
                 role="menuitem"
-                className="w-full text-left px-3 py-2 text-sm text-gray-300 rounded-lg hover:bg-white/5 hover:text-white transition-colors disabled:opacity-50 whitespace-nowrap"
+                className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
                 disabled={busy}
                 onClick={onSaveAsClick}
               >
                 Save as…
-              </button>
-            </div>
-          )}
+              </Button>
+            ) : null}
+            {isLoggedIn && onSaveAsTemplate ? (
+              <Button
+                type="button"
+                variant="ghost"
+                role="menuitem"
+                className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
+                disabled={busy}
+                onClick={() => {
+                  onSaveAsTemplate()
+                  closeMenu()
+                }}
+              >
+                Save as template
+              </Button>
+            ) : null}
+            {onExportTemplateJson ? (
+              <Button
+                type="button"
+                variant="ghost"
+                role="menuitem"
+                className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
+                disabled={busy}
+                onClick={() => {
+                  onExportTemplateJson()
+                }}
+              >
+                Export template JSON
+              </Button>
+            ) : null}
+          </div>
 
           {isLoggedIn && (
             <div className="px-3 py-2">
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Your projects</p>
-              {projectsLoading && <p className="text-xs text-gray-500 py-2">Loading…</p>}
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Your projects</p>
+              {projectsLoading && <p className="text-xs text-muted-foreground py-2">Loading…</p>}
               {!projectsLoading && projects.length === 0 && (
-                <p className="text-xs text-gray-500 py-2">No saved projects yet.</p>
+                <p className="text-xs text-muted-foreground py-2">No saved projects yet.</p>
               )}
               {!projectsLoading && projects.length > 0 && (
-                <ul className="max-h-52 overflow-y-auto studio-sidebar-scroll divide-y divide-white/5">
+                <ul className="max-h-52 overflow-y-auto studio-sidebar-scroll divide-y divide-border">
                   {projects.map((item) => (
                     <li key={item.id} className="flex items-center gap-0.5 py-1">
                       {editingKey === item.id ? (
                         <>
-                          {renderEditControls('input-field text-sm w-40 max-w-full', 'w-3.5 h-3.5')}
+                          {renderEditControls('text-sm w-40 max-w-full', 'w-3.5 h-3.5')}
                         </>
                       ) : (
                         <>
-                          <button
+                          <Button
                             type="button"
-                            className={[
-                              'flex-1 min-w-0 text-left px-2 py-1.5 rounded-lg text-sm transition-colors',
+                            variant="ghost"
+                            className={cn(
+                              'flex-1 min-w-0 justify-start h-auto px-2 py-1.5 text-sm',
                               item.id === currentProjectId
-                                ? 'bg-white/10 text-white'
-                                : 'text-gray-300 hover:bg-white/5 hover:text-white',
-                            ].join(' ')}
+                                ? 'bg-muted text-foreground'
+                                : 'text-foreground hover:text-foreground',
+                            )}
                             disabled={busy}
                             onClick={() => onOpenProject(item.id)}
                           >
                             <span className="block truncate font-medium">{item.name}</span>
-                            <span className="text-[10px] text-gray-500">{formatWhen(item.savedAt)}</span>
-                          </button>
-                          <button
+                            <span className="text-[10px] text-muted-foreground">{formatWhen(item.savedAt)}</span>
+                          </Button>
+                          <Button
                             type="button"
-                            className="shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="shrink-0 text-muted-foreground"
                             disabled={busy}
                             title="Rename"
                             onClick={(e) => startRename(item.id, item.name, e)}
@@ -366,10 +430,12 @@ export function ProjectMenu({
                                 d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
                               />
                             </svg>
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
-                            className="shrink-0 p-1.5 rounded-lg text-red-300/80 hover:text-red-200 hover:bg-white/5"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="shrink-0 text-destructive/80 hover:text-destructive"
                             disabled={busy}
                             title="Delete"
                             onClick={(e) => {
@@ -384,7 +450,7 @@ export function ProjectMenu({
                                 d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                               />
                             </svg>
-                          </button>
+                          </Button>
                         </>
                       )}
                     </li>

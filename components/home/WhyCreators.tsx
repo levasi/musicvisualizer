@@ -1,0 +1,37 @@
+'use client'
+
+import { motion } from 'framer-motion'
+import { WHY_CREATORS } from '@/utils/homepageContent'
+
+export function WhyCreators() {
+  return (
+    <section className="py-20 sm:py-28 border-t border-white/[0.06] bg-[#08080c]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-2xl mb-14">
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+            Why creators choose us
+          </h2>
+          <p className="mt-3 text-lg text-white/50">
+            A creative tool built for musicians, producers, and visual artists—not a one-size-fits-all
+            template site.
+          </p>
+        </div>
+        <ul className="grid gap-6 md:grid-cols-3">
+          {WHY_CREATORS.map((item, i) => (
+            <motion.li
+              key={item.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1, duration: 0.5 }}
+              className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.06] to-transparent p-6 sm:p-8"
+            >
+              <h3 className="text-lg font-semibold text-white">{item.title}</h3>
+              <p className="mt-3 text-white/50 leading-relaxed">{item.description}</p>
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}

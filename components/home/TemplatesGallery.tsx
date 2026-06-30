@@ -1,0 +1,100 @@
+'use client'
+
+import Link from 'next/link'
+import { useMemo } from 'react'
+import { motion } from 'framer-motion'
+import { Play } from 'lucide-react'
+import { STUDIO_TEMPLATES, getTemplateEditorHref } from '@/utils/templates'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { TemplatePreviewPixi } from '@/components/templates/TemplatePreviewPixi'
+import { cn } from '@/lib/utils'
+
+const BADGE_STYLES = {
+  popular: 'bg-violet-500/90 text-white border-0',
+  new: 'bg-blue-500/90 text-white border-0',
+  hot: 'bg-rose-500/90 text-white border-0',
+} as const
+
+export function TemplatesGallery() {
+  const template = STUDIO_TEMPLATES[0]
+  const previewSettings = useMemo(
+    () => (template ? template.createProject().settings : null),
+    [template],
+  )
+  if (!template || !previewSettings) return null
+
+  return (
+    <section id="templates" className="py-20 sm:py-28 bg-[#050508]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+              Start with the Vinyl Template
+            </h2>
+            <p className="mt-2 text-white/50 text-lg max-w-2xl">
+              Background art, a spinning vinyl, album logo, and editable track title and artist text —
+              ready to customize in the editor.
+            </p>
+          </div>
+          <Button variant="ghost" className="text-violet-400 hover:text-violet-300 hover:bg-white/5 self-start sm:self-auto" asChild>
+            <Link href={getTemplateEditorHref(template)}>Open in editor →</Link>
+          </Button>
+        </div>
+
+        <div className="max-w-xl mx-auto">
+          <motion.article
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.45 }}
+            className="group relative"
+          >
+            <Link
+              href={getTemplateEditorHref(template)}
+              className="block rounded-2xl border border-white/[0.08] bg-white/[0.03] overflow-hidden transition-all duration-300 hover:border-violet-500/40 hover:shadow-2xl hover:shadow-violet-500/10 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            >
+              <div
+                className="relative w-full overflow-hidden bg-[#050508]"
+                style={{ aspectRatio: '4 / 3' }}
+              >
+                <TemplatePreviewPixi settings={previewSettings} />
+                <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
+                {template.badge ? (
+                  <Badge
+                    className={cn(
+                      'absolute top-3 left-3 capitalize text-[10px] font-semibold',
+                      BADGE_STYLES[template.badge],
+                    )}
+                  >
+                    {template.badge}
+                  </Badge>
+                ) : null}
+                <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="flex size-12 items-center justify-center rounded-full bg-white/20 backdrop-blur-md border border-white/30">
+                    <Play className="size-5 text-white ml-0.5" fill="white" aria-hidden />
+                  </span>
+                </span>
+              </div>
+              <div className="p-5">
+                <h3 className="font-semibold text-white text-lg">{template.name}</h3>
+                <p className="text-xs text-white/40 mt-0.5">By {template.author ?? 'Wave Studio'}</p>
+                <p className="mt-2 text-sm text-white/55 leading-relaxed">{template.description}</p>
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {template.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/5 text-white/45 border border-white/10"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </Link>
+          </motion.article>
+        </div>
+      </div>
+    </section>
+  )
+}

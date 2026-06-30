@@ -1,0 +1,316 @@
+'use client'
+
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import type { MusicVisualizerProject } from '@/types/project'
+import type { VisualizerSettings } from '@/types/visualizer'
+import { DEFAULT_TRACK_URL, DEFAULT_TRACK_NAME } from '@/utils/defaultTrack'
+import { createProjectFromTemplate, getStudioTemplate } from '@/utils/templates'
+import { mergeProjectSettings } from '@/utils/projectFile'
+import { updateLayer } from '@/utils/layers'
+import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
+import { LayersPanel } from '@/components/visualizer/LayersPanel'
+import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
+import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph'
+import { EditorHeader } from '@/components/editor/EditorHeader'
+import { EditorSidebar } from '@/components/editor/EditorSidebar'
+import { EditorCanvasTools } from '@/components/editor/EditorCanvasTools'
+import { EditorAspectRatioBar } from '@/components/editor/EditorAspectRatioBar'
+import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
+import { useVisualizerSettings } from '@/lib/hooks/useVisualizerSettings'
+import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
+import { cn } from '@/lib/utils'
+
+function isVisualizerReady(handle: MusicVisualizerHandle | null) {
+  const r = handle?.isReady
+  return typeof r === 'boolean' ? r : false
+}
+
+function EditorPageContent() {
+  const searchParams = useSearchParams()
+  const templateId = searchParams.get('template')
+  const projectId = searchParams.get('project')
+  const activeTemplateId = projectId ? null : templateId
+  const [exportDialogOpen, setExportDialogOpen] = useState(false)
+
+  const template = useMemo(() => getStudioTemplate(activeTemplateId), [activeTemplateId])
+  const starterProject = useMemo(() => createProjectFromTemplate(activeTemplateId), [activeTemplateId])
+  const starterSettings = useMemo(() => mergeProjectSettings(starterProject), [starterProject])
+
+  const visualizerRef = useRef<MusicVisualizerHandle | null>(null)
+  const [, setUiTick] = useState(0)
+
+  useEffect(() => {
+    document.title = 'Editor — Music Visualizer'
+    const id = window.setInterval(() => setUiTick((t) => t + 1), 200)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const { settings, preset, updateSettings, setPreset, loadSettings } =
+    useVisualizerSettings(starterSettings)
+
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+
+  useEffect(() => {
+    setPreset(template.preset)
+  }, [setPreset, template.preset])
+
+  const [hasAudio, setHasAudio] = useState(true)
+  const [visualizerReady, setVisualizerReady] = useState(false)
+
+  const visualizer = visualizerRef.current
+
+  const audioFileName = visualizer?.fileName || DEFAULT_TRACK_NAME
+
+  const readFrequencyFrame = useCallback(() => {
+    return visualizerRef.current?.getFrequencyFrame() ?? null
+  }, [])
+
+  const syncVisualizerSettings = useCallback(() => {
+    visualizerRef.current?.updateSettings({ ...settingsRef.current })
+  }, [])
+
+  const applyLoadedProject = useCallback(
+    async (project: MusicVisualizerProject) => {
+      const next = mergeProjectSettings(project)
+      loadSettings(next)
+      setPreset(project.preset)
+      syncVisualizerSettings()
+      visualizerRef.current?.setPreset(project.preset)
+      await visualizerRef.current?.applyProject(project)
+      setHasAudio(!!project.audio)
+    },
+    [loadSettings, setPreset, syncVisualizerSettings],
+  )
+
+  const {
+    menuOpen,
+    setMenuOpen,
+    projects,
+    projectsLoading,
+    busy: projectBusy,
+    message: projectMessage,
+    currentProjectId,
+    projectName,
+    isDirty,
+    saveAsMode,
+    isLoggedIn,
+    authLoaded,
+    saveAsTemplate,
+    exportTemplateJson,
+    sourceTemplateId,
+    isForkedBuiltinTemplate,
+    markDirty,
+    toggleMenu,
+    save: saveProject,
+    renameProjectById,
+    setDraftProjectName,
+    startSaveAs,
+    openProject,
+    removeProject,
+    createNew,
+    goToLogin,
+  } = useStudioProjects({
+    visualizerRef,
+    visualizerReady,
+    settings,
+    loadSettings,
+    setPreset,
+    syncVisualizerSettings,
+    applyLoadedProject,
+    initialTemplateId: activeTemplateId,
+    initialProjectId: projectId,
+    onNewProject: () => {
+      setHasAudio(true)
+    },
+  })
+
+  const canExport = useMemo(() => {
+    const v = visualizerRef.current
+    if (!v) return false
+    return isVisualizerReady(v) && (v.exportStatus ?? 'idle') === 'idle'
+  }, [visualizer])
+
+  async function onFileSelect(file: File) {
+    setHasAudio(true)
+    markDirty()
+    await visualizerRef.current?.loadFile(file)
+  }
+
+  const onSettingsPatch = useCallback(
+    (partial: Partial<VisualizerSettings>) => {
+      updateSettings(partial)
+      visualizerRef.current?.updateSettings(partial)
+      markDirty()
+    },
+    [markDirty, updateSettings],
+  )
+
+  function onLayerImage({ layerId, url }: { layerId: string; url: string }) {
+    markDirty()
+    visualizerRef.current?.loadImage(url, layerId)
+  }
+
+  const statusMessage = projectMessage || visualizer?.exportError
+  const statusClass = cn(
+    projectMessage?.startsWith('Could') ||
+      projectMessage?.startsWith('Sign in') ||
+      visualizer?.exportError
+      ? 'text-rose-400'
+      : projectMessage?.includes('not embedded') || projectMessage?.includes('Audio was')
+        ? 'text-amber-400'
+        : 'text-white/45',
+  )
+
+  const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
+
+  return (
+    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden bg-[#0a0a0c] text-foreground">
+      <EditorHeader
+        projectBusy={projectBusy}
+        isDirty={isDirty}
+        isLoggedIn={isLoggedIn}
+        authLoaded={authLoaded}
+        currentProjectId={currentProjectId}
+        canExport={canExport}
+        exportStatus={visualizer?.exportStatus}
+        exportProgress={visualizer?.exportProgress}
+        menuOpen={menuOpen}
+        projectName={projectName}
+        projectBpm={settings.projectBpm}
+        audioFileName={audioFileName}
+        projects={projects}
+        projectsLoading={projectsLoading}
+        saveAsMode={saveAsMode}
+        statusMessage={statusMessage}
+        statusClass={statusClass}
+        isForkedBuiltinTemplate={isForkedBuiltinTemplate}
+        forkTemplateName={forkTemplateName}
+        onCreateNew={() => void createNew()}
+        onSave={() => {
+          if (!isLoggedIn) {
+            goToLogin()
+            return
+          }
+          void saveProject()
+        }}
+        onToggleMenu={() => void toggleMenu()}
+        onOpenChange={setMenuOpen}
+        onRenameProject={(event) => renameProjectById(event.id, event.name)}
+        onSetDraftName={setDraftProjectName}
+        onSaveAs={startSaveAs}
+        onSaveAsTemplate={() => void saveAsTemplate()}
+        onExportTemplateJson={() => setExportDialogOpen(true)}
+        onOpenProject={(id) => void openProject(id)}
+        onDelete={(event) => void removeProject(event.id, event.name)}
+        onLogin={goToLogin}
+        onAudioSelect={(file) => void onFileSelect(file)}
+        onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
+        onExport={() => void visualizerRef.current?.exportFullVideo()}
+        onStopExport={() => void visualizerRef.current?.stopExportEarly()}
+      />
+
+      <ExportTemplateDialog
+        open={exportDialogOpen}
+        busy={projectBusy}
+        defaultId={projectName.trim().toLowerCase().replace(/\s+/g, '-')}
+        defaultName={projectName}
+        onOpenChange={setExportDialogOpen}
+        onExport={async (catalog) => {
+          await exportTemplateJson(catalog)
+          setExportDialogOpen(false)
+        }}
+      />
+
+      <main className="flex-1 min-h-0 flex overflow-hidden">
+        <EditorSidebar>
+          <LayersPanel
+            settings={settings}
+            variant="studio"
+            className="min-h-0"
+            onUpdateSettings={onSettingsPatch}
+            onLayerImage={onLayerImage}
+          />
+        </EditorSidebar>
+
+        <section className="flex-1 min-h-0 min-w-0 flex flex-col gap-3 p-3 lg:p-4 overflow-hidden">
+          <div className="studio-canvas-frame flex-1 min-h-0 flex flex-col">
+            <EditorAspectRatioBar
+              value={settings.aspectRatio}
+              onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
+            />
+            <div className="flex-1 min-h-0 min-w-0 relative">
+              <EditorCanvasTools />
+              <MusicVisualizer
+                ref={visualizerRef}
+                audioUrl={DEFAULT_TRACK_URL}
+                preset={preset}
+                settings={settings}
+                showControls={false}
+                className="h-full min-h-0"
+                onReady={() => setVisualizerReady(true)}
+                onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
+                onLayerTransform={(layerId, patch) => {
+                  onSettingsPatch({
+                    layers: updateLayer(settingsRef.current.layers ?? [], layerId, patch),
+                  })
+                }}
+              />
+              {!hasAudio ? (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                  <p className="text-sm text-white/55 bg-[#141418]/90 px-4 py-2 rounded-lg border border-white/10 backdrop-blur">
+                    Upload audio to start the visual engine
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {visualizer?.state ? (
+            <div className="shrink-0 flex flex-col gap-3 max-h-[min(46vh,460px)] overflow-y-auto studio-sidebar-scroll pb-1">
+              <AudioPlayer
+                variant="studio"
+                isPlaying={visualizer.state.isPlaying}
+                isReady={visualizer.state.isReady}
+                currentTime={visualizer.state.currentTime}
+                duration={visualizer.state.duration}
+                progress={visualizer.state.progress}
+                fileName={visualizer.fileName ?? ''}
+                volume={visualizer.playbackVolume ?? 1}
+                muted={visualizer.playbackMuted ?? false}
+                onPlay={() => void visualizerRef.current?.play?.()}
+                onPause={() => visualizerRef.current?.pause?.()}
+                onRestart={() => visualizerRef.current?.restart?.()}
+                onSeek={(ratio) => visualizerRef.current?.seek?.(ratio)}
+                onVolumeChange={(value) => visualizerRef.current?.setPlaybackVolume?.(value)}
+                onToggleMute={() => visualizerRef.current?.togglePlaybackMute?.()}
+              />
+
+              <AudioFrequencyGraph
+                theme="dark"
+                getFrame={readFrequencyFrame}
+                frequencyBands={settings.frequencyBands}
+                onFrequencyBandsChange={(bands) => onSettingsPatch({ frequencyBands: bands })}
+              />
+            </div>
+          ) : null}
+        </section>
+      </main>
+    </div>
+  )
+}
+
+export default function EditorPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-dvh flex items-center justify-center bg-[#0a0a0c] text-sm text-white/50">
+          Loading editor…
+        </div>
+      }
+    >
+      <EditorPageContent />
+    </Suspense>
+  )
+}

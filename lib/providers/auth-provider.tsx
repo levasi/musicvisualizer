@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { AuthLoginBody, AuthRegisterBody, AuthUser } from '@/types/auth'
+import type { AuthUser } from '@/types/auth'
 
 interface AuthContextValue {
   user: AuthUser | null
@@ -9,8 +9,7 @@ interface AuthContextValue {
   pending: boolean
   isLoggedIn: boolean
   fetchUser: () => Promise<void>
-  register: (body: AuthRegisterBody) => Promise<AuthUser>
-  login: (body: AuthLoginBody) => Promise<AuthUser>
+  signInWithGoogle: (redirect?: string) => void
   logout: () => Promise<void>
 }
 
@@ -37,38 +36,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     fetchUser()
   }, [fetchUser])
 
-  const register = useCallback(async (body: AuthRegisterBody) => {
+  const signInWithGoogle = useCallback((redirect = '/') => {
     setPending(true)
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Registration failed')
-      const data = await res.json()
-      setUser(data.user)
-      return data.user as AuthUser
-    } finally {
-      setPending(false)
-    }
-  }, [])
-
-  const login = useCallback(async (body: AuthLoginBody) => {
-    setPending(true)
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Login failed')
-      const data = await res.json()
-      setUser(data.user)
-      return data.user as AuthUser
-    } finally {
-      setPending(false)
-    }
+    const params = new URLSearchParams()
+    if (redirect) params.set('redirect', redirect)
+    const query = params.toString()
+    window.location.href = query ? `/api/auth/google?${query}` : '/api/auth/google'
   }, [])
 
   const logout = useCallback(async () => {
@@ -88,11 +61,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pending,
       isLoggedIn: !!user,
       fetchUser,
-      register,
-      login,
+      signInWithGoogle,
       logout,
     }),
-    [user, loaded, pending, fetchUser, register, login, logout],
+    [user, loaded, pending, fetchUser, signInWithGoogle, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

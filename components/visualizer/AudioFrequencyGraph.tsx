@@ -15,12 +15,15 @@ import {
 } from '@/utils/frequencySpectrum'
 import type { FrequencySpectrumFrame, SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import { SpectrumBandHitTrackerStore } from '@/utils/spectrumBandHits'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 
 export interface AudioFrequencyGraphProps {
   getFrame: () => FrequencySpectrumFrame | null | undefined
   frequencyBands: SpectrumFrequencyBand[]
   onFrequencyBandsChange: (bands: SpectrumFrequencyBand[]) => void
   className?: string
+  theme?: 'light' | 'dark'
 }
 
 const PLOT_BOTTOM_PAD_RATIO = 0.14
@@ -38,21 +41,21 @@ interface BandOverlayStyle {
 }
 
 const CUSTOM_STYLE: BandOverlayStyle = {
-  fill: 'rgba(120, 230, 140, 0.12)',
-  stroke: 'rgba(120, 230, 140, 0.5)',
-  edge: 'rgba(120, 230, 140, 0.28)',
+  fill: 'rgba(0, 0, 0, 0.06)',
+  stroke: 'rgba(0, 0, 0, 0.22)',
+  edge: 'rgba(0, 0, 0, 0.12)',
 }
 
 const CUSTOM_STYLE_SELECTED: BandOverlayStyle = {
-  fill: 'rgba(120, 230, 140, 0.2)',
-  stroke: 'rgba(160, 255, 175, 0.85)',
-  edge: 'rgba(160, 255, 175, 0.45)',
+  fill: 'rgba(0, 0, 0, 0.1)',
+  stroke: 'rgba(0, 0, 0, 0.45)',
+  edge: 'rgba(0, 0, 0, 0.2)',
 }
 
 const CUSTOM_STYLE_HIT: BandOverlayStyle = {
-  fill: 'rgba(160, 255, 175, 0.28)',
-  stroke: 'rgba(200, 255, 210, 0.95)',
-  edge: 'rgba(200, 255, 210, 0.55)',
+  fill: 'rgba(0, 0, 0, 0.16)',
+  stroke: 'rgba(0, 0, 0, 0.65)',
+  edge: 'rgba(0, 0, 0, 0.28)',
 }
 
 function dprLine() {
@@ -92,6 +95,7 @@ export function AudioFrequencyGraph({
   frequencyBands,
   onFrequencyBandsChange,
   className,
+  theme = 'light',
 }: AudioFrequencyGraphProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -296,15 +300,15 @@ export function AudioFrequencyGraph({
     const isSelected = selectedBandIdRef.current === bandId
 
     if (isHit) {
-      return 'border-[#c8ffd4] bg-[#142818]/95 text-white shadow-[0_0_16px_rgba(160,255,175,0.9)] transition-[box-shadow,color,background-color,border-color] duration-75'
+      return 'border-primary bg-primary/10 text-primary-foreground shadow-sm transition-[box-shadow,color,background-color,border-color] duration-75'
     }
     if (isSelected) {
-      return 'border-[#b8ffc8]/80 bg-[#0a0a0f]/95 text-[#b8ffc8]'
+      return 'border-primary bg-popover text-primary'
     }
     if (level > 0.12) {
-      return 'border-[#8ef0a8]/65 bg-[#0a0a0f]/90 text-[#a8f8b8]'
+      return 'border-primary/50 bg-popover text-foreground'
     }
-    return 'border-[#8ef0a8]/50 bg-[#0a0a0f]/90 text-[#8ef0a8]'
+    return 'border-border bg-popover text-muted-foreground'
   }, [])
 
   const customBandLabelStyle = useCallback(
@@ -608,6 +612,10 @@ export function AudioFrequencyGraph({
     [],
   )
 
+  const isDark = theme === 'dark'
+  const themeRef = useRef(theme)
+  themeRef.current = theme
+
   const draw = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -625,13 +633,15 @@ export function AudioFrequencyGraph({
     const plotH = Math.max(8, plotBottom - plotTop)
     const maxBarH = plotH
 
+    const dark = themeRef.current === 'dark'
+
     ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = '#0a0a0f'
+    ctx.fillStyle = dark ? '#0e0e14' : '#fafafa'
     ctx.fillRect(0, 0, w, h)
 
     const frame = getFrame?.()
     if (!frame?.data?.length || !frame.isActive) {
-      ctx.fillStyle = 'rgba(120,120,140,0.5)'
+      ctx.fillStyle = dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)'
       ctx.font = `${Math.floor(h * 0.12)}px Inter, system-ui, sans-serif`
       ctx.textAlign = 'center'
       ctx.fillText('Load audio to see spectrum', w / 2, h / 2)
@@ -654,7 +664,7 @@ export function AudioFrequencyGraph({
 
     for (const hz of SPECTRUM_HZ_LABELS) {
       const x = hzToLogX(hz, w, MIN_HZ, MAX_HZ)
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'
       ctx.beginPath()
       ctx.moveTo(x, plotTop)
       ctx.lineTo(x, plotBottom)
@@ -680,16 +690,22 @@ export function AudioFrequencyGraph({
       const y = plotBottom - barH
 
       const grad = ctx.createLinearGradient(0, y, 0, plotBottom)
-      grad.addColorStop(0, '#ff2d95')
-      grad.addColorStop(0.45, '#a855f7')
-      grad.addColorStop(1, '#4d9fff')
+      if (dark) {
+        const t = i / Math.max(1, barHeights.length - 1)
+        grad.addColorStop(0, t < 0.5 ? '#a855f7' : '#38bdf8')
+        grad.addColorStop(1, t < 0.5 ? '#7c3aed' : '#2563eb')
+      } else {
+        grad.addColorStop(0, '#525252')
+        grad.addColorStop(0.5, '#737373')
+        grad.addColorStop(1, '#a3a3a3')
+      }
       ctx.fillStyle = grad
-      ctx.globalAlpha = 0.3 + Math.min(1, v) * 0.55
+      ctx.globalAlpha = dark ? 0.45 + Math.min(1, v) * 0.55 : 0.3 + Math.min(1, v) * 0.55
       ctx.fillRect(x, y, barW - gap, barH)
     }
     ctx.globalAlpha = 1
 
-    ctx.fillStyle = 'rgba(160,160,180,0.7)'
+    ctx.fillStyle = dark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
     ctx.font = `${Math.max(9, Math.floor(h * 0.1))}px Inter, system-ui, sans-serif`
     ctx.textAlign = 'center'
     for (const hz of SPECTRUM_HZ_LABELS) {
@@ -781,16 +797,37 @@ export function AudioFrequencyGraph({
   }, [bandCenterHz, draw, endPointerDrag, getFrame, onKeyDown, removeWindowPointerListeners, resizeCanvas])
 
   return (
-    <div className={['freq-graph panel px-3 py-2.5 shrink-0', className].filter(Boolean).join(' ')}>
-      <p className="text-[10px] uppercase tracking-widest text-gray-500 mb-1.5">Frequency spectrum</p>
+    <Card
+      className={cn(
+        'shrink-0 gap-0 py-0',
+        isDark ? 'border-white/[0.08] bg-[#121218]/90 text-white' : '',
+        className,
+      )}
+    >
+      <CardHeader
+        className={cn('px-4 py-2.5 border-b shrink-0', isDark ? 'border-white/[0.08]' : '')}
+      >
+        <CardTitle
+          className={cn(
+            'text-[11px] font-semibold uppercase tracking-widest',
+            isDark ? 'text-white/55' : 'text-sm font-medium normal-case tracking-normal',
+          )}
+        >
+          Frequency spectrum
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="px-3 py-2.5">
       <div
         ref={wrapRef}
-        className="freq-graph-canvas-wrap relative rounded-lg border border-white/5 overflow-hidden bg-[#0a0a0f] touch-none select-none"
+        className={cn(
+          'freq-graph-canvas-wrap relative rounded-lg border overflow-hidden touch-none select-none',
+          isDark ? 'border-white/[0.08] bg-[#0e0e14]' : 'border-border bg-muted',
+        )}
         onPointerDown={onWrapPointerDown}
       >
         <canvas
           ref={canvasRef}
-          className="block w-full h-[128px] sm:h-[156px] cursor-crosshair relative z-0"
+          className="block w-full h-[128px] sm:h-[148px] cursor-crosshair relative z-0"
           aria-label="Real-time audio frequency spectrum"
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
@@ -804,7 +841,7 @@ export function AudioFrequencyGraph({
               'absolute z-10 touch-none rounded-sm pointer-events-auto',
               isDraggingBand && dragStateRef.current.dragBandId === band.id
                 ? 'cursor-grabbing pointer-events-none'
-                : 'cursor-grab hover:bg-[#8ef0a8]/5',
+                : 'cursor-grab hover:bg-accent',
             ].join(' ')}
             style={customBandDragZoneStyle(band)}
             aria-hidden="true"
@@ -831,7 +868,7 @@ export function AudioFrequencyGraph({
                 data-band-rename={band.id}
                 type="text"
                 value={editingName}
-                className="w-24 max-w-[40vw] px-1.5 py-0.5 rounded border border-[#8ef0a8]/70 bg-[#0a0a0f] text-[10px] font-semibold text-[#b8ffc8] outline-none"
+                className="w-24 max-w-[40vw] px-1.5 py-0.5 rounded border border-input bg-background text-[10px] font-semibold text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setEditingName(e.target.value)}
@@ -865,7 +902,7 @@ export function AudioFrequencyGraph({
             {selectedBandId === band.id && editingBandId !== band.id && (
               <button
                 type="button"
-                className="w-4 h-4 flex items-center justify-center rounded text-[10px] leading-none text-gray-400 hover:text-white hover:bg-white/10"
+                className="w-4 h-4 flex items-center justify-center rounded text-[10px] leading-none text-muted-foreground hover:text-foreground hover:bg-muted"
                 title="Remove band"
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
@@ -880,17 +917,23 @@ export function AudioFrequencyGraph({
         ))}
         {tooltipHz != null && (
           <div
-            className="freq-graph-tooltip pointer-events-none absolute z-10 px-2 py-0.5 rounded-md border border-white/40 bg-[#0a0a0f]/95 text-[10px] font-medium text-gray-200 tabular-nums shadow-lg -translate-x-1/2 -translate-y-full"
+            className="freq-graph-tooltip pointer-events-none absolute z-10 px-2 py-0.5 rounded-md border border-border bg-popover text-[10px] font-medium text-popover-foreground tabular-nums shadow-lg -translate-x-1/2 -translate-y-full"
             style={{ left: `${tooltipXCss}px`, top: `${tooltipTopCss}px` }}
           >
             {formatSpectrumHz(tooltipHz)}
           </div>
         )}
       </div>
-      <p className="text-[9px] text-gray-600 mt-1.5 leading-snug">
-        Log scale · hover for frequency · click empty area to add band · click and drag bands to move · hold Shift
-        for fine tuning · double-click label to rename
+      <p
+        className={cn(
+          'text-[9px] mt-2 pb-0.5 leading-snug',
+          isDark ? 'text-white/35' : 'text-muted-foreground/80',
+        )}
+      >
+        Log scale · hover for frequency · click empty area to add band · drag bands to move · Shift for fine
+        tuning · double-click label to rename
       </p>
-    </div>
+      </CardContent>
+    </Card>
   )
 }

@@ -1,0 +1,611 @@
+import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
+import type { ImageLayer, TextLayer, VisualizerLayer } from '~/types/layers'
+import { imageLayerFit, textLayerContentKey } from '~/types/layers'
+import type { EngineSize } from '~/engine/types'
+import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
+import { createTextLayerCanvas } from '~/utils/createTextLayerCanvas'
+import {
+  computeContainPlaneSize,
+  computeCoverPlaneSize,
+} from '~/utils/imageLayerFit'
+import { computeTextPlaneSize, referenceViewportHeight } from '~/utils/textLayerFit'
+import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
+import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
+import { hexToPixiTint } from '~/utils/pixiColor'
+import { SpectrumBandHitTrackerStore, type SpectrumDriveSnapshot } from '~/utils/spectrumBandHits'
+import {
+  PixiTextLayerTransform,
+  type TextLayerTransformPatch,
+} from '~/engine/pixi/PixiTextLayerTransform'
+
+export interface PixiCompositorContext {
+  settings: VisualizerSettings
+  audio: AudioReactiveState
+  size: EngineSize
+  elapsed: number
+}
+
+interface LayerSpriteEntry {
+  sprite: Sprite
+  layerId: string
+  kind: 'image' | 'text'
+  contentKey: string | null
+  texture: Texture | null
+  assetKey: string | null
+  sourceWidth: number
+  sourceHeight: number
+  fitWidth: number
+  fitHeight: number
+  pointerDownHandler?: (event: FederatedPointerEvent) => void
+}
+
+function pixelView(size: EngineSize) {
+  return { width: size.width, height: size.height }
+}
+
+/**
+ * Composites user-defined image + text layers with PixiJS (2D editor preview).
+ */
+export class PixiLayerCompositor {
+  private readonly root: Container
+  private readonly textTransform: PixiTextLayerTransform
+  private layerSprites = new Map<string, LayerSpriteEntry>()
+  private layerStructureSignature = ''
+  private viewportKey = ''
+  private lastCtx: PixiCompositorContext | null = null
+  private spectrum: SpectrumDriveSnapshot | null = null
+  private readonly bandHitStore = new SpectrumBandHitTrackerStore()
+  private layerSelectionEnabled = false
+
+  constructor(root: Container) {
+    this.root = root
+    this.root.sortableChildren = true
+    this.textTransform = new PixiTextLayerTransform(root)
+    this.textTransform.configureResolvers({
+      getSelectedLayerId: () => this.lastCtx?.settings.selectedLayerId ?? null,
+      getSelectionCenter: (layerId) => {
+        const entry = this.layerSprites.get(layerId)
+        if (!entry) return null
+        const bounds = entry.sprite.getBounds()
+        return {
+          x: bounds.x + bounds.width / 2,
+          y: bounds.y + bounds.height / 2,
+        }
+      },
+      getLayer: (layerId) => this.getTextLayer(layerId),
+      getViewport: () => this.lastCtx?.size ?? { width: 1, height: 1 },
+    })
+  }
+
+  setLayerSelection(
+    enabled: boolean,
+    onSelect?: (layerId: string) => void,
+    onTransform?: (layerId: string, patch: TextLayerTransformPatch) => void,
+  ) {
+    this.layerSelectionEnabled = enabled
+    this.textTransform.setEnabled(
+      enabled,
+      enabled && onSelect
+        ? {
+            onSelect,
+            onTransform: onTransform ?? (() => {}),
+          }
+        : undefined,
+    )
+    for (const entry of this.layerSprites.values()) {
+      if (entry.kind === 'text') this.applyTextInteractivity(entry)
+      else if (entry.kind === 'image') entry.sprite.eventMode = 'none'
+    }
+  }
+
+  setInteractionCanvas(canvas: HTMLCanvasElement | null) {
+    this.textTransform.setCanvas(canvas)
+  }
+
+  private getTextLayer(layerId: string): TextLayer | null {
+    const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
+    return layer?.type === 'text' ? (layer as TextLayer) : null
+  }
+
+  setFrequencyData(data: Uint8Array, sampleRate = 44100, fftSize = 2048) {
+    this.spectrum = { data, sampleRate, fftSize }
+  }
+
+  syncLayers(layers: VisualizerLayer[], ctx: PixiCompositorContext) {
+    this.lastCtx = ctx
+    const structSig = this.layerStructureSignatureOf(layers)
+    if (structSig !== this.layerStructureSignature) {
+      this.layerStructureSignature = structSig
+      this.reconcileLayers(layers, ctx)
+    }
+    this.applyAllLayerVisuals(ctx)
+  }
+
+  private disposeLayerEntry(id: string) {
+    const entry = this.layerSprites.get(id)
+    if (!entry) return
+    this.root.removeChild(entry.sprite)
+    this.releaseEntryTexture(entry)
+    entry.sprite.destroy()
+    this.layerSprites.delete(id)
+  }
+
+  /** Detach sprite texture without destroying Assets-managed sources. */
+  private releaseEntryTexture(entry: LayerSpriteEntry) {
+    entry.sprite.texture = Texture.EMPTY
+    if (entry.assetKey) {
+      entry.texture = null
+      entry.assetKey = null
+      return
+    }
+    entry.texture?.destroy(true)
+    entry.texture = null
+  }
+
+  private createSpriteEntry(
+    layer: ImageLayer | TextLayer,
+    stackIndex: number,
+    kind: 'image' | 'text',
+  ): LayerSpriteEntry {
+    const sprite = new Sprite()
+    sprite.anchor.set(0.5)
+    sprite.zIndex = stackIndex
+    this.root.addChild(sprite)
+
+    const entry: LayerSpriteEntry = {
+      sprite,
+      layerId: layer.id,
+      kind,
+      contentKey: null,
+      texture: null,
+      assetKey: null,
+      sourceWidth: 1,
+      sourceHeight: 1,
+      fitWidth: 1,
+      fitHeight: 1,
+    }
+    this.layerSprites.set(layer.id, entry)
+    if (kind === 'text') this.applyTextInteractivity(entry)
+    else if (this.layerSelectionEnabled) entry.sprite.eventMode = 'none'
+    return entry
+  }
+
+  private applyTextInteractivity(entry: LayerSpriteEntry) {
+    const { sprite, layerId } = entry
+    if (this.layerSelectionEnabled) {
+      if (!entry.pointerDownHandler) {
+        entry.pointerDownHandler = (event: FederatedPointerEvent) => {
+          this.textTransform.onTextPointerDown(layerId, event)
+        }
+        sprite.on('pointerdown', entry.pointerDownHandler)
+      }
+      sprite.eventMode = 'static'
+      const selectedId = this.lastCtx?.settings.selectedLayerId
+      sprite.cursor = selectedId === layerId ? 'move' : 'pointer'
+      return
+    }
+
+    if (entry.pointerDownHandler) {
+      sprite.off('pointerdown', entry.pointerDownHandler)
+      entry.pointerDownHandler = undefined
+    }
+    sprite.eventMode = 'none'
+    sprite.cursor = 'default'
+  }
+
+  private updateSelectionOverlay(ctx: PixiCompositorContext) {
+    if (!this.layerSelectionEnabled) {
+      this.textTransform.updateOverlay(null)
+      return
+    }
+
+    const selectedId = ctx.settings.selectedLayerId
+    if (!selectedId) {
+      this.textTransform.updateOverlay(null)
+      return
+    }
+
+    const entry = this.layerSprites.get(selectedId)
+    if (!entry || entry.kind !== 'text' || !entry.sprite.visible) {
+      this.textTransform.updateOverlay(null)
+      return
+    }
+
+    for (const textEntry of this.layerSprites.values()) {
+      if (textEntry.kind === 'text') this.applyTextInteractivity(textEntry)
+    }
+
+    const bounds = entry.sprite.getBounds()
+    if (bounds.width <= 0 || bounds.height <= 0) {
+      this.textTransform.updateOverlay(null)
+      return
+    }
+
+    this.textTransform.updateOverlay(bounds)
+  }
+
+  private layerIsRenderable(layer: VisualizerLayer): boolean {
+    if (!layer.visible) return false
+    if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
+    if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
+    return false
+  }
+
+  private reconcileLayers(layers: VisualizerLayer[], ctx: PixiCompositorContext) {
+    const wantedIds = new Set<string>()
+    let stackIndex = 0
+
+    for (const layer of layers) {
+      if (!this.layerIsRenderable(layer)) continue
+
+      wantedIds.add(layer.id)
+      let entry = this.layerSprites.get(layer.id)
+
+      if (layer.type === 'image') {
+        const img = layer as ImageLayer
+        if (!entry) {
+          entry = this.createSpriteEntry(img, stackIndex, 'image')
+          void this.loadImageTexture(layer.id, img.imageUrl!, ctx)
+        } else if (entry.contentKey !== img.imageUrl) {
+          void this.loadImageTexture(layer.id, img.imageUrl!, ctx)
+        }
+      } else if (layer.type === 'text') {
+        const text = layer as TextLayer
+        const key = textLayerContentKey(text)
+        if (!entry) {
+          entry = this.createSpriteEntry(text, stackIndex, 'text')
+          this.applyTextTexture(layer.id, text, ctx)
+        } else if (entry.contentKey !== key) {
+          this.applyTextTexture(layer.id, text, ctx)
+        }
+      }
+
+      entry!.sprite.zIndex = stackIndex
+      stackIndex += 1
+    }
+
+    for (const id of [...this.layerSprites.keys()]) {
+      if (!wantedIds.has(id)) this.disposeLayerEntry(id)
+    }
+  }
+
+  private applyTransform(
+    entry: LayerSpriteEntry,
+    layer: ImageLayer | TextLayer,
+    ctx: PixiCompositorContext,
+    flipH = false,
+    flipV = false,
+    tint = '#ffffff',
+    scaleMul = 1,
+    offsetXAdd = 0,
+    offsetYAdd = 0,
+    rotationAddDeg = 0,
+  ) {
+    const { width, height } = ctx.size
+    const baseX = (layer.offsetX ?? 0) * width * 0.5
+    const baseY = -(layer.offsetY ?? 0) * height * 0.5
+
+    entry.sprite.position.set(
+      width / 2 + baseX + offsetXAdd,
+      height / 2 + baseY + offsetYAdd,
+    )
+    entry.sprite.rotation = -(((layer.rotation ?? 0) + rotationAddDeg) * Math.PI) / 180
+
+    const texW = entry.sourceWidth || entry.texture?.width || 1
+    const texH = entry.sourceHeight || entry.texture?.height || 1
+    const sx = (entry.fitWidth / texW) * scaleMul * (flipH ? -1 : 1)
+    const sy = (entry.fitHeight / texH) * scaleMul * (flipV ? -1 : 1)
+    entry.sprite.scale.set(sx, sy)
+
+    if (layer.type === 'image') {
+      entry.sprite.tint = hexToPixiTint(tint)
+    } else {
+      entry.sprite.tint = 0xffffff
+      if (this.layerSelectionEnabled && entry.texture) {
+        entry.sprite.hitArea = new Rectangle(-texW / 2, -texH / 2, texW, texH)
+      } else {
+        entry.sprite.hitArea = null
+      }
+    }
+  }
+
+  private fitImageLayer(entry: LayerSpriteEntry, layer: ImageLayer, ctx: PixiCompositorContext) {
+    if (!entry.texture) return
+
+    const view = pixelView(ctx.size)
+    const fit = imageLayerFit(layer)
+
+    if (fit === 'cover') {
+      const cover = computeCoverPlaneSize(
+        entry.sourceWidth,
+        entry.sourceHeight,
+        view,
+        layer.scale ?? 1,
+      )
+      entry.fitWidth = cover.width
+      entry.fitHeight = cover.height
+    } else {
+      const contain = computeContainPlaneSize(
+        entry.sourceWidth,
+        entry.sourceHeight,
+        view,
+        layer.scale ?? 1,
+      )
+      entry.fitWidth = contain.width
+      entry.fitHeight = contain.height
+    }
+
+    entry.sprite.alpha = layer.opacity
+    this.applyTransform(
+      entry,
+      layer,
+      ctx,
+      layer.flipH,
+      layer.flipV,
+      layer.tint || '#ffffff',
+    )
+  }
+
+  private fitTextLayer(entry: LayerSpriteEntry, layer: TextLayer, ctx: PixiCompositorContext) {
+    if (!entry.texture) return
+
+    const view = pixelView(ctx.size)
+    const plane = computeTextPlaneSize(
+      entry.sourceWidth,
+      entry.sourceHeight,
+      view,
+      ctx.size.height,
+      layer.fontSize,
+      layer.scale ?? 1,
+      {
+        relativeToViewport: true,
+        referenceViewportHeight: referenceViewportHeight(ctx.settings.aspectRatio),
+      },
+    )
+    entry.fitWidth = plane.width
+    entry.fitHeight = plane.height
+
+    entry.sprite.alpha = layer.opacity
+    this.applyTransform(entry, layer, ctx)
+  }
+
+  private async loadImageTexture(layerId: string, url: string, ctx: PixiCompositorContext) {
+    const entry = this.layerSprites.get(layerId)
+    if (!entry || entry.contentKey === url) return
+
+    entry.contentKey = url
+
+    try {
+      const { texture, width, height, assetKey } = await loadPixiImageSource(url)
+      if (entry.contentKey !== url) {
+        if (!assetKey) texture.destroy(true)
+        return
+      }
+
+      if (entry.texture) this.releaseEntryTexture(entry)
+
+      entry.texture = texture
+      entry.assetKey = assetKey
+      entry.sprite.texture = texture
+      entry.sourceWidth = width
+      entry.sourceHeight = height
+
+      const ctxNow = this.lastCtx
+      if (!ctxNow) return
+      const layer = ctxNow.settings.layers?.find((l) => l.id === layerId) as ImageLayer | undefined
+      if (layer) {
+        if (this.layerSelectionEnabled) entry.sprite.eventMode = 'none'
+        this.fitImageLayer(entry, layer, ctxNow)
+      }
+    } catch {
+      if (entry.contentKey === url) entry.contentKey = null
+    }
+  }
+
+  private applyTextTexture(layerId: string, layer: TextLayer, ctx: PixiCompositorContext) {
+    const entry = this.layerSprites.get(layerId)
+    if (!entry) return
+
+    const key = textLayerContentKey(layer)
+    if (entry.contentKey === key && entry.texture) return
+
+    entry.contentKey = key
+    if (entry.texture) this.releaseEntryTexture(entry)
+
+    const { canvas, width, height } = createTextLayerCanvas({
+      text: layer.text,
+      color: layer.color,
+      fontFamily: layer.fontFamily,
+      fontWeight: layer.fontWeight,
+      textAlign: layer.textAlign,
+    })
+
+    const texture = Texture.from(canvas)
+    entry.texture = texture
+    entry.sprite.texture = texture
+    entry.sourceWidth = width
+    entry.sourceHeight = height
+    this.fitTextLayer(entry, layer, ctx)
+  }
+
+  private refitAllLayers(ctx: PixiCompositorContext) {
+    for (const [layerId, entry] of this.layerSprites) {
+      const layer = ctx.settings.layers?.find((l) => l.id === layerId)
+      if (!layer || !entry.texture) continue
+      if (layer.type === 'image') {
+        this.fitImageLayer(entry, layer as ImageLayer, ctx)
+      } else if (layer.type === 'text') {
+        this.fitTextLayer(entry, layer as TextLayer, ctx)
+      }
+    }
+  }
+
+  private applyAllLayerVisuals(ctx: PixiCompositorContext) {
+    for (const layer of ctx.settings.layers ?? []) {
+      const entry = this.layerSprites.get(layer.id)
+      if (!entry) continue
+
+      entry.sprite.visible = this.layerIsRenderable(layer)
+
+      if (layer.type === 'image') {
+        const img = layer as ImageLayer
+        if (entry.texture) {
+          this.fitImageLayer(entry, img, ctx)
+        } else {
+          this.applyTransform(entry, img, ctx, img.flipH, img.flipV, img.tint || '#ffffff')
+        }
+      } else if (layer.type === 'text') {
+        const text = layer as TextLayer
+        const preview = this.textTransform.getDragPreview(layer.id)
+        const effective = preview ? { ...text, ...preview } : text
+        const key = textLayerContentKey(text)
+        if (entry.contentKey !== key || !entry.texture) {
+          this.applyTextTexture(layer.id, effective, ctx)
+        } else {
+          this.fitTextLayer(entry, effective, ctx)
+        }
+      }
+    }
+  }
+
+  private applyLayerModulations(ctx: PixiCompositorContext) {
+    const { audio, settings, elapsed } = ctx
+    const bands = settings.frequencyBands ?? []
+    this.bandHitStore.update(bands, this.spectrum)
+    const mix = settings.intensity * audio.intensity
+    const view = pixelView(ctx.size)
+
+    for (const layer of settings.layers ?? []) {
+      if (!this.layerIsRenderable(layer)) continue
+      const entry = this.layerSprites.get(layer.id)
+      if (!entry) continue
+
+      if (this.layerSelectionEnabled && layer.type === 'text') {
+        const text = layer as TextLayer
+        const preview = this.textTransform.getDragPreview(layer.id)
+        const effective = preview ? { ...text, ...preview } : text
+        this.fitTextLayer(entry, effective, ctx)
+        this.applyTransform(entry, effective, ctx)
+        entry.sprite.alpha = layer.opacity
+        continue
+      }
+
+      const deltas = computeLayerModulationDeltas(
+        layer,
+        audio,
+        elapsed,
+        mix,
+        view.width,
+        view.height,
+        bands,
+        this.bandHitStore,
+      )
+
+      const flipH = layer.type === 'image' ? (layer as ImageLayer).flipH : false
+      const flipV = layer.type === 'image' ? (layer as ImageLayer).flipV : false
+      const scaleMul = deltas.scaleMul * deltas.fontSizeMul
+      const tint = layer.type === 'image' ? (layer as ImageLayer).tint || '#ffffff' : '#ffffff'
+
+      this.applyTransform(
+        entry,
+        layer,
+        ctx,
+        flipH,
+        flipV,
+        tint,
+        scaleMul,
+        deltas.offsetXAdd,
+        deltas.offsetYAdd,
+        deltas.rotationAddDeg,
+      )
+      entry.sprite.alpha = Math.min(1, layer.opacity + deltas.opacityAdd)
+    }
+  }
+
+  update(ctx: PixiCompositorContext, _dt: number) {
+    this.lastCtx = ctx
+    const layers = ctx.settings.layers ?? []
+    const structSig = this.layerStructureSignatureOf(layers)
+    const vpKey = `${ctx.size.width}x${ctx.size.height}`
+
+    if (structSig !== this.layerStructureSignature) {
+      this.layerStructureSignature = structSig
+      this.reconcileLayers(layers, ctx)
+      this.applyAllLayerVisuals(ctx)
+    } else if (vpKey !== this.viewportKey) {
+      this.viewportKey = vpKey
+      this.refitAllLayers(ctx)
+      this.applyAllLayerVisuals(ctx)
+    } else {
+      this.applyAllLayerVisuals(ctx)
+    }
+
+    this.applyLayerModulations(ctx)
+    this.updateSelectionOverlay(ctx)
+  }
+
+  private layerStructureSignatureOf(layers: VisualizerLayer[]) {
+    return layers
+      .map((l) => {
+        if (l.type === 'image') {
+          const img = l as ImageLayer
+          return `${l.id}:image:${l.visible}:${img.imageUrl ?? ''}`
+        }
+        return `${l.id}:text:${l.visible}`
+      })
+      .join('|')
+  }
+
+  onResize(size: EngineSize) {
+    if (!this.lastCtx) return
+    this.lastCtx = { ...this.lastCtx, size }
+    this.viewportKey = `${size.width}x${size.height}`
+    this.refitAllLayers(this.lastCtx)
+    this.applyAllLayerVisuals(this.lastCtx)
+    this.updateSelectionOverlay(this.lastCtx)
+  }
+
+  onSettingsChange(settings: VisualizerSettings, ctx?: PixiCompositorContext) {
+    const nextCtx: PixiCompositorContext = ctx ?? {
+      settings,
+      audio: this.lastCtx?.audio ?? {
+        volume: 0,
+        bass: 0,
+        mids: 0,
+        treble: 0,
+        kick: 0,
+        kickHit: false,
+        snare: 0,
+        snareHit: false,
+        hihat: 0,
+        vocals: 0,
+        beat: 0,
+        energy: 0,
+        mood: 0,
+        rms: 0,
+        beatPulse: 0,
+        intensity: 0,
+        transient: 0,
+        envelopes: { bass: 0, mids: 0, treble: 0, master: 0 },
+        time: 0,
+        bpmEstimate: 120,
+        barPhase: 0,
+      },
+      size: this.lastCtx?.size ?? { width: 1, height: 1 },
+      elapsed: this.lastCtx?.elapsed ?? 0,
+    }
+    this.lastCtx = { ...nextCtx, settings }
+    this.syncLayers(settings.layers ?? [], this.lastCtx)
+  }
+
+  dispose() {
+    for (const id of [...this.layerSprites.keys()]) {
+      this.disposeLayerEntry(id)
+    }
+    try {
+      this.textTransform.dispose()
+    } catch {
+      /* overlay may already be destroyed */
+    }
+  }
+}

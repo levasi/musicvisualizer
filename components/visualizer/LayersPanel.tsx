@@ -27,6 +27,23 @@ import {
 } from '@/utils/layerParamModulation'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
+import { Button } from '@/components/ui/button'
+import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { Plus } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+const HEADER_ADD_MENU_INDEX = -1
 
 const EMPTY_LAYER_AUDIO_ANIMATION: LayerAudioAnimation = {
   scale: [],
@@ -40,6 +57,7 @@ export interface LayersPanelProps {
   onUpdateSettings: (partial: Partial<VisualizerSettings>) => void
   onLayerImage: (payload: { layerId: string; url: string }) => void
   className?: string
+  variant?: 'default' | 'studio'
 }
 
 function formatScaleValue(value: number) {
@@ -123,7 +141,9 @@ export function LayersPanel({
   onUpdateSettings,
   onLayerImage,
   className,
+  variant = 'default',
 }: LayersPanelProps) {
+  const isStudio = variant === 'studio'
   const imageInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [uploadTargetLayerId, setUploadTargetLayerId] = useState<string | null>(null)
@@ -356,35 +376,109 @@ export function LayersPanel({
       const layer = createImageLayer()
       setLayers([layer], layer.id)
       setExpanded(layer.id, true)
-      return
     }
+  }, [layers.length, setExpanded, setLayers])
 
-    const ids = new Set(layers.map((l) => l.id))
+  const layerIdSignature = layers.map((l) => l.id).join('|')
+
+  useEffect(() => {
+    if (layers.length === 0) return
+
+    const ids = new Set(layerIdSignature.split('|').filter(Boolean))
     setExpandedLayers((prev) => {
       const next: Record<string, boolean> = {}
       for (const [id, open] of Object.entries(prev)) {
         if (ids.has(id)) next[id] = open
       }
-      if (layers.length === 1 && layers[0]) next[layers[0].id] = true
+      if (layers.length === 1 && layerIdSignature) next[layerIdSignature] = true
+
+      const prevKeys = Object.keys(prev)
+      const nextKeys = Object.keys(next)
+      if (
+        prevKeys.length === nextKeys.length &&
+        prevKeys.every((key) => prev[key] === next[key])
+      ) {
+        return prev
+      }
       return next
     })
-  }, [layers, setExpanded, setLayers])
+  }, [layerIdSignature, layers.length])
 
-  const sectionHeaderClass =
-    'w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-400 hover:bg-white/5 transition-colors cursor-pointer gap-2'
+  const sectionHeaderClass = cn(
+    'w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer gap-2',
+    isStudio
+      ? 'text-white/45 hover:bg-white/[0.04]'
+      : 'text-muted-foreground hover:bg-accent',
+  )
 
   return (
-    <div
-      className={[
-        'studio-panel flex flex-col bg-[#0c0c10] border border-white/5 rounded-xl',
+    <Card
+      className={cn(
+        'studio-panel flex flex-col gap-0 py-0',
+        isStudio
+          ? 'bg-transparent border-0 shadow-none rounded-none text-white'
+          : 'bg-card border-border',
         className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      )}
     >
-      <div className="px-4 py-3 border-b border-white/5 shrink-0">
-        <h2 className="text-sm font-semibold tracking-wide text-white">Layers</h2>
-      </div>
+      <CardHeader
+        className={cn(
+          'px-4 py-3 shrink-0 flex flex-row items-center justify-between space-y-0',
+          isStudio ? 'border-b border-white/[0.08]' : 'border-b border-border',
+        )}
+      >
+        <CardTitle className={cn('text-sm font-semibold tracking-wide', isStudio && 'text-white')}>
+          Layers
+        </CardTitle>
+        <div className="relative">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className={cn(
+              'size-7',
+              isStudio
+                ? 'text-white/50 hover:text-white hover:bg-white/10'
+                : 'text-muted-foreground',
+            )}
+            title="Add layer"
+            onClick={(e) => toggleAddMenu(HEADER_ADD_MENU_INDEX, e)}
+          >
+            <Plus className="size-4" />
+          </Button>
+          {openAddMenuAfterIndex === HEADER_ADD_MENU_INDEX ? (
+            <div
+              className={cn(
+                'absolute right-0 top-full z-30 mt-1 min-w-[140px] rounded-lg border shadow-xl py-1',
+                isStudio
+                  ? 'border-white/10 bg-[#1a1a20]'
+                  : 'border-border bg-popover',
+              )}
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start px-3 py-2 text-sm"
+                onClick={() =>
+                  insertImageLayerAfter(layers.length > 0 ? layers.length - 1 : HEADER_ADD_MENU_INDEX)
+                }
+              >
+                {LAYER_TYPE_LABELS.image}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start px-3 py-2 text-sm"
+                onClick={() =>
+                  insertTextLayerAfter(layers.length > 0 ? layers.length - 1 : HEADER_ADD_MENU_INDEX)
+                }
+              >
+                {LAYER_TYPE_LABELS.text}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </CardHeader>
 
       <input
         ref={imageInputRef}
@@ -394,7 +488,7 @@ export function LayersPanel({
         onChange={onImageSelect}
       />
 
-      <div className="overflow-visible divide-y divide-white/5">
+      <div className={cn('overflow-visible', isStudio ? 'divide-y divide-white/[0.06]' : 'divide-y divide-border')}>
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const text = layer.type === 'text' ? asText(layer) : null
@@ -411,10 +505,14 @@ export function LayersPanel({
               <div
                 role="button"
                 tabIndex={0}
-                className={[
+                className={cn(
                   sectionHeaderClass,
-                  selectedId === layer.id ? 'bg-accent/10 text-white' : '',
-                ].join(' ')}
+                  selectedId === layer.id
+                    ? isStudio
+                      ? 'bg-violet-600/15 text-white'
+                      : 'bg-primary/10 text-foreground'
+                    : '',
+                )}
                 onClick={() => toggleAccordion(layer.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -427,7 +525,7 @@ export function LayersPanel({
                   <span className="flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
-                      className="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
+                      className="text-[10px] text-muted-foreground hover:text-foreground px-1 disabled:opacity-30"
                       disabled={index === 0}
                       onClick={(e) => reorder(layer.id, 'up', e)}
                     >
@@ -435,7 +533,7 @@ export function LayersPanel({
                     </button>
                     <button
                       type="button"
-                      className="text-[10px] text-gray-500 hover:text-white px-1 disabled:opacity-30"
+                      className="text-[10px] text-muted-foreground hover:text-foreground px-1 disabled:opacity-30"
                       disabled={index === layers.length - 1}
                       onClick={(e) => reorder(layer.id, 'down', e)}
                     >
@@ -444,7 +542,7 @@ export function LayersPanel({
                   </span>
                   <button
                     type="button"
-                    className="text-gray-400 hover:text-white p-0.5 shrink-0"
+                    className="text-muted-foreground hover:text-foreground p-0.5 shrink-0"
                     title={layer.visible ? 'Hide layer' : 'Show layer'}
                     onClick={(e) => toggleVisibility(layer, e)}
                   >
@@ -455,29 +553,29 @@ export function LayersPanel({
                     )}
                   </button>
                   {layer.type === 'image' && img?.imageUrl ? (
-                    <span className="w-7 h-7 rounded overflow-hidden shrink-0 border border-white/10 bg-black/40">
+                    <span className="w-7 h-7 rounded overflow-hidden shrink-0 border border-border bg-muted">
                       <img src={img.imageUrl} alt="" className="w-full h-full object-cover" />
                     </span>
                   ) : layer.type === 'text' ? (
-                    <span className="w-7 h-7 rounded shrink-0 border border-white/10 bg-black/40 flex items-center justify-center text-[10px] font-semibold text-gray-300">
+                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-semibold text-foreground">
                       Aa
                     </span>
                   ) : (
-                    <span className="w-7 h-7 rounded shrink-0 border border-dashed border-white/15 flex items-center justify-center text-[10px] text-gray-600">
+                    <span className="w-7 h-7 rounded shrink-0 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground/80">
                       ?
                     </span>
                   )}
                   <span className="min-w-0 text-left flex-1">
-                    <input
+                    <Input
                       type="text"
-                      className="block w-full min-w-0 text-sm truncate text-white bg-transparent border-0 p-0 outline-none normal-case tracking-normal placeholder:text-gray-500 focus:ring-1 focus:ring-accent/40 rounded"
+                      className="block w-full min-w-0 text-sm truncate text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground"
                       value={layer.name}
                       title={layer.name}
                       onClick={(e) => e.stopPropagation()}
                       onKeyDown={(e) => e.stopPropagation()}
                       onChange={(e) => patchLayer(layer.id, { name: e.target.value })}
                     />
-                    <span className="block text-[10px] text-gray-500 normal-case tracking-normal">
+                    <span className="block text-[10px] text-muted-foreground normal-case tracking-normal">
                       {layerHasContent(layer)
                         ? layerLabel(layer)
                         : layer.type === 'text'
@@ -489,20 +587,25 @@ export function LayersPanel({
                 <span className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-gray-500"
+                    className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                     title="Clear all settings"
                     disabled={isLayerAtDefaults(layer)}
                     onClick={(e) => clearAllLayerSettings(layer, e)}
                   >
                     ×
                   </button>
-                  <span className="text-gray-500">{expanded ? '−' : '+'}</span>
+                  <span className="text-muted-foreground">{expanded ? '−' : '+'}</span>
                 </span>
               </div>
 
               {expanded && layer.type === 'image' && img && (
                 <div
-                  className="bg-black/20 p-3 space-y-3 border-t border-white/5"
+                  className={cn(
+                    'p-3 space-y-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
                   onDragOver={(e) => {
                     e.preventDefault()
                     setIsDragging(true)
@@ -514,19 +617,19 @@ export function LayersPanel({
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
                   <div>
-                    <p className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">
+                    <p className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">
                       Image
                     </p>
                     <div
                       className={[
                         'rounded-lg border border-dashed transition-colors overflow-hidden',
                         isDragging
-                          ? 'border-accent/50 bg-accent/5'
-                          : 'border-white/15 bg-white/[0.02]',
+                          ? 'border-primary/50 bg-primary/5'
+                          : 'border-border bg-muted/30',
                       ].join(' ')}
                     >
                       {img.imageUrl ? (
-                        <div className="relative max-h-36 bg-black/50">
+                        <div className="relative max-h-36 bg-muted">
                           <img
                             src={img.imageUrl}
                             alt="Layer preview"
@@ -535,27 +638,33 @@ export function LayersPanel({
                         </div>
                       ) : (
                         <div className="flex flex-col items-center justify-center gap-2 p-4 min-h-[5rem]">
-                          <p className="text-sm text-gray-400 text-center">
+                          <p className="text-sm text-muted-foreground text-center">
                             Upload an image to show it on the canvas
                           </p>
                         </div>
                       )}
-                      <div className="p-2 border-t border-white/10 flex gap-2">
-                        <button
+                      <div className={cn('p-2 border-t flex gap-2', isStudio ? 'border-white/[0.06]' : 'border-border')}>
+                        <Button
                           type="button"
-                          className="btn-primary flex-1 text-sm"
+                          className={cn(
+                            'flex-1 text-sm',
+                            isStudio &&
+                              'bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white border-0',
+                          )}
                           onClick={() => triggerUpload(layer.id)}
                         >
                           {img.imageUrl ? 'Replace image' : 'Upload image'}
-                        </button>
+                        </Button>
                         {img.imageUrl && (
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost text-sm px-3"
+                            variant="ghost"
+                            size="sm"
+                            className={cn('px-3', isStudio && 'text-white/60 hover:text-white hover:bg-white/5')}
                             onClick={() => patchLayer(layer.id, { imageUrl: null })}
                           >
                             Remove
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -563,12 +672,12 @@ export function LayersPanel({
 
                   {img.imageUrl && (
                     <>
-                      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                         <span className="flex items-center justify-between gap-2 w-full">
                           <span>Fit</span>
                           <button
                             type="button"
-                            className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-gray-500"
+                            className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                             title="Reset to default"
                             disabled={imageLayerFit(img) === IMAGE_LAYER_DEFAULTS.fit}
                             onClick={(e) => {
@@ -579,33 +688,37 @@ export function LayersPanel({
                             ×
                           </button>
                         </span>
-                        <select
-                          className="input-field normal-case tracking-normal"
+                        <Select
                           value={imageLayerFit(img)}
-                          onChange={(e) =>
-                            patchLayer(layer.id, { fit: e.target.value as ImageFitMode })
+                          onValueChange={(fit) =>
+                            patchLayer(layer.id, { fit: fit as ImageFitMode })
                           }
                         >
-                          {Object.entries(IMAGE_FIT_LABELS).map(([mode, label]) => (
-                            <option key={mode} value={mode}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
+                          <SelectTrigger className="w-full normal-case tracking-normal">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(IMAGE_FIT_LABELS).map(([mode, label]) => (
+                              <SelectItem key={mode} value={mode}>
+                                {label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
-                      <p className="text-[10px] text-gray-500 -mt-2">
+                      <p className="text-[10px] text-muted-foreground -mt-2">
                         {imageLayerFit(img) === 'cover'
                           ? 'Fills the preview edge to edge (may crop edges)'
                           : 'Shows the full image with correct aspect ratio'}
                       </p>
 
                       <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                           <span className="flex items-center justify-between gap-2 w-full">
                             <span>{imageLayerFit(img) === 'cover' ? 'Zoom' : 'Scale'}</span>
                             <button
                               type="button"
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                               title="Reset to default"
                               disabled={img.scale === IMAGE_LAYER_DEFAULTS.scale}
                               onClick={(e) => {
@@ -636,12 +749,12 @@ export function LayersPanel({
 
                       {(['offsetX', 'offsetY'] as const).map((paramKey) => (
                         <div key={paramKey} className="flex flex-col gap-1.5">
-                          <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                          <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                             <span className="flex items-center justify-between gap-2 w-full">
                               <span>{paramKey === 'offsetX' ? 'Position X' : 'Position Y'}</span>
                               <button
                                 type="button"
-                                className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                                className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                                 title="Reset to default"
                                 disabled={img[paramKey] === IMAGE_LAYER_DEFAULTS[paramKey]}
                                 onClick={(e) => {
@@ -672,12 +785,12 @@ export function LayersPanel({
                       ))}
 
                       <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                           <span className="flex items-center justify-between gap-2 w-full">
                             <span>Rotation</span>
                             <button
                               type="button"
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                               title="Reset to default"
                               disabled={img.rotation === IMAGE_LAYER_DEFAULTS.rotation}
                               onClick={(e) => {
@@ -709,20 +822,18 @@ export function LayersPanel({
                       <div className="space-y-2">
                         {(['flipH', 'flipV'] as const).map((flipKey) => (
                           <div key={flipKey} className="flex items-center justify-between gap-2 w-full">
-                            <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                className="accent-[#ff2d95] w-4 h-4"
+                            <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                              <Checkbox
                                 checked={img[flipKey]}
-                                onChange={(e) =>
-                                  patchLayer(layer.id, { [flipKey]: e.target.checked })
+                                onCheckedChange={(checked) =>
+                                  patchLayer(layer.id, { [flipKey]: checked === true })
                                 }
                               />
                               {flipKey === 'flipH' ? 'Flip horizontal' : 'Flip vertical'}
-                            </label>
+                            </Label>
                             <button
                               type="button"
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                               title="Reset to default"
                               disabled={!img[flipKey]}
                               onClick={(e) => {
@@ -736,12 +847,12 @@ export function LayersPanel({
                         ))}
                       </div>
 
-                      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                         <span className="flex items-center justify-between gap-2 w-full">
                           <span>Tint</span>
                           <button
                             type="button"
-                            className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                            className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                             title="Reset to default"
                             disabled={img.tint === IMAGE_LAYER_DEFAULTS.tint}
                             onClick={(e) => {
@@ -755,13 +866,13 @@ export function LayersPanel({
                         <div className="flex items-center gap-2">
                           <input
                             type="color"
-                            className="h-9 rounded cursor-pointer bg-transparent border border-white/10 p-0.5 w-12 shrink-0"
+                            className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
                             value={toColorInputValue(img.tint, '#ffffff')}
                             onChange={(e) => patchLayer(layer.id, { tint: e.target.value })}
                           />
-                          <input
+                          <Input
                             type="text"
-                            className="input-field flex-1 font-mono text-xs normal-case tracking-normal"
+                            className="flex-1 font-mono text-xs normal-case tracking-normal"
                             value={img.tint}
                             onChange={(e) => patchLayer(layer.id, { tint: e.target.value })}
                           />
@@ -771,12 +882,12 @@ export function LayersPanel({
                   )}
 
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Opacity</span>
                         <button
                           type="button"
-                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                           title="Reset to default"
                           disabled={layer.opacity === IMAGE_LAYER_DEFAULTS.opacity}
                           onClick={(e) => {
@@ -805,24 +916,32 @@ export function LayersPanel({
                     />
                   </div>
 
-                  <button
+                  <Button
                     type="button"
-                    className="btn-ghost w-full text-sm text-red-300 border border-red-500/20"
+                    variant="outline"
+                    className="w-full text-sm text-destructive border-destructive/20"
                     onClick={() => deleteLayer(layer.id)}
                   >
                     Delete layer
-                  </button>
+                  </Button>
                 </div>
               )}
 
               {expanded && layer.type === 'text' && text && (
-                <div className="bg-black/20 p-3 space-y-3 border-t border-white/5">
-                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                <div
+                  className={cn(
+                    'p-3 space-y-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
+                >
+                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span className="flex items-center justify-between gap-2 w-full">
                       <span>Text</span>
                       <button
                         type="button"
-                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                         title="Reset to default"
                         disabled={text.text === TEXT_LAYER_DEFAULTS.text}
                         onClick={(e) => {
@@ -833,20 +952,20 @@ export function LayersPanel({
                         ×
                       </button>
                     </span>
-                    <textarea
+                    <Textarea
                       rows={3}
-                      className="input-field normal-case tracking-normal resize-y min-h-[72px]"
+                      className="normal-case tracking-normal resize-y min-h-[72px]"
                       value={text.text}
                       onChange={(e) => patchLayer(layer.id, { text: e.target.value })}
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span className="flex items-center justify-between gap-2 w-full">
                       <span>Color</span>
                       <button
                         type="button"
-                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                         title="Reset to default"
                         disabled={text.color === TEXT_LAYER_DEFAULTS.color}
                         onClick={(e) => {
@@ -860,13 +979,13 @@ export function LayersPanel({
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
-                        className="h-9 rounded cursor-pointer bg-transparent border border-white/10 p-0.5 w-12 shrink-0"
+                        className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
                         value={toColorInputValue(text.color, '#ffffff')}
                         onChange={(e) => patchLayer(layer.id, { color: e.target.value })}
                       />
-                      <input
+                      <Input
                         type="text"
-                        className="input-field flex-1 font-mono text-xs normal-case tracking-normal"
+                        className="flex-1 font-mono text-xs normal-case tracking-normal"
                         value={text.color}
                         onChange={(e) => patchLayer(layer.id, { color: e.target.value })}
                       />
@@ -874,12 +993,12 @@ export function LayersPanel({
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Font size</span>
                         <button
                           type="button"
-                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                           title="Reset to default"
                           disabled={text.fontSize === TEXT_LAYER_DEFAULTS.fontSize}
                           onClick={(e) => {
@@ -908,12 +1027,12 @@ export function LayersPanel({
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span className="flex items-center justify-between gap-2 w-full">
                       <span>Align</span>
                       <button
                         type="button"
-                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                         title="Reset to default"
                         disabled={text.textAlign === TEXT_LAYER_DEFAULTS.textAlign}
                         onClick={(e) => {
@@ -924,17 +1043,21 @@ export function LayersPanel({
                         ×
                       </button>
                     </span>
-                    <select
-                      className="input-field normal-case tracking-normal"
+                    <Select
                       value={text.textAlign}
-                      onChange={(e) =>
-                        patchLayer(layer.id, { textAlign: e.target.value as TextAlign })
+                      onValueChange={(align) =>
+                        patchLayer(layer.id, { textAlign: align as TextAlign })
                       }
                     >
-                      <option value="left">Left</option>
-                      <option value="center">Center</option>
-                      <option value="right">Right</option>
-                    </select>
+                      <SelectTrigger className="w-full normal-case tracking-normal">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="left">Left</SelectItem>
+                        <SelectItem value="center">Center</SelectItem>
+                        <SelectItem value="right">Right</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   {(['scale', 'offsetX', 'offsetY', 'rotation'] as const).map((paramKey) => {
@@ -953,12 +1076,12 @@ export function LayersPanel({
 
                     return (
                       <div key={paramKey} className="flex flex-col gap-1.5">
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                           <span className="flex items-center justify-between gap-2 w-full">
                             <span>{labels[paramKey]}</span>
                             <button
                               type="button"
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                               title="Reset to default"
                               disabled={text[paramKey] === TEXT_LAYER_DEFAULTS[paramKey]}
                               onClick={(e) => {
@@ -989,12 +1112,12 @@ export function LayersPanel({
                   })}
 
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-gray-500">
+                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Opacity</span>
                         <button
                           type="button"
-                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-gray-500 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
                           title="Reset to default"
                           disabled={layer.opacity === TEXT_LAYER_DEFAULTS.opacity}
                           onClick={(e) => {
@@ -1023,41 +1146,46 @@ export function LayersPanel({
                     />
                   </div>
 
-                  <button
+                  <Button
                     type="button"
-                    className="btn-ghost w-full text-sm text-red-300 border border-red-500/20"
+                    variant="outline"
+                    className="w-full text-sm text-destructive border-destructive/20"
                     onClick={() => deleteLayer(layer.id)}
                   >
                     Delete layer
-                  </button>
+                  </Button>
                 </div>
               )}
 
               <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 justify-center pointer-events-none">
-                <button
+                <Button
                   type="button"
-                  className="pointer-events-auto bg-[#0c0c10] w-7 h-7 flex items-center justify-center rounded-full text-base leading-none text-gray-400 border border-white/10 hover:text-white hover:border-accent/50 hover:bg-accent/10 transition-colors"
+                  variant="outline"
+                  size="icon-sm"
+                  className="pointer-events-auto bg-popover w-7 h-7 rounded-full text-base leading-none text-muted-foreground border hover:text-foreground hover:border-primary/50 hover:bg-accent"
                   title="Add layer below"
                   onClick={(e) => toggleAddMenu(index, e)}
                 >
                   +
-                </button>
+                </Button>
                 {openAddMenuAfterIndex === index && (
-                  <div className="pointer-events-auto absolute left-1/2 top-full z-30 mt-1 min-w-[140px] -translate-x-1/2 rounded-lg border border-white/10 bg-[#14141a] shadow-xl py-1">
-                    <button
+                  <div className="pointer-events-auto absolute left-1/2 top-full z-30 mt-1 min-w-[140px] -translate-x-1/2 rounded-lg border bg-popover shadow-xl py-1">
+                    <Button
                       type="button"
-                      className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-white/5"
+                      variant="ghost"
+                      className="w-full justify-start px-3 py-2 text-sm text-foreground"
                       onClick={() => insertImageLayerAfter(index)}
                     >
                       {LAYER_TYPE_LABELS.image}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-white/5"
+                      variant="ghost"
+                      className="w-full justify-start px-3 py-2 text-sm text-foreground"
                       onClick={() => insertTextLayerAfter(index)}
                     >
                       {LAYER_TYPE_LABELS.text}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -1065,6 +1193,6 @@ export function LayersPanel({
           )
         })}
       </div>
-    </div>
+    </Card>
   )
 }

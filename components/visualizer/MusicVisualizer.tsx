@@ -36,11 +36,12 @@ import { useFullscreenPreview } from '@/lib/hooks/useFullscreenPreview'
 import { VisualizerCanvas, type VisualizerCanvasHandle } from '@/components/visualizer/VisualizerCanvas'
 import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
 import { PreviewFullscreenButton } from '@/components/visualizer/PreviewFullscreenButton'
-import type { VisualizerWebGLHandle } from '@/components/visualizer/VisualizerWebGL'
+import { Button } from '@/components/ui/button'
+import type { VisualizerPixiHandle } from '@/components/visualizer/VisualizerPixi'
 import styles from './MusicVisualizer.module.css'
 
-const VisualizerWebGL = dynamic(
-  () => import('@/components/visualizer/VisualizerWebGL').then((m) => m.VisualizerWebGL),
+const VisualizerPixi = dynamic(
+  () => import('@/components/visualizer/VisualizerPixi').then((m) => m.VisualizerPixi),
   { ssr: false },
 )
 
@@ -82,6 +83,8 @@ export interface MusicVisualizerComponentProps extends MusicVisualizerProps {
   onEnded?: () => void
   onUpdatePreset?: (preset: VisualizerPreset) => void
   onUpdateSettings?: (settings: Partial<VisualizerSettings>) => void
+  onLayerSelect?: (layerId: string) => void
+  onLayerTransform?: (layerId: string, patch: import('@/engine/pixi/PixiTextLayerTransform').TextLayerTransformPatch) => void
 }
 
 export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizerComponentProps>(
@@ -100,6 +103,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       onTimeupdate,
       onUpdatePreset,
       onUpdateSettings,
+      onLayerSelect,
+      onLayerTransform,
     },
     ref,
   ) {
@@ -122,7 +127,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
     const audioElRef = useRef<HTMLAudioElement | null>(null)
     const previewRef = useRef<HTMLDivElement | null>(null)
-    const webglRef = useRef<VisualizerWebGLHandle | null>(null)
+    const pixiRef = useRef<VisualizerPixiHandle | null>(null)
     const canvasRef = useRef<VisualizerCanvasHandle | null>(null)
 
     const [fileName, setFileName] = useState('')
@@ -133,12 +138,11 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     const emptyReactive = useMemo(() => createEmptyReactive(), [])
     const useWebGL = settings.renderMode === 'webgl'
 
-    const cinematicPreset = isCinematicPreset(preset) ? preset : 'neon-pulse'
     const legacyPreset: LegacyVisualizerPreset = isCinematicPreset(preset) ? 'circular' : preset
     const transparentEmbed = embedMode && settings.embedDisplayMode === 'transparent'
 
     const getExportCanvas = useCallback((): HTMLCanvasElement | null => {
-      if (useWebGL) return webglRef.current?.getCanvas() ?? null
+      if (useWebGL) return pixiRef.current?.getCanvas() ?? null
       return canvasRef.current?.getCanvas() ?? null
     }, [useWebGL])
 
@@ -176,21 +180,26 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     audioReactiveRef.current = audioReactive
 
     const resizePreview = useCallback(() => {
-      requestAnimationFrame(() => {
-        webglRef.current?.resize()
+      const run = () => {
+        pixiRef.current?.resize()
         canvasRef.current?.resizeCanvas()
+      }
+      run()
+      requestAnimationFrame(() => {
+        run()
+        requestAnimationFrame(run)
       })
     }, [])
 
     const reloadEngineImages = useCallback(() => {
       if (!useWebGL) return
       if (settings.backgroundImage) {
-        webglRef.current?.loadImage(settings.backgroundImage)
+        pixiRef.current?.loadImage(settings.backgroundImage)
       }
       for (const layer of settings.layers ?? []) {
         if (layer.type !== 'image') continue
         const url = (layer as ImageLayer).imageUrl
-        if (url) webglRef.current?.loadImage(url, layer.id)
+        if (url) pixiRef.current?.loadImage(url, layer.id)
       }
     }, [settings.backgroundImage, settings.layers, useWebGL])
 
@@ -247,7 +256,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         } else {
           updateSettings({ artworkImage: url })
         }
-        webglRef.current?.loadImage(url, targetId)
+        pixiRef.current?.loadImage(url, targetId)
       },
       [settings.layers, settings.selectedLayerId, updateSettings],
     )
@@ -359,7 +368,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               a.state.currentTime,
               a.floatWaveformData,
             )
-            webglRef.current?.updateFrame(
+            pixiRef.current?.updateFrame(
               ar.smoothed,
               a.frequencyData,
               ctx.sampleRate,
@@ -377,6 +386,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
             currentFrameRef.current = frame
             setCurrentFrame(frame)
           }
+        } else if (a.state.isReady) {
+          a.sampleFrame(s.sensitivity)
         }
         rafIdRef.current = requestAnimationFrame(animationLoop)
       }
@@ -466,7 +477,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
             isActive: a.state.isReady,
           }
         },
-        captureFrame: () => webglRef.current?.captureFrame() ?? Promise.resolve(null),
+        captureFrame: () => pixiRef.current?.captureFrame() ?? Promise.resolve(null),
         stopExportEarly,
         get exportStatus() {
           return exportStatus
@@ -540,15 +551,15 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
             {isSupported && (
               <PreviewFullscreenButton
                 isFullscreen={isFullscreen}
+                className="border-white/12 bg-[#141418]/90 text-white/75 hover:bg-white/10 hover:text-white"
                 onToggle={() => void toggleFullscreen()}
               />
             )}
           </div>
 
           {useWebGL ? (
-            <VisualizerWebGL
-              ref={webglRef}
-              preset={cinematicPreset}
+            <VisualizerPixi
+              ref={pixiRef}
               settings={settings}
               audio={emptyReactive}
               frequencyData={null}
@@ -556,6 +567,9 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               fftSize={spectrumMeta.fftSize}
               isPlaying={analyzer.state.isPlaying}
               transparent={transparentEmbed}
+              layerSelection={!!onLayerSelect && !embedMode}
+              onLayerSelect={onLayerSelect}
+              onLayerTransform={onLayerTransform}
               className="absolute inset-0 h-full w-full"
             />
           ) : (
@@ -572,27 +586,27 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
           {canvasIsBlank && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-              <p className="text-gray-500 text-sm bg-black/70 px-4 py-2 rounded-lg border border-white/10 backdrop-blur">
+              <p className="text-muted-foreground text-sm bg-background/90 px-4 py-2 rounded-lg border backdrop-blur">
                 Add an image or text layer in the Layers panel
               </p>
             </div>
           )}
 
           {isFullscreen && (
-            <div className="preview-fs-bar absolute bottom-0 inset-x-0 z-30 flex items-center justify-center gap-3 px-4 py-4 bg-gradient-to-t from-black/90 to-transparent">
-              <button
+            <div className="preview-fs-bar absolute bottom-0 inset-x-0 z-30 flex items-center justify-center gap-3 px-4 py-4 bg-gradient-to-t from-background/95 to-transparent">
+              <Button
                 type="button"
-                className="btn-primary px-5"
+                className="px-5"
                 disabled={!analyzer.state.isReady}
                 onClick={() =>
                   analyzer.state.isPlaying ? analyzer.pause() : void analyzer.play()
                 }
               >
                 {analyzer.state.isPlaying ? 'Pause' : 'Play'}
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => void toggleFullscreen()}>
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => void toggleFullscreen()}>
                 Exit fullscreen
-              </button>
+              </Button>
             </div>
           )}
         </div>

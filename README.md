@@ -1,6 +1,6 @@
 # Music Visualizer
 
-A production-ready **cinematic music visualizer studio** built with **Next.js**, **React**, **TypeScript**, **Tailwind CSS**, **Three.js**, and the **Web Audio API**. Upload a track, compose image and text layers, tune audio reactivity, save projects, and export a synced video—or embed the visualizer in any web app.
+A production-ready **cinematic music visualizer studio** built with **Next.js**, **React**, **TypeScript**, **Tailwind CSS**, **shadcn/ui**, **Three.js**, and the **Web Audio API**. Upload a track, compose image and text layers, tune audio reactivity, save projects, and export a synced video—or embed the visualizer in any web app.
 
 ## Quick start
 
@@ -11,7 +11,11 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
-Set `AUTH_SECRET` (min 16 characters) before running in production.
+Set `AUTH_SECRET` (min 16 characters) and Google OAuth credentials before running in production:
+
+- `GOOGLE_CLIENT_ID` — OAuth 2.0 client ID from [Google Cloud Console](https://console.cloud.google.com/)
+- `GOOGLE_CLIENT_SECRET` — OAuth client secret
+- Add authorized redirect URI: `http://localhost:3000/api/auth/google/callback` (and your production URL)
 
 ## Main features
 
@@ -42,7 +46,7 @@ Set `AUTH_SECRET` (min 16 characters) before running in production.
 
 ### Projects & accounts
 
-- **Cloud projects** — register, sign in, and persist projects to SQLite (settings, embedded audio, and image assets as base64)
+- **Cloud projects** — sign in with Google and persist projects to SQLite (settings, embedded audio, and image assets as base64)
 - **Guest mode** — edit locally without an account; saving prompts login
 - **Portable format** — `.mvproj.json` project snapshots with versioned settings
 
@@ -60,7 +64,7 @@ See [docs/VISUAL_ENGINE.md](docs/VISUAL_ENGINE.md) for engine architecture, shad
 
 | Layer | Tools |
 |-------|-------|
-| App | Next.js 15, React 19, TypeScript, Tailwind CSS |
+| App | Next.js 15, React 19, TypeScript, Tailwind CSS v4, shadcn/ui |
 | Visuals | Three.js, GLSL shaders, EffectComposer post-processing |
 | Audio | Web Audio API, AnalyserNode, Essentia.js (Web Worker) |
 | Backend | Next.js API routes, SQLite (`better-sqlite3`), JWT sessions |
@@ -71,7 +75,7 @@ See [docs/VISUAL_ENGINE.md](docs/VISUAL_ENGINE.md) for engine architecture, shad
 ```
 app/                       # Next.js App Router pages & API routes
 components/visualizer/     # Studio UI, canvas/WebGL, presets, layers panel
-components/auth/           # Login, register, nav
+components/auth/           # Google sign-in, nav
 lib/hooks/                 # Audio analyzer, reactive state, projects, export
 lib/providers/             # Auth & confirm dialog context
 lib/server/                # SQLite, JWT sessions, project validation

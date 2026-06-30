@@ -4,17 +4,22 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
-import { createDefaultProject, DEFAULT_PROJECT_NAME } from '@/utils/defaultProject'
+import { DEFAULT_PROJECT_NAME } from '@/utils/defaultProject'
 import {
   deleteProjectFromAccount,
   listAccountProjects,
   loadProjectFromAccount,
+  loadAccountEntry,
   renameProjectInAccount,
   saveProjectToAccount,
+  saveTemplateToAccount,
   updateProjectInAccount,
 } from '@/utils/projectAccount'
 import { buildProjectFile } from '@/utils/projectFile'
 import type { StoredProjectMeta } from '@/utils/projectStore'
+import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateExport'
+import type { TemplateCategory } from '@/types/template'
+import { createProjectFromTemplate, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
 
@@ -39,6 +44,10 @@ export function useStudioProjects(options: {
   applyLoadedProject: (project: MusicVisualizerProject) => Promise<void>
   onNewProject?: () => void | Promise<void>
   defaultAudioUrl?: string
+  /** When set, skip restoring the last saved project and load this template instead */
+  initialTemplateId?: string | null
+  /** When set, load this saved account project or template */
+  initialProjectId?: string | null
 }) {
   const router = useRouter()
   const { user, isLoggedIn, loaded: authLoaded } = useAuth()
@@ -55,6 +64,8 @@ export function useStudioProjects(options: {
   const [savedProjectName, setSavedProjectName] = useState<string | null>(null)
   const [isDirty, setIsDirty] = useState(false)
   const [saveAsMode, setSaveAsMode] = useState(false)
+  const [sourceTemplateId, setSourceTemplateId] = useState<string | null>(null)
+  const [currentKind, setCurrentKind] = useState<'project' | 'template'>('project')
 
   const studioInitialized = useRef(false)
   const studioInitInFlight = useRef(false)
@@ -172,21 +183,27 @@ export function useStudioProjects(options: {
 
   const persistProject = useCallback(
     async (project: MusicVisualizerProject, asNew: boolean) => {
+      const saveOptions = {
+        kind: currentKind,
+        sourceTemplateId,
+      }
       if (asNew || !currentProjectId) {
-        const meta = await saveProjectToAccount(project)
+        const meta = await saveProjectToAccount(project, saveOptions)
         setCurrentProjectId(meta.id)
         setProjectName(meta.name)
         setSavedProjectName(meta.name)
+        setCurrentKind(meta.kind ?? 'project')
         rememberProject(meta.id)
         return meta
       }
-      const meta = await updateProjectInAccount(currentProjectId, project)
+      const meta = await updateProjectInAccount(currentProjectId, project, saveOptions)
       setProjectName(meta.name)
       setSavedProjectName(meta.name)
+      setCurrentKind(meta.kind ?? 'project')
       rememberProject(meta.id)
       return meta
     },
-    [currentProjectId, rememberProject],
+    [currentProjectId, currentKind, rememberProject, sourceTemplateId],
   )
 
   const renameProjectById = useCallback(
@@ -275,6 +292,80 @@ export function useStudioProjects(options: {
     ],
   )
 
+  const saveAsTemplate = useCallback(async () => {
+    if (!requireAuth('save templates')) return
+    if (!options.visualizerRef.current) {
+      setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
+      return
+    }
+
+    const name = projectName.trim() || 'Untitled template'
+    setBusy(true)
+    setMessage(null)
+    try {
+      const project = await buildCurrentProject(name)
+      if (!project) return
+      const stripped = { ...project, audio: null }
+      const meta = await saveTemplateToAccount(stripped, { sourceTemplateId })
+      setCurrentProjectId(meta.id)
+      setProjectName(meta.name)
+      setSavedProjectName(meta.name)
+      setCurrentKind('template')
+      clearDirty()
+      setSaveAsMode(false)
+      rememberProject(meta.id)
+      setMessage(`Saved template “${meta.name}”.`)
+      if (menuOpen) await refreshProjects()
+    } catch (err) {
+      setMessage(apiError(err, 'Could not save template'), true)
+    } finally {
+      setBusy(false)
+    }
+  }, [
+    requireAuth,
+    options.visualizerRef,
+    projectName,
+    buildCurrentProject,
+    sourceTemplateId,
+    clearDirty,
+    rememberProject,
+    menuOpen,
+    refreshProjects,
+    setMessage,
+    apiError,
+  ])
+
+  const exportTemplateJson = useCallback(
+    async (catalog: {
+      id: string
+      description: string
+      category: TemplateCategory
+      tags: string[]
+      gradientClass: string
+      badge?: 'popular' | 'new' | 'hot'
+      author?: string
+    }) => {
+      const project = await buildCurrentProject(projectName)
+      if (!project) return
+      const definition = buildTemplateDefinition(
+        {
+          id: catalog.id,
+          name: projectName.trim() || catalog.id,
+          description: catalog.description,
+          category: catalog.category,
+          tags: catalog.tags,
+          gradientClass: catalog.gradientClass,
+          badge: catalog.badge,
+          author: catalog.author,
+        },
+        { ...project, audio: null },
+      )
+      downloadTemplateJson(definition)
+      setMessage(`Exported template JSON for “${definition.name}”.`)
+    },
+    [buildCurrentProject, projectName, setMessage],
+  )
+
   const startSaveAs = useCallback(() => {
     setSaveAsMode(true)
     setCurrentProjectId(null)
@@ -298,6 +389,8 @@ export function useStudioProjects(options: {
         setCurrentProjectId(id)
         setProjectName(project.name)
         setSavedProjectName(project.name)
+        setSourceTemplateId(null)
+        setCurrentKind('project')
         clearDirty()
         rememberProject(id)
         setMessage(`Opened “${project.name}”.`)
@@ -358,12 +451,15 @@ export function useStudioProjects(options: {
     ],
   )
 
-  const applyDefaultProject = useCallback(async () => {
-    const project = createDefaultProject()
+  const applyDefaultProject = useCallback(async (templateId?: string | null) => {
+    const resolvedId = templateId ?? DEFAULT_TEMPLATE_ID
+    const project = createProjectFromTemplate(resolvedId)
     setCurrentProjectId(null)
     setProjectName(project.name)
     setSavedProjectName(null)
     setSaveAsMode(false)
+    setSourceTemplateId(resolvedId)
+    setCurrentKind('project')
     await optionsRef.current.applyLoadedProject(project)
     await optionsRef.current.onNewProject?.()
     clearDirty()
@@ -379,6 +475,7 @@ export function useStudioProjects(options: {
     setMessage(null)
     try {
       await applyDefaultProject()
+      setSourceTemplateId(null)
       closeMenu()
       setMessage('New project started.')
     } finally {
@@ -392,7 +489,28 @@ export function useStudioProjects(options: {
 
     studioInitInFlight.current = true
     try {
-      if (isLoggedIn && user) {
+      const pendingTemplateId = optionsRef.current.initialTemplateId
+      const pendingProjectId = optionsRef.current.initialProjectId
+
+      if (pendingProjectId && isLoggedIn) {
+        try {
+          const { project, meta } = await loadAccountEntry(pendingProjectId)
+          await optionsRef.current.applyLoadedProject(project)
+          setCurrentProjectId(meta.id)
+          setProjectName(project.name)
+          setSavedProjectName(project.name)
+          setSourceTemplateId(meta.sourceTemplateId ?? null)
+          setCurrentKind(meta.kind === 'template' ? 'template' : 'project')
+          clearDirty()
+          setMessage(`Opened “${project.name}”.`)
+          studioInitialized.current = true
+          return
+        } catch {
+          setMessage('Could not open the requested project.', true)
+        }
+      }
+
+      if (!pendingTemplateId && !pendingProjectId && isLoggedIn && user) {
         const key = lastProjectStorageKey()
         const id = key ? localStorage.getItem(key) : null
         if (id) {
@@ -402,6 +520,8 @@ export function useStudioProjects(options: {
             setCurrentProjectId(id)
             setProjectName(project.name)
             setSavedProjectName(project.name)
+            setSourceTemplateId(null)
+            setCurrentKind('project')
             clearDirty()
             setMessage(`Restored “${project.name}”.`)
             studioInitialized.current = true
@@ -412,7 +532,7 @@ export function useStudioProjects(options: {
         }
       }
 
-      await applyDefaultProject()
+      await applyDefaultProject(pendingTemplateId)
       studioInitialized.current = true
     } finally {
       studioInitInFlight.current = false
@@ -428,13 +548,15 @@ export function useStudioProjects(options: {
   ])
 
   const goToLogin = useCallback(() => {
-    router.push('/login?redirect=/')
+    router.push('/login?redirect=/editor')
   }, [router])
 
   useEffect(() => {
     if (!authLoaded || !optionsRef.current.visualizerReady) return
     void initializeStudio()
   }, [authLoaded, options.visualizerReady, initializeStudio])
+
+  const isForkedBuiltinTemplate = !currentProjectId && !!sourceTemplateId
 
   return {
     menuOpen,
@@ -449,11 +571,16 @@ export function useStudioProjects(options: {
     saveAsMode,
     isLoggedIn,
     authLoaded,
+    sourceTemplateId,
+    isForkedBuiltinTemplate,
+    currentKind,
     markDirty,
     toggleMenu,
     closeMenu,
     refreshProjects,
     save,
+    saveAsTemplate,
+    exportTemplateJson,
     renameProjectById,
     setDraftProjectName,
     startSaveAs,

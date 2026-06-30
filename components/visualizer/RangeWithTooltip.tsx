@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Slider } from '@/components/ui/slider'
+import { cn } from '@/lib/utils'
 
 interface RangeWithTooltipProps {
   value: number
@@ -18,7 +20,7 @@ export function RangeWithTooltip({
   max = 1,
   step = 0.01,
   format,
-  inputClass = 'w-full accent-[#ff2d95]',
+  inputClass,
   onChange,
 }: RangeWithTooltipProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -61,11 +63,11 @@ export function RangeWithTooltip({
     setTooltipLeftPx(Math.max(half, Math.min(trackWidth - half, idealCenter)))
   }, [thumbPercent])
 
-  const onInput = useCallback(
-    (event: React.FormEvent<HTMLInputElement>) => {
-      onChange(Number(event.currentTarget.value))
+  const onValueChange = useCallback(
+    (values: number[]) => {
+      onChange(values[0] ?? value)
     },
-    [onChange],
+    [onChange, value],
   )
 
   const onPointerUp = useCallback(() => {
@@ -112,20 +114,19 @@ export function RangeWithTooltip({
       {showTooltip && (
         <div
           ref={tooltipRef}
-          className="range-tooltip pointer-events-none absolute bottom-full z-10 mb-2.5 px-1.5 py-0.5 rounded border border-white/25 bg-[#14141a]/95 text-[10px] font-medium text-gray-200 tabular-nums shadow-md -translate-x-1/2 whitespace-nowrap"
+          className="range-tooltip pointer-events-none absolute bottom-full z-10 mb-2.5 px-1.5 py-0.5 rounded border border-border bg-popover text-[10px] font-medium text-popover-foreground tabular-nums shadow-md -translate-x-1/2 whitespace-nowrap"
           style={{ left: `${tooltipLeftPx}px` }}
         >
           {formattedValue}
         </div>
       )}
-      <input
-        type="range"
-        className={inputClass}
+      <Slider
+        className={cn('w-full', inputClass)}
         min={minValue}
         max={maxValue}
         step={stepValue}
-        value={value}
-        onInput={onInput}
+        value={[value]}
+        onValueChange={onValueChange}
         onPointerDown={onPointerDown}
       />
     </div>

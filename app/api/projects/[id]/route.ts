@@ -5,6 +5,7 @@ import { handleApiError } from '@/lib/server/handler'
 import {
   deserializeProject,
   parseProjectPayload,
+  parseSaveOptions,
   rowToMeta,
   serializeProject,
   type ProjectRow,
@@ -20,12 +21,18 @@ export async function GET(_request: Request, context: RouteContext) {
     if (!id) throw new ApiError(400, 'Project id is required')
 
     const row = getDatabase()
-      .prepare(`SELECT id, user_id, name, saved_at, data FROM projects WHERE id = ? AND user_id = ?`)
+      .prepare(
+        `SELECT id, user_id, name, saved_at, data, kind, source_template_id
+         FROM projects WHERE id = ? AND user_id = ?`,
+      )
       .get(id, user.id) as ProjectRow | undefined
 
     if (!row) throw new ApiError(404, 'Project not found')
 
-    return NextResponse.json({ project: deserializeProject(row.data) })
+    return NextResponse.json({
+      project: deserializeProject(row.data),
+      meta: rowToMeta(row),
+    })
   } catch (err) {
     return handleApiError(err)
   }
@@ -39,11 +46,15 @@ export async function PUT(request: Request, context: RouteContext) {
 
     const body = await request.json()
     const project = parseProjectPayload(body?.project)
+    const { kind, sourceTemplateId } = parseSaveOptions(body)
     const data = serializeProject(project)
 
     const result = getDatabase()
-      .prepare(`UPDATE projects SET name = ?, saved_at = ?, data = ? WHERE id = ? AND user_id = ?`)
-      .run(project.name, project.savedAt, data, id, user.id)
+      .prepare(
+        `UPDATE projects SET name = ?, saved_at = ?, data = ?, kind = ?, source_template_id = ?
+         WHERE id = ? AND user_id = ?`,
+      )
+      .run(project.name, project.savedAt, data, kind, sourceTemplateId, id, user.id)
 
     if (result.changes === 0) throw new ApiError(404, 'Project not found')
 
@@ -72,8 +83,14 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (result.changes === 0) throw new ApiError(404, 'Project not found')
 
     const row = getDatabase()
-      .prepare(`SELECT id, name, saved_at FROM projects WHERE id = ?`)
-      .get(id) as { id: string; name: string; saved_at: string }
+      .prepare(`SELECT id, name, saved_at, kind, source_template_id FROM projects WHERE id = ?`)
+      .get(id) as {
+      id: string
+      name: string
+      saved_at: string
+      kind: string
+      source_template_id: string | null
+    }
 
     return NextResponse.json({ project: rowToMeta(row) })
   } catch (err) {

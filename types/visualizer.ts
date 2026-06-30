@@ -183,7 +183,7 @@ export const DEFAULT_TIMELINE: TimelineSettings = {
 export const DEFAULT_SETTINGS: VisualizerSettings = {
   primaryColor: '#ff2d95',
   secondaryColor: '#4d9fff',
-  backgroundColor: '#050508',
+  backgroundColor: '#ffffff',
   backgroundImage: null,
   artworkImage: null,
   layers: [],

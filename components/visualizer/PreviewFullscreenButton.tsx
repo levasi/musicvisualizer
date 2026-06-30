@@ -1,20 +1,27 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
 interface PreviewFullscreenButtonProps {
   isFullscreen: boolean
   disabled?: boolean
+  className?: string
   onToggle: () => void
 }
 
 export function PreviewFullscreenButton({
   isFullscreen,
   disabled,
+  className,
   onToggle,
 }: PreviewFullscreenButtonProps) {
   return (
-    <button
+    <Button
       type="button"
-      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-black/50 text-white/90 border border-white/15 backdrop-blur-md hover:bg-white/15 hover:border-white/25 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+      variant="outline"
+      size="sm"
+      className={cn('inline-flex items-center gap-1.5', className)}
       disabled={disabled}
       title={isFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
       aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
@@ -40,6 +47,6 @@ export function PreviewFullscreenButton({
         </svg>
       )}
       <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
-    </button>
+    </Button>
   )
 }

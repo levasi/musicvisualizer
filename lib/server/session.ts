@@ -71,7 +71,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   if (!payload) return null
 
   const row = getDatabase()
-    .prepare('SELECT id, email, password_hash, name, created_at FROM users WHERE id = ?')
+    .prepare('SELECT id, email, password_hash, google_id, name, created_at FROM users WHERE id = ?')
     .get(payload.sub) as UserRow | undefined
 
   if (!row || row.email.toLowerCase() !== payload.email.toLowerCase()) return null

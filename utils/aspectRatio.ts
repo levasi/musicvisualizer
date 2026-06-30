@@ -1,0 +1,39 @@
+import type { AspectRatio } from '@/types/visualizer'
+
+export const ASPECT_RATIO_OPTIONS: {
+  value: AspectRatio
+  label: string
+  description: string
+  frameW: number
+  frameH: number
+}[] = [
+  { value: '9:16', label: '9:16', description: 'Portrait', frameW: 9, frameH: 16 },
+  { value: '16:9', label: '16:9', description: 'Landscape', frameW: 16, frameH: 9 },
+  { value: '1:1', label: '1:1', description: 'Square', frameW: 1, frameH: 1 },
+]
+
+export function isAspectRatio(value: string): value is AspectRatio {
+  return ASPECT_RATIO_OPTIONS.some((option) => option.value === value)
+}
+
+export function aspectRatioToCss(ratio: AspectRatio): string {
+  switch (ratio) {
+    case '9:16':
+      return '9 / 16'
+    case '1:1':
+      return '1 / 1'
+    default:
+      return '16 / 9'
+  }
+}
+
+export function aspectRatioToParts(ratio: AspectRatio): { w: number; h: number } {
+  switch (ratio) {
+    case '9:16':
+      return { w: 9, h: 16 }
+    case '1:1':
+      return { w: 1, h: 1 }
+    default:
+      return { w: 16, h: 9 }
+  }
+}

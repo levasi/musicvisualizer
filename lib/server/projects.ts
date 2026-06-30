@@ -1,4 +1,5 @@
 import type { MusicVisualizerProject } from '@/types/project'
+import type { ProjectKind } from '@/types/template'
 import { PROJECT_FILE_VERSION } from '@/types/project'
 import { ApiError } from './api-error'
 
@@ -10,12 +11,16 @@ export interface ProjectRow {
   name: string
   saved_at: string
   data: string
+  kind: ProjectKind
+  source_template_id: string | null
 }
 
 export interface ProjectMeta {
   id: string
   name: string
   savedAt: string
+  kind: ProjectKind
+  sourceTemplateId: string | null
 }
 
 export function parseProjectPayload(raw: unknown): MusicVisualizerProject {
@@ -40,8 +45,37 @@ export function serializeProject(project: MusicVisualizerProject): string {
   return data
 }
 
-export function rowToMeta(row: Pick<ProjectRow, 'id' | 'name' | 'saved_at'>): ProjectMeta {
-  return { id: row.id, name: row.name, savedAt: row.saved_at }
+export function rowToMeta(row: {
+  id: string
+  name: string
+  saved_at: string
+  kind?: string | null
+  source_template_id?: string | null
+}): ProjectMeta {
+  const kind = row.kind === 'template' ? 'template' : 'project'
+  return {
+    id: row.id,
+    name: row.name,
+    savedAt: row.saved_at,
+    kind,
+    sourceTemplateId: row.source_template_id ?? null,
+  }
+}
+
+export function parseSaveOptions(body: unknown): {
+  kind: ProjectKind
+  sourceTemplateId: string | null
+} {
+  if (!body || typeof body !== 'object') {
+    return { kind: 'project', sourceTemplateId: null }
+  }
+  const raw = body as { kind?: unknown; sourceTemplateId?: unknown }
+  const kind = raw.kind === 'template' ? 'template' : 'project'
+  const sourceTemplateId =
+    typeof raw.sourceTemplateId === 'string' && raw.sourceTemplateId.trim()
+      ? raw.sourceTemplateId.trim()
+      : null
+  return { kind, sourceTemplateId }
 }
 
 export function deserializeProject(data: string): MusicVisualizerProject {

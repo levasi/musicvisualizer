@@ -1,7 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { aspectRatioToSize } from '@/utils/frequencyBands'
+import { aspectRatioToParts } from '@/utils/aspectRatio'
 import type { AspectRatio } from '@/types/visualizer'
 
 type AspectRatioSource = AspectRatio | (() => AspectRatio)
@@ -10,18 +18,48 @@ function resolveAspectRatio(source: AspectRatioSource): AspectRatio {
   return typeof source === 'function' ? source() : source
 }
 
-/** Size preview canvas to fit container while preserving output aspect ratio */
+/**
+ * Letterboxes the preview canvas to fit the viewport while preserving output aspect ratio.
+ * Sizes are applied synchronously to avoid fullscreen / large-screen layout races.
+ */
 export function usePreviewViewport(aspectRatio: AspectRatioSource) {
-  const outerRef = useRef<HTMLDivElement | null>(null)
+  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const boxRef = useRef<HTMLDivElement | null>(null)
   const [boxSize, setBoxSize] = useState({ width: 0, height: 0 })
   const [aspect, setAspect] = useState<AspectRatio>(() => resolveAspectRatio(aspectRatio))
 
-  const updateSize = useCallback(() => {
-    const el = outerRef.current
-    if (!el) return
-    const maxWidth = el.clientWidth
-    const maxHeight = el.clientHeight
-    setBoxSize(aspectRatioToSize(aspect, maxWidth, maxHeight))
+  const applyLayout = useCallback(() => {
+    const viewport = viewportRef.current
+    const box = boxRef.current
+    if (!viewport || !box) return { width: 0, height: 0 }
+
+    const viewportStyle = getComputedStyle(viewport)
+    const boxStyle = getComputedStyle(box)
+    const padX =
+      parseFloat(viewportStyle.paddingLeft) + parseFloat(viewportStyle.paddingRight)
+    const padY =
+      parseFloat(viewportStyle.paddingTop) + parseFloat(viewportStyle.paddingBottom)
+    const borderX =
+      parseFloat(boxStyle.borderLeftWidth) + parseFloat(boxStyle.borderRightWidth)
+    const borderY =
+      parseFloat(boxStyle.borderTopWidth) + parseFloat(boxStyle.borderBottomWidth)
+
+    const maxWidth = Math.max(0, viewport.clientWidth - padX - borderX)
+    const maxHeight = Math.max(0, viewport.clientHeight - padY - borderY)
+
+    const next = aspectRatioToSize(aspect, maxWidth, maxHeight)
+
+    if (next.width > 0 && next.height > 0) {
+      box.style.width = `${next.width}px`
+      box.style.height = `${next.height}px`
+      // Force layout so Pixi reads final client dimensions in the same turn
+      void box.offsetWidth
+    }
+
+    setBoxSize((prev) =>
+      prev.width === next.width && prev.height === next.height ? prev : next,
+    )
+    return next
   }, [aspect])
 
   useEffect(() => {
@@ -29,25 +67,51 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
   }, [aspectRatio])
 
   useEffect(() => {
-    updateSize()
-    const el = outerRef.current
-    if (!el) return
-    const resizeObserver = new ResizeObserver(updateSize)
-    resizeObserver.observe(el)
+    const viewport = viewportRef.current
+    if (!viewport) return
+
+    applyLayout()
+    const resizeObserver = new ResizeObserver(() => applyLayout())
+    resizeObserver.observe(viewport)
     return () => resizeObserver.disconnect()
-  }, [updateSize])
+  }, [applyLayout])
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      requestAnimationFrame(() => {
+        applyLayout()
+        requestAnimationFrame(() => applyLayout())
+      })
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange)
+    window.addEventListener('resize', onFullscreenChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange)
+      window.removeEventListener('resize', onFullscreenChange)
+    }
+  }, [applyLayout])
+
+  const parts = useMemo(() => aspectRatioToParts(aspect), [aspect])
 
   const boxStyle = useMemo(
-    () => ({
-      width: boxSize.width > 0 ? `${boxSize.width}px` : '100%',
-      height: boxSize.height > 0 ? `${boxSize.height}px` : '100%',
-      maxWidth: '100%',
-      maxHeight: '100%',
-    }),
-    [boxSize.height, boxSize.width],
+    () =>
+      ({
+        '--preview-ar-w': parts.w,
+        '--preview-ar-h': parts.h,
+      }) as CSSProperties,
+    [parts.h, parts.w],
   )
 
   const isReady = boxSize.width > 0 && boxSize.height > 0
 
-  return { outerRef, boxSize, boxStyle, isReady, updateSize }
+  return {
+    viewportRef,
+    outerRef: viewportRef,
+    boxRef,
+    boxStyle,
+    boxSize,
+    aspect,
+    isReady,
+    updateSize: applyLayout,
+  }
 }

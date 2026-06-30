@@ -1,0 +1,175 @@
+'use client'
+
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+} from 'react'
+import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
+import type { TextLayerTransformPatch } from '@/engine/pixi/PixiTextLayerTransform'
+import type { AudioReactiveState, VisualizerSettings } from '@/types/visualizer'
+import { usePreviewViewport } from '@/lib/hooks/usePreviewViewport'
+
+export interface VisualizerPixiHandle {
+  loadImage: (url: string, layerId?: string) => void
+  captureFrame: () => Promise<Blob | null>
+  getCanvas: () => HTMLCanvasElement | null
+  resize: () => void
+  updateFrame: (
+    audio: AudioReactiveState,
+    frequencyData: Uint8Array | null,
+    sampleRate?: number,
+    fftSize?: number,
+  ) => void
+}
+
+interface VisualizerPixiProps {
+  settings: VisualizerSettings
+  audio: AudioReactiveState
+  frequencyData: Uint8Array | null
+  sampleRate?: number
+  fftSize?: number
+  isPlaying: boolean
+  transparent?: boolean
+  className?: string
+  layerSelection?: boolean
+  onLayerSelect?: (layerId: string) => void
+  onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
+}
+
+export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiProps>(
+  function VisualizerPixi(
+    {
+      settings,
+      audio,
+      frequencyData,
+      sampleRate,
+      fftSize,
+      isPlaying,
+      transparent,
+      className,
+      layerSelection,
+      onLayerSelect,
+      onLayerTransform,
+    },
+    ref,
+  ) {
+    const { viewportRef, boxRef, boxStyle, boxSize, isReady, updateSize } = usePreviewViewport(
+      settings.aspectRatio,
+    )
+    const engineRef = useRef<PixiVisualEngine | null>(null)
+    const settingsRef = useRef(settings)
+    const onLayerSelectRef = useRef(onLayerSelect)
+    const onLayerTransformRef = useRef(onLayerTransform)
+    settingsRef.current = settings
+    onLayerSelectRef.current = onLayerSelect
+    onLayerTransformRef.current = onLayerTransform
+
+    const resize = useCallback(() => {
+      updateSize()
+      void boxRef.current?.offsetWidth
+      engineRef.current?.resize()
+    }, [updateSize])
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        loadImage: (url: string, layerId?: string) => engineRef.current?.loadImage(url, layerId),
+        captureFrame: () => engineRef.current?.captureFrame() ?? Promise.resolve(null),
+        getCanvas: () => engineRef.current?.getCanvas() ?? null,
+        resize,
+        updateFrame: (audio, frequencyData, sampleRate, fftSize) => {
+          engineRef.current?.setAudio(
+            audio,
+            frequencyData ?? undefined,
+            sampleRate,
+            fftSize,
+          )
+        },
+      }),
+      [resize],
+    )
+
+    useEffect(() => {
+      if (!isReady || !boxRef.current || engineRef.current) return
+
+      let disposed = false
+      const engine = new PixiVisualEngine({
+        container: boxRef.current,
+        settings: settingsRef.current,
+        transparent,
+        enableLayerSelection: layerSelection,
+        onLayerSelect: (layerId) => onLayerSelectRef.current?.(layerId),
+        onLayerTransform: (layerId, patch) => onLayerTransformRef.current?.(layerId, patch),
+      })
+
+      void engine.ready().then(() => {
+        if (disposed) {
+          engine.dispose()
+          return
+        }
+        engine.setAudio(audio, frequencyData ?? undefined, sampleRate, fftSize)
+        engine.setLayerSelection(
+          !!layerSelection,
+          layerSelection ? (layerId) => onLayerSelectRef.current?.(layerId) : undefined,
+          layerSelection
+            ? (layerId, patch) => onLayerTransformRef.current?.(layerId, patch)
+            : undefined,
+        )
+        engine.resize()
+        engine.start()
+        engineRef.current = engine
+      })
+
+      return () => {
+        disposed = true
+        engineRef.current = null
+        engine.dispose()
+      }
+    }, [isReady, transparent, layerSelection])
+
+    useEffect(() => {
+      engineRef.current?.setLayerSelection(
+        !!layerSelection,
+        layerSelection ? (layerId) => onLayerSelectRef.current?.(layerId) : undefined,
+        layerSelection
+          ? (layerId, patch) => onLayerTransformRef.current?.(layerId, patch)
+          : undefined,
+      )
+    }, [layerSelection])
+
+    useEffect(() => {
+      engineRef.current?.setSettings(settings)
+    }, [settings])
+
+    useEffect(() => {
+      const url = settings.artworkImage || settings.backgroundImage
+      if (url && engineRef.current) engineRef.current.loadImage(url)
+    }, [settings.artworkImage, settings.backgroundImage])
+
+    useEffect(() => {
+      const run = () => {
+        updateSize()
+        engineRef.current?.resize()
+      }
+      run()
+      requestAnimationFrame(run)
+    }, [boxSize.height, boxSize.width, settings.aspectRatio, updateSize])
+
+    return (
+      <div
+        ref={viewportRef}
+        className={`preview-viewport preview-viewport--size-container visualizer-pixi ${transparent ? 'bg-transparent' : ''} ${layerSelection ? 'visualizer-pixi--selectable' : ''} ${className ?? ''}`}
+        aria-label="Music visualizer preview"
+      >
+        <div
+          ref={boxRef}
+          className="preview-canvas-box preview-canvas-box--formatted"
+          style={boxStyle}
+        />
+      </div>
+    )
+  },
+)

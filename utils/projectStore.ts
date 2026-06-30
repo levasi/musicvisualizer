@@ -4,10 +4,14 @@ const DB_NAME = 'music-visualizer'
 const DB_VERSION = 1
 const STORE = 'projects'
 
+import type { ProjectKind } from '~/types/template'
+
 export interface StoredProjectMeta {
   id: string
   name: string
   savedAt: string
+  kind?: ProjectKind
+  sourceTemplateId?: string | null
 }
 
 interface StoredProjectRow extends StoredProjectMeta {

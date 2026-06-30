@@ -3,6 +3,11 @@ import './globals.css'
 import { AuthProvider } from '@/lib/providers/auth-provider'
 import { ConfirmDialogProvider } from '@/lib/providers/confirm-dialog-provider'
 import { ConfirmDialog } from '@/components/visualizer/ConfirmDialog'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { Geist } from 'next/font/google'
+import { cn } from '@/lib/utils'
+
+const geist = Geist({ subsets: ['latin'], variable: '--font-sans' })
 
 export const metadata: Metadata = {
   title: 'Music Visualizer',
@@ -11,14 +16,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={cn('font-sans', geist.variable)}>
       <body>
-        <AuthProvider>
-          <ConfirmDialogProvider>
-            {children}
-            <ConfirmDialog />
-          </ConfirmDialogProvider>
-        </AuthProvider>
+        <TooltipProvider>
+          <AuthProvider>
+            <ConfirmDialogProvider>
+              {children}
+              <ConfirmDialog />
+            </ConfirmDialogProvider>
+          </AuthProvider>
+        </TooltipProvider>
       </body>
     </html>
   )
