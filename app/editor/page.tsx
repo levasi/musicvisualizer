@@ -27,13 +27,62 @@ function isVisualizerReady(handle: MusicVisualizerHandle | null) {
   return typeof r === 'boolean' ? r : false
 }
 
+function MobileEditorNotice() {
+  return (
+    <div className="studio-editor studio-shell h-dvh max-h-dvh flex items-center justify-center bg-background text-foreground p-6">
+      <div className="max-w-md text-center space-y-4">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-2">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="32"
+            height="32"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-muted-foreground"
+          >
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M3 9h18" />
+          </svg>
+        </div>
+        <h1 className="text-2xl font-semibold">Desktop Only</h1>
+        <p className="text-muted-foreground">
+          The editor is only available on desktop devices. Please visit this page on a desktop computer to access the full editing experience.
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function EditorPageContent() {
+  const { isMobile, isHydrated } = useMobileDetection()
+
+  // Show loading during hydration to prevent SSR mismatch
+  if (!isHydrated) {
+    return (
+      <div className="studio-editor studio-shell h-dvh max-h-dvh flex items-center justify-center bg-background text-foreground">
+        <div className="text-sm text-muted-foreground">Loading editor…</div>
+      </div>
+    )
+  }
+
+  // Early return for mobile - prevents initializing editor hooks
+  if (isMobile) {
+    return <MobileEditorNotice />
+  }
+
+  return <DesktopEditor />
+}
+
+function DesktopEditor() {
   const searchParams = useSearchParams()
   const templateId = searchParams.get('template')
   const projectId = searchParams.get('project')
   const activeTemplateId = projectId ? null : templateId
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
-  const isMobile = useMobileDetection()
 
   const template = useMemo(() => getStudioTemplate(activeTemplateId), [activeTemplateId])
   const starterProject = useMemo(() => createProjectFromTemplate(activeTemplateId), [activeTemplateId])
@@ -166,36 +215,6 @@ function EditorPageContent() {
   )
 
   const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
-
-  if (isMobile) {
-    return (
-      <div className="studio-editor studio-shell h-dvh max-h-dvh flex items-center justify-center bg-background text-foreground p-6">
-        <div className="max-w-md text-center space-y-4">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-muted-foreground"
-            >
-              <rect width="18" height="18" x="3" y="3" rx="2" />
-              <path d="M3 9h18" />
-            </svg>
-          </div>
-          <h1 className="text-2xl font-semibold">Desktop Only</h1>
-          <p className="text-muted-foreground">
-            The editor is only available on desktop devices. Please visit this page on a desktop computer to access the full editing experience.
-          </p>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden bg-background text-foreground">
