@@ -1,13 +1,17 @@
 import {
   createImageLayer,
   createTextLayer,
+  createTimerLayer,
   type ImageLayer,
   type TextLayer,
+  type TimerLayer,
   type VisualizerLayer,
 } from '~/types/layers'
 import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 import {
+  DEFAULT_CIRCULAR_SPECTRUM,
   DEFAULT_SETTINGS,
+  type CircularSpectrumSettings,
   type VisualizerSettings,
 } from '~/types/visualizer'
 import { normalizeLayerParamModulations } from '~/utils/layerParamModulation'
@@ -65,10 +69,42 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
       paramModulations,
     }
   }
+  if (layer.type === 'timer') {
+    const timer = layer as TimerLayer
+    return {
+      ...createTimerLayer(timer),
+      id: timer.id,
+      paramModulations,
+    }
+  }
   return layer
 }
 
 /** Ensure every studio parameter and layer field is present before save/load. */
+function normalizeCircularSpectrum(
+  input: Partial<CircularSpectrumSettings> | undefined,
+): CircularSpectrumSettings {
+  const merged = { ...DEFAULT_CIRCULAR_SPECTRUM, ...input }
+  return {
+    enabled: merged.enabled === true,
+    zIndex: Number.isFinite(Number(merged.zIndex)) ? Number(merged.zIndex) : DEFAULT_CIRCULAR_SPECTRUM.zIndex,
+    innerRadius: clamp01(Number(merged.innerRadius), DEFAULT_CIRCULAR_SPECTRUM.innerRadius),
+    maxBarLength: clamp01(Number(merged.maxBarLength), DEFAULT_CIRCULAR_SPECTRUM.maxBarLength),
+    barCount: Math.max(8, Math.min(256, Math.round(Number(merged.barCount) || DEFAULT_CIRCULAR_SPECTRUM.barCount))),
+    barWidth: Math.max(1, Math.min(12, Number(merged.barWidth) || DEFAULT_CIRCULAR_SPECTRUM.barWidth)),
+    rotationSpeed: Number.isFinite(Number(merged.rotationSpeed))
+      ? Number(merged.rotationSpeed)
+      : DEFAULT_CIRCULAR_SPECTRUM.rotationSpeed,
+    opacity: clamp01(Number(merged.opacity), DEFAULT_CIRCULAR_SPECTRUM.opacity),
+    style: merged.style === 'neumorphic' ? 'neumorphic' : 'glow',
+  }
+}
+
+function clamp01(value: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback
+  return Math.max(0, Math.min(1, value))
+}
+
 export function normalizeVisualizerSettings(
   input: Partial<VisualizerSettings> | VisualizerSettings,
 ): VisualizerSettings {
@@ -84,6 +120,7 @@ export function normalizeVisualizerSettings(
     ...merged,
     layers: (merged.layers ?? []).map(normalizeLayer),
     frequencyBands: normalizeFrequencyBands(merged.frequencyBands),
+    circularSpectrum: normalizeCircularSpectrum(merged.circularSpectrum),
     spectrumBandHalfWidthLog: (() => {
       const raw = Number(merged.spectrumBandHalfWidthLog)
       const value = Number.isFinite(raw) ? raw : DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG

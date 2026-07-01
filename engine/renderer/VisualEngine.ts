@@ -116,6 +116,7 @@ export class VisualEngine {
       if (!l.visible) return false
       if (l.type === 'image') return !!(l as ImageLayer).imageUrl
       if (l.type === 'text') return !!(l as TextLayer).text.trim()
+      if (l.type === 'timer') return true
       return false
     })
   }

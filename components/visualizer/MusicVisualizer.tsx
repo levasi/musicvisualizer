@@ -276,6 +276,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           if (!l.visible) return false
           if (l.type === 'image') return !!(l as ImageLayer).imageUrl
           if (l.type === 'text') return !!(l as import('@/types/layers').TextLayer).text.trim()
+          if (l.type === 'timer') return true
           return false
         }),
       [settings.layers],
@@ -388,6 +389,16 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           }
         } else if (a.state.isReady) {
           a.sampleFrame(s.sensitivity)
+          const ctx = a.audioContext
+          const node = a.analyser
+          if (ctx && node) {
+            pixiRef.current?.updateFrame(
+              { ...ar.smoothed, time: a.state.currentTime },
+              a.frequencyData,
+              ctx.sampleRate,
+              node.fftSize,
+            )
+          }
         }
         rafIdRef.current = requestAnimationFrame(animationLoop)
       }

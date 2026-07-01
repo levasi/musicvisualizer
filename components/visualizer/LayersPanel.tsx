@@ -6,16 +6,19 @@ import type { VisualizerSettings } from '@/types/visualizer'
 import {
   createImageLayer,
   createTextLayer,
+  createTimerLayer,
   IMAGE_FIT_LABELS,
   IMAGE_LAYER_DEFAULTS,
   imageLayerFit,
   LAYER_TYPE_LABELS,
   TEXT_LAYER_DEFAULTS,
+  TIMER_LAYER_DEFAULTS,
   type ImageFitMode,
   type ImageLayer,
   type LayerAudioAnimation,
   type TextAlign,
   type TextLayer,
+  type TimerLayer,
   type VisualizerLayer,
 } from '@/types/layers'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
@@ -26,6 +29,7 @@ import {
   resetLayerParamModulations,
 } from '@/utils/layerParamModulation'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
@@ -88,6 +92,10 @@ function asText(layer: VisualizerLayer): TextLayer {
   return layer as TextLayer
 }
 
+function asTimer(layer: VisualizerLayer): TimerLayer {
+  return layer as TimerLayer
+}
+
 function layerLabel(layer: VisualizerLayer) {
   return LAYER_TYPE_LABELS[layer.type] ?? layer.type
 }
@@ -95,6 +103,7 @@ function layerLabel(layer: VisualizerLayer) {
 function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'image') return !!asImage(layer).imageUrl
   if (layer.type === 'text') return !!asText(layer).text.trim()
+  if (layer.type === 'timer') return true
   return false
 }
 
@@ -133,6 +142,24 @@ function isLayerAtDefaults(layer: VisualizerLayer) {
       && layerParamModulationsAtDefaults(layer)
     )
   }
+  if (layer.type === 'timer') {
+    const timer = asTimer(layer)
+    return (
+      layer.visible === TIMER_LAYER_DEFAULTS.visible
+      && layer.opacity === TIMER_LAYER_DEFAULTS.opacity
+      && timer.placeholder === TIMER_LAYER_DEFAULTS.placeholder
+      && timer.color === TIMER_LAYER_DEFAULTS.color
+      && timer.fontSize === TIMER_LAYER_DEFAULTS.fontSize
+      && timer.fontFamily === TIMER_LAYER_DEFAULTS.fontFamily
+      && timer.fontWeight === TIMER_LAYER_DEFAULTS.fontWeight
+      && timer.textAlign === TIMER_LAYER_DEFAULTS.textAlign
+      && timer.scale === TIMER_LAYER_DEFAULTS.scale
+      && timer.offsetX === TIMER_LAYER_DEFAULTS.offsetX
+      && timer.offsetY === TIMER_LAYER_DEFAULTS.offsetY
+      && timer.rotation === TIMER_LAYER_DEFAULTS.rotation
+      && layerParamModulationsAtDefaults(layer)
+    )
+  }
   return true
 }
 
@@ -148,7 +175,7 @@ export function LayersPanel({
   const [isDragging, setIsDragging] = useState(false)
   const [uploadTargetLayerId, setUploadTargetLayerId] = useState<string | null>(null)
   const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({})
-  const [openAddMenuAfterIndex, setOpenAddMenuAfterIndex] = useState<number | null>(null)
+  const [addLayerAfterIndex, setAddLayerAfterIndex] = useState<number | null>(null)
   const prevSelectedLayerIdRef = useRef<string | null>(settings.selectedLayerId)
 
   const layers = settings.layers ?? []
@@ -298,19 +325,52 @@ export function LayersPanel({
           paramModulations: resetLayerParamModulations(layer),
           audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
+        return
+      }
+      if (layer.type === 'timer') {
+        patchLayer(layer.id, {
+          visible: TIMER_LAYER_DEFAULTS.visible,
+          opacity: TIMER_LAYER_DEFAULTS.opacity,
+          placeholder: TIMER_LAYER_DEFAULTS.placeholder,
+          color: TIMER_LAYER_DEFAULTS.color,
+          fontSize: TIMER_LAYER_DEFAULTS.fontSize,
+          fontFamily: TIMER_LAYER_DEFAULTS.fontFamily,
+          fontWeight: TIMER_LAYER_DEFAULTS.fontWeight,
+          textAlign: TIMER_LAYER_DEFAULTS.textAlign,
+          scale: TIMER_LAYER_DEFAULTS.scale,
+          offsetX: TIMER_LAYER_DEFAULTS.offsetX,
+          offsetY: TIMER_LAYER_DEFAULTS.offsetY,
+          rotation: TIMER_LAYER_DEFAULTS.rotation,
+          paramModulations: resetLayerParamModulations(layer),
+          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
+        })
       }
     },
     [patchLayer],
   )
 
-  const closeAddMenu = useCallback(() => {
-    setOpenAddMenuAfterIndex(null)
+  const closeAddLayerDialog = useCallback(() => {
+    setAddLayerAfterIndex(null)
   }, [])
+
+  const openAddLayerDialog = useCallback((afterIndex: number) => {
+    setAddLayerAfterIndex(afterIndex)
+  }, [])
+
+  const resolveInsertAfterIndex = useCallback(
+    (afterIndex: number) => {
+      if (afterIndex === HEADER_ADD_MENU_INDEX && layers.length > 0) {
+        return layers.length - 1
+      }
+      return afterIndex
+    },
+    [layers.length],
+  )
 
   const toggleAddMenu = useCallback((afterIndex: number, e: React.MouseEvent) => {
     e.stopPropagation()
-    setOpenAddMenuAfterIndex((prev) => (prev === afterIndex ? null : afterIndex))
-  }, [])
+    openAddLayerDialog(afterIndex)
+  }, [openAddLayerDialog])
 
   const insertImageLayerAfter = useCallback(
     (afterIndex: number) => {
@@ -319,9 +379,9 @@ export function LayersPanel({
       })
       setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
       setExpanded(layer.id, true)
-      closeAddMenu()
+      closeAddLayerDialog()
     },
-    [closeAddMenu, layers, setExpanded, setLayers],
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
   const insertTextLayerAfter = useCallback(
@@ -331,10 +391,37 @@ export function LayersPanel({
       })
       setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
       setExpanded(layer.id, true)
-      closeAddMenu()
+      closeAddLayerDialog()
     },
-    [closeAddMenu, layers, setExpanded, setLayers],
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
+
+  const insertTimerLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createTimerLayer({
+        name: `Timer ${layers.length + 1}`,
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
+  const handleAddImageLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertImageLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
+  }, [addLayerAfterIndex, insertImageLayerAfter, resolveInsertAfterIndex])
+
+  const handleAddTextLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertTextLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
+  }, [addLayerAfterIndex, insertTextLayerAfter, resolveInsertAfterIndex])
+
+  const handleAddTimerLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertTimerLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
+  }, [addLayerAfterIndex, insertTimerLayerAfter, resolveInsertAfterIndex])
 
   const triggerUpload = useCallback((layerId: string) => {
     setUploadTargetLayerId(layerId)
@@ -438,55 +525,32 @@ export function LayersPanel({
         <CardTitle className={cn('text-sm font-semibold tracking-wide', isStudio && 'text-white')}>
           Layers
         </CardTitle>
-        <div className="relative">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className={cn(
-              'size-7',
-              isStudio
-                ? 'text-white/50 hover:text-white hover:bg-white/10'
-                : 'text-muted-foreground',
-            )}
-            title="Add layer"
-            onClick={(e) => toggleAddMenu(HEADER_ADD_MENU_INDEX, e)}
-          >
-            <Plus className="size-4" />
-          </Button>
-          {openAddMenuAfterIndex === HEADER_ADD_MENU_INDEX ? (
-            <div
-              className={cn(
-                'absolute right-0 top-full z-30 mt-1 min-w-[140px] rounded-lg border shadow-xl py-1',
-                isStudio
-                  ? 'border-white/10 bg-[#1a1a20]'
-                  : 'border-border bg-popover',
-              )}
-            >
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start px-3 py-2 text-sm"
-                onClick={() =>
-                  insertImageLayerAfter(layers.length > 0 ? layers.length - 1 : HEADER_ADD_MENU_INDEX)
-                }
-              >
-                {LAYER_TYPE_LABELS.image}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start px-3 py-2 text-sm"
-                onClick={() =>
-                  insertTextLayerAfter(layers.length > 0 ? layers.length - 1 : HEADER_ADD_MENU_INDEX)
-                }
-              >
-                {LAYER_TYPE_LABELS.text}
-              </Button>
-            </div>
-          ) : null}
-        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className={cn(
+            'size-7',
+            isStudio
+              ? 'text-white/50 hover:text-white hover:bg-white/10'
+              : 'text-muted-foreground',
+          )}
+          title="Add layer"
+          onClick={(e) => toggleAddMenu(HEADER_ADD_MENU_INDEX, e)}
+        >
+          <Plus className="size-4" />
+        </Button>
       </CardHeader>
+
+      <AddLayerDialog
+        open={addLayerAfterIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) closeAddLayerDialog()
+        }}
+        onSelectImage={handleAddImageLayer}
+        onSelectText={handleAddTextLayer}
+        onSelectTimer={handleAddTimerLayer}
+      />
 
       <input
         ref={imageInputRef}
@@ -506,6 +570,7 @@ export function LayersPanel({
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const text = layer.type === 'text' ? asText(layer) : null
+          const timer = layer.type === 'timer' ? asTimer(layer) : null
           const expanded = isExpanded(layer.id)
 
           return (
@@ -574,6 +639,10 @@ export function LayersPanel({
                     <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-semibold text-foreground">
                       Aa
                     </span>
+                  ) : layer.type === 'timer' ? (
+                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-mono font-semibold text-foreground">
+                      0:00
+                    </span>
                   ) : (
                     <span className="w-7 h-7 rounded shrink-0 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground/80">
                       ?
@@ -594,7 +663,9 @@ export function LayersPanel({
                         ? layerLabel(layer)
                         : layer.type === 'text'
                           ? 'Empty text'
-                          : 'No image'}
+                          : layer.type === 'timer'
+                            ? 'Track timer'
+                            : 'No image'}
                     </span>
                   </span>
                 </span>
@@ -1171,6 +1242,155 @@ export function LayersPanel({
                 </div>
               )}
 
+              {expanded && layer.type === 'timer' && timer && (
+                <div
+                  className={cn(
+                    'p-3 space-y-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
+                >
+                  <p className="text-xs text-muted-foreground normal-case tracking-normal">
+                    Displays live track time as minutes:seconds while audio plays.
+                  </p>
+
+                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span>Idle placeholder</span>
+                    <Input
+                      type="text"
+                      className="normal-case tracking-normal font-mono"
+                      value={timer.placeholder}
+                      placeholder="0:00"
+                      onChange={(e) => patchLayer(layer.id, { placeholder: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span>Color</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+                        value={toColorInputValue(timer.color, '#ffffff')}
+                        onChange={(e) => patchLayer(layer.id, { color: e.target.value })}
+                      />
+                      <Input
+                        type="text"
+                        className="flex-1 font-mono text-xs normal-case tracking-normal"
+                        value={timer.color}
+                        onChange={(e) => patchLayer(layer.id, { color: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      Font size
+                    </span>
+                    <RangeWithTooltip
+                      value={timer.fontSize}
+                      min={12}
+                      max={160}
+                      step={1}
+                      format={formatFontSizeValue}
+                      onChange={(fontSize) => patchLayer(layer.id, { fontSize })}
+                    />
+                    <LayerParamModulationButton
+                      layer={layer}
+                      frequencyBands={frequencyBands}
+                      layerType="timer"
+                      paramKey="fontSize"
+                      onPatch={(mod) => patchLayerModulations(layer.id, mod)}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span>Align</span>
+                    <Select
+                      value={timer.textAlign}
+                      onValueChange={(align) =>
+                        patchLayer(layer.id, { textAlign: align as TextAlign })
+                      }
+                    >
+                      <SelectTrigger className="w-full normal-case tracking-normal">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="left">Left</SelectItem>
+                        <SelectItem value="center">Center</SelectItem>
+                        <SelectItem value="right">Right</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {(['scale', 'offsetX', 'offsetY', 'rotation'] as const).map((paramKey) => {
+                    const labels: Record<typeof paramKey, string> = {
+                      scale: 'Scale',
+                      offsetX: 'Position X',
+                      offsetY: 'Position Y',
+                      rotation: 'Rotation',
+                    }
+                    const rangeProps =
+                      paramKey === 'scale'
+                        ? { min: 0.25, max: 2, step: 0.05, format: formatScaleValue }
+                        : paramKey === 'rotation'
+                          ? { min: 0, max: 360, step: 1, format: formatRotationValue }
+                          : { min: -1, max: 1, step: 0.01, format: formatOffsetValue }
+
+                    return (
+                      <div key={paramKey} className="flex flex-col gap-1.5">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {labels[paramKey]}
+                        </span>
+                        <RangeWithTooltip
+                          value={timer[paramKey]}
+                          {...rangeProps}
+                          onChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
+                        />
+                        <LayerParamModulationButton
+                          layer={layer}
+                          frequencyBands={frequencyBands}
+                          layerType="timer"
+                          paramKey={paramKey}
+                          onPatch={(mod) => patchLayerModulations(layer.id, mod)}
+                        />
+                      </div>
+                    )
+                  })}
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      Opacity
+                    </span>
+                    <RangeWithTooltip
+                      value={layer.opacity}
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      format={formatOpacityValue}
+                      onChange={(opacity) => patchLayer(layer.id, { opacity })}
+                    />
+                    <LayerParamModulationButton
+                      layer={layer}
+                      frequencyBands={frequencyBands}
+                      layerType="timer"
+                      paramKey="opacity"
+                      onPatch={(mod) => patchLayerModulations(layer.id, mod)}
+                    />
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full text-sm text-destructive border-destructive/20"
+                    onClick={() => deleteLayer(layer.id)}
+                  >
+                    Delete layer
+                  </Button>
+                </div>
+              )}
+
               <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 justify-center pointer-events-none">
                 <Button
                   type="button"
@@ -1182,26 +1402,6 @@ export function LayersPanel({
                 >
                   +
                 </Button>
-                {openAddMenuAfterIndex === index && (
-                  <div className="pointer-events-auto absolute left-1/2 top-full z-30 mt-1 min-w-[140px] -translate-x-1/2 rounded-lg border bg-popover shadow-xl py-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="w-full justify-start px-3 py-2 text-sm text-foreground"
-                      onClick={() => insertImageLayerAfter(index)}
-                    >
-                      {LAYER_TYPE_LABELS.image}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="w-full justify-start px-3 py-2 text-sm text-foreground"
-                      onClick={() => insertTextLayerAfter(index)}
-                    >
-                      {LAYER_TYPE_LABELS.text}
-                    </Button>
-                  </div>
-                )}
               </div>
             </section>
           )

@@ -1,0 +1,77 @@
+'use client'
+
+import { ImageIcon, Timer, Type } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { LAYER_TYPE_LABELS } from '@/types/layers'
+
+interface AddLayerDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSelectImage: () => void
+  onSelectText: () => void
+  onSelectTimer: () => void
+}
+
+export function AddLayerDialog({
+  open,
+  onOpenChange,
+  onSelectImage,
+  onSelectText,
+  onSelectTimer,
+}: AddLayerDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add layer</DialogTitle>
+          <DialogDescription>Choose a layer type to add to your project.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal py-4 px-3 text-left"
+            onClick={onSelectImage}
+          >
+            <ImageIcon className="size-5 text-primary" aria-hidden />
+            <span className="font-medium">{LAYER_TYPE_LABELS.image}</span>
+            <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
+              Upload or link an image asset
+            </span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal py-4 px-3 text-left"
+            onClick={onSelectText}
+          >
+            <Type className="size-5 text-primary" aria-hidden />
+            <span className="font-medium">{LAYER_TYPE_LABELS.text}</span>
+            <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
+              Add a customizable text layer
+            </span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal py-4 px-3 text-left"
+            onClick={onSelectTimer}
+          >
+            <Timer className="size-5 text-primary" aria-hidden />
+            <span className="font-medium">{LAYER_TYPE_LABELS.timer}</span>
+            <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
+              Live track minutes and seconds
+            </span>
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

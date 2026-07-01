@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" fill="none">
+  <defs>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#b8c0cc" fill-opacity="0.55"/>
+    </pattern>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eef1f6"/>
+      <stop offset="50%" stop-color="#e4e9f0"/>
+      <stop offset="100%" stop-color="#d8dee8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1200" fill="url(#bg)"/>
+  <rect width="1200" height="1200" fill="url(#dotGrid)"/>
+  <g stroke="#c5ccd8" stroke-width="1" opacity="0.45">
+    <line x1="600" y1="0" x2="600" y2="1200"/>
+    <line x1="0" y1="600" x2="1200" y2="600"/>
+  </g>
+</svg>

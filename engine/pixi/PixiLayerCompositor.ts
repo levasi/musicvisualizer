@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { ImageLayer, TextLayer, VisualizerLayer } from '~/types/layers'
-import { imageLayerFit, textLayerContentKey } from '~/types/layers'
+import type { ImageLayer, TextLayer, TimerLayer, TextLikeLayer, VisualizerLayer } from '~/types/layers'
+import { imageLayerFit, textLayerContentKey, timerLayerContentKey } from '~/types/layers'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
 import { createTextLayerCanvas } from '~/utils/createTextLayerCanvas'
@@ -9,6 +9,7 @@ import {
   computeCoverPlaneSize,
 } from '~/utils/imageLayerFit'
 import { computeTextPlaneSize, referenceViewportHeight } from '~/utils/textLayerFit'
+import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
 import { hexToPixiTint } from '~/utils/pixiColor'
@@ -17,6 +18,7 @@ import {
   PixiTextLayerTransform,
   type TextLayerTransformPatch,
 } from '~/engine/pixi/PixiTextLayerTransform'
+import { PixiCircularSpectrum } from '~/engine/pixi/PixiCircularSpectrum'
 
 export interface PixiCompositorContext {
   settings: VisualizerSettings
@@ -28,7 +30,7 @@ export interface PixiCompositorContext {
 interface LayerSpriteEntry {
   sprite: Sprite
   layerId: string
-  kind: 'image' | 'text'
+  kind: 'image' | 'text' | 'timer'
   contentKey: string | null
   texture: Texture | null
   assetKey: string | null
@@ -55,12 +57,14 @@ export class PixiLayerCompositor {
   private lastCtx: PixiCompositorContext | null = null
   private spectrum: SpectrumDriveSnapshot | null = null
   private readonly bandHitStore = new SpectrumBandHitTrackerStore()
+  private readonly circularSpectrum: PixiCircularSpectrum
   private layerSelectionEnabled = false
   private onLayerSelect?: (layerId: string | null) => void
 
   constructor(root: Container) {
     this.root = root
     this.root.sortableChildren = true
+    this.circularSpectrum = new PixiCircularSpectrum(this.root)
     this.textTransform = new PixiTextLayerTransform(root)
     this.textTransform.configureResolvers({
       getSelectedLayerId: () => this.lastCtx?.settings.selectedLayerId ?? null,
@@ -73,7 +77,7 @@ export class PixiLayerCompositor {
           y: bounds.y + bounds.height / 2,
         }
       },
-      getLayer: (layerId) => this.getTextLayer(layerId),
+      getLayer: (layerId) => this.getTextLikeLayer(layerId),
       getViewport: () => this.lastCtx?.size ?? { width: 1, height: 1 },
     })
   }
@@ -96,7 +100,7 @@ export class PixiLayerCompositor {
         : undefined,
     )
     for (const entry of this.layerSprites.values()) {
-      if (entry.kind === 'text') this.applyTextInteractivity(entry)
+      if (entry.kind === 'text' || entry.kind === 'timer') this.applyTextInteractivity(entry)
       else if (entry.kind === 'image') entry.sprite.eventMode = 'none'
     }
   }
@@ -113,7 +117,7 @@ export class PixiLayerCompositor {
     }
 
     for (const entry of this.layerSprites.values()) {
-      if (entry.kind === 'text') this.applyTextInteractivity(entry)
+      if (entry.kind === 'text' || entry.kind === 'timer') this.applyTextInteractivity(entry)
     }
 
     this.updateSelectionOverlay(this.lastCtx)
@@ -134,7 +138,7 @@ export class PixiLayerCompositor {
     let current: Container | null = node
     while (current && current !== this.root.parent) {
       for (const entry of this.layerSprites.values()) {
-        if (entry.kind === 'text' && current === entry.sprite) return true
+        if ((entry.kind === 'text' || entry.kind === 'timer') && current === entry.sprite) return true
       }
       if (this.textTransform.isInteractiveTarget(current)) return true
       current = current.parent
@@ -146,9 +150,11 @@ export class PixiLayerCompositor {
     this.textTransform.setCanvas(canvas)
   }
 
-  private getTextLayer(layerId: string): TextLayer | null {
+  private getTextLikeLayer(layerId: string): TextLikeLayer | null {
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
-    return layer?.type === 'text' ? (layer as TextLayer) : null
+    if (layer?.type === 'text') return layer as TextLayer
+    if (layer?.type === 'timer') return layer as TimerLayer
+    return null
   }
 
   setFrequencyData(data: Uint8Array, sampleRate = 44100, fftSize = 2048) {
@@ -187,9 +193,9 @@ export class PixiLayerCompositor {
   }
 
   private createSpriteEntry(
-    layer: ImageLayer | TextLayer,
+    layer: ImageLayer | TextLikeLayer,
     stackIndex: number,
-    kind: 'image' | 'text',
+    kind: 'image' | 'text' | 'timer',
   ): LayerSpriteEntry {
     const sprite = new Sprite()
     sprite.anchor.set(0.5)
@@ -209,7 +215,7 @@ export class PixiLayerCompositor {
       fitHeight: 1,
     }
     this.layerSprites.set(layer.id, entry)
-    if (kind === 'text') this.applyTextInteractivity(entry)
+    if (kind === 'text' || kind === 'timer') this.applyTextInteractivity(entry)
     else if (this.layerSelectionEnabled) entry.sprite.eventMode = 'none'
     return entry
   }
@@ -250,13 +256,15 @@ export class PixiLayerCompositor {
     }
 
     const entry = this.layerSprites.get(selectedId)
-    if (!entry || entry.kind !== 'text' || !entry.sprite.visible) {
+    if (!entry || (entry.kind !== 'text' && entry.kind !== 'timer') || !entry.sprite.visible) {
       this.textTransform.updateOverlay(null)
       return
     }
 
     for (const textEntry of this.layerSprites.values()) {
-      if (textEntry.kind === 'text') this.applyTextInteractivity(textEntry)
+      if (textEntry.kind === 'text' || textEntry.kind === 'timer') {
+        this.applyTextInteractivity(textEntry)
+      }
     }
 
     const bounds = entry.sprite.getBounds()
@@ -272,6 +280,7 @@ export class PixiLayerCompositor {
     if (!layer.visible) return false
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
+    if (layer.type === 'timer') return true
     return false
   }
 
@@ -302,6 +311,15 @@ export class PixiLayerCompositor {
         } else if (entry.contentKey !== key) {
           this.applyTextTexture(layer.id, text, ctx)
         }
+      } else if (layer.type === 'timer') {
+        const timer = layer as TimerLayer
+        const key = timerLayerContentKey(timer, ctx.audio.time)
+        if (!entry) {
+          entry = this.createSpriteEntry(timer, stackIndex, 'timer')
+          this.applyTimerTexture(layer.id, timer, ctx)
+        } else if (entry.contentKey !== key) {
+          this.applyTimerTexture(layer.id, timer, ctx)
+        }
       }
 
       entry!.sprite.zIndex = stackIndex
@@ -315,7 +333,7 @@ export class PixiLayerCompositor {
 
   private applyTransform(
     entry: LayerSpriteEntry,
-    layer: ImageLayer | TextLayer,
+    layer: ImageLayer | TextLikeLayer,
     ctx: PixiCompositorContext,
     flipH = false,
     flipV = false,
@@ -390,7 +408,7 @@ export class PixiLayerCompositor {
     )
   }
 
-  private fitTextLayer(entry: LayerSpriteEntry, layer: TextLayer, ctx: PixiCompositorContext) {
+  private fitTextLayer(entry: LayerSpriteEntry, layer: TextLikeLayer, ctx: PixiCompositorContext) {
     if (!entry.texture) return
 
     const view = pixelView(ctx.size)
@@ -472,6 +490,34 @@ export class PixiLayerCompositor {
     this.fitTextLayer(entry, layer, ctx)
   }
 
+  private applyTimerTexture(layerId: string, layer: TimerLayer, ctx: PixiCompositorContext) {
+    const entry = this.layerSprites.get(layerId)
+    if (!entry) return
+
+    const trackSeconds = ctx.audio.time
+    const displayText = formatTrackTime(trackSeconds)
+    const key = timerLayerContentKey(layer, trackSeconds)
+    if (entry.contentKey === key && entry.texture) return
+
+    entry.contentKey = key
+    if (entry.texture) this.releaseEntryTexture(entry)
+
+    const { canvas, width, height } = createTextLayerCanvas({
+      text: displayText,
+      color: layer.color,
+      fontFamily: layer.fontFamily,
+      fontWeight: layer.fontWeight,
+      textAlign: layer.textAlign,
+    })
+
+    const texture = Texture.from(canvas)
+    entry.texture = texture
+    entry.sprite.texture = texture
+    entry.sourceWidth = width
+    entry.sourceHeight = height
+    this.fitTextLayer(entry, layer, ctx)
+  }
+
   private refitAllLayers(ctx: PixiCompositorContext) {
     for (const [layerId, entry] of this.layerSprites) {
       const layer = ctx.settings.layers?.find((l) => l.id === layerId)
@@ -480,6 +526,8 @@ export class PixiLayerCompositor {
         this.fitImageLayer(entry, layer as ImageLayer, ctx)
       } else if (layer.type === 'text') {
         this.fitTextLayer(entry, layer as TextLayer, ctx)
+      } else if (layer.type === 'timer') {
+        this.fitTextLayer(entry, layer as TimerLayer, ctx)
       }
     }
   }
@@ -508,6 +556,16 @@ export class PixiLayerCompositor {
         } else {
           this.fitTextLayer(entry, effective, ctx)
         }
+      } else if (layer.type === 'timer') {
+        const timer = layer as TimerLayer
+        const preview = this.textTransform.getDragPreview(layer.id)
+        const effective = preview ? { ...timer, ...preview } : timer
+        const key = timerLayerContentKey(effective, ctx.audio.time)
+        if (entry.contentKey !== key || !entry.texture) {
+          this.applyTimerTexture(layer.id, effective, ctx)
+        } else {
+          this.fitTextLayer(entry, effective, ctx)
+        }
       }
     }
   }
@@ -524,10 +582,13 @@ export class PixiLayerCompositor {
       const entry = this.layerSprites.get(layer.id)
       if (!entry) continue
 
-      if (this.layerSelectionEnabled && layer.type === 'text') {
-        const text = layer as TextLayer
+      if (
+        this.layerSelectionEnabled
+        && (layer.type === 'text' || layer.type === 'timer')
+      ) {
+        const styled = layer as TextLikeLayer
         const preview = this.textTransform.getDragPreview(layer.id)
-        const effective = preview ? { ...text, ...preview } : text
+        const effective = preview ? { ...styled, ...preview } : styled
         this.fitTextLayer(entry, effective, ctx)
         this.applyTransform(entry, effective, ctx)
         entry.sprite.alpha = layer.opacity
@@ -566,7 +627,7 @@ export class PixiLayerCompositor {
     }
   }
 
-  update(ctx: PixiCompositorContext, _dt: number) {
+  update(ctx: PixiCompositorContext, dt: number) {
     this.lastCtx = ctx
     const layers = ctx.settings.layers ?? []
     const structSig = this.layerStructureSignatureOf(layers)
@@ -585,6 +646,18 @@ export class PixiLayerCompositor {
     }
 
     this.applyLayerModulations(ctx)
+    try {
+      this.circularSpectrum.update(
+        ctx.settings,
+        ctx.size,
+        ctx.elapsed,
+        dt,
+        this.spectrum?.data ?? null,
+        ctx.audio,
+      )
+    } catch {
+      /* spectrum must not stop layer compositing */
+    }
     this.updateSelectionOverlay(ctx)
   }
 
@@ -594,6 +667,9 @@ export class PixiLayerCompositor {
         if (l.type === 'image') {
           const img = l as ImageLayer
           return `${l.id}:image:${l.visible}:${img.imageUrl ?? ''}`
+        }
+        if (l.type === 'timer') {
+          return `${l.id}:timer:${l.visible}`
         }
         return `${l.id}:text:${l.visible}`
       })
@@ -646,6 +722,7 @@ export class PixiLayerCompositor {
     for (const id of [...this.layerSprites.keys()]) {
       this.disposeLayerEntry(id)
     }
+    this.circularSpectrum.dispose()
     try {
       this.textTransform.dispose()
     } catch {

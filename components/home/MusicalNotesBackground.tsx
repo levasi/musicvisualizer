@@ -14,6 +14,7 @@ const MusicalNotesBackground = forwardRef<MusicalNotesBackgroundHandle, MusicalN
   function MusicalNotesBackground({ className, onReady }, ref) {
     const containerRef = useRef<HTMLDivElement>(null)
     const sceneRef = useRef<MusicalNotesScene | null>(null)
+    const pendingSceneRef = useRef<MusicalNotesScene | null>(null)
 
     useImperativeHandle(ref, () => ({
       setPointer: (x, y) => sceneRef.current?.setPointer(x, y),
@@ -35,11 +36,14 @@ const MusicalNotesBackground = forwardRef<MusicalNotesBackgroundHandle, MusicalN
 
       void (async () => {
         const scene = await MusicalNotesScene.create(container, { reducedMotion, maxDpr })
+        pendingSceneRef.current = scene
         if (cancelled) {
           scene.destroy()
+          pendingSceneRef.current = null
           return
         }
         sceneRef.current = scene
+        pendingSceneRef.current = null
 
         const handle: MusicalNotesBackgroundHandle = {
           setPointer: (x, y) => scene.setPointer(x, y),
@@ -90,6 +94,8 @@ const MusicalNotesBackground = forwardRef<MusicalNotesBackgroundHandle, MusicalN
       return () => {
         cancelled = true
         for (const cleanup of cleanupFns) cleanup()
+        pendingSceneRef.current?.destroy()
+        pendingSceneRef.current = null
         sceneRef.current?.destroy()
         sceneRef.current = null
       }

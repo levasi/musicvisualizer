@@ -1,12 +1,8 @@
 'use client'
 
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion'
+import { ChevronDown } from 'lucide-react'
 import { FAQ_ITEMS } from '@/utils/homepageContent'
+import { cn } from '@/lib/utils'
 
 export function HomeFaq() {
   return (
@@ -15,22 +11,27 @@ export function HomeFaq() {
         <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground text-center mb-12">
           Frequently asked questions
         </h2>
-        <Accordion type="single" collapsible className="w-full">
-          {FAQ_ITEMS.map((item, i) => (
-            <AccordionItem
-              key={item.question}
-              value={`faq-${i}`}
-              className="border-border"
-            >
-              <AccordionTrigger className="text-left text-foreground hover:text-primary hover:no-underline py-5">
-                {item.question}
-              </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground leading-relaxed pb-5">
-                {item.answer}
-              </AccordionContent>
-            </AccordionItem>
+        <div className="w-full divide-y divide-border border-y border-border">
+          {FAQ_ITEMS.map((item) => (
+            <details key={item.question} className="group">
+              <summary
+                className={cn(
+                  'flex cursor-pointer list-none items-center justify-between gap-4 py-5',
+                  'text-left text-sm font-medium text-foreground transition-colors',
+                  'hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
+                  '[&::-webkit-details-marker]:hidden',
+                )}
+              >
+                <span>{item.question}</span>
+                <ChevronDown
+                  className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                  aria-hidden
+                />
+              </summary>
+              <p className="text-muted-foreground leading-relaxed pb-5">{item.answer}</p>
+            </details>
           ))}
-        </Accordion>
+        </div>
       </div>
     </section>
   )

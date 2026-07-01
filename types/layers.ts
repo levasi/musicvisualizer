@@ -1,6 +1,6 @@
 import type { LayerParamModulations } from '~/types/layerParamModulation'
 
-export type LayerType = 'image' | 'text'
+export type LayerType = 'image' | 'text' | 'timer'
 
 /** Live audio signals that can drive layer motion. */
 export type LayerAudioDrive =
@@ -60,6 +60,7 @@ export const LAYER_ANIM_PROPERTY_LABELS: Record<LayerAnimProperty, string> = {
 export const LAYER_AUDIO_DRIVES_BY_TYPE: Record<LayerType, LayerAudioDrive[]> = {
   image: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   text: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+  timer: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
 }
 
 /** No drives selected — user opts in per property. */
@@ -84,6 +85,8 @@ export const TEXT_LAYER_ANIMATION_DEFAULTS = {
   opacity: [...EMPTY_LAYER_ANIMATION_DEFAULTS.opacity],
 }
 
+export const TIMER_LAYER_ANIMATION_DEFAULTS = TEXT_LAYER_ANIMATION_DEFAULTS
+
 export type ImageFitMode = 'contain' | 'cover'
 
 export type TextAlign = 'left' | 'center' | 'right'
@@ -98,6 +101,18 @@ export interface BaseLayer {
   audioAnimation?: LayerAudioAnimation
   /** Per-parameter audio + timeline animation (see layer settings on each control). */
   paramModulations?: LayerParamModulations
+}
+
+export interface StyledTextLayerFields {
+  color: string
+  fontSize: number
+  fontFamily: string
+  fontWeight: string
+  textAlign: TextAlign
+  scale: number
+  offsetX: number
+  offsetY: number
+  rotation: number
 }
 
 export interface ImageLayer extends BaseLayer {
@@ -119,25 +134,25 @@ export interface ImageLayer extends BaseLayer {
   tint: string
 }
 
-export interface TextLayer extends BaseLayer {
+export interface TextLayer extends BaseLayer, StyledTextLayerFields {
   type: 'text'
   text: string
-  color: string
-  fontSize: number
-  fontFamily: string
-  fontWeight: string
-  textAlign: TextAlign
-  scale: number
-  offsetX: number
-  offsetY: number
-  rotation: number
 }
 
-export type VisualizerLayer = ImageLayer | TextLayer
+export interface TimerLayer extends BaseLayer, StyledTextLayerFields {
+  type: 'timer'
+  /** Shown when no track time is available (preview / idle). */
+  placeholder: string
+}
+
+export type VisualizerLayer = ImageLayer | TextLayer | TimerLayer
+
+export type TextLikeLayer = TextLayer | TimerLayer
 
 export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   image: 'Image',
   text: 'Text',
+  timer: 'Timer',
 }
 
 export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {
@@ -183,6 +198,22 @@ function resolveFit(partial?: Partial<ImageLayer>): ImageFitMode {
   }
   return 'contain'
 }
+
+export const TIMER_LAYER_DEFAULTS = {
+  name: 'Timer',
+  visible: true,
+  opacity: 1,
+  placeholder: '0:00',
+  color: '#ffffff',
+  fontSize: 40,
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+  fontWeight: '500',
+  textAlign: 'center' as TextAlign,
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  rotation: 0,
+} as const
 
 export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
   return {
@@ -237,6 +268,33 @@ export function createTextLayer(partial?: Partial<TextLayer>): TextLayer {
   }
 }
 
+export function createTimerLayer(partial?: Partial<TimerLayer>): TimerLayer {
+  return {
+    id: partial?.id ?? crypto.randomUUID(),
+    name: partial?.name ?? TIMER_LAYER_DEFAULTS.name,
+    type: 'timer',
+    visible: partial?.visible ?? TIMER_LAYER_DEFAULTS.visible,
+    opacity: partial?.opacity ?? TIMER_LAYER_DEFAULTS.opacity,
+    placeholder: partial?.placeholder ?? TIMER_LAYER_DEFAULTS.placeholder,
+    color: partial?.color ?? TIMER_LAYER_DEFAULTS.color,
+    fontSize: partial?.fontSize ?? TIMER_LAYER_DEFAULTS.fontSize,
+    fontFamily: partial?.fontFamily ?? TIMER_LAYER_DEFAULTS.fontFamily,
+    fontWeight: partial?.fontWeight ?? TIMER_LAYER_DEFAULTS.fontWeight,
+    textAlign: partial?.textAlign ?? TIMER_LAYER_DEFAULTS.textAlign,
+    scale: partial?.scale ?? TIMER_LAYER_DEFAULTS.scale,
+    offsetX: partial?.offsetX ?? TIMER_LAYER_DEFAULTS.offsetX,
+    offsetY: partial?.offsetY ?? TIMER_LAYER_DEFAULTS.offsetY,
+    rotation: partial?.rotation ?? TIMER_LAYER_DEFAULTS.rotation,
+    paramModulations: partial?.paramModulations,
+    audioAnimation: partial?.audioAnimation ?? {
+      scale: [...TIMER_LAYER_ANIMATION_DEFAULTS.scale],
+      position: [...TIMER_LAYER_ANIMATION_DEFAULTS.position],
+      rotation: [...TIMER_LAYER_ANIMATION_DEFAULTS.rotation],
+      opacity: [...TIMER_LAYER_ANIMATION_DEFAULTS.opacity],
+    },
+  }
+}
+
 /** Read fit from layers saved before `fit` replaced `fullScreen`. */
 export function imageLayerFit(layer: ImageLayer): ImageFitMode {
   if (layer.fit) return layer.fit
@@ -252,4 +310,18 @@ export function textLayerContentKey(layer: TextLayer): string {
     layer.fontWeight,
     layer.textAlign,
   ].join('|')
+}
+
+export function timerLayerStyleKey(layer: TimerLayer): string {
+  return [
+    layer.color,
+    layer.fontFamily,
+    layer.fontWeight,
+    layer.textAlign,
+    layer.placeholder,
+  ].join('|')
+}
+
+export function timerLayerContentKey(layer: TimerLayer, trackSeconds: number): string {
+  return `${timerLayerStyleKey(layer)}|${Math.max(0, Math.floor(trackSeconds))}`
 }

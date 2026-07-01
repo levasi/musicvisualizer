@@ -235,7 +235,7 @@ function EditorPageContent() {
         </EditorSidebar>
 
         <section className="flex-1 min-h-0 min-w-0 flex flex-col gap-3 p-3 lg:p-4 overflow-hidden">
-          <div className="studio-canvas-frame flex-1 min-h-0 flex flex-col">
+          <div className="studio-canvas-frame flex-[1.4] min-h-0 flex flex-col overflow-hidden">
             <EditorAspectRatioBar
               value={settings.aspectRatio}
               onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
@@ -270,7 +270,7 @@ function EditorPageContent() {
           {visualizer?.state ? (
             <div
               data-editor-chrome
-              className="shrink-0 flex flex-col gap-3 max-h-[min(46vh,460px)] overflow-y-auto studio-sidebar-scroll pb-1"
+              className="shrink-0 flex flex-col gap-3 max-h-[min(34vh,360px)] overflow-y-auto studio-sidebar-scroll pb-1"
             >
               <AudioPlayer
                 variant="studio"

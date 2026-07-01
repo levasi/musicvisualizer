@@ -1,5 +1,5 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js'
-import type { TextLayer } from '~/types/layers'
+import type { TextLikeLayer } from '~/types/layers'
 import type { EngineSize } from '~/engine/types'
 
 export interface TextLayerTransformPatch {
@@ -75,7 +75,7 @@ export class PixiTextLayerTransform {
   private readonly handles: Record<ScaleCorner, Graphics>
   private enabled = false
   private callbacks: TextLayerTransformCallbacks | null = null
-  private getLayer: ((layerId: string) => TextLayer | null) | null = null
+  private getLayer: ((layerId: string) => TextLikeLayer | null) | null = null
   private getViewport: (() => EngineSize) | null = null
   private getSelectedLayerId: () => string | null = () => null
   private getSelectionCenter: (layerId: string) => { x: number; y: number } | null = () => null
@@ -117,7 +117,7 @@ export class PixiTextLayerTransform {
   configureResolvers(options: {
     getSelectedLayerId: () => string | null
     getSelectionCenter: (layerId: string) => { x: number; y: number } | null
-    getLayer: (layerId: string) => TextLayer | null
+    getLayer: (layerId: string) => TextLikeLayer | null
     getViewport: () => EngineSize
   }) {
     this.getSelectedLayerId = options.getSelectedLayerId
@@ -250,7 +250,7 @@ export class PixiTextLayerTransform {
     }
   }
 
-  private layerCenter(layer: TextLayer, viewport: EngineSize) {
+  private layerCenter(layer: TextLikeLayer, viewport: EngineSize) {
     return {
       x: viewport.width / 2 + (layer.offsetX ?? 0) * viewport.width * 0.5,
       y: viewport.height / 2 - (layer.offsetY ?? 0) * viewport.height * 0.5,
@@ -324,7 +324,7 @@ export class PixiTextLayerTransform {
 
   private beginMoveDrag(
     layerId: string,
-    layer: TextLayer,
+    layer: TextLikeLayer,
     pointerId: number,
     globalX: number,
     globalY: number,

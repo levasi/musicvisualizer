@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
 import type { AspectRatio, VisualizerSettings } from '@/types/visualizer'
+import { normalizeVisualizerSettings } from '@/utils/projectSettings'
 import { cn } from '@/lib/utils'
 
 interface TemplatePreviewPixiProps {
@@ -44,10 +45,11 @@ export function TemplatePreviewPixi({
   const containerRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<PixiVisualEngine | null>(null)
   const previewSettings = useMemo(
-    () => ({
-      ...settings,
-      aspectRatio: aspectRatio ?? settings.aspectRatio,
-    }),
+    () =>
+      normalizeVisualizerSettings({
+        ...settings,
+        aspectRatio: aspectRatio ?? settings.aspectRatio,
+      }),
     [aspectRatio, settings],
   )
 

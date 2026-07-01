@@ -622,24 +622,54 @@ export class MusicalNotesScene {
   }
 
   pause() {
+    if (this.destroyed) return
     this.app.ticker.stop()
   }
 
   resume() {
-    if (!this.destroyed && !this.reducedMotion) {
-      this.app.ticker.start()
-    }
+    if (this.destroyed || this.reducedMotion) return
+    this.app.ticker.start()
   }
 
   destroy() {
     if (this.destroyed) return
     this.destroyed = true
-    this.app.ticker.remove(this.tickerBound)
-    this.app.ticker.stop()
-    const canvas = this.app.canvas
-    this.app.destroy(true, { children: true, texture: true })
-    if (canvas?.parentElement === this.container) {
-      this.container.removeChild(canvas)
+
+    try {
+      this.app.ticker.remove(this.tickerBound)
+      this.app.ticker.stop()
+    } catch {
+      /* teardown race */
+    }
+
+    // Detach GlowFilter before Application.destroy — pooled filter textures
+    // throw if destroyed with texture:true (TexturePool.returnTexture).
+    try {
+      this.noteContainer.filters = null
+      this.noteGlow?.destroy()
+    } catch {
+      /* teardown race */
+    }
+    this.noteGlow = null
+
+    try {
+      const canvas = this.app.canvas
+      canvas?.remove()
+      if (canvas?.parentElement === this.container) {
+        this.container.removeChild(canvas)
+      }
+    } catch {
+      /* teardown race */
+    }
+
+    this.stars = []
+    this.notes = []
+    this.waves = []
+
+    try {
+      this.app.destroy(true, { children: true })
+    } catch {
+      /* React strict-mode / HMR teardown race */
     }
   }
 }

@@ -9,6 +9,7 @@ import { TemplatePreviewPixi } from '@/components/templates/TemplatePreviewPixi'
 import {
   aspectRatioToCss,
   DEFAULT_LISTING_ASPECT_RATIO,
+  LISTING_TEMPLATE_GRID_CLASS,
   type ListingAspectRatio,
 } from '@/utils/aspectRatio'
 import { cn } from '@/lib/utils'
@@ -37,14 +38,7 @@ export function TemplateGrid({ templates }: TemplateGridProps) {
           onChange={setListingAspectRatio}
         />
       </div>
-      <ul
-        className={cn(
-          'grid gap-4',
-          listingAspectRatio === '9:16'
-            ? 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-            : 'sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3',
-        )}
-      >
+      <ul className={cn('grid gap-4', LISTING_TEMPLATE_GRID_CLASS)}>
         {templates.map((template) => {
           const previewSettings = previewSettingsById.get(template.id)
           if (!previewSettings) return null

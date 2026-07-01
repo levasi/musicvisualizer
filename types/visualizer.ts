@@ -154,6 +154,38 @@ export interface VisualizerSettings {
   frequencyBands: SpectrumFrequencyBand[]
   /** Log-scale half-width of spectrum bands (visual + analysis window). */
   spectrumBandHalfWidthLog: number
+  /** Optional circular FFT ring (Pixi layer compositor). */
+  circularSpectrum: CircularSpectrumSettings
+}
+
+export type CircularSpectrumStyle = 'neumorphic' | 'glow'
+
+export interface CircularSpectrumSettings {
+  enabled: boolean
+  /** Stack order among layers (fractional values slot between integer layer indices). */
+  zIndex: number
+  /** Inner edge of bars as fraction of half the viewport min dimension (0–1). */
+  innerRadius: number
+  /** Max bar length as fraction of half the viewport min dimension (0–1). */
+  maxBarLength: number
+  barCount: number
+  barWidth: number
+  /** Whole ring rotation speed in degrees per second. */
+  rotationSpeed: number
+  opacity: number
+  style: CircularSpectrumStyle
+}
+
+export const DEFAULT_CIRCULAR_SPECTRUM: CircularSpectrumSettings = {
+  enabled: false,
+  zIndex: 0.5,
+  innerRadius: 0.34,
+  maxBarLength: 0.12,
+  barCount: 72,
+  barWidth: 2.5,
+  rotationSpeed: 0,
+  opacity: 0.9,
+  style: 'glow',
 }
 
 export const DEFAULT_POST_FX: PostFXSettings = {
@@ -213,6 +245,7 @@ export const DEFAULT_SETTINGS: VisualizerSettings = {
   snareBandHalfWidthHz: 100,
   frequencyBands: [],
   spectrumBandHalfWidthLog: 0.0045,
+  circularSpectrum: { ...DEFAULT_CIRCULAR_SPECTRUM },
 }
 
 export interface MusicVisualizerProps {
