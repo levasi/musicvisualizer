@@ -2,6 +2,7 @@ import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 import {
   bandEnergy,
   hzRangeFromLogCenter,
+  normalizeBandSensitivity,
   SPECTRUM_BAND_HALF_WIDTH_LOG,
 } from '~/utils/frequencySpectrum'
 
@@ -54,7 +55,8 @@ export function bandEnergyForSpectrumBand(
   halfWidthLog = SPECTRUM_BAND_HALF_WIDTH_LOG,
 ): number {
   const { lowHz, highHz } = hzRangeFromLogCenter(band.centerHz, halfWidthLog)
-  return bandEnergy(spectrum.data, spectrum.sampleRate, spectrum.fftSize, lowHz, highHz)
+  const raw = bandEnergy(spectrum.data, spectrum.sampleRate, spectrum.fftSize, lowHz, highHz)
+  return Math.min(1, raw * normalizeBandSensitivity(band.sensitivity))
 }
 
 /** Per-band hit detection shared by the frequency graph and layer audio triggers. */

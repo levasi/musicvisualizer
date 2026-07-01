@@ -90,6 +90,29 @@ export function bandEnergy(
   return sum / (b1 - b0 + 1)
 }
 
+export const DEFAULT_BAND_SENSITIVITY = 1
+export const MIN_BAND_SENSITIVITY = 0.25
+export const MAX_BAND_SENSITIVITY = 2.5
+
+export function normalizeBandSensitivity(value: unknown): number {
+  const raw = Number(value)
+  if (!Number.isFinite(raw)) return DEFAULT_BAND_SENSITIVITY
+  return Math.max(MIN_BAND_SENSITIVITY, Math.min(MAX_BAND_SENSITIVITY, raw))
+}
+
+/** Scaled band energy (0–1) using per-band sensitivity. */
+export function scaledBandEnergy(
+  data: Uint8Array,
+  sampleRate: number,
+  fftSize: number,
+  minHz: number,
+  maxHz: number,
+  sensitivity = DEFAULT_BAND_SENSITIVITY,
+): number {
+  const raw = bandEnergy(data, sampleRate, fftSize, minHz, maxHz)
+  return Math.min(1, raw * normalizeBandSensitivity(sensitivity))
+}
+
 export function formatSpectrumHz(hz: number): string {
   if (hz >= 10_000) return `${Math.round(hz / 1000)} kHz`
   if (hz >= 1000) return `${(hz / 1000).toFixed(1)} kHz`

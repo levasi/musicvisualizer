@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
-import type { VisualizerSettings } from '@/types/visualizer'
+import type { AspectRatio, VisualizerSettings } from '@/types/visualizer'
 import { cn } from '@/lib/utils'
 
 interface TemplatePreviewPixiProps {
   settings: VisualizerSettings
+  aspectRatio?: AspectRatio
   className?: string
 }
 
@@ -35,9 +36,20 @@ const EMPTY_AUDIO = {
 } as const
 
 /** Live Pixi preview of a template's layer stack (e.g. spinning vinyl). */
-export function TemplatePreviewPixi({ settings, className }: TemplatePreviewPixiProps) {
+export function TemplatePreviewPixi({
+  settings,
+  aspectRatio,
+  className,
+}: TemplatePreviewPixiProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<PixiVisualEngine | null>(null)
+  const previewSettings = useMemo(
+    () => ({
+      ...settings,
+      aspectRatio: aspectRatio ?? settings.aspectRatio,
+    }),
+    [aspectRatio, settings],
+  )
 
   useEffect(() => {
     const container = containerRef.current
@@ -51,7 +63,7 @@ export function TemplatePreviewPixi({ settings, className }: TemplatePreviewPixi
       const { width, height } = container.getBoundingClientRect()
       if (width < 2 || height < 2) return
 
-      const engine = new PixiVisualEngine({ container, settings })
+      const engine = new PixiVisualEngine({ container, settings: previewSettings })
       engineRef.current = engine
 
       void engine.ready().then(() => {
@@ -83,7 +95,7 @@ export function TemplatePreviewPixi({ settings, className }: TemplatePreviewPixi
       engineRef.current?.dispose()
       engineRef.current = null
     }
-  }, [settings])
+  }, [previewSettings])
 
   return (
     <div

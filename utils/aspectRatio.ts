@@ -12,6 +12,15 @@ export const ASPECT_RATIO_OPTIONS: {
   { value: '1:1', label: '1:1', description: 'Square', frameW: 1, frameH: 1 },
 ]
 
+export type ListingAspectRatio = Extract<AspectRatio, '9:16' | '16:9'>
+
+export const DEFAULT_LISTING_ASPECT_RATIO: ListingAspectRatio = '9:16'
+
+export const LISTING_ASPECT_RATIO_OPTIONS = ASPECT_RATIO_OPTIONS.filter(
+  (option): option is (typeof ASPECT_RATIO_OPTIONS)[number] & { value: ListingAspectRatio } =>
+    option.value === '9:16' || option.value === '16:9',
+)
+
 export function isAspectRatio(value: string): value is AspectRatio {
   return ASPECT_RATIO_OPTIONS.some((option) => option.value === value)
 }

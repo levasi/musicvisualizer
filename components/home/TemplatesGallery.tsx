@@ -1,13 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Play } from 'lucide-react'
 import { STUDIO_TEMPLATES, getTemplateEditorHref } from '@/utils/templates'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TemplatePreviewPixi } from '@/components/templates/TemplatePreviewPixi'
+import { ListingAspectRatioToggle } from '@/components/home/ListingAspectRatioToggle'
+import {
+  aspectRatioToCss,
+  DEFAULT_LISTING_ASPECT_RATIO,
+  type ListingAspectRatio,
+} from '@/utils/aspectRatio'
 import { cn } from '@/lib/utils'
 
 const BADGE_STYLES = {
@@ -17,6 +23,8 @@ const BADGE_STYLES = {
 } as const
 
 export function TemplatesGallery() {
+  const [listingAspectRatio, setListingAspectRatio] =
+    useState<ListingAspectRatio>(DEFAULT_LISTING_ASPECT_RATIO)
   const template = STUDIO_TEMPLATES[0]
   const previewSettings = useMemo(
     () => (template ? template.createProject().settings : null),
@@ -37,12 +45,23 @@ export function TemplatesGallery() {
               ready to customize in the editor.
             </p>
           </div>
-          <Button variant="ghost" className="text-violet-400 hover:text-violet-300 hover:bg-white/5 self-start sm:self-auto" asChild>
-            <Link href={getTemplateEditorHref(template)}>Open in editor →</Link>
-          </Button>
+          <div className="flex flex-col items-start sm:items-end gap-3 self-start sm:self-auto">
+            <ListingAspectRatioToggle
+              value={listingAspectRatio}
+              onChange={setListingAspectRatio}
+            />
+            <Button variant="ghost" className="text-violet-400 hover:text-violet-300 hover:bg-white/5" asChild>
+              <Link href={getTemplateEditorHref(template)}>Open in editor →</Link>
+            </Button>
+          </div>
         </div>
 
-        <div className="max-w-xl mx-auto">
+        <div
+          className={cn(
+            'mx-auto',
+            listingAspectRatio === '9:16' ? 'max-w-sm' : 'max-w-2xl',
+          )}
+        >
           <motion.article
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -56,9 +75,12 @@ export function TemplatesGallery() {
             >
               <div
                 className="relative w-full overflow-hidden bg-[#050508]"
-                style={{ aspectRatio: '4 / 3' }}
+                style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
               >
-                <TemplatePreviewPixi settings={previewSettings} />
+                <TemplatePreviewPixi
+                  settings={previewSettings}
+                  aspectRatio={listingAspectRatio}
+                />
                 <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
                 {template.badge ? (
                   <Badge

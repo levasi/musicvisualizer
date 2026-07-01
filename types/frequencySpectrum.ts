@@ -10,4 +10,6 @@ export interface SpectrumFrequencyBand {
   id: string
   name: string
   centerHz: number
+  /** Per-band energy multiplier for hit detection and visualization (default 1). */
+  sensitivity: number
 }

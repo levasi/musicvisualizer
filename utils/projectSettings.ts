@@ -13,8 +13,10 @@ import {
 import { normalizeLayerParamModulations } from '~/utils/layerParamModulation'
 import {
   DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
+  DEFAULT_BAND_SENSITIVITY,
   MAX_SPECTRUM_BAND_HALF_WIDTH_LOG,
   MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
+  normalizeBandSensitivity,
 } from '~/utils/frequencySpectrum'
 
 const MIN_SPECTRUM_HZ = 20
@@ -34,7 +36,8 @@ function normalizeFrequencyBand(
   const id = typeof band.id === 'string' && band.id.trim()
     ? band.id.trim()
     : `band-${index}`
-  return { id, name, centerHz }
+  const sensitivity = normalizeBandSensitivity(band.sensitivity ?? DEFAULT_BAND_SENSITIVITY)
+  return { id, name, centerHz, sensitivity }
 }
 
 function normalizeFrequencyBands(bands: unknown): SpectrumFrequencyBand[] {

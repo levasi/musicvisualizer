@@ -90,16 +90,19 @@ export function createDefaultProject(): MusicVisualizerProject {
         id: DEFAULT_KICK_BAND_ID,
         name: 'kick',
         centerHz: 124,
+        sensitivity: 1,
       },
       {
         id: DEFAULT_SNARE_BAND_ID,
         name: 'snare',
         centerHz: 1100,
+        sensitivity: 1,
       },
       {
         id: DEFAULT_HIHAT_BAND_ID,
         name: 'hihat',
         centerHz: 8700,
+        sensitivity: 1,
       },
     ],
   })
