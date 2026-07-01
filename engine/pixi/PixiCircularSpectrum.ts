@@ -50,6 +50,7 @@ export class PixiCircularSpectrum {
   private readonly container: Container
   private readonly graphics: Graphics
   private rotationDeg = 0
+  private disposed = false
 
   constructor(parent: Container) {
     this.container = new Container()
@@ -67,6 +68,7 @@ export class PixiCircularSpectrum {
     frequencyData: Uint8Array | null,
     _audio: AudioReactiveState,
   ) {
+    if (this.disposed) return
     const cfg: CircularSpectrumSettings = settings.circularSpectrum ?? DEFAULT_CIRCULAR_SPECTRUM
     if (!cfg.enabled) {
       this.container.visible = false
@@ -153,12 +155,19 @@ export class PixiCircularSpectrum {
       }
     } catch {
       this.container.visible = false
-      this.graphics.clear()
     }
   }
 
   dispose() {
-    this.graphics.destroy()
-    this.container.destroy({ children: true })
+    if (this.disposed) return
+    this.disposed = true
+    this.container.visible = false
+    try {
+      this.container.removeChild(this.graphics)
+      this.graphics.destroy()
+      this.container.destroy()
+    } catch {
+      /* teardown race */
+    }
   }
 }

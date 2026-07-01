@@ -60,6 +60,7 @@ export class PixiLayerCompositor {
   private readonly circularSpectrum: PixiCircularSpectrum
   private layerSelectionEnabled = false
   private onLayerSelect?: (layerId: string | null) => void
+  private disposed = false
 
   constructor(root: Container) {
     this.root = root
@@ -628,6 +629,7 @@ export class PixiLayerCompositor {
   }
 
   update(ctx: PixiCompositorContext, dt: number) {
+    if (this.disposed) return
     this.lastCtx = ctx
     const layers = ctx.settings.layers ?? []
     const structSig = this.layerStructureSignatureOf(layers)
@@ -719,6 +721,8 @@ export class PixiLayerCompositor {
   }
 
   dispose() {
+    if (this.disposed) return
+    this.disposed = true
     for (const id of [...this.layerSprites.keys()]) {
       this.disposeLayerEntry(id)
     }

@@ -68,7 +68,11 @@ export class PixiVisualEngine {
     })
 
     if (this.disposed) {
-      app.destroy(true, { children: true, texture: true })
+      try {
+        app.destroy(true, { children: true })
+      } catch {
+        /* teardown race */
+      }
       return
     }
 
@@ -362,7 +366,7 @@ export class PixiVisualEngine {
 
     if (app) {
       try {
-        app.destroy(true, { children: true, texture: true })
+        app.destroy(true, { children: true })
       } catch {
         /* ignore teardown races */
       }

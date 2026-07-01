@@ -71,8 +71,11 @@ const POINTER_ATTRACTION_STRENGTH = 0.45
 const BPM = 60
 const BEAT_SCALE_AMOUNT = 0.09
 const BEAT_RADIANS_PER_SEC = (BPM / 60) * Math.PI * 2
-const WAVE_STEP = 10
 const WAVE_SPARKLE_COUNT = 3
+/** Horizontal sample spacing for sine waves — smaller = smoother curves. */
+function waveSampleStep(width: number): number {
+  return Math.max(2, width / 450)
+}
 const CLICK_REPULSE_RADIUS = 340
 const CLICK_REPULSE_RADIUS_SQ = CLICK_REPULSE_RADIUS * CLICK_REPULSE_RADIUS
 const CLICK_REPULSE_IMPULSE = 3.2
@@ -172,10 +175,10 @@ export class MusicalNotesScene {
     if (!this.reducedMotion) {
       this.noteGlow = new GlowFilter({
         color: 0xc084fc,
-        distance: 6,
+        distance: 8,
         outerStrength: 0.9,
         innerStrength: 0,
-        quality: 0.06,
+        quality: 0.12,
       })
       this.noteGlow.padding = 12
       this.noteContainer.filters = [this.noteGlow]
@@ -199,7 +202,7 @@ export class MusicalNotesScene {
       width,
       height,
       background: BACKGROUND,
-      antialias: false,
+      antialias: true,
       resolution: Math.min(window.devicePixelRatio || 1, maxDpr),
       autoDensity: true,
       autoStart: true,
@@ -424,20 +427,29 @@ export class MusicalNotesScene {
     for (const wave of this.waves) {
       const g = wave.g
       const frequency = wave.baseFrequency * pitchMult
-      g.clear()
+      try {
+        g.clear()
+      } catch {
+        continue
+      }
       const baseY = this.height * wave.yRatio
       const amp = wave.amplitude * bassBoost
-      const step = WAVE_STEP
+      const step = waveSampleStep(this.width)
 
       g.moveTo(0, baseY + Math.sin(wave.phase) * amp)
       for (let x = step; x <= this.width; x += step) {
         const y = baseY + Math.sin(x * frequency + wave.phase) * amp
         g.lineTo(x, y)
       }
+      const endX = this.width
+      const endY = baseY + Math.sin(endX * frequency + wave.phase) * amp
+      g.lineTo(endX, endY)
       g.stroke({
-        width: 1.2,
+        width: 1.5,
         color: wave.color,
         alpha: 0.22 + this.bassLevel * 0.12 + this.burstLevel * 0.1,
+        cap: 'round',
+        join: 'round',
       })
 
       for (let i = 0; i < WAVE_SPARKLE_COUNT; i++) {
@@ -472,7 +484,11 @@ export class MusicalNotesScene {
     const burstPx = this.burstPx
     const burstPy = this.burstPy
 
-    this.trailLayer.clear()
+    try {
+      this.trailLayer.clear()
+    } catch {
+      return
+    }
 
     for (const note of this.notes) {
       const wobbleX = Math.sin(this.elapsed * note.wobbleSpeed + note.wobblePhase) * 0.25
@@ -560,6 +576,8 @@ export class MusicalNotesScene {
           width: 1.5 * note.depth,
           color: note.color,
           alpha: 0.08 + note.depth * 0.12,
+          cap: 'round',
+          join: 'round',
         })
       }
     }

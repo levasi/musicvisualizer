@@ -14,7 +14,7 @@ export function Testimonials() {
           {TESTIMONIALS.map((item, i) => (
             <motion.li
               key={item.author}
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}

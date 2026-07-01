@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { AudioWaveform, Layers, Play, SlidersHorizontal } from 'lucide-react'
+import { useHydrated } from '@/hooks/useHydrated'
 
 const CARD_VARIANTS = {
   hidden: { opacity: 0, y: 24 },
@@ -113,14 +114,16 @@ const CARDS = [
 ] as const
 
 export function HeroFloatingCards() {
+  const hydrated = useHydrated()
+
   return (
     <div className="absolute inset-0 pointer-events-none hidden sm:block" aria-hidden>
       {CARDS.map((card, i) => (
         <motion.div
           key={card.title}
           custom={i}
-          initial="hidden"
-          animate="visible"
+          initial={hydrated ? 'hidden' : false}
+          animate={hydrated ? 'visible' : false}
           variants={CARD_VARIANTS}
           className={`absolute ${card.position} w-44 xl:w-52`}
         >

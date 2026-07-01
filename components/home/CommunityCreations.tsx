@@ -21,7 +21,7 @@ export function CommunityCreations() {
           {COMMUNITY_CREATIONS.map((project, i) => (
             <motion.li
               key={project.id}
-              initial={{ opacity: 0, y: 16 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}

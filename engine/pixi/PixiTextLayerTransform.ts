@@ -85,6 +85,7 @@ export class PixiTextLayerTransform {
   private windowBound = false
   private dragPreview: ({ layerId: string } & TextLayerTransformPatch) | null = null
   private borderPointerDownHandler: ((event: FederatedPointerEvent) => void) | null = null
+  private disposed = false
 
   constructor(parent: Container) {
     this.root = new Container()
@@ -187,11 +188,11 @@ export class PixiTextLayerTransform {
   }
 
   updateOverlay(bounds: SelectionBounds | null) {
-    this.border.clear()
-    for (const handle of Object.values(this.handles)) {
-      handle.clear()
-      handle.visible = false
-      handle.hitArea = null
+    if (this.disposed) return
+    try {
+      this.clearOverlayGraphics()
+    } catch {
+      return
     }
     if (!this.enabled || !bounds || bounds.width <= 0 || bounds.height <= 0) return
 
@@ -230,8 +231,14 @@ export class PixiTextLayerTransform {
   }
 
   dispose() {
+    if (this.disposed) return
+    this.disposed = true
     this.cancelInteraction()
-    this.root.destroy({ children: true })
+    try {
+      this.root.destroy({ children: true })
+    } catch {
+      /* teardown race */
+    }
   }
 
   private eventToRenderer(event: FederatedPointerEvent) {
@@ -460,10 +467,19 @@ export class PixiTextLayerTransform {
   }
 
   private clearOverlay() {
+    if (this.disposed) return
     if (this.borderPointerDownHandler) {
       this.border.off('pointerdown', this.borderPointerDownHandler)
       this.borderPointerDownHandler = null
     }
+    try {
+      this.clearOverlayGraphics()
+    } catch {
+      /* graphics already destroyed */
+    }
+  }
+
+  private clearOverlayGraphics() {
     this.border.clear()
     for (const handle of Object.values(this.handles)) {
       handle.clear()
