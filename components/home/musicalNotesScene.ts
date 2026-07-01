@@ -9,51 +9,17 @@ import { GlowFilter } from 'pixi-filters/glow'
 import { safeGraphicsClear } from '@/utils/pixiGraphics'
 
 const BACKGROUND = 0x07040f
-/** Legacy (U+2669–266F) + SMP notes, clefs, accidentals, rests */
+/** Well-supported legacy musical symbols (U+2669–266F) that render correctly across all devices */
 const NOTE_GLYPHS = [
-  // Note values — legacy
+  // Note values — legacy (well-supported across all platforms)
   '♩',
   '♪',
   '♫',
   '♬',
-  // Accidentals — legacy
+  // Accidentals — legacy (well-supported across all platforms)
   '♭',
   '♮',
   '♯',
-  // Clefs
-  '𝄞',
-  '𝄟',
-  '𝄠',
-  '𝄡',
-  '𝄢',
-  '𝄣',
-  '𝄤',
-  // Note values — formal (whole → 128th)
-  '𝅝',
-  '𝅗𝅥',
-  '𝅘𝅥',
-  '𝅘𝅥𝅮',
-  '𝅘𝅥𝅯',
-  '𝅘𝅥𝅰',
-  '𝅘𝅥𝅱',
-  '𝅘𝅥𝅲',
-  '𝅥',
-  '𝅦',
-  '𝅧',
-  '𝅨',
-  // Double accidentals
-  '𝄪',
-  '𝄫',
-  // Rests (whole → multiple measure)
-  '𝄽',
-  '𝄾',
-  '𝄿',
-  '𝅀',
-  '𝅁',
-  '𝅂',
-  '𝅃',
-  '𝅄',
-  '𝅅',
 ] as const
 const NOTE_COLOR = 0xf4f2f8
 const WAVE_COLORS = [0xa78bfa, 0xe879f9, 0x60a5fa, 0xc084fc] as const
@@ -521,7 +487,7 @@ export class MusicalNotesScene {
     const text = new Text({
       text: glyph,
       style: {
-        fontFamily: 'Georgia, "Times New Roman", serif',
+        fontFamily: 'system-ui, -apple-system, "Segoe UI", Arial, sans-serif',
         fontSize,
         fill: color,
         fontWeight: '400' as TextStyleFontWeight,
