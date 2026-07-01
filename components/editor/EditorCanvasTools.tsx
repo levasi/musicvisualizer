@@ -13,7 +13,7 @@ export function EditorCanvasTools() {
         type="button"
         className={cn(
           'flex size-8 items-center justify-center rounded-lg',
-          'bg-violet-600/30 text-violet-200',
+          'bg-primary/30 text-primary-foreground',
         )}
         title="Select"
       >

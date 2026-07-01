@@ -31,11 +31,11 @@ function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number })
 export function EditorAspectRatioBar({ value, onChange }: EditorAspectRatioBarProps) {
   return (
     <div
-      className="shrink-0 flex items-center justify-center gap-2 px-3 py-2 border-b border-white/8 bg-[#0c0c10]/95"
+      className="shrink-0 flex items-center justify-center gap-2 px-3 py-2 border-b border-border bg-card/95"
       role="toolbar"
       aria-label="Canvas aspect ratio"
     >
-      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-white/10 bg-[#141418]/80">
+      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/80">
         {ASPECT_RATIO_OPTIONS.map((option) => {
           const active = value === option.value
           return (
@@ -48,8 +48,8 @@ export function EditorAspectRatioBar({ value, onChange }: EditorAspectRatioBarPr
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
                 active
-                  ? 'bg-violet-600/35 text-violet-100 shadow-sm'
-                  : 'text-white/50 hover:text-white/85 hover:bg-white/5',
+                  ? 'bg-primary/35 text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent',
               )}
             >
               <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />

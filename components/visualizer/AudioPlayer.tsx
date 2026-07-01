@@ -121,7 +121,7 @@ export function AudioPlayer({
             </p>
           ) : null}
           <Slider
-            className="flex-1 min-w-0 [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-violet-500 [&_[data-slot=slider-thumb]]:size-3 [&_[data-slot=slider-thumb]]:border-violet-400"
+            className="flex-1 min-w-0 [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary [&_[data-slot=slider-thumb]]:size-3 [&_[data-slot=slider-thumb]]:border-primary/80"
             min={0}
             max={100}
             step={1}
@@ -161,7 +161,7 @@ export function AudioPlayer({
             <Button
               type="button"
               size="icon"
-              className="size-11 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-lg shadow-violet-600/30 border-0"
+              className="size-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/30 border-0"
               disabled={!isReady}
               onClick={isPlaying ? onPause : onPlay}
             >
@@ -196,7 +196,7 @@ export function AudioPlayer({
               )}
             </Button>
             <Slider
-              className="w-20 hidden sm:flex [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-violet-500/80"
+              className="w-20 hidden sm:flex [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary/80"
               min={0}
               max={100}
               step={1}

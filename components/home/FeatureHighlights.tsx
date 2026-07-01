@@ -14,7 +14,7 @@ export function FeatureHighlights() {
   return (
     <section
       id="features"
-      className="relative border-y border-white/[0.06] bg-[#08080c]/80 backdrop-blur-sm"
+      className="relative border-y border-border bg-card/80 backdrop-blur-sm"
       aria-label="Product highlights"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
@@ -23,12 +23,12 @@ export function FeatureHighlights() {
             const Icon = ICONS[item.icon]
             return (
               <li key={item.title} className="flex gap-4 items-center">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-400">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <div>
-                  <h3 className="text-sm font-semibold text-white">{item.title}</h3>
-                  <p className="mt-1 text-sm text-white/50 leading-relaxed">{item.description}</p>
+                  <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{item.description}</p>
                 </div>
               </li>
             )

@@ -17,7 +17,7 @@ import {
 import { cn } from '@/lib/utils'
 
 const BADGE_STYLES = {
-  popular: 'bg-violet-500/90 text-white border-0',
+  popular: 'bg-primary/90 text-primary-foreground border-0',
   new: 'bg-blue-500/90 text-white border-0',
   hot: 'bg-rose-500/90 text-white border-0',
 } as const
@@ -33,14 +33,14 @@ export function TemplatesGallery() {
   if (!template || !previewSettings) return null
 
   return (
-    <section id="templates" className="py-20 sm:py-28 bg-[#050508]">
+    <section id="templates" className="py-20 sm:py-28 bg-background">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
               Start with the Vinyl Template
             </h2>
-            <p className="mt-2 text-white/50 text-lg max-w-2xl">
+            <p className="mt-2 text-muted-foreground text-lg max-w-2xl">
               Background art, a spinning vinyl, album logo, and editable track title and artist text —
               ready to customize in the editor.
             </p>
@@ -50,7 +50,7 @@ export function TemplatesGallery() {
               value={listingAspectRatio}
               onChange={setListingAspectRatio}
             />
-            <Button variant="ghost" className="text-violet-400 hover:text-violet-300 hover:bg-white/5" asChild>
+            <Button variant="ghost" className="text-primary hover:text-primary/80 hover:bg-accent" asChild>
               <Link href={getTemplateEditorHref(template)}>Open in editor →</Link>
             </Button>
           </div>
@@ -71,10 +71,10 @@ export function TemplatesGallery() {
           >
             <Link
               href={getTemplateEditorHref(template)}
-              className="block rounded-2xl border border-white/[0.08] bg-white/[0.03] overflow-hidden transition-all duration-300 hover:border-violet-500/40 hover:shadow-2xl hover:shadow-violet-500/10 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              className="block rounded-2xl border border-border bg-card/30 overflow-hidden transition-all duration-300 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/10 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div
-                className="relative w-full overflow-hidden bg-[#050508]"
+                className="relative w-full overflow-hidden bg-background"
                 style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
               >
                 <TemplatePreviewPixi
@@ -93,20 +93,20 @@ export function TemplatesGallery() {
                   </Badge>
                 ) : null}
                 <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <span className="flex size-12 items-center justify-center rounded-full bg-white/20 backdrop-blur-md border border-white/30">
-                    <Play className="size-5 text-white ml-0.5" fill="white" aria-hidden />
+                  <span className="flex size-12 items-center justify-center rounded-full bg-foreground/20 backdrop-blur-md border border-border">
+                    <Play className="size-5 text-foreground ml-0.5" fill="currentColor" aria-hidden />
                   </span>
                 </span>
               </div>
               <div className="p-5">
-                <h3 className="font-semibold text-white text-lg">{template.name}</h3>
-                <p className="text-xs text-white/40 mt-0.5">By {template.author ?? 'Wave Studio'}</p>
-                <p className="mt-2 text-sm text-white/55 leading-relaxed">{template.description}</p>
+                <h3 className="font-semibold text-foreground text-lg">{template.name}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">By {template.author ?? 'Wave Studio'}</p>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{template.description}</p>
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {template.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/5 text-white/45 border border-white/10"
+                      className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-muted/40 text-muted-foreground border border-border"
                     >
                       {tag}
                     </span>

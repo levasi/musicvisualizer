@@ -54,7 +54,7 @@ export function TemplateGrid({ templates }: TemplateGridProps) {
               <Link href={`/editor?template=${template.id}`} className="group block h-full">
                 <Card className="h-full gap-0 py-0 overflow-hidden transition-colors group-hover:border-primary/40">
                   <div
-                    className="relative w-full shrink-0 overflow-hidden bg-[#050508]"
+                    className="relative w-full shrink-0 overflow-hidden bg-background"
                     style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
                     aria-hidden="true"
                   >

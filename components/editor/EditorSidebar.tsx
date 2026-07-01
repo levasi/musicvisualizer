@@ -34,10 +34,10 @@ export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSideb
   return (
     <aside
       data-editor-chrome
-      className="flex h-full min-h-0 max-h-full shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#0c0c10]"
+      className="flex h-full min-h-0 max-h-full shrink-0 overflow-hidden border-r border-border bg-card"
     >
       <nav
-        className="flex flex-col items-center gap-1 py-3 px-1.5 border-r border-white/[0.06] bg-[#08080b]"
+        className="flex flex-col items-center gap-1 py-3 px-1.5 border-r border-border bg-background"
         aria-label="Editor sections"
       >
         {SIDEBAR_TABS.map((item) => {
@@ -53,8 +53,8 @@ export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSideb
               className={cn(
                 'flex size-10 items-center justify-center rounded-lg transition-colors',
                 active
-                  ? 'bg-violet-600/25 text-violet-300 shadow-inner shadow-violet-500/10'
-                  : 'text-white/40 hover:text-white/70 hover:bg-white/[0.06]',
+                  ? 'bg-primary/25 text-primary shadow-inner shadow-primary/10'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent',
               )}
               onClick={() => setTab(item.id)}
             >
@@ -72,13 +72,13 @@ export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSideb
           {tab === 'audio' && audioPanel ? audioPanel : null}
           {tab === 'export' && exportPanel ? exportPanel : null}
           {tab !== 'layers' && tab !== 'audio' && tab !== 'export' ? (
-            <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-white/40">
-              <p className="mb-1 font-medium text-white/60">{SIDEBAR_TABS.find((t) => t.id === tab)?.label}</p>
+            <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-muted-foreground">
+              <p className="mb-1 font-medium text-foreground/60">{SIDEBAR_TABS.find((t) => t.id === tab)?.label}</p>
               <p className="text-xs leading-relaxed">More controls for this section are coming soon.</p>
             </div>
           ) : null}
           {tab === 'audio' && !audioPanel ? (
-            <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-white/40">
+            <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-muted-foreground">
               <p className="text-xs">Use Project settings to upload audio and set BPM.</p>
             </div>
           ) : null}

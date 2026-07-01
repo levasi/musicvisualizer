@@ -523,7 +523,7 @@ export function LayersPanel({
                   sectionHeaderClass,
                   selectedId === layer.id
                     ? isStudio
-                      ? 'bg-violet-600/15 text-white'
+                      ? 'bg-primary/15 text-white'
                       : 'bg-primary/10 text-foreground'
                     : '',
                 )}
@@ -663,7 +663,7 @@ export function LayersPanel({
                           className={cn(
                             'flex-1 text-sm',
                             isStudio &&
-                              'bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white border-0',
+                              'bg-primary hover:bg-primary/90 text-primary-foreground border-0',
                           )}
                           onClick={() => triggerUpload(layer.id)}
                         >

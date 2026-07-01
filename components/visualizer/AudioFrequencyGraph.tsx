@@ -120,23 +120,22 @@ function resolveBandOverlayStyle(
   dark: boolean,
 ): BandOverlayStyle {
   const primary = readThemeColor('--primary', el)
-  const border = readThemeColor('--border', el)
   const isHit = level >= 0.95
   const isSelected = selectedBandId === bandId
   const isActive = level > 0.12
   const plotBg = dark ? '#0e0e14' : '#fafafa'
 
-  let borderColor = border || (dark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)')
+  let borderColor = colorWithAlpha(primary, dark ? 0.38 : 0.32)
   if (isHit || isSelected) {
-    borderColor = primary || borderColor
+    borderColor = primary
   } else if (isActive) {
-    borderColor = colorWithAlpha(primary || borderColor, 0.5)
+    borderColor = colorWithAlpha(primary, 0.65)
   }
 
   if (isHit) {
     return {
       mask: plotBg,
-      fill: colorWithAlpha(primary || (dark ? '#a855f7' : '#7c3aed'), dark ? 0.42 : 0.28),
+      fill: colorWithAlpha(primary, dark ? 0.42 : 0.28),
       stroke: borderColor,
       edge: borderColor,
       isHit: true,
@@ -146,7 +145,7 @@ function resolveBandOverlayStyle(
   if (isSelected) {
     return {
       mask: plotBg,
-      fill: colorWithAlpha(primary || borderColor, dark ? 0.14 : 0.1),
+      fill: colorWithAlpha(primary, dark ? 0.18 : 0.12),
       stroke: borderColor,
       edge: borderColor,
       isHit: false,
@@ -156,7 +155,7 @@ function resolveBandOverlayStyle(
   if (isActive) {
     return {
       mask: plotBg,
-      fill: dark ? '#12121a' : '#f3f3f4',
+      fill: colorWithAlpha(primary, dark ? 0.1 : 0.07),
       stroke: borderColor,
       edge: borderColor,
       isHit: false,
@@ -424,15 +423,15 @@ export function AudioFrequencyGraph({
     const isSelected = selectedBandIdRef.current === bandId
 
     if (isHit) {
-      return 'border-primary bg-popover text-foreground shadow-lg shadow-primary/50 ring-1 ring-primary/70 transition-[box-shadow] duration-75'
+      return 'border-primary bg-popover text-primary-foreground shadow-lg shadow-primary/50 ring-1 ring-primary/70 transition-[box-shadow] duration-75'
     }
     if (isSelected) {
       return 'border-primary bg-popover text-primary'
     }
     if (level > 0.12) {
-      return 'border-primary/50 bg-popover text-foreground'
+      return 'border-primary/65 bg-popover text-primary'
     }
-    return 'border-border bg-popover text-muted-foreground'
+    return 'border-primary/40 bg-popover text-muted-foreground'
   }, [])
 
   const customBandLabelStyle = useCallback(

@@ -19,7 +19,7 @@ function WaveformMock() {
       {bars.map((h, i) => (
         <motion.div
           key={i}
-          className="w-1 rounded-full bg-gradient-to-t from-violet-500 to-fuchsia-400"
+          className="w-1 rounded-full bg-gradient-to-t from-primary to-ring"
           style={{ height: `${h * 100}%` }}
           animate={{ scaleY: [1, 1.15 + h * 0.3, 1] }}
           transition={{ duration: 1.2 + i * 0.08, repeat: Infinity, ease: 'easeInOut' }}
@@ -51,16 +51,16 @@ function SpectrumMock() {
 function TimelineMock() {
   return (
     <div className="space-y-2" aria-hidden>
-      <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
         <motion.div
-          className="h-full w-1/3 rounded-full bg-gradient-to-r from-violet-500 to-blue-500"
+          className="h-full w-1/3 rounded-full bg-gradient-to-r from-primary to-ring"
           animate={{ x: ['-20%', '120%'] }}
           transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
         />
       </div>
       <div className="flex gap-1">
         {[40, 65, 30, 80, 50].map((w, i) => (
-          <div key={i} className="h-2 rounded bg-white/10" style={{ width: `${w}%` }} />
+          <div key={i} className="h-2 rounded bg-muted" style={{ width: `${w}%` }} />
         ))}
       </div>
     </div>
@@ -74,11 +74,11 @@ function LayersMock() {
       {layers.map((name, i) => (
         <li
           key={name}
-          className="flex items-center gap-2 rounded-md bg-white/5 px-2 py-1 border border-white/10"
+          className="flex items-center gap-2 rounded-md bg-muted/40 px-2 py-1 border border-border"
         >
-          <Layers className="size-3 text-violet-400 shrink-0" />
-          <span className="text-white/70 truncate">{name}</span>
-          <span className="ml-auto text-white/30">{3 - i}</span>
+          <Layers className="size-3 text-primary shrink-0" />
+          <span className="text-foreground/70 truncate">{name}</span>
+          <span className="ml-auto text-muted-foreground">{3 - i}</span>
         </li>
       ))}
     </ul>
@@ -127,11 +127,11 @@ export function HeroFloatingCards() {
           <motion.div
             animate={{ y: [0, -6, 0] }}
             transition={{ duration: 4 + i, repeat: Infinity, ease: 'easeInOut' }}
-            className="rounded-2xl border border-white/10 bg-white/[0.06] backdrop-blur-xl p-3 shadow-2xl shadow-black/40"
+            className="rounded-2xl border border-border bg-card/60 backdrop-blur-xl p-3 shadow-2xl shadow-black/40"
           >
             <div className="flex items-center gap-2 mb-2.5">
-              <card.icon className="size-3.5 text-violet-400" />
-              <span className="text-[11px] font-medium text-white/80">{card.title}</span>
+              <card.icon className="size-3.5 text-primary" />
+              <span className="text-[11px] font-medium text-foreground/80">{card.title}</span>
             </div>
             {card.content}
           </motion.div>

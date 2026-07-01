@@ -47,7 +47,7 @@ export function HomeHero() {
 
   return (
     <section
-      className="relative min-h-dvh flex flex-col justify-center overflow-hidden bg-[#050508]"
+      className="relative min-h-dvh flex flex-col justify-center overflow-hidden bg-background"
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
@@ -55,11 +55,11 @@ export function HomeHero() {
       <MusicalNotesBackground onReady={onBackgroundReady} />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[#050508]/40 via-transparent to-[#050508]"
+        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-background/40 via-transparent to-background"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_80%_60%_at_70%_40%,rgba(139,92,246,0.12),transparent)]"
+        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_80%_60%_at_70%_40%,color-mix(in_oklch,var(--primary)_12%,transparent),transparent)]"
       />
 
       <HeroFloatingCards />
@@ -71,7 +71,7 @@ export function HomeHero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-200 mb-6">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-6">
               <Sparkles className="size-3.5" aria-hidden />
               Real-time audio reactivity
               <ArrowRight className="size-3 opacity-60" aria-hidden />
@@ -79,20 +79,20 @@ export function HomeHero() {
           </motion.div>
 
           <motion.h1
-            className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white text-balance leading-[1.08]"
+            className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground text-balance leading-[1.08]"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.08 }}
           >
             Create stunning{' '}
-            <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-blue-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-primary via-primary/80 to-ring bg-clip-text text-transparent">
               music visualizers
             </span>{' '}
             in minutes.
           </motion.h1>
 
           <motion.p
-            className="mt-5 text-lg sm:text-xl text-white/55 leading-relaxed max-w-xl"
+            className="mt-5 text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-xl"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.16 }}
@@ -109,7 +109,7 @@ export function HomeHero() {
           >
             <Button
               size="lg"
-              className="bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white border-0 shadow-xl shadow-violet-600/25 h-12 px-6"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-xl shadow-primary/25 h-12 px-6"
               asChild
             >
               <Link href="/editor">
@@ -120,7 +120,7 @@ export function HomeHero() {
             <Button
               size="lg"
               variant="outline"
-              className="h-12 px-6 border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+              className="h-12 px-6 border-border bg-muted/40 text-foreground hover:bg-accent hover:text-foreground"
               asChild
             >
               <Link href="#templates">Browse Templates</Link>
@@ -128,7 +128,7 @@ export function HomeHero() {
           </motion.div>
 
           <motion.p
-            className="mt-8 text-sm text-white/40"
+            className="mt-8 text-sm text-muted-foreground/80"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
@@ -136,7 +136,7 @@ export function HomeHero() {
             Free to try · No install · Start with{' '}
             <Link
               href={`/editor?template=${firstTemplate}`}
-              className="text-violet-300/80 hover:text-violet-200 underline-offset-2 hover:underline"
+              className="text-primary/80 hover:text-primary underline-offset-2 hover:underline"
             >
               {STUDIO_TEMPLATES[0]?.name ?? 'a template'}
             </Link>

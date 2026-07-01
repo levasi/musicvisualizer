@@ -88,15 +88,15 @@ export function EditorHeader({
   return (
     <header
       data-editor-chrome
-      className="shrink-0 border-b border-white/[0.08] bg-[#0c0c10]/95 backdrop-blur-md px-4 lg:px-6"
+      className="relative z-50 shrink-0 border-b border-border bg-card/95 backdrop-blur-md px-4 lg:px-6"
     >
       <div className="h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 shadow-lg shadow-violet-600/20">
-              <AudioWaveform className="size-4 text-white" aria-hidden />
+            <span className="flex size-8 items-center justify-center rounded-lg bg-primary shadow-lg shadow-primary/20">
+              <AudioWaveform className="size-4 text-primary-foreground" aria-hidden />
             </span>
-            <span className="text-sm font-semibold text-white group-hover:text-white/90 transition-colors hidden sm:inline">
+            <span className="text-sm font-semibold text-foreground group-hover:text-foreground/90 transition-colors hidden sm:inline">
               Music Visualizer
             </span>
           </Link>
@@ -105,7 +105,7 @@ export function EditorHeader({
             variant="ghost"
             size="sm"
             disabled={projectBusy}
-            className="text-white/60 hover:text-white hover:bg-white/5 hidden md:inline-flex"
+            className="text-muted-foreground hover:text-foreground hover:bg-accent hidden md:inline-flex"
             onClick={onCreateNew}
           >
             Create New Project
@@ -140,7 +140,7 @@ export function EditorHeader({
             forkTemplateName={forkTemplateName}
             onSaveAsTemplate={onSaveAsTemplate}
             onExportTemplateJson={onExportTemplateJson}
-            triggerClassName="border-white/10 bg-white/[0.04] text-white/80 hover:bg-white/[0.08] hover:text-white"
+            triggerClassName="border-border bg-muted/30 text-foreground/80 hover:bg-accent hover:text-foreground"
           />
 
           {showSaved ? (
@@ -153,26 +153,26 @@ export function EditorHeader({
               type="button"
               variant="ghost"
               size="sm"
-              className="hidden sm:inline-flex text-white/60 hover:text-white hover:bg-white/5 gap-1.5"
+              className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-accent gap-1.5"
               disabled={projectBusy}
               onClick={onSave}
             >
-              {isDirty && !projectBusy && (
+              {isDirty && !projectBusy && authLoaded && isLoggedIn && (
                 <span className="size-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden />
               )}
-              {projectBusy ? 'Saving…' : 'Save'}
+              {projectBusy ? 'Saving…' : authLoaded && !isLoggedIn ? 'Sign in to save' : 'Save'}
             </Button>
           )}
 
           {exportStatus && exportStatus !== 'idle' ? (
             <div className="hidden sm:flex items-center gap-2 min-w-[120px]">
-              <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden w-20">
+              <div className="flex-1 h-1 rounded-full bg-muted overflow-hidden w-20">
                 <div
-                  className="h-full bg-violet-500 transition-all duration-150"
+                  className="h-full bg-primary transition-all duration-150"
                   style={{ width: `${(exportProgress ?? 0) * 100}%` }}
                 />
               </div>
-              <span className="text-[10px] text-white/45 whitespace-nowrap">
+              <span className="text-[10px] text-muted-foreground whitespace-nowrap">
                 {exportStatus === 'recording' ? 'Recording…' : 'Encoding…'}
               </span>
             </div>
@@ -194,22 +194,23 @@ export function EditorHeader({
             type="button"
             size="sm"
             disabled={!canExport}
-            className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white border-0 shadow-lg shadow-violet-600/25 gap-1.5"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-lg shadow-primary/25 gap-1.5"
             onClick={onExport}
           >
             <Upload className="size-3.5" aria-hidden />
             Export video
           </Button>
 
-          <div className="hidden sm:flex items-center gap-2 pl-1 border-l border-white/10">
+          <div className="hidden sm:flex items-center gap-2 pl-1 border-l border-border">
             <AuthNav
               variant="text-link"
-              className="[&_button]:border-white/15 [&_button]:bg-transparent [&_button]:text-white/70 [&_button]:hover:bg-white/10 [&_button]:hover:text-white"
+              loginRedirect="/editor"
+              className="[&_button]:border-border [&_button]:bg-transparent [&_button]:text-muted-foreground [&_button]:hover:bg-accent [&_button]:hover:text-foreground"
             />
             <Button
               variant="outline"
               size="sm"
-              className="border-violet-500/40 text-violet-200 hover:bg-violet-500/10 hover:text-violet-100"
+              className="border-primary/40 text-primary hover:bg-primary/10 hover:text-primary-foreground"
               asChild
             >
               <Link href="/register">Register</Link>

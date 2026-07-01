@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { ChevronDown } from 'lucide-react'
 import { useAuth } from '@/lib/providers/auth-provider'
+import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { Button } from '@/components/ui/button'
+import { ChevronDown } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,16 +18,21 @@ import { cn } from '@/lib/utils'
 export function AuthNav({
   className,
   variant = 'default',
+  loginRedirect = '/',
 }: {
   className?: string
   variant?: 'default' | 'text-link'
+  loginRedirect?: string
 }) {
   const { user, loaded, pending, isLoggedIn, logout } = useAuth()
-  const router = useRouter()
+  const { openLogin } = useAuthUi()
 
   const onLogout = async () => {
     await logout()
-    router.push('/login')
+  }
+
+  const onSignIn = () => {
+    openLogin(loginRedirect)
   }
 
   if (!loaded) {
@@ -84,21 +89,22 @@ export function AuthNav({
 
   if (variant === 'text-link') {
     return (
-      <Link
-        href="/login"
+      <button
+        type="button"
         className={cn(
-          'text-sm text-white/65 hover:text-white transition-colors px-1',
+          'text-sm text-muted-foreground hover:text-foreground transition-colors px-1',
           className,
         )}
+        onClick={onSignIn}
       >
         Sign in
-      </Link>
+      </button>
     )
   }
 
   return (
-    <Button variant="outline" size="sm" className={className} asChild>
-      <Link href="/login">Sign in with Google</Link>
+    <Button variant="outline" size="sm" className={className} onClick={onSignIn}>
+      Sign in with Google
     </Button>
   )
 }

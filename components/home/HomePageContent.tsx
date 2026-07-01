@@ -15,14 +15,10 @@ import { WhyCreators } from '@/components/home/WhyCreators'
 export function HomePageContent() {
   useEffect(() => {
     document.title = 'Music Visualizer — Create stunning music visualizers'
-    document.documentElement.classList.add('dark')
-    return () => {
-      document.documentElement.classList.remove('dark')
-    }
   }, [])
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#050508] text-white antialiased">
+    <div className="min-h-dvh flex flex-col bg-background text-foreground antialiased">
       <HomeHeader />
       <main className="flex-1">
         <HomeHero />

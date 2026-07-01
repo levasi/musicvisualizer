@@ -55,7 +55,7 @@ export function ExportTemplateDialog({
   const [category, setCategory] = useState<TemplateCategory>('neon')
   const [tags, setTags] = useState('')
   const [gradientClass, setGradientClass] = useState(
-    'bg-gradient-to-br from-violet-600 via-indigo-800 to-blue-900',
+    'bg-gradient-to-br from-primary via-indigo-800 to-blue-900',
   )
   const [author, setAuthor] = useState('Wave Studio')
 

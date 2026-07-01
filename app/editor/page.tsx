@@ -160,13 +160,13 @@ function EditorPageContent() {
       ? 'text-rose-400'
       : projectMessage?.includes('not embedded') || projectMessage?.includes('Audio was')
         ? 'text-amber-400'
-        : 'text-white/45',
+        : 'text-muted-foreground',
   )
 
   const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
 
   return (
-    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden bg-[#0a0a0c] text-foreground">
+    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden bg-background text-foreground">
       <EditorHeader
         projectBusy={projectBusy}
         isDirty={isDirty}
@@ -259,7 +259,7 @@ function EditorPageContent() {
               />
               {!hasAudio ? (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                  <p className="text-sm text-white/55 bg-[#141418]/90 px-4 py-2 rounded-lg border border-white/10 backdrop-blur">
+                  <p className="text-sm text-muted-foreground bg-card/90 px-4 py-2 rounded-lg border border-border backdrop-blur">
                     Upload audio to start the visual engine
                   </p>
                 </div>
@@ -312,7 +312,7 @@ export default function EditorPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh flex items-center justify-center bg-[#0a0a0c] text-sm text-white/50">
+        <div className="min-h-dvh flex items-center justify-center bg-background text-sm text-muted-foreground">
           Loading editor…
         </div>
       }

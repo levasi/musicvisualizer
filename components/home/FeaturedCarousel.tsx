@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const BADGE_STYLES = {
-  popular: 'bg-violet-500/90 text-white border-0',
+  popular: 'bg-primary/90 text-primary-foreground border-0',
   new: 'bg-blue-500/90 text-white border-0',
   hot: 'bg-rose-500/90 text-white border-0',
 } as const
@@ -29,16 +29,16 @@ export function FeaturedCarousel({ templates }: FeaturedCarouselProps) {
   if (featured.length === 0) return null
 
   return (
-    <section className="py-16 bg-[#050508] border-t border-white/[0.06]">
+    <section className="py-16 bg-background border-t border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-bold text-white">Featured templates</h2>
+          <h2 className="text-2xl font-bold text-foreground">Featured templates</h2>
           <div className="flex gap-2">
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="border-white/10 bg-white/5 text-white hover:bg-white/10"
+              className="border-border bg-muted/40 text-foreground hover:bg-accent"
               onClick={() => scroll('left')}
               aria-label="Scroll left"
             >
@@ -48,7 +48,7 @@ export function FeaturedCarousel({ templates }: FeaturedCarouselProps) {
               type="button"
               variant="outline"
               size="icon"
-              className="border-white/10 bg-white/5 text-white hover:bg-white/10"
+              className="border-border bg-muted/40 text-foreground hover:bg-accent"
               onClick={() => scroll('right')}
               aria-label="Scroll right"
             >
@@ -58,13 +58,13 @@ export function FeaturedCarousel({ templates }: FeaturedCarouselProps) {
         </div>
         <div
           ref={scrollRef}
-          className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-thin scrollbar-thumb-white/10"
+          className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-thin scrollbar-thumb-border"
         >
           {featured.map((template) => (
             <Link
               key={template.id}
               href={getTemplateEditorHref(template)}
-              className="snap-start shrink-0 w-72 group rounded-2xl border border-white/[0.08] bg-white/[0.03] overflow-hidden hover:border-violet-500/30 transition-colors"
+              className="snap-start shrink-0 w-72 group rounded-2xl border border-border bg-card/30 overflow-hidden hover:border-primary/30 transition-colors"
             >
               <div className="relative aspect-video">
                 <div className={cn('absolute inset-0', template.previewClass)} />
@@ -74,12 +74,12 @@ export function FeaturedCarousel({ templates }: FeaturedCarouselProps) {
                   </Badge>
                 ) : null}
                 <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-                  <Play className="size-8 text-white" fill="white" aria-hidden />
+                  <Play className="size-8 text-foreground" fill="currentColor" aria-hidden />
                 </span>
               </div>
               <div className="p-4">
-                <p className="font-medium text-white">{template.name}</p>
-                <p className="text-xs text-white/40 mt-1 line-clamp-1">{template.description}</p>
+                <p className="font-medium text-foreground">{template.name}</p>
+                <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{template.description}</p>
               </div>
             </Link>
           ))}

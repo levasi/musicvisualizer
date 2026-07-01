@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo } from 'react'
 import { AuthFormCard } from '@/components/auth/AuthFormCard'
-import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
+import { LoginForm } from '@/components/auth/LoginForm'
 import { useAuth } from '@/lib/providers/auth-provider'
 
 export default function LoginPageContent() {
@@ -34,18 +34,11 @@ export default function LoginPageContent() {
       title="Sign in"
       subtitle="Use your Google account to access the studio and save projects."
     >
-      <div className="flex flex-col gap-4">
-        {errorMessage ? <p className="text-sm text-destructive">{errorMessage}</p> : null}
-
-        <GoogleSignInButton
-          disabled={pending}
-          onClick={() => signInWithGoogle(redirect.startsWith('/') ? redirect : '/')}
-        />
-
-        <p className="text-center text-xs text-muted-foreground leading-relaxed">
-          New here? Signing in with Google creates your account automatically.
-        </p>
-      </div>
+      <LoginForm
+        errorMessage={errorMessage}
+        pending={pending}
+        onSignIn={() => signInWithGoogle(redirect.startsWith('/') ? redirect : '/')}
+      />
     </AuthFormCard>
   )
 }

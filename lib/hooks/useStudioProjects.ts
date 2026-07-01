@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { useRouter } from 'next/navigation'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
 import { DEFAULT_PROJECT_NAME } from '@/utils/defaultProject'
@@ -21,6 +20,7 @@ import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateE
 import type { TemplateCategory } from '@/types/template'
 import { createProjectFromTemplate, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
 import { useAuth } from '@/lib/providers/auth-provider'
+import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
 
 const LAST_PROJECT_KEY = 'mv-last-project-id'
@@ -49,8 +49,8 @@ export function useStudioProjects(options: {
   /** When set, load this saved account project or template */
   initialProjectId?: string | null
 }) {
-  const router = useRouter()
   const { user, isLoggedIn, loaded: authLoaded } = useAuth()
+  const { openLogin } = useAuthUi()
   const { confirm } = useConfirmDialog()
 
   const [menuOpen, setMenuOpen] = useState(false)
@@ -548,8 +548,8 @@ export function useStudioProjects(options: {
   ])
 
   const goToLogin = useCallback(() => {
-    router.push('/login?redirect=/editor')
-  }, [router])
+    openLogin('/editor')
+  }, [openLogin])
 
   useEffect(() => {
     if (!authLoaded || !optionsRef.current.visualizerReady) return

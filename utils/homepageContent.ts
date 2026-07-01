@@ -113,7 +113,7 @@ export const COMMUNITY_CREATIONS = [
     author: 'EchoArtist',
     description: 'Neon triangle pulse with layered particle trails synced to the drop.',
     stats: { likes: '2.5K', comments: 320, views: '18.7K' },
-    previewClass: 'bg-gradient-to-br from-violet-600 via-fuchsia-700 to-indigo-950',
+    previewClass: 'bg-gradient-to-br from-primary via-fuchsia-700 to-indigo-950',
   },
   {
     id: 'midnight-drive',
