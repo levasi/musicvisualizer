@@ -661,11 +661,9 @@ export class MusicalNotesScene {
       for (const note of this.notes) {
         if (this.destroyed || note.text.destroyed) continue
         const wobbleX = Math.sin(this.elapsed * note.wobbleSpeed + note.wobblePhase) * 0.06
-        const wobbleY = Math.cos(this.elapsed * note.wobbleSpeed * 0.8 + note.wobblePhase) * 0.06
 
         const wave = this.waves[note.waveIndex % this.waves.length]
         if (wave) {
-          note.vy += (this.waveYAt(note.x, wave) + note.yOffset - note.y) * WAVE_STICK_SPRING * frameScale
           note.vx -= WAVE_DRIFT_SPEED * note.depth * frameScale
         }
 
@@ -710,17 +708,16 @@ export class MusicalNotesScene {
 
         note.x +=
           (note.vx + wobbleX) * note.depth * frameScale + attract.fx + repel.fx + sepX
-        note.y +=
-          (note.vy + wobbleY) * note.depth * frameScale + attract.fy + repel.fy + sepY
+        // Keep Y position fixed to wave
+        if (wave) {
+          note.y = this.waveYAt(note.x, wave) + note.yOffset
+        }
 
         const drag = NOTE_VELOCITY_DRAG ** frameScale
         note.vx *= drag
-        note.vy *= drag
-        const speed = Math.hypot(note.vx, note.vy)
+        const speed = Math.abs(note.vx)
         if (speed > NOTE_MAX_SPEED) {
-          const scale = NOTE_MAX_SPEED / speed
-          note.vx *= scale
-          note.vy *= scale
+          note.vx = (note.vx / speed) * NOTE_MAX_SPEED
         }
 
         if (burstLevel < 0.15 && note.vx > -0.03 * note.depth) {
