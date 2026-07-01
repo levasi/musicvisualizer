@@ -10,6 +10,7 @@ import {
   Wand2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
 
 const SIDEBAR_TABS = [
   { id: 'layers' as const, icon: Layers, label: 'Layers' },
@@ -51,6 +52,7 @@ export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSideb
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
               className={cn(
+                appBtn(`editor-sidebar-${item.id}`),
                 'flex size-10 items-center justify-center rounded-lg transition-colors',
                 active
                   ? 'bg-primary/25 text-primary shadow-inner shadow-primary/10'

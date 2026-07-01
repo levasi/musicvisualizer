@@ -42,6 +42,7 @@ export function HomeHeader() {
           <AuthNav className="border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground" />
           <Button
             size="sm"
+            appButton="home-header-get-started"
             className="hidden sm:inline-flex bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-lg shadow-primary/20"
             asChild
           >

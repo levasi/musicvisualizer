@@ -3,6 +3,7 @@ import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
 import { hexToRgb } from '~/utils/frequencyBands'
+import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 function sampleBarValues(
   frequencyData: Uint8Array | null,
@@ -88,7 +89,10 @@ export class PixiCircularSpectrum {
       const barCount = cfg.barCount
       const values = sampleBarValues(frequencyData, barCount, settings.sensitivity, elapsed)
 
-      this.graphics.clear()
+      if (!safeGraphicsClear(this.graphics)) {
+        this.container.visible = false
+        return
+      }
       this.container.position.set(cx, cy)
       this.container.rotation = (this.rotationDeg * Math.PI) / 180
       this.graphics.alpha = cfg.opacity

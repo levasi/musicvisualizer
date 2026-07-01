@@ -111,6 +111,7 @@ export function HomeHero() {
           >
             <Button
               size="lg"
+              appButton="home-hero-start-creating"
               className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-xl shadow-primary/25 h-12 px-6"
               asChild
             >
@@ -122,6 +123,7 @@ export function HomeHero() {
             <Button
               size="lg"
               variant="outline"
+              appButton="home-hero-browse-templates"
               className="h-12 px-6 border-border bg-muted/40 text-foreground hover:bg-accent hover:text-foreground"
               asChild
             >

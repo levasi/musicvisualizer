@@ -31,13 +31,13 @@ export default function EmbedDemoPage() {
       <p className="text-muted-foreground text-sm mb-6">Parent page controlling the visualizer via postMessage</p>
 
       <div className="flex gap-2 mb-4 flex-wrap">
-        <Button type="button" onClick={() => send('play')}>
+        <Button type="button" appButton="embed-demo-play" onClick={() => send('play')}>
           Play
         </Button>
-        <Button type="button" variant="ghost" onClick={() => send('pause')}>
+        <Button type="button" variant="ghost" appButton="embed-demo-pause" onClick={() => send('pause')}>
           Pause
         </Button>
-        <Button type="button" variant="ghost" onClick={() => send('changePreset', { preset })}>
+        <Button type="button" variant="ghost" appButton="embed-demo-apply-preset" onClick={() => send('changePreset', { preset })}>
           Apply preset
         </Button>
         <Select value={preset} onValueChange={setPreset}>

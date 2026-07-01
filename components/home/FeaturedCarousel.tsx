@@ -38,6 +38,7 @@ export function FeaturedCarousel({ templates }: FeaturedCarouselProps) {
               type="button"
               variant="outline"
               size="icon"
+              appButton="home-featured-scroll-left"
               className="border-border bg-muted/40 text-foreground hover:bg-accent"
               onClick={() => scroll('left')}
               aria-label="Scroll left"
@@ -48,6 +49,7 @@ export function FeaturedCarousel({ templates }: FeaturedCarouselProps) {
               type="button"
               variant="outline"
               size="icon"
+              appButton="home-featured-scroll-right"
               className="border-border bg-muted/40 text-foreground hover:bg-accent"
               onClick={() => scroll('right')}
               aria-label="Scroll right"

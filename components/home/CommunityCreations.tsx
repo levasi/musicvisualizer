@@ -56,6 +56,7 @@ export function CommunityCreations() {
                   </div>
                   <Button
                     variant="outline"
+                    appButton="home-community-view-project"
                     className="shrink-0 border-border bg-muted/40 text-foreground hover:bg-accent"
                     asChild
                   >

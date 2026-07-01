@@ -660,7 +660,11 @@ export class PixiLayerCompositor {
     } catch {
       /* spectrum must not stop layer compositing */
     }
-    this.updateSelectionOverlay(ctx)
+    try {
+      this.updateSelectionOverlay(ctx)
+    } catch {
+      /* selection overlay teardown race */
+    }
   }
 
   private layerStructureSignatureOf(layers: VisualizerLayer[]) {

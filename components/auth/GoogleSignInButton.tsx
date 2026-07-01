@@ -37,6 +37,7 @@ export function GoogleSignInButton({ disabled, className, onClick }: GoogleSignI
     <Button
       type="button"
       variant="outline"
+      appButton="auth-google-sign-in"
       className={cn('w-full gap-3', className)}
       disabled={disabled}
       onClick={onClick}

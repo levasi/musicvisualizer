@@ -19,6 +19,9 @@ interface AddLayerDialogProps {
   onSelectTimer: () => void
 }
 
+const LAYER_TYPE_CARD_CLASS =
+  'h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal py-4 px-3 text-left'
+
 export function AddLayerDialog({
   open,
   onOpenChange,
@@ -37,7 +40,8 @@ export function AddLayerDialog({
           <Button
             type="button"
             variant="outline"
-            className="h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal py-4 px-3 text-left"
+            appButton="add-layer-image"
+            className={LAYER_TYPE_CARD_CLASS}
             onClick={onSelectImage}
           >
             <ImageIcon className="size-5 text-primary" aria-hidden />
@@ -49,7 +53,8 @@ export function AddLayerDialog({
           <Button
             type="button"
             variant="outline"
-            className="h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal py-4 px-3 text-left"
+            appButton="add-layer-text"
+            className={LAYER_TYPE_CARD_CLASS}
             onClick={onSelectText}
           >
             <Type className="size-5 text-primary" aria-hidden />
@@ -61,7 +66,8 @@ export function AddLayerDialog({
           <Button
             type="button"
             variant="outline"
-            className="h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal py-4 px-3 text-left"
+            appButton="add-layer-timer"
+            className={LAYER_TYPE_CARD_CLASS}
             onClick={onSelectTimer}
           >
             <Timer className="size-5 text-primary" aria-hidden />

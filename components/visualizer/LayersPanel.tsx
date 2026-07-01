@@ -46,6 +46,12 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
+
+const layerFieldResetBtnClass = cn(
+  appBtn('layer-field-reset'),
+  'shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
+)
 
 const HEADER_ADD_MENU_INDEX = -1
 
@@ -529,6 +535,7 @@ export function LayersPanel({
           type="button"
           variant="ghost"
           size="icon-sm"
+          appButton="layers-add"
           className={cn(
             'size-7',
             isStudio
@@ -604,7 +611,10 @@ export function LayersPanel({
                   <span className="flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
-                      className="text-[10px] text-muted-foreground hover:text-foreground px-1 disabled:opacity-30"
+                      className={cn(
+                        appBtn('layer-reorder-up'),
+                        'text-[10px] text-muted-foreground hover:text-foreground px-1 disabled:opacity-30',
+                      )}
                       disabled={index === 0}
                       onClick={(e) => reorder(layer.id, 'up', e)}
                     >
@@ -612,7 +622,10 @@ export function LayersPanel({
                     </button>
                     <button
                       type="button"
-                      className="text-[10px] text-muted-foreground hover:text-foreground px-1 disabled:opacity-30"
+                      className={cn(
+                        appBtn('layer-reorder-down'),
+                        'text-[10px] text-muted-foreground hover:text-foreground px-1 disabled:opacity-30',
+                      )}
                       disabled={index === layers.length - 1}
                       onClick={(e) => reorder(layer.id, 'down', e)}
                     >
@@ -621,7 +634,10 @@ export function LayersPanel({
                   </span>
                   <button
                     type="button"
-                    className="text-muted-foreground hover:text-foreground p-0.5 shrink-0"
+                    className={cn(
+                      appBtn('layer-toggle-visibility'),
+                      'text-muted-foreground hover:text-foreground p-0.5 shrink-0',
+                    )}
                     title={layer.visible ? 'Hide layer' : 'Show layer'}
                     onClick={(e) => toggleVisibility(layer, e)}
                   >
@@ -672,7 +688,7 @@ export function LayersPanel({
                 <span className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+                    className={cn(appBtn('layer-clear-settings'), layerFieldResetBtnClass)}
                     title="Clear all settings"
                     disabled={isLayerAtDefaults(layer)}
                     onClick={(e) => clearAllLayerSettings(layer, e)}
@@ -731,6 +747,7 @@ export function LayersPanel({
                       <div className={cn('p-2 border-t flex gap-2', isStudio ? 'border-white/[0.06]' : 'border-border')}>
                         <Button
                           type="button"
+                          appButton="layer-image-upload"
                           className={cn(
                             'flex-1 text-sm',
                             isStudio &&
@@ -745,6 +762,7 @@ export function LayersPanel({
                             type="button"
                             variant="ghost"
                             size="sm"
+                            appButton="layer-image-remove"
                             className={cn('px-3', isStudio && 'text-white/60 hover:text-white hover:bg-white/5')}
                             onClick={() => patchLayer(layer.id, { imageUrl: null })}
                           >
@@ -762,7 +780,7 @@ export function LayersPanel({
                           <span>Fit</span>
                           <button
                             type="button"
-                            className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+                            className={layerFieldResetBtnClass}
                             title="Reset to default"
                             disabled={imageLayerFit(img) === IMAGE_LAYER_DEFAULTS.fit}
                             onClick={(e) => {
@@ -803,7 +821,7 @@ export function LayersPanel({
                             <span>{imageLayerFit(img) === 'cover' ? 'Zoom' : 'Scale'}</span>
                             <button
                               type="button"
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                              className={layerFieldResetBtnClass}
                               title="Reset to default"
                               disabled={img.scale === IMAGE_LAYER_DEFAULTS.scale}
                               onClick={(e) => {
@@ -839,7 +857,7 @@ export function LayersPanel({
                               <span>{paramKey === 'offsetX' ? 'Position X' : 'Position Y'}</span>
                               <button
                                 type="button"
-                                className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                                className={layerFieldResetBtnClass}
                                 title="Reset to default"
                                 disabled={img[paramKey] === IMAGE_LAYER_DEFAULTS[paramKey]}
                                 onClick={(e) => {
@@ -875,7 +893,7 @@ export function LayersPanel({
                             <span>Rotation</span>
                             <button
                               type="button"
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                              className={layerFieldResetBtnClass}
                               title="Reset to default"
                               disabled={img.rotation === IMAGE_LAYER_DEFAULTS.rotation}
                               onClick={(e) => {
@@ -918,7 +936,7 @@ export function LayersPanel({
                             </Label>
                             <button
                               type="button"
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                              className={layerFieldResetBtnClass}
                               title="Reset to default"
                               disabled={!img[flipKey]}
                               onClick={(e) => {
@@ -937,7 +955,7 @@ export function LayersPanel({
                           <span>Tint</span>
                           <button
                             type="button"
-                            className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                            className={layerFieldResetBtnClass}
                             title="Reset to default"
                             disabled={img.tint === IMAGE_LAYER_DEFAULTS.tint}
                             onClick={(e) => {
@@ -972,7 +990,7 @@ export function LayersPanel({
                         <span>Opacity</span>
                         <button
                           type="button"
-                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                          className={layerFieldResetBtnClass}
                           title="Reset to default"
                           disabled={layer.opacity === IMAGE_LAYER_DEFAULTS.opacity}
                           onClick={(e) => {
@@ -1004,6 +1022,7 @@ export function LayersPanel({
                   <Button
                     type="button"
                     variant="outline"
+                    appButton="layer-delete"
                     className="w-full text-sm text-destructive border-destructive/20"
                     onClick={() => deleteLayer(layer.id)}
                   >
@@ -1026,7 +1045,7 @@ export function LayersPanel({
                       <span>Text</span>
                       <button
                         type="button"
-                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                        className={layerFieldResetBtnClass}
                         title="Reset to default"
                         disabled={text.text === TEXT_LAYER_DEFAULTS.text}
                         onClick={(e) => {
@@ -1050,7 +1069,7 @@ export function LayersPanel({
                       <span>Color</span>
                       <button
                         type="button"
-                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                        className={layerFieldResetBtnClass}
                         title="Reset to default"
                         disabled={text.color === TEXT_LAYER_DEFAULTS.color}
                         onClick={(e) => {
@@ -1083,7 +1102,7 @@ export function LayersPanel({
                         <span>Font size</span>
                         <button
                           type="button"
-                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                          className={layerFieldResetBtnClass}
                           title="Reset to default"
                           disabled={text.fontSize === TEXT_LAYER_DEFAULTS.fontSize}
                           onClick={(e) => {
@@ -1117,7 +1136,7 @@ export function LayersPanel({
                       <span>Align</span>
                       <button
                         type="button"
-                        className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                        className={layerFieldResetBtnClass}
                         title="Reset to default"
                         disabled={text.textAlign === TEXT_LAYER_DEFAULTS.textAlign}
                         onClick={(e) => {
@@ -1166,7 +1185,7 @@ export function LayersPanel({
                             <span>{labels[paramKey]}</span>
                             <button
                               type="button"
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                              className={layerFieldResetBtnClass}
                               title="Reset to default"
                               disabled={text[paramKey] === TEXT_LAYER_DEFAULTS[paramKey]}
                               onClick={(e) => {
@@ -1202,7 +1221,7 @@ export function LayersPanel({
                         <span>Opacity</span>
                         <button
                           type="button"
-                          className="shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none"
+                          className={layerFieldResetBtnClass}
                           title="Reset to default"
                           disabled={layer.opacity === TEXT_LAYER_DEFAULTS.opacity}
                           onClick={(e) => {
@@ -1234,6 +1253,7 @@ export function LayersPanel({
                   <Button
                     type="button"
                     variant="outline"
+                    appButton="layer-delete"
                     className="w-full text-sm text-destructive border-destructive/20"
                     onClick={() => deleteLayer(layer.id)}
                   >
@@ -1383,6 +1403,7 @@ export function LayersPanel({
                   <Button
                     type="button"
                     variant="outline"
+                    appButton="layer-delete"
                     className="w-full text-sm text-destructive border-destructive/20"
                     onClick={() => deleteLayer(layer.id)}
                   >
@@ -1396,6 +1417,7 @@ export function LayersPanel({
                   type="button"
                   variant="outline"
                   size="icon-sm"
+                  appButton="layer-insert-below"
                   className="pointer-events-auto bg-popover w-7 h-7 rounded-full text-base leading-none text-muted-foreground border hover:text-foreground hover:border-primary/50 hover:bg-accent"
                   title="Add layer below"
                   onClick={(e) => toggleAddMenu(index, e)}

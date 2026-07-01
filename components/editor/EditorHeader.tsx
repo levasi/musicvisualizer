@@ -104,6 +104,7 @@ export function EditorHeader({
             type="button"
             variant="ghost"
             size="sm"
+            appButton="editor-create-project"
             disabled={projectBusy}
             className="text-muted-foreground hover:text-foreground hover:bg-accent hidden md:inline-flex"
             onClick={onCreateNew}
@@ -153,6 +154,7 @@ export function EditorHeader({
               type="button"
               variant="ghost"
               size="sm"
+              appButton="editor-save"
               className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-accent gap-1.5"
               disabled={projectBusy}
               onClick={onSave}
@@ -183,7 +185,7 @@ export function EditorHeader({
               type="button"
               variant="ghost"
               size="sm"
-              className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+              appButton="editor-export-stop"
               onClick={onStopExport}
             >
               Stop
@@ -193,6 +195,7 @@ export function EditorHeader({
           <Button
             type="button"
             size="sm"
+            appButton="editor-export-video"
             disabled={!canExport}
             className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-lg shadow-primary/25 gap-1.5"
             onClick={onExport}
@@ -210,6 +213,7 @@ export function EditorHeader({
             <Button
               variant="outline"
               size="sm"
+              appButton="editor-register"
               className="border-primary/40 text-primary hover:bg-primary/10 hover:text-primary-foreground"
               asChild
             >

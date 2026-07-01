@@ -3,6 +3,7 @@
 import type { ListingAspectRatio } from '@/utils/aspectRatio'
 import { LISTING_ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
 import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
 
 interface ListingAspectRatioToggleProps {
   value: ListingAspectRatio
@@ -49,6 +50,7 @@ export function ListingAspectRatioToggle({
               title={`${option.label} — ${option.description}`}
               onClick={() => onChange(option.value)}
               className={cn(
+                appBtn(`home-listing-aspect-${option.value.replace(':', '-')}`),
                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
                 active
                   ? 'bg-primary/35 text-primary-foreground shadow-sm'

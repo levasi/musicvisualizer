@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
 
 export function AuthNav({
   className,
@@ -60,6 +61,7 @@ export function AuthNav({
               type="button"
               variant="outline"
               size="sm"
+              appButton="auth-user-menu"
               className={cn(
                 'max-w-[min(100vw-8rem,200px)] gap-1.5 rounded-full px-2.5',
                 className,
@@ -92,6 +94,7 @@ export function AuthNav({
       <button
         type="button"
         className={cn(
+          appBtn('auth-sign-in-link'),
           'text-sm text-muted-foreground hover:text-foreground transition-colors px-1',
           className,
         )}
@@ -103,7 +106,7 @@ export function AuthNav({
   }
 
   return (
-    <Button variant="outline" size="sm" className={className} onClick={onSignIn}>
+    <Button variant="outline" size="sm" appButton="auth-sign-in-google" className={className} onClick={onSignIn}>
       Sign in with Google
     </Button>
   )

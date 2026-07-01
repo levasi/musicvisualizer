@@ -3,6 +3,7 @@
 import type { AspectRatio } from '@/types/visualizer'
 import { ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
 import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
 
 interface EditorAspectRatioBarProps {
   value: AspectRatio
@@ -46,6 +47,7 @@ export function EditorAspectRatioBar({ value, onChange }: EditorAspectRatioBarPr
               title={`${option.label} — ${option.description}`}
               onClick={() => onChange(option.value)}
               className={cn(
+                appBtn(`editor-aspect-ratio-${option.value.replace(':', '-')}`),
                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
                 active
                   ? 'bg-primary/35 text-primary-foreground shadow-sm'

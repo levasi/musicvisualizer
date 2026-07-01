@@ -133,11 +133,12 @@ export function ExportTemplateDialog({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" appButton="export-template-cancel" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
             type="button"
+            appButton="export-template-download"
             disabled={busy}
             onClick={() =>
               void onExport({

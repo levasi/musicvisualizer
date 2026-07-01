@@ -2,6 +2,7 @@
 
 import { Hand, MousePointer2, Square } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
 
 export function EditorCanvasTools() {
   return (
@@ -12,6 +13,7 @@ export function EditorCanvasTools() {
       <button
         type="button"
         className={cn(
+          appBtn('editor-canvas-select'),
           'flex size-8 items-center justify-center rounded-lg',
           'bg-primary/30 text-primary-foreground',
         )}
@@ -21,14 +23,20 @@ export function EditorCanvasTools() {
       </button>
       <button
         type="button"
-        className="flex size-8 items-center justify-center rounded-lg text-white/45 hover:text-white/80 hover:bg-white/5"
+        className={cn(
+          appBtn('editor-canvas-pan'),
+          'flex size-8 items-center justify-center rounded-lg text-white/45 hover:text-white/80 hover:bg-white/5',
+        )}
         title="Pan"
       >
         <Hand className="size-4" />
       </button>
       <button
         type="button"
-        className="flex size-8 items-center justify-center rounded-lg text-white/45 hover:text-white/80 hover:bg-white/5"
+        className={cn(
+          appBtn('editor-canvas-frame'),
+          'flex size-8 items-center justify-center rounded-lg text-white/45 hover:text-white/80 hover:bg-white/5',
+        )}
         title="Frame"
       >
         <Square className="size-4" />

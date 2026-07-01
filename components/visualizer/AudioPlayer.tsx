@@ -140,6 +140,7 @@ export function AudioPlayer({
               type="button"
               variant="ghost"
               size="icon"
+              appButton="audio-restart"
               className="text-white/50 hover:text-white hover:bg-white/5"
               disabled={!isReady}
               title="Restart"
@@ -151,6 +152,7 @@ export function AudioPlayer({
               type="button"
               variant="ghost"
               size="icon"
+              appButton="audio-skip-back"
               className="text-white/50 hover:text-white hover:bg-white/5"
               disabled={!isReady}
               title="Skip back 5s"
@@ -161,6 +163,7 @@ export function AudioPlayer({
             <Button
               type="button"
               size="icon"
+              appButton="audio-play-pause"
               className="size-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/30 border-0"
               disabled={!isReady}
               onClick={isPlaying ? onPause : onPlay}
@@ -171,6 +174,7 @@ export function AudioPlayer({
               type="button"
               variant="ghost"
               size="icon"
+              appButton="audio-skip-forward"
               className="text-white/50 hover:text-white hover:bg-white/5"
               disabled={!isReady}
               title="Skip forward 5s"
@@ -185,6 +189,7 @@ export function AudioPlayer({
               type="button"
               variant="ghost"
               size="icon"
+              appButton="audio-mute-toggle"
               className="text-white/50 hover:text-white hover:bg-white/5"
               disabled={!isReady}
               onClick={onToggleMute}
@@ -209,6 +214,7 @@ export function AudioPlayer({
               type="button"
               variant="ghost"
               size="icon"
+              appButton="audio-settings"
               className="text-white/40 hover:text-white hover:bg-white/5"
               disabled
               title="Settings"
@@ -244,12 +250,21 @@ export function AudioPlayer({
       </div>
 
       <div className="flex items-center justify-center gap-2">
-        <Button type="button" variant="ghost" size="icon" disabled={!isReady} title="Restart" onClick={onRestart}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          appButton="audio-restart"
+          disabled={!isReady}
+          title="Restart"
+          onClick={onRestart}
+        >
           <Repeat className="size-5" />
         </Button>
 
         <Button
           type="button"
+          appButton="audio-play-pause"
           className="flex items-center gap-2 px-6"
           disabled={!isReady}
           onClick={isPlaying ? onPause : onPlay}
@@ -277,6 +292,7 @@ export function AudioPlayer({
               type="button"
               variant="ghost"
               size="icon-xs"
+              appButton="audio-mute-toggle"
               title={muted ? 'Unmute' : 'Mute'}
               onClick={(e) => {
                 e.stopPropagation()
@@ -302,6 +318,7 @@ export function AudioPlayer({
             type="button"
             variant="ghost"
             size="icon"
+            appButton="audio-volume-toggle"
             disabled={!isReady}
             onClick={(e) => {
               e.stopPropagation()

@@ -26,6 +26,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
 
 export interface LayerParamModulationButtonProps {
   layer: VisualizerLayer
@@ -136,6 +137,7 @@ export function LayerParamModulationButton({
         <Button
           type="button"
           variant="ghost"
+          appButton="layer-param-mod-toggle"
           className="flex-1 flex items-center gap-1.5 min-w-0 h-auto px-1 py-0.5 justify-start font-normal"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
@@ -166,6 +168,7 @@ export function LayerParamModulationButton({
           type="button"
           variant="ghost"
           size="icon-sm"
+          appButton="layer-param-mod-reset"
           className="shrink-0 text-muted-foreground"
           title="Reset animation"
           disabled={!isActive}
@@ -207,7 +210,11 @@ export function LayerParamModulationButton({
                         'text-[#ff9ed4] border-primary/40 bg-primary/15',
                     )}
                   >
-                    <button type="button" onClick={() => toggleBand(band.id)}>
+                    <button
+                      type="button"
+                      className={appBtn('layer-param-mod-band')}
+                      onClick={() => toggleBand(band.id)}
+                    >
                       {band.name}
                     </button>
                   </Badge>
@@ -263,7 +270,11 @@ export function LayerParamModulationButton({
                         'text-[#ff9ed4] border-primary/40 bg-primary/15',
                     )}
                   >
-                    <button type="button" onClick={() => setAudioEasing(easing)}>
+                    <button
+                      type="button"
+                      className={appBtn('layer-param-mod-audio-easing')}
+                      onClick={() => setAudioEasing(easing)}
+                    >
                       {LAYER_EASING_LABELS[easing]}
                     </button>
                   </Badge>
@@ -395,7 +406,11 @@ export function LayerParamModulationButton({
                         'text-[#ff9ed4] border-primary/40 bg-primary/15',
                     )}
                   >
-                    <button type="button" onClick={() => setTimelineEasing(easing)}>
+                    <button
+                      type="button"
+                      className={appBtn('layer-param-mod-timeline-easing')}
+                      onClick={() => setTimelineEasing(easing)}
+                    >
                       {LAYER_EASING_LABELS[easing]}
                     </button>
                   </Badge>

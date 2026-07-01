@@ -189,8 +189,7 @@ export function ProjectMenu({
         type="button"
         variant="ghost"
         size="icon-sm"
-        className="shrink-0"
-        title="Apply name"
+        appButton="project-rename-apply"
         disabled={busy}
         onClick={commitRename}
       >
@@ -202,6 +201,7 @@ export function ProjectMenu({
         type="button"
         variant="ghost"
         size="icon-sm"
+        appButton="project-rename-cancel"
         className="shrink-0 text-muted-foreground"
         title="Cancel"
         disabled={busy}
@@ -220,6 +220,7 @@ export function ProjectMenu({
         type="button"
         variant="ghost"
         size="sm"
+        appButton="project-menu-trigger"
         className={cn(
           'inline-flex items-center gap-1.5 max-w-[min(100vw-10rem,220px)]',
           triggerClassName,
@@ -292,6 +293,7 @@ export function ProjectMenu({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
+                  appButton="project-rename-current"
                   className="shrink-0 text-muted-foreground"
                   title="Rename"
                   disabled={busy}
@@ -344,6 +346,7 @@ export function ProjectMenu({
                 type="button"
                 variant="ghost"
                 role="menuitem"
+                appButton="project-save-as"
                 className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
                 disabled={busy}
                 onClick={onSaveAsClick}
@@ -356,6 +359,7 @@ export function ProjectMenu({
                 type="button"
                 variant="ghost"
                 role="menuitem"
+                appButton="project-save-as-template"
                 className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
                 disabled={busy}
                 onClick={() => {
@@ -371,6 +375,7 @@ export function ProjectMenu({
                 type="button"
                 variant="ghost"
                 role="menuitem"
+                appButton="project-export-template-json"
                 className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
                 disabled={busy}
                 onClick={() => {
@@ -402,6 +407,7 @@ export function ProjectMenu({
                           <Button
                             type="button"
                             variant="ghost"
+                            appButton="project-open"
                             className={cn(
                               'flex-1 min-w-0 justify-start h-auto px-2 py-1.5 text-sm',
                               item.id === currentProjectId
@@ -418,6 +424,7 @@ export function ProjectMenu({
                             type="button"
                             variant="ghost"
                             size="icon-sm"
+                            appButton="project-rename-saved"
                             className="shrink-0 text-muted-foreground"
                             disabled={busy}
                             title="Rename"
@@ -435,6 +442,7 @@ export function ProjectMenu({
                             type="button"
                             variant="ghost"
                             size="icon-sm"
+                            appButton="project-delete-saved"
                             className="shrink-0 text-destructive/80 hover:text-destructive"
                             disabled={busy}
                             title="Delete"

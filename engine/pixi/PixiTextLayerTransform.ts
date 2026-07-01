@@ -1,6 +1,7 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js'
 import type { TextLikeLayer } from '~/types/layers'
 import type { EngineSize } from '~/engine/types'
+import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface TextLayerTransformPatch {
   offsetX?: number
@@ -190,43 +191,43 @@ export class PixiTextLayerTransform {
   updateOverlay(bounds: SelectionBounds | null) {
     if (this.disposed) return
     try {
-      this.clearOverlayGraphics()
+      if (!this.clearOverlayGraphics()) return
+      if (!this.enabled || !bounds || bounds.width <= 0 || bounds.height <= 0) return
+
+      const left = bounds.x - SELECTION_PAD
+      const top = bounds.y - SELECTION_PAD
+      const width = bounds.width + SELECTION_PAD * 2
+      const height = bounds.height + SELECTION_PAD * 2
+
+      this.border.roundRect(left, top, width, height, 6)
+      this.border.fill({ color: 0x000000, alpha: 0.001 })
+      this.border.stroke({ width: 2, color: 0xa78bfa, alpha: 0.95 })
+
+      if (this.borderPointerDownHandler) {
+        this.border.off('pointerdown', this.borderPointerDownHandler)
+      }
+      this.borderPointerDownHandler = (event) => this.onBorderPointerDown(event)
+      this.border.on('pointerdown', this.borderPointerDownHandler)
+
+      const corners: Record<ScaleCorner, { x: number; y: number }> = {
+        nw: { x: left, y: top },
+        ne: { x: left + width, y: top },
+        sw: { x: left, y: top + height },
+        se: { x: left + width, y: top + height },
+      }
+
+      for (const corner of Object.keys(corners) as ScaleCorner[]) {
+        const handle = this.handles[corner]
+        const pos = corners[corner]
+        const hitR = HANDLE_RADIUS + HANDLE_HIT_PAD
+        handle.visible = true
+        handle.circle(pos.x, pos.y, HANDLE_RADIUS)
+        handle.fill({ color: 0xffffff, alpha: 1 })
+        handle.stroke({ width: 2, color: 0xa78bfa, alpha: 1 })
+        handle.hitArea = new Circle(pos.x, pos.y, hitR)
+      }
     } catch {
-      return
-    }
-    if (!this.enabled || !bounds || bounds.width <= 0 || bounds.height <= 0) return
-
-    const left = bounds.x - SELECTION_PAD
-    const top = bounds.y - SELECTION_PAD
-    const width = bounds.width + SELECTION_PAD * 2
-    const height = bounds.height + SELECTION_PAD * 2
-
-    this.border.roundRect(left, top, width, height, 6)
-    this.border.fill({ color: 0x000000, alpha: 0.001 })
-    this.border.stroke({ width: 2, color: 0xa78bfa, alpha: 0.95 })
-
-    if (this.borderPointerDownHandler) {
-      this.border.off('pointerdown', this.borderPointerDownHandler)
-    }
-    this.borderPointerDownHandler = (event) => this.onBorderPointerDown(event)
-    this.border.on('pointerdown', this.borderPointerDownHandler)
-
-    const corners: Record<ScaleCorner, { x: number; y: number }> = {
-      nw: { x: left, y: top },
-      ne: { x: left + width, y: top },
-      sw: { x: left, y: top + height },
-      se: { x: left + width, y: top + height },
-    }
-
-    for (const corner of Object.keys(corners) as ScaleCorner[]) {
-      const handle = this.handles[corner]
-      const pos = corners[corner]
-      const hitR = HANDLE_RADIUS + HANDLE_HIT_PAD
-      handle.visible = true
-      handle.circle(pos.x, pos.y, HANDLE_RADIUS)
-      handle.fill({ color: 0xffffff, alpha: 1 })
-      handle.stroke({ width: 2, color: 0xa78bfa, alpha: 1 })
-      handle.hitArea = new Circle(pos.x, pos.y, hitR)
+      /* graphics destroyed during teardown */
     }
   }
 
@@ -479,12 +480,14 @@ export class PixiTextLayerTransform {
     }
   }
 
-  private clearOverlayGraphics() {
-    this.border.clear()
+  private clearOverlayGraphics(): boolean {
+    if (this.disposed) return false
+    if (!safeGraphicsClear(this.border)) return false
     for (const handle of Object.values(this.handles)) {
-      handle.clear()
+      safeGraphicsClear(handle)
       handle.visible = false
       handle.hitArea = null
     }
+    return true
   }
 }

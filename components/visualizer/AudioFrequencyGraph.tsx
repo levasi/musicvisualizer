@@ -1314,6 +1314,7 @@ export function AudioFrequencyGraph({
                     type="button"
                     variant="destructive"
                     size="xs"
+                    appButton="spectrum-band-delete"
                     className="shrink-0 ml-auto"
                     onClick={() => removeCustomBand(selectedBand.id)}
                   >

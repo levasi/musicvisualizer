@@ -14,7 +14,7 @@ const MusicalNotesBackground = forwardRef<MusicalNotesBackgroundHandle, MusicalN
   function MusicalNotesBackground({ className, onReady }, ref) {
     const containerRef = useRef<HTMLDivElement>(null)
     const sceneRef = useRef<MusicalNotesScene | null>(null)
-    const pendingSceneRef = useRef<MusicalNotesScene | null>(null)
+    const mountGenRef = useRef(0)
 
     useImperativeHandle(ref, () => ({
       setPointer: (x, y) => sceneRef.current?.setPointer(x, y),
@@ -29,74 +29,90 @@ const MusicalNotesBackground = forwardRef<MusicalNotesBackgroundHandle, MusicalN
       const container = containerRef.current
       if (!container) return
 
-      let cancelled = false
+      const mountGen = ++mountGenRef.current
+      const abort = new AbortController()
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const maxDpr = 2
       const cleanupFns: (() => void)[] = []
 
+      const destroyScene = (scene: MusicalNotesScene | null) => {
+        if (!scene) return
+        scene.pause()
+        scene.destroy()
+      }
+
       void (async () => {
-        const scene = await MusicalNotesScene.create(container, { reducedMotion, maxDpr })
-        pendingSceneRef.current = scene
-        if (cancelled) {
-          scene.destroy()
-          pendingSceneRef.current = null
-          return
-        }
-        sceneRef.current = scene
-        pendingSceneRef.current = null
+        try {
+          const scene = await MusicalNotesScene.create(
+            container,
+            { reducedMotion, maxDpr },
+            abort.signal,
+          )
 
-        const handle: MusicalNotesBackgroundHandle = {
-          setPointer: (x, y) => scene.setPointer(x, y),
-          clearPointer: () => scene.clearPointer(),
-          triggerBurst: (x, y) => scene.triggerBurst(x, y),
-        }
-        onReadyRef.current?.(handle)
-
-        const ro = new ResizeObserver((entries) => {
-          const entry = entries[0]
-          if (!entry || !sceneRef.current) return
-          const { width, height } = entry.contentRect
-          sceneRef.current.resize(width, height, maxDpr)
-        })
-        ro.observe(container)
-        cleanupFns.push(() => ro.disconnect())
-
-        let pageVisible = !document.hidden
-        let inViewport = true
-
-        const syncPlayback = () => {
-          if (!sceneRef.current) return
-          if (pageVisible && inViewport) {
-            sceneRef.current.resume()
-          } else {
-            sceneRef.current.pause()
+          if (abort.signal.aborted || mountGen !== mountGenRef.current) {
+            destroyScene(scene)
+            return
           }
-        }
 
-        const onVisibility = () => {
-          pageVisible = !document.hidden
-          syncPlayback()
-        }
-        document.addEventListener('visibilitychange', onVisibility)
-        cleanupFns.push(() => document.removeEventListener('visibilitychange', onVisibility))
+          sceneRef.current = scene
 
-        const io = new IntersectionObserver(
-          ([entry]) => {
-            inViewport = entry?.isIntersecting ?? false
+          const handle: MusicalNotesBackgroundHandle = {
+            setPointer: (x, y) => scene.setPointer(x, y),
+            clearPointer: () => scene.clearPointer(),
+            triggerBurst: (x, y) => scene.triggerBurst(x, y),
+          }
+          onReadyRef.current?.(handle)
+
+          const ro = new ResizeObserver((entries) => {
+            const entry = entries[0]
+            if (!entry || sceneRef.current !== scene) return
+            const { width, height } = entry.contentRect
+            scene.resize(width, height, maxDpr)
+          })
+          ro.observe(container)
+          cleanupFns.push(() => ro.disconnect())
+
+          let pageVisible = !document.hidden
+          let inViewport = true
+
+          const syncPlayback = () => {
+            if (sceneRef.current !== scene) return
+            if (pageVisible && inViewport) {
+              scene.resume()
+            } else {
+              scene.pause()
+            }
+          }
+
+          const onVisibility = () => {
+            pageVisible = !document.hidden
             syncPlayback()
-          },
-          { rootMargin: '80px' },
-        )
-        io.observe(container)
-        cleanupFns.push(() => io.disconnect())
+          }
+          document.addEventListener('visibilitychange', onVisibility)
+          cleanupFns.push(() => document.removeEventListener('visibilitychange', onVisibility))
+
+          const io = new IntersectionObserver(
+            ([entry]) => {
+              inViewport = entry?.isIntersecting ?? false
+              syncPlayback()
+            },
+            { rootMargin: '80px' },
+          )
+          io.observe(container)
+          cleanupFns.push(() => io.disconnect())
+
+          syncPlayback()
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return
+          throw error
+        }
       })()
 
       return () => {
-        cancelled = true
+        abort.abort()
+        mountGenRef.current += 1
         for (const cleanup of cleanupFns) cleanup()
-        pendingSceneRef.current?.destroy()
-        pendingSceneRef.current = null
-        sceneRef.current?.destroy()
+        destroyScene(sceneRef.current)
         sceneRef.current = null
       }
     }, [])

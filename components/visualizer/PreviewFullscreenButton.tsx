@@ -21,6 +21,7 @@ export function PreviewFullscreenButton({
       type="button"
       variant="outline"
       size="sm"
+      appButton={isFullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'}
       className={cn('inline-flex items-center gap-1.5', className)}
       disabled={disabled}
       title={isFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}

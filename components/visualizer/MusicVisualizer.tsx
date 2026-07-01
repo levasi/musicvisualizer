@@ -607,6 +607,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
             <div className="preview-fs-bar absolute bottom-0 inset-x-0 z-30 flex items-center justify-center gap-3 px-4 py-4 bg-gradient-to-t from-background/95 to-transparent">
               <Button
                 type="button"
+                appButton="preview-fullscreen-play-pause"
                 className="px-5"
                 disabled={!analyzer.state.isReady}
                 onClick={() =>
@@ -615,7 +616,12 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               >
                 {analyzer.state.isPlaying ? 'Pause' : 'Play'}
               </Button>
-              <Button type="button" variant="ghost" onClick={() => void toggleFullscreen()}>
+              <Button
+                type="button"
+                variant="ghost"
+                appButton="preview-fullscreen-exit"
+                onClick={() => void toggleFullscreen()}
+              >
                 Exit fullscreen
               </Button>
             </div>
