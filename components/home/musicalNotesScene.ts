@@ -55,7 +55,7 @@ const NOTE_GLYPHS = [
   '𝅄',
   '𝅅',
 ] as const
-const NOTE_COLORS = [0xe879f9, 0xa78bfa, 0x60a5fa] as const
+const NOTE_COLOR = 0xf4f2f8
 const WAVE_COLORS = [0xa78bfa, 0xe879f9, 0x60a5fa, 0xc084fc] as const
 
 const STAR_COUNT = 70
@@ -64,10 +64,8 @@ const MAX_NOTE_COUNT = 52
 const TRAIL_LENGTH = 5
 const NOTE_EDGE_PAD = 16
 const POINTER_PROXIMITY_RADIUS = 220
-const POINTER_PROXIMITY_RADIUS_SQ = POINTER_PROXIMITY_RADIUS * POINTER_PROXIMITY_RADIUS
 const POINTER_SCALE_BOOST = 0.07
 const POINTER_ATTRACTION_RADIUS = 360
-const POINTER_ATTRACTION_RADIUS_SQ = POINTER_ATTRACTION_RADIUS * POINTER_ATTRACTION_RADIUS
 const POINTER_ATTRACTION_STRENGTH = 0.95
 const BPM = 60
 const BEAT_SCALE_AMOUNT = 0.04
@@ -78,7 +76,6 @@ function waveSampleStep(width: number): number {
   return Math.max(2, width / 450)
 }
 const CLICK_REPULSE_RADIUS = 340
-const CLICK_REPULSE_RADIUS_SQ = CLICK_REPULSE_RADIUS * CLICK_REPULSE_RADIUS
 const CLICK_REPULSE_IMPULSE = 3.2
 const CLICK_SUSTAINED_REPULSE = 0.85
 const BURST_DECAY_PER_SEC = 2.1
@@ -94,6 +91,31 @@ const WAVE_STICK_SPRING = 0.14
 const WAVE_STICK_OFFSET = 1
 /** Horizontal drift along waves (negative = right → left). */
 const WAVE_DRIFT_SPEED = 0.02
+/** Soft push apart when notes overlap (px). */
+const NOTE_SEPARATION_RADIUS = 52
+const NOTE_SEPARATION_STRENGTH = 0.035
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
+const clamp01 = (value: number) => clamp(value, 0, 1)
+
+function radialForce(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  radius: number,
+  strength: number,
+  minDistSq = 4,
+): { fx: number; fy: number } {
+  const dx = bx - ax
+  const dy = by - ay
+  const distSq = dx * dx + dy * dy
+  const radiusSq = radius * radius
+  if (distSq >= radiusSq || distSq <= minDistSq) return { fx: 0, fy: 0 }
+  const dist = Math.sqrt(distSq)
+  const mag = (1 - dist / radius) * strength
+  return { fx: (dx / dist) * mag, fy: (dy / dist) * mag }
+}
 
 interface Star {
   g: Graphics
@@ -120,7 +142,7 @@ interface Note {
   wrapRadius: number
   wobblePhase: number
   wobbleSpeed: number
-  color: (typeof NOTE_COLORS)[number]
+  color: number
   waveIndex: number
   yOffset: number
 }
@@ -249,33 +271,18 @@ export class MusicalNotesScene {
   private haltRendering() {
     this.destroyed = true
     this.stopLoop()
-
-    try {
-      this.app.ticker.stop()
-    } catch {
-      /* teardown race */
-    }
-
-    try {
+    this.safeRun(() => this.app.ticker.stop())
+    this.safeRun(() => {
       this.noteContainer.filters = null
       this.noteGlow?.destroy()
-    } catch {
-      /* teardown race */
-    }
+    })
     this.noteGlow = null
-
-    // Drop display objects before Application.destroy so render cannot batch
-    // graphics whose internal context was already torn down.
-    try {
-      const children = [...this.app.stage.children]
-      for (const child of children) {
+    this.safeRun(() => {
+      for (const child of [...this.app.stage.children]) {
         this.app.stage.removeChild(child)
         child.destroy({ children: true })
       }
-    } catch {
-      /* teardown race */
-    }
-
+    })
     this.stars = []
     this.notes = []
     this.waves = []
@@ -377,32 +384,66 @@ export class MusicalNotesScene {
     }
   }
 
+  private safeRun(fn: () => void) {
+    try {
+      fn()
+    } catch {
+      /* teardown race */
+    }
+  }
+
+  private waveMotion() {
+    return {
+      bassBoost: 1 + this.bassLevel * 0.2,
+      pitchMult: 1 + this.burstVisual * (WAVE_PITCH_MULT_MAX - 1),
+    }
+  }
+
   private noteRadius(text: Text): number {
     const bounds = text.getLocalBounds()
     return Math.max(bounds.width, bounds.height) * 0.55 + NOTE_EDGE_PAD
   }
 
-  private randomNotePosition(text: Text): { x: number; y: number; waveIndex: number } {
-    const r = this.noteRadius(text)
+  private spawnX(wrapRadius: number, slot?: number, total?: number): number {
+    const minX = wrapRadius
+    const maxX = this.width - wrapRadius
+    const span = Math.max(0, maxX - minX)
+    if (slot !== undefined && total !== undefined && total > 0) {
+      if (total <= 1) return minX + span * 0.5
+      const jitter = (span / total) * 0.12 * (Math.random() - 0.5)
+      return clamp(minX + ((slot + 0.5) / total) * span + jitter, minX, maxX)
+    }
+    return minX + Math.random() * span
+  }
+
+  private resolveNotePosition(
+    wrapRadius: number,
+    at?: { x: number; y: number },
+    preferredWaveIndex?: number,
+    spawnSlot?: number,
+    spawnSlotTotal?: number,
+  ): { x: number; y: number; waveIndex: number } {
+    if (at) {
+      const { x, y } = this.clampNotePosition(at.x, at.y, wrapRadius)
+      return { x, y, waveIndex: preferredWaveIndex ?? this.nearestWaveIndex(x, y) }
+    }
+
     const waveIndex =
-      this.waves.length > 0 ? Math.floor(Math.random() * this.waves.length) : 0
+      preferredWaveIndex ??
+      (this.waves.length > 0 ? Math.floor(Math.random() * this.waves.length) : 0)
     const wave = this.waves[waveIndex]
-    const minX = r + this.width * 0.35
-    const maxX = this.width - r
-    const x = minX + Math.random() * Math.max(0, maxX - minX)
+    const x = this.spawnX(wrapRadius, spawnSlot, spawnSlotTotal)
     const y = wave
       ? this.waveYAt(x, wave) + (Math.random() - 0.5) * WAVE_STICK_OFFSET
-      : r + Math.random() * Math.max(0, this.height - 2 * r)
+      : wrapRadius + Math.random() * Math.max(0, this.height - 2 * wrapRadius)
     return { x, y, waveIndex }
   }
 
   private waveYAt(x: number, wave: WaveLine): number {
-    const bassBoost = 1 + this.bassLevel * 0.2
-    const pitchMult = 1 + this.burstVisual * (WAVE_PITCH_MULT_MAX - 1)
-    const frequency = wave.baseFrequency * pitchMult
+    const { bassBoost, pitchMult } = this.waveMotion()
     const baseY = this.height * wave.yRatio
     const amp = wave.amplitude * bassBoost
-    return baseY + Math.sin(x * frequency + wave.phase) * amp
+    return baseY + Math.sin(x * wave.baseFrequency * pitchMult + wave.phase) * amp
   }
 
   private wrapNote(note: Note) {
@@ -415,17 +456,28 @@ export class MusicalNotesScene {
 
   private createNotes() {
     const count = this.reducedMotion ? 12 : NOTE_COUNT
-    for (let i = 0; i < count; i++) {
-      const waveIndex = this.waves.length > 0 ? i % this.waves.length : 0
-      this.addNote(undefined, waveIndex)
+    const waveCount = this.waves.length
+    if (waveCount === 0) {
+      for (let i = 0; i < count; i++) {
+        this.addNote(undefined, undefined, i, count)
+      }
+      return
+    }
+
+    const basePerWave = Math.floor(count / waveCount)
+    const remainder = count % waveCount
+    for (let waveIndex = 0; waveIndex < waveCount; waveIndex++) {
+      const notesOnWave = basePerWave + (waveIndex < remainder ? 1 : 0)
+      for (let slot = 0; slot < notesOnWave; slot++) {
+        this.addNote(undefined, waveIndex, slot, notesOnWave)
+      }
     }
   }
 
   private clampNotePosition(x: number, y: number, wrapRadius: number) {
-    const r = wrapRadius
     return {
-      x: Math.max(r, Math.min(this.width - r, x)),
-      y: Math.max(r, Math.min(this.height - r, y)),
+      x: clamp(x, wrapRadius, this.width - wrapRadius),
+      y: clamp(y, wrapRadius, this.height - wrapRadius),
     }
   }
 
@@ -441,8 +493,7 @@ export class MusicalNotesScene {
     let nearestWave = 0
     let nearestDist = Infinity
     for (let i = 0; i < this.waves.length; i++) {
-      const waveY = this.waveYAt(x, this.waves[i]!)
-      const dist = Math.abs(waveY - y)
+      const dist = Math.abs(this.waveYAt(x, this.waves[i]!) - y)
       if (dist < nearestDist) {
         nearestDist = dist
         nearestWave = i
@@ -451,17 +502,22 @@ export class MusicalNotesScene {
     return nearestWave
   }
 
-  private addNote(at?: { x: number; y: number }, preferredWaveIndex?: number) {
+  private addNote(
+    at?: { x: number; y: number },
+    preferredWaveIndex?: number,
+    spawnSlot?: number,
+    spawnSlotTotal?: number,
+  ) {
     if (this.notes.length >= MAX_NOTE_COUNT) {
       this.removeOldestNote()
     }
 
     const depth = 0.3 + Math.random() * 0.7
-    const color = NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)]!
+    const color = NOTE_COLOR
     const glyph = NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)]!
-    const baseScale = 1.2 + depth * 0.7
+    const baseScale = 1 + depth * 0.7
 
-    const fontSize = 20 + depth * 10
+    const fontSize = 16 + depth * 8
     const text = new Text({
       text: glyph,
       style: {
@@ -477,28 +533,13 @@ export class MusicalNotesScene {
     text.scale.set(baseScale)
 
     const wrapRadius = this.noteRadius(text)
-    let x: number
-    let y: number
-    let resolvedWaveIndex: number
-
-    if (at) {
-      const clamped = this.clampNotePosition(at.x, at.y, wrapRadius)
-      x = clamped.x
-      y = clamped.y
-      resolvedWaveIndex = preferredWaveIndex ?? this.nearestWaveIndex(x, y)
-    } else if (preferredWaveIndex !== undefined && this.waves[preferredWaveIndex]) {
-      const wave = this.waves[preferredWaveIndex]!
-      const minX = wrapRadius + this.width * 0.35
-      const maxX = this.width - wrapRadius
-      x = minX + Math.random() * Math.max(0, maxX - minX)
-      y = this.waveYAt(x, wave) + (Math.random() - 0.5) * WAVE_STICK_OFFSET
-      resolvedWaveIndex = preferredWaveIndex
-    } else {
-      const position = this.randomNotePosition(text)
-      x = position.x
-      y = position.y
-      resolvedWaveIndex = position.waveIndex
-    }
+    const { x, y, waveIndex: resolvedWaveIndex } = this.resolveNotePosition(
+      wrapRadius,
+      at,
+      preferredWaveIndex,
+      spawnSlot,
+      spawnSlotTotal,
+    )
 
     text.x = x
     text.y = y
@@ -520,6 +561,11 @@ export class MusicalNotesScene {
       vy += (dy / dist) * 0.8
     }
 
+    const yOffset =
+      spawnSlot !== undefined && spawnSlotTotal !== undefined && spawnSlotTotal > 1
+        ? ((spawnSlot / (spawnSlotTotal - 1)) * 2 - 1) * WAVE_STICK_OFFSET
+        : (Math.random() - 0.5) * WAVE_STICK_OFFSET
+
     this.notes.push({
       text,
       historyX,
@@ -537,7 +583,7 @@ export class MusicalNotesScene {
       wobbleSpeed: 0.3 + Math.random() * 0.4,
       color,
       waveIndex: resolvedWaveIndex,
-      yOffset: (Math.random() - 0.5) * WAVE_STICK_OFFSET,
+      yOffset,
     })
   }
 
@@ -552,17 +598,10 @@ export class MusicalNotesScene {
     if (this.burstLevel > 0) {
       this.burstLevel = Math.max(0, this.burstLevel - BURST_DECAY_PER_SEC * dt)
     }
-
-    const target = this.burstLevel
-    const smoothRate = target > this.burstVisual ? BURST_ATTACK_SMOOTH : BURST_RELEASE_SMOOTH
-    this.burstVisual += (target - this.burstVisual) * Math.min(1, smoothRate * frameScale)
-    if (this.burstVisual < 0.001 && target === 0) {
-      this.burstVisual = 0
-    }
-  }
-
-  private beatScale(): number {
-    return 1 + BEAT_SCALE_AMOUNT * this.bassLevel
+    const smoothRate =
+      this.burstLevel > this.burstVisual ? BURST_ATTACK_SMOOTH : BURST_RELEASE_SMOOTH
+    this.burstVisual += (this.burstLevel - this.burstVisual) * Math.min(1, smoothRate * frameScale)
+    if (this.burstVisual < 0.001 && this.burstLevel === 0) this.burstVisual = 0
   }
 
   private onTick(dt: number) {
@@ -596,8 +635,7 @@ export class MusicalNotesScene {
 
   private updateWaves() {
     if (this.destroyed) return
-    const bassBoost = 1 + this.bassLevel * 0.2
-    const pitchMult = 1 + this.burstVisual * (WAVE_PITCH_MULT_MAX - 1)
+    const { bassBoost, pitchMult } = this.waveMotion()
     for (const wave of this.waves) {
       const g = wave.g
       if (g.destroyed) continue
@@ -610,12 +648,9 @@ export class MusicalNotesScene {
 
         g.moveTo(0, baseY + Math.sin(wave.phase) * amp)
         for (let x = step; x <= this.width; x += step) {
-          const y = baseY + Math.sin(x * frequency + wave.phase) * amp
-          g.lineTo(x, y)
+          g.lineTo(x, baseY + Math.sin(x * frequency + wave.phase) * amp)
         }
-        const endX = this.width
-        const endY = baseY + Math.sin(endX * frequency + wave.phase) * amp
-        g.lineTo(endX, endY)
+        g.lineTo(this.width, baseY + Math.sin(this.width * frequency + wave.phase) * amp)
         g.stroke({
           width: 1.5,
           color: wave.color,
@@ -626,8 +661,7 @@ export class MusicalNotesScene {
 
         for (let i = 0; i < WAVE_SPARKLE_COUNT; i++) {
           const x = (this.elapsed * 40 + i * (this.width / WAVE_SPARKLE_COUNT)) % this.width
-          const y = baseY + Math.sin(x * frequency + wave.phase) * amp
-          g.circle(x, y, 1.2).fill({
+          g.circle(x, baseY + Math.sin(x * frequency + wave.phase) * amp, 1.2).fill({
             color: wave.color,
             alpha: 0.35 + this.bassLevel * 0.2 + this.burstVisual * 0.12,
           })
@@ -643,7 +677,7 @@ export class MusicalNotesScene {
   private updateNotes(dt: number) {
     if (this.destroyed) return
 
-    const beatScale = this.beatScale()
+    const beatScale = 1 + BEAT_SCALE_AMOUNT * this.bassLevel
     const frameScale = dt * 60
 
     if (this.noteGlow && !this.destroyed) {
@@ -654,13 +688,7 @@ export class MusicalNotesScene {
       }
     }
 
-    const pointerActive = this.pointerActive
-    const pointerPx = this.pointerPx
-    const pointerPy = this.pointerPy
-    const burstLevel = this.burstVisual
-    const burstPx = this.burstPx
-    const burstPy = this.burstPy
-
+    const { pointerActive, pointerPx, pointerPy, burstVisual: burstLevel, burstPx, burstPy } = this
     if (!safeGraphicsClear(this.trailLayer)) return
 
     try {
@@ -671,43 +699,53 @@ export class MusicalNotesScene {
 
         const wave = this.waves[note.waveIndex % this.waves.length]
         if (wave) {
-          const targetY = this.waveYAt(note.x, wave) + note.yOffset
-          note.vy += (targetY - note.y) * WAVE_STICK_SPRING * frameScale
+          note.vy += (this.waveYAt(note.x, wave) + note.yOffset - note.y) * WAVE_STICK_SPRING * frameScale
           note.vx -= WAVE_DRIFT_SPEED * note.depth * frameScale
         }
 
-        let attractX = 0
-        let attractY = 0
-        if (pointerActive && burstLevel < 0.2) {
-          const dx = pointerPx - note.x
-          const dy = pointerPy - note.y
-          const distSq = dx * dx + dy * dy
-          if (distSq < POINTER_ATTRACTION_RADIUS_SQ && distSq > 4) {
-            const dist = Math.sqrt(distSq)
-            const falloff = 1 - dist / POINTER_ATTRACTION_RADIUS
-            const pull = falloff * POINTER_ATTRACTION_STRENGTH * note.depth * frameScale
-            attractX = (dx / dist) * pull
-            attractY = (dy / dist) * pull
-          }
+        const attract =
+          pointerActive && burstLevel < 0.2
+            ? radialForce(
+                note.x,
+                note.y,
+                pointerPx,
+                pointerPy,
+                POINTER_ATTRACTION_RADIUS,
+                POINTER_ATTRACTION_STRENGTH * note.depth * frameScale,
+              )
+            : { fx: 0, fy: 0 }
+        const repel =
+          burstLevel > 0.001
+            ? radialForce(
+                burstPx,
+                burstPy,
+                note.x,
+                note.y,
+                CLICK_REPULSE_RADIUS,
+                CLICK_SUSTAINED_REPULSE * burstLevel * note.depth * frameScale,
+              )
+            : { fx: 0, fy: 0 }
+
+        let sepX = 0
+        let sepY = 0
+        for (const other of this.notes) {
+          if (other === note) continue
+          const sep = radialForce(
+            other.x,
+            other.y,
+            note.x,
+            note.y,
+            NOTE_SEPARATION_RADIUS,
+            NOTE_SEPARATION_STRENGTH * note.depth * frameScale,
+          )
+          sepX += sep.fx
+          sepY += sep.fy
         }
 
-        let repelX = 0
-        let repelY = 0
-        if (burstLevel > 0.001) {
-          const dx = note.x - burstPx
-          const dy = note.y - burstPy
-          const distSq = dx * dx + dy * dy
-          if (distSq < CLICK_REPULSE_RADIUS_SQ && distSq > 4) {
-            const dist = Math.sqrt(distSq)
-            const falloff = (1 - dist / CLICK_REPULSE_RADIUS) * burstLevel
-            const push = falloff * CLICK_SUSTAINED_REPULSE * note.depth * frameScale
-            repelX = (dx / dist) * push
-            repelY = (dy / dist) * push
-          }
-        }
-
-        note.x += (note.vx + wobbleX) * note.depth * frameScale + attractX + repelX
-        note.y += (note.vy + wobbleY) * note.depth * frameScale + attractY + repelY
+        note.x +=
+          (note.vx + wobbleX) * note.depth * frameScale + attract.fx + repel.fx + sepX
+        note.y +=
+          (note.vy + wobbleY) * note.depth * frameScale + attract.fy + repel.fy + sepY
 
         const drag = NOTE_VELOCITY_DRAG ** frameScale
         note.vx *= drag
@@ -719,7 +757,6 @@ export class MusicalNotesScene {
           note.vy *= scale
         }
 
-        // Settle back to right → left flow after bursts / pointer nudges.
         if (burstLevel < 0.15 && note.vx > -0.03 * note.depth) {
           note.vx = -0.03 * note.depth
         }
@@ -742,12 +779,9 @@ export class MusicalNotesScene {
 
         let mouseScale = 1
         if (pointerActive) {
-          const dx = pointerPx - note.x
-          const dy = pointerPy - note.y
-          const distSq = dx * dx + dy * dy
-          if (distSq < POINTER_PROXIMITY_RADIUS_SQ) {
-            const proximity = 1 - Math.sqrt(distSq) / POINTER_PROXIMITY_RADIUS
-            mouseScale = 1 + proximity * POINTER_SCALE_BOOST
+          const dist = Math.hypot(pointerPx - note.x, pointerPy - note.y)
+          if (dist < POINTER_PROXIMITY_RADIUS) {
+            mouseScale = 1 + (1 - dist / POINTER_PROXIMITY_RADIUS) * POINTER_SCALE_BOOST
           }
         }
         note.text.scale.set(note.baseScale * beatScale * mouseScale)
@@ -798,8 +832,8 @@ export class MusicalNotesScene {
 
   setPointer(x: number, y: number, active = true) {
     if (this.destroyed) return
-    this.pointerX = Math.max(0, Math.min(1, x))
-    this.pointerY = Math.max(0, Math.min(1, y))
+    this.pointerX = clamp01(x)
+    this.pointerY = clamp01(y)
     this.pointerActive = active
     this.pointerPx = this.pointerX * this.width
     this.pointerPy = this.pointerY * this.height
@@ -812,25 +846,26 @@ export class MusicalNotesScene {
   triggerBurst(x: number, y: number) {
     if (this.destroyed || this.reducedMotion) return
 
-    const nx = Math.max(0, Math.min(1, x))
-    const ny = Math.max(0, Math.min(1, y))
-    this.burstPx = nx * this.width
-    this.burstPy = ny * this.height
+    this.burstPx = clamp01(x) * this.width
+    this.burstPy = clamp01(y) * this.height
     this.burstLevel = 1
 
-    this.addNote({ x: this.burstPx, y: this.burstPy }, this.nearestWaveIndex(this.burstPx, this.burstPy))
+    this.addNote(
+      { x: this.burstPx, y: this.burstPy },
+      this.nearestWaveIndex(this.burstPx, this.burstPy),
+    )
 
     for (const note of this.notes) {
-      const dx = note.x - this.burstPx
-      const dy = note.y - this.burstPy
-      const distSq = dx * dx + dy * dy
-      if (distSq >= CLICK_REPULSE_RADIUS_SQ || distSq <= 4) continue
-
-      const dist = Math.sqrt(distSq)
-      const falloff = 1 - dist / CLICK_REPULSE_RADIUS
-      const impulse = falloff * CLICK_REPULSE_IMPULSE * (0.6 + note.depth * 0.5)
-      note.vx += (dx / dist) * impulse
-      note.vy += (dy / dist) * impulse
+      const impulse = radialForce(
+        this.burstPx,
+        this.burstPy,
+        note.x,
+        note.y,
+        CLICK_REPULSE_RADIUS,
+        CLICK_REPULSE_IMPULSE * (0.6 + note.depth * 0.5),
+      )
+      note.vx += impulse.fx
+      note.vy += impulse.fy
     }
   }
 
@@ -847,21 +882,13 @@ export class MusicalNotesScene {
   destroy() {
     if (this.destroyed) return
     this.haltRendering()
-
-    try {
+    this.safeRun(() => {
       const canvas = this.app.canvas
       canvas?.remove()
       if (canvas?.parentElement === this.container) {
         this.container.removeChild(canvas)
       }
-    } catch {
-      /* teardown race */
-    }
-
-    try {
-      this.app.destroy(true, { children: true })
-    } catch {
-      /* React strict-mode / HMR teardown race */
-    }
+    })
+    this.safeRun(() => this.app.destroy(true, { children: true }))
   }
 }
