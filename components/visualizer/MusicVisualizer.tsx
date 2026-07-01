@@ -83,7 +83,7 @@ export interface MusicVisualizerComponentProps extends MusicVisualizerProps {
   onEnded?: () => void
   onUpdatePreset?: (preset: VisualizerPreset) => void
   onUpdateSettings?: (settings: Partial<VisualizerSettings>) => void
-  onLayerSelect?: (layerId: string) => void
+  onLayerSelect?: (layerId: string | null) => void
   onLayerTransform?: (layerId: string, patch: import('@/engine/pixi/PixiTextLayerTransform').TextLayerTransformPatch) => void
 }
 

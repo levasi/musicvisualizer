@@ -347,7 +347,7 @@ export class LayerCompositor implements IPresetScene {
   private applyLayerModulations(ctx: PresetSceneContext) {
     const { audio, settings, elapsed } = ctx
     const bands = settings.frequencyBands ?? []
-    this.bandHitStore.update(bands, this.spectrum)
+    this.bandHitStore.update(bands, this.spectrum, performance.now(), settings.spectrumBandHalfWidthLog)
     const mix = settings.intensity * audio.intensity
     const view = getViewPlaneSize(ctx.size)
 

@@ -152,6 +152,8 @@ export interface VisualizerSettings {
   snareBandHalfWidthHz: number
   /** Custom frequency bands on the spectrum graph. */
   frequencyBands: SpectrumFrequencyBand[]
+  /** Log-scale half-width of spectrum bands (visual + analysis window). */
+  spectrumBandHalfWidthLog: number
 }
 
 export const DEFAULT_POST_FX: PostFXSettings = {
@@ -210,6 +212,7 @@ export const DEFAULT_SETTINGS: VisualizerSettings = {
   snareFrequencyHz: 220,
   snareBandHalfWidthHz: 100,
   frequencyBands: [],
+  spectrumBandHalfWidthLog: 0.0045,
 }
 
 export interface MusicVisualizerProps {

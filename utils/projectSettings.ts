@@ -11,6 +11,11 @@ import {
   type VisualizerSettings,
 } from '~/types/visualizer'
 import { normalizeLayerParamModulations } from '~/utils/layerParamModulation'
+import {
+  DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
+  MAX_SPECTRUM_BAND_HALF_WIDTH_LOG,
+  MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
+} from '~/utils/frequencySpectrum'
 
 const MIN_SPECTRUM_HZ = 20
 const MAX_SPECTRUM_HZ = 16_000
@@ -76,6 +81,14 @@ export function normalizeVisualizerSettings(
     ...merged,
     layers: (merged.layers ?? []).map(normalizeLayer),
     frequencyBands: normalizeFrequencyBands(merged.frequencyBands),
+    spectrumBandHalfWidthLog: (() => {
+      const raw = Number(merged.spectrumBandHalfWidthLog)
+      const value = Number.isFinite(raw) ? raw : DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG
+      return Math.max(
+        MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
+        Math.min(MAX_SPECTRUM_BAND_HALF_WIDTH_LOG, value),
+      )
+    })(),
     selectedLayerId:
       merged.selectedLayerId
       && (merged.layers ?? []).some(l => l.id === merged.selectedLayerId)

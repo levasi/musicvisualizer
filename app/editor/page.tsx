@@ -268,7 +268,10 @@ function EditorPageContent() {
           </div>
 
           {visualizer?.state ? (
-            <div className="shrink-0 flex flex-col gap-3 max-h-[min(46vh,460px)] overflow-y-auto studio-sidebar-scroll pb-1">
+            <div
+              data-editor-chrome
+              className="shrink-0 flex flex-col gap-3 max-h-[min(46vh,460px)] overflow-y-auto studio-sidebar-scroll pb-1"
+            >
               <AudioPlayer
                 variant="studio"
                 isPlaying={visualizer.state.isPlaying}
@@ -292,6 +295,10 @@ function EditorPageContent() {
                 getFrame={readFrequencyFrame}
                 frequencyBands={settings.frequencyBands}
                 onFrequencyBandsChange={(bands) => onSettingsPatch({ frequencyBands: bands })}
+                spectrumBandHalfWidthLog={settings.spectrumBandHalfWidthLog}
+                onSpectrumBandHalfWidthLogChange={(value) =>
+                  onSettingsPatch({ spectrumBandHalfWidthLog: value })
+                }
               />
             </div>
           ) : null}

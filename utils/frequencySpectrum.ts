@@ -34,7 +34,23 @@ export function logXToHz(
 }
 
 /** Log-fraction half-width for spectrum band windows (matches the frequency graph). */
-export const SPECTRUM_BAND_HALF_WIDTH_LOG = 0.007
+export const SPECTRUM_BAND_HALF_WIDTH_LOG = 0.0045
+
+export const DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG = SPECTRUM_BAND_HALF_WIDTH_LOG
+export const MIN_SPECTRUM_BAND_HALF_WIDTH_LOG = 0.002
+export const MAX_SPECTRUM_BAND_HALF_WIDTH_LOG = 0.015
+
+/** Drag/hit target — wider than drawn band, scales with visual width. */
+export function spectrumBandHitHalfWidthLog(visualHalfWidthLog: number): number {
+  return Math.max(visualHalfWidthLog * 3.5, visualHalfWidthLog + 0.006)
+}
+
+/** Approximate band width as % of the log-frequency graph span. */
+export function spectrumBandWidthPercent(halfWidthLog: number, minHz = 20, maxHz = 16_000): number {
+  const span = Math.log10(maxHz) - Math.log10(minHz)
+  if (span <= 0) return 0
+  return (2 * halfWidthLog / span) * 100
+}
 
 /**
  * Hz window centered on `centerHz` with constant visual width on a log-frequency axis.

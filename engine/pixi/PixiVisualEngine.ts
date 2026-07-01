@@ -11,7 +11,7 @@ export interface PixiVisualEngineOptions {
   settings: VisualizerSettings
   transparent?: boolean
   enableLayerSelection?: boolean
-  onLayerSelect?: (layerId: string) => void
+  onLayerSelect?: (layerId: string | null) => void
   onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
 }
 
@@ -34,8 +34,9 @@ export class PixiVisualEngine {
   private initPromise: Promise<void>
   private disposed = false
   private enableLayerSelection: boolean
-  private onLayerSelect?: (layerId: string) => void
+  private onLayerSelect?: (layerId: string | null) => void
   private onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
+  private stagePointerDownHandler?: (event: import('pixi.js').FederatedPointerEvent) => void
 
   constructor(options: PixiVisualEngineOptions) {
     this.container = options.container
@@ -81,6 +82,12 @@ export class PixiVisualEngine {
     this.layerRoot.interactiveChildren = true
     app.stage.addChild(this.layerRoot)
     this.app = app
+
+    this.stagePointerDownHandler = (event) => {
+      if (this.disposed) return
+      this.compositor.onStagePointerDown(event)
+    }
+    app.stage.on('pointerdown', this.stagePointerDownHandler)
 
     this.compositor.setInteractionCanvas(app.canvas)
     this.compositor.setLayerSelection(
@@ -200,9 +207,14 @@ export class PixiVisualEngine {
     }
   }
 
+  deselectLayer() {
+    if (!this.compositor.deselectLayer()) return
+    this.settings = { ...this.settings, selectedLayerId: null }
+  }
+
   setLayerSelection(
     enabled: boolean,
-    onSelect?: (layerId: string) => void,
+    onSelect?: (layerId: string | null) => void,
     onTransform?: (layerId: string, patch: TextLayerTransformPatch) => void,
   ) {
     this.enableLayerSelection = enabled
@@ -334,6 +346,10 @@ export class PixiVisualEngine {
 
     if (app) {
       try {
+        if (this.stagePointerDownHandler) {
+          app.stage.off('pointerdown', this.stagePointerDownHandler)
+          this.stagePointerDownHandler = undefined
+        }
         app.ticker.stop()
         app.canvas.remove()
         app.stage.removeChild(this.layerRoot)

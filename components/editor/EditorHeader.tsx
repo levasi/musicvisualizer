@@ -86,7 +86,10 @@ export function EditorHeader({
   const showSaved = authLoaded && isLoggedIn && currentProjectId && !isDirty && !projectBusy
 
   return (
-    <header className="shrink-0 border-b border-white/[0.08] bg-[#0c0c10]/95 backdrop-blur-md px-4 lg:px-6">
+    <header
+      data-editor-chrome
+      className="shrink-0 border-b border-white/[0.08] bg-[#0c0c10]/95 backdrop-blur-md px-4 lg:px-6"
+    >
       <div className="h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">

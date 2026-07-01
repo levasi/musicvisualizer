@@ -149,6 +149,7 @@ export function LayersPanel({
   const [uploadTargetLayerId, setUploadTargetLayerId] = useState<string | null>(null)
   const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({})
   const [openAddMenuAfterIndex, setOpenAddMenuAfterIndex] = useState<number | null>(null)
+  const prevSelectedLayerIdRef = useRef<string | null>(settings.selectedLayerId)
 
   const layers = settings.layers ?? []
   const frequencyBands = settings.frequencyBands ?? []
@@ -217,8 +218,11 @@ export function LayersPanel({
 
   const toggleAccordion = useCallback(
     (layerId: string) => {
-      setExpanded(layerId, !isExpanded(layerId))
-      patch({ selectedLayerId: layerId })
+      const willExpand = !isExpanded(layerId)
+      setExpanded(layerId, willExpand)
+      if (willExpand) {
+        patch({ selectedLayerId: layerId })
+      }
     },
     [isExpanded, patch, setExpanded],
   )
@@ -368,7 +372,11 @@ export function LayersPanel({
 
   useEffect(() => {
     const id = settings.selectedLayerId
-    if (id) setExpanded(id, true)
+    const prevId = prevSelectedLayerIdRef.current
+    if (id && id !== prevId) {
+      setExpanded(id, true)
+    }
+    prevSelectedLayerIdRef.current = id
   }, [settings.selectedLayerId, setExpanded])
 
   useEffect(() => {
@@ -414,9 +422,9 @@ export function LayersPanel({
   return (
     <Card
       className={cn(
-        'studio-panel flex flex-col gap-0 py-0',
+        'studio-panel flex flex-col gap-0 py-0 min-h-0',
         isStudio
-          ? 'bg-transparent border-0 shadow-none rounded-none text-white'
+          ? 'h-full overflow-hidden bg-transparent border-0 shadow-none rounded-none text-white'
           : 'bg-card border-border',
         className,
       )}
@@ -488,7 +496,13 @@ export function LayersPanel({
         onChange={onImageSelect}
       />
 
-      <div className={cn('overflow-visible', isStudio ? 'divide-y divide-white/[0.06]' : 'divide-y divide-border')}>
+      <div
+        className={cn(
+          isStudio
+            ? 'flex-1 min-h-0 overflow-y-auto studio-sidebar-scroll divide-y divide-white/[0.06]'
+            : 'overflow-visible divide-y divide-border',
+        )}
+      >
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const text = layer.type === 'text' ? asText(layer) : null

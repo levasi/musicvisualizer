@@ -35,7 +35,7 @@ interface VisualizerPixiProps {
   transparent?: boolean
   className?: string
   layerSelection?: boolean
-  onLayerSelect?: (layerId: string) => void
+  onLayerSelect?: (layerId: string | null) => void
   onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
 }
 
@@ -129,6 +129,22 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         engine.dispose()
       }
     }, [isReady, transparent, layerSelection])
+
+    useEffect(() => {
+      if (!layerSelection) return
+
+      const onDocumentPointerDown = (event: PointerEvent) => {
+        if (!settingsRef.current.selectedLayerId) return
+        const target = event.target
+        if (!(target instanceof Node)) return
+        if (boxRef.current?.contains(target)) return
+        if (target instanceof Element && target.closest('[data-editor-chrome]')) return
+        engineRef.current?.deselectLayer()
+      }
+
+      document.addEventListener('pointerdown', onDocumentPointerDown)
+      return () => document.removeEventListener('pointerdown', onDocumentPointerDown)
+    }, [layerSelection])
 
     useEffect(() => {
       engineRef.current?.setLayerSelection(

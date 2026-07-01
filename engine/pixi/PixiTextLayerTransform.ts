@@ -55,7 +55,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export interface TextLayerTransformCallbacks {
-  onSelect: (layerId: string) => void
+  onSelect: (layerId: string | null) => void
   onTransform: (layerId: string, patch: TextLayerTransformPatch) => void
 }
 
@@ -84,6 +84,7 @@ export class PixiTextLayerTransform {
   private pendingSelect: PendingSelect | null = null
   private windowBound = false
   private dragPreview: ({ layerId: string } & TextLayerTransformPatch) | null = null
+  private borderPointerDownHandler: ((event: FederatedPointerEvent) => void) | null = null
 
   constructor(parent: Container) {
     this.root = new Container()
@@ -93,7 +94,8 @@ export class PixiTextLayerTransform {
     parent.addChild(this.root)
 
     this.border = new Graphics()
-    this.border.eventMode = 'none'
+    this.border.eventMode = 'static'
+    this.border.cursor = 'move'
     this.root.addChild(this.border)
 
     this.handles = {} as Record<ScaleCorner, Graphics>
@@ -143,6 +145,21 @@ export class PixiTextLayerTransform {
     return patch
   }
 
+  /** True when the pointer hit the selection box or a scale handle. */
+  isInteractiveTarget(node: Container | null): boolean {
+    if (!node) return false
+    let current: Container | null = node
+    while (current) {
+      if (current === this.border) return true
+      for (const handle of Object.values(this.handles)) {
+        if (current === handle) return true
+      }
+      if (current === this.root) break
+      current = current.parent
+    }
+    return false
+  }
+
   onTextPointerDown(layerId: string, event: FederatedPointerEvent) {
     if (!this.enabled || !this.callbacks || !this.getLayer) return
 
@@ -184,7 +201,14 @@ export class PixiTextLayerTransform {
     const height = bounds.height + SELECTION_PAD * 2
 
     this.border.roundRect(left, top, width, height, 6)
+    this.border.fill({ color: 0x000000, alpha: 0.001 })
     this.border.stroke({ width: 2, color: 0xa78bfa, alpha: 0.95 })
+
+    if (this.borderPointerDownHandler) {
+      this.border.off('pointerdown', this.borderPointerDownHandler)
+    }
+    this.borderPointerDownHandler = (event) => this.onBorderPointerDown(event)
+    this.border.on('pointerdown', this.borderPointerDownHandler)
 
     const corners: Record<ScaleCorner, { x: number; y: number }> = {
       nw: { x: left, y: top },
@@ -246,6 +270,22 @@ export class PixiTextLayerTransform {
         MAX_OFFSET,
       ),
     }
+  }
+
+  private onBorderPointerDown(event: FederatedPointerEvent) {
+    if (!this.enabled || !this.callbacks || !this.getLayer) return
+
+    event.stopPropagation()
+    const layerId = this.getSelectedLayerId()
+    if (!layerId) return
+
+    const layer = this.getLayer(layerId)
+    if (!layer) return
+
+    const global = this.eventToRenderer(event)
+    this.beginMoveDrag(layerId, layer, event.pointerId, global.x, global.y)
+    this.capturePointer(event.pointerId)
+    this.ensureWindowListeners()
   }
 
   private onHandlePointerDown(corner: ScaleCorner, event: FederatedPointerEvent) {
@@ -420,6 +460,10 @@ export class PixiTextLayerTransform {
   }
 
   private clearOverlay() {
+    if (this.borderPointerDownHandler) {
+      this.border.off('pointerdown', this.borderPointerDownHandler)
+      this.borderPointerDownHandler = null
+    }
     this.border.clear()
     for (const handle of Object.values(this.handles)) {
       handle.clear()

@@ -56,6 +56,7 @@ export class PixiLayerCompositor {
   private spectrum: SpectrumDriveSnapshot | null = null
   private readonly bandHitStore = new SpectrumBandHitTrackerStore()
   private layerSelectionEnabled = false
+  private onLayerSelect?: (layerId: string | null) => void
 
   constructor(root: Container) {
     this.root = root
@@ -79,10 +80,12 @@ export class PixiLayerCompositor {
 
   setLayerSelection(
     enabled: boolean,
-    onSelect?: (layerId: string) => void,
+    onSelect?: (layerId: string | null) => void,
     onTransform?: (layerId: string, patch: TextLayerTransformPatch) => void,
   ) {
     this.layerSelectionEnabled = enabled
+    this.onLayerSelect = enabled ? onSelect : undefined
+
     this.textTransform.setEnabled(
       enabled,
       enabled && onSelect
@@ -96,6 +99,47 @@ export class PixiLayerCompositor {
       if (entry.kind === 'text') this.applyTextInteractivity(entry)
       else if (entry.kind === 'image') entry.sprite.eventMode = 'none'
     }
+  }
+
+  /** Clear selection immediately in the compositor and notify React. */
+  deselectLayer(): boolean {
+    if (!this.layerSelectionEnabled || !this.onLayerSelect || !this.lastCtx?.settings.selectedLayerId) {
+      return false
+    }
+
+    this.lastCtx = {
+      ...this.lastCtx,
+      settings: { ...this.lastCtx.settings, selectedLayerId: null },
+    }
+
+    for (const entry of this.layerSprites.values()) {
+      if (entry.kind === 'text') this.applyTextInteractivity(entry)
+    }
+
+    this.updateSelectionOverlay(this.lastCtx)
+    this.onLayerSelect(null)
+    return true
+  }
+
+  /** Deselect when the user clicks the canvas background (not text / selection UI). */
+  onStagePointerDown(event: FederatedPointerEvent) {
+    if (!this.layerSelectionEnabled || !this.lastCtx?.settings.selectedLayerId) return
+    if (this.isTextSelectionPointerTarget(event.target as Container)) return
+    this.deselectLayer()
+  }
+
+  private isTextSelectionPointerTarget(node: Container | null): boolean {
+    if (!node) return false
+
+    let current: Container | null = node
+    while (current && current !== this.root.parent) {
+      for (const entry of this.layerSprites.values()) {
+        if (entry.kind === 'text' && current === entry.sprite) return true
+      }
+      if (this.textTransform.isInteractiveTarget(current)) return true
+      current = current.parent
+    }
+    return false
   }
 
   setInteractionCanvas(canvas: HTMLCanvasElement | null) {
@@ -471,7 +515,7 @@ export class PixiLayerCompositor {
   private applyLayerModulations(ctx: PixiCompositorContext) {
     const { audio, settings, elapsed } = ctx
     const bands = settings.frequencyBands ?? []
-    this.bandHitStore.update(bands, this.spectrum)
+    this.bandHitStore.update(bands, this.spectrum, performance.now(), settings.spectrumBandHalfWidthLog)
     const mix = settings.intensity * audio.intensity
     const view = pixelView(ctx.size)
 

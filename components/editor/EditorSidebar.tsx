@@ -32,7 +32,10 @@ export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSideb
   const [tab, setTab] = useState<EditorSidebarTab>('layers')
 
   return (
-    <aside className="flex h-full min-h-0 shrink-0 border-r border-white/[0.08] bg-[#0c0c10]">
+    <aside
+      data-editor-chrome
+      className="flex h-full min-h-0 max-h-full shrink-0 overflow-hidden border-r border-white/[0.08] bg-[#0c0c10]"
+    >
       <nav
         className="flex flex-col items-center gap-1 py-3 px-1.5 border-r border-white/[0.06] bg-[#08080b]"
         aria-label="Editor sections"
@@ -61,21 +64,25 @@ export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSideb
         })}
       </nav>
 
-      <div className="w-[min(100vw-3rem,300px)] sm:w-[300px] min-h-0 flex flex-col studio-sidebar-scroll overflow-y-auto">
-        {tab === 'layers' ? children : null}
-        {tab === 'audio' && audioPanel ? audioPanel : null}
-        {tab === 'export' && exportPanel ? exportPanel : null}
-        {tab !== 'layers' && tab !== 'audio' && tab !== 'export' ? (
-          <div className="p-6 text-center text-sm text-white/40">
-            <p className="font-medium text-white/60 mb-1">{SIDEBAR_TABS.find((t) => t.id === tab)?.label}</p>
-            <p className="text-xs leading-relaxed">More controls for this section are coming soon.</p>
-          </div>
-        ) : null}
-        {tab === 'audio' && !audioPanel ? (
-          <div className="p-6 text-center text-sm text-white/40">
-            <p className="text-xs">Use Project settings to upload audio and set BPM.</p>
-          </div>
-        ) : null}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex h-full min-h-0 w-[min(100vw-3rem,300px)] flex-col overflow-hidden sm:w-[300px]">
+          {tab === 'layers' ? (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+          ) : null}
+          {tab === 'audio' && audioPanel ? audioPanel : null}
+          {tab === 'export' && exportPanel ? exportPanel : null}
+          {tab !== 'layers' && tab !== 'audio' && tab !== 'export' ? (
+            <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-white/40">
+              <p className="mb-1 font-medium text-white/60">{SIDEBAR_TABS.find((t) => t.id === tab)?.label}</p>
+              <p className="text-xs leading-relaxed">More controls for this section are coming soon.</p>
+            </div>
+          ) : null}
+          {tab === 'audio' && !audioPanel ? (
+            <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-white/40">
+              <p className="text-xs">Use Project settings to upload audio and set BPM.</p>
+            </div>
+          ) : null}
+        </div>
       </div>
     </aside>
   )

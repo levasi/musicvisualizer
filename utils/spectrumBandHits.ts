@@ -51,8 +51,9 @@ export function sampleSpectrumBandHit(
 export function bandEnergyForSpectrumBand(
   band: SpectrumFrequencyBand,
   spectrum: SpectrumDriveSnapshot,
+  halfWidthLog = SPECTRUM_BAND_HALF_WIDTH_LOG,
 ): number {
-  const { lowHz, highHz } = hzRangeFromLogCenter(band.centerHz, SPECTRUM_BAND_HALF_WIDTH_LOG)
+  const { lowHz, highHz } = hzRangeFromLogCenter(band.centerHz, halfWidthLog)
   return bandEnergy(spectrum.data, spectrum.sampleRate, spectrum.fftSize, lowHz, highHz)
 }
 
@@ -66,6 +67,7 @@ export class SpectrumBandHitTrackerStore {
     bands: SpectrumFrequencyBand[],
     spectrum: SpectrumDriveSnapshot | null,
     now = performance.now(),
+    halfWidthLog = SPECTRUM_BAND_HALF_WIDTH_LOG,
   ) {
     const ids = new Set(bands.map((b) => b.id))
     for (const id of [...this.trackers.keys()]) {
@@ -85,7 +87,7 @@ export class SpectrumBandHitTrackerStore {
     }
 
     for (const band of bands) {
-      const energy = bandEnergyForSpectrumBand(band, spectrum)
+      const energy = bandEnergyForSpectrumBand(band, spectrum, halfWidthLog)
       let tracker = this.trackers.get(band.id)
       if (!tracker) {
         tracker = { prevEnergy: energy, lastHitAt: 0 }

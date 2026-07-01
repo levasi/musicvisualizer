@@ -35,9 +35,6 @@ export function EditorAspectRatioBar({ value, onChange }: EditorAspectRatioBarPr
       role="toolbar"
       aria-label="Canvas aspect ratio"
     >
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-white/35 mr-1 hidden sm:inline">
-        Format
-      </span>
       <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-white/10 bg-[#141418]/80">
         {ASPECT_RATIO_OPTIONS.map((option) => {
           const active = value === option.value
