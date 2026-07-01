@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 
 /**
  * Hook to detect if the user is on a mobile device
- * @returns boolean indicating if the device is mobile
+ * @returns object with isMobile boolean and isHydrated boolean
  */
-export function useMobileDetection(): boolean {
+export function useMobileDetection(): { isMobile: boolean; isHydrated: boolean } {
   const [isMobile, setIsMobile] = useState(false)
+  const [isHydrated, setIsHydrated] = useState(false)
 
   useEffect(() => {
     const checkMobile = () => {
@@ -14,7 +15,8 @@ export function useMobileDetection(): boolean {
     }
 
     setIsMobile(checkMobile())
+    setIsHydrated(true)
   }, [])
 
-  return isMobile
+  return { isMobile, isHydrated }
 }
