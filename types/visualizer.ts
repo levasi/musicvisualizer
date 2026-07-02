@@ -158,7 +158,7 @@ export interface VisualizerSettings {
   circularSpectrum: CircularSpectrumSettings
 }
 
-export type CircularSpectrumStyle = 'neumorphic' | 'glow'
+export type CircularSpectrumStyle = 'neumorphic' | 'glow' | 'concentric'
 
 export interface CircularSpectrumSettings {
   enabled: boolean
@@ -169,6 +169,8 @@ export interface CircularSpectrumSettings {
   /** Max bar length as fraction of half the viewport min dimension (0–1). */
   maxBarLength: number
   barCount: number
+  /** Concentric style — number of rings drawn. */
+  ringCount: number
   barWidth: number
   /** Whole ring rotation speed in degrees per second. */
   rotationSpeed: number
@@ -182,6 +184,7 @@ export const DEFAULT_CIRCULAR_SPECTRUM: CircularSpectrumSettings = {
   innerRadius: 0.34,
   maxBarLength: 0.12,
   barCount: 72,
+  ringCount: 52,
   barWidth: 2.5,
   rotationSpeed: 0,
   opacity: 0.9,

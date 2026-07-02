@@ -1,6 +1,10 @@
 import type { LayerParamModulations } from '~/types/layerParamModulation'
+import type { SpecificLayer } from '~/types/specificLayer'
 
-export type LayerType = 'image' | 'text' | 'timer'
+export type { SpecificLayer } from '~/types/specificLayer'
+export { createSpecificLayer } from '~/types/specificLayer'
+
+export type LayerType = 'image' | 'text' | 'timer' | 'specific'
 
 /** Live audio signals that can drive layer motion. */
 export type LayerAudioDrive =
@@ -61,6 +65,7 @@ export const LAYER_AUDIO_DRIVES_BY_TYPE: Record<LayerType, LayerAudioDrive[]> = 
   image: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   text: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   timer: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+  specific: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
 }
 
 /** No drives selected — user opts in per property. */
@@ -145,7 +150,7 @@ export interface TimerLayer extends BaseLayer, StyledTextLayerFields {
   placeholder: string
 }
 
-export type VisualizerLayer = ImageLayer | TextLayer | TimerLayer
+export type VisualizerLayer = ImageLayer | TextLayer | TimerLayer | SpecificLayer
 
 export type TextLikeLayer = TextLayer | TimerLayer
 
@@ -153,6 +158,7 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   image: 'Image',
   text: 'Text',
   timer: 'Timer',
+  specific: 'Effect',
 }
 
 export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {

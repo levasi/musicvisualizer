@@ -7,6 +7,7 @@ import {
   type TimerLayer,
   type VisualizerLayer,
 } from '~/types/layers'
+import { normalizeSpecificLayer } from '~/types/specificLayer'
 import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 import {
   DEFAULT_CIRCULAR_SPECTRUM,
@@ -77,6 +78,9 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
       paramModulations,
     }
   }
+  if (layer.type === 'specific') {
+    return normalizeSpecificLayer({ ...layer, paramModulations })
+  }
   return layer
 }
 
@@ -91,18 +95,51 @@ function normalizeCircularSpectrum(
     innerRadius: clamp01(Number(merged.innerRadius), DEFAULT_CIRCULAR_SPECTRUM.innerRadius),
     maxBarLength: clamp01(Number(merged.maxBarLength), DEFAULT_CIRCULAR_SPECTRUM.maxBarLength),
     barCount: Math.max(8, Math.min(256, Math.round(Number(merged.barCount) || DEFAULT_CIRCULAR_SPECTRUM.barCount))),
+    ringCount: Math.max(8, Math.min(120, Math.round(Number(merged.ringCount) || DEFAULT_CIRCULAR_SPECTRUM.ringCount))),
     barWidth: Math.max(1, Math.min(12, Number(merged.barWidth) || DEFAULT_CIRCULAR_SPECTRUM.barWidth)),
     rotationSpeed: Number.isFinite(Number(merged.rotationSpeed))
       ? Number(merged.rotationSpeed)
       : DEFAULT_CIRCULAR_SPECTRUM.rotationSpeed,
     opacity: clamp01(Number(merged.opacity), DEFAULT_CIRCULAR_SPECTRUM.opacity),
-    style: merged.style === 'neumorphic' ? 'neumorphic' : 'glow',
+    style:
+      merged.style === 'neumorphic'
+        ? 'neumorphic'
+        : merged.style === 'concentric'
+          ? 'concentric'
+          : 'glow',
   }
 }
 
 function clamp01(value: number, fallback: number): number {
   if (!Number.isFinite(value)) return fallback
   return Math.max(0, Math.min(1, value))
+}
+
+
+/** Deep-merge nested setting groups so partial patches keep sibling fields. */
+export function mergeVisualizerSettingsPatch(
+  prev: VisualizerSettings,
+  partial: Partial<VisualizerSettings>,
+): VisualizerSettings {
+  const next: VisualizerSettings = { ...prev, ...partial }
+
+  if (partial.postFX !== undefined) {
+    next.postFX = { ...prev.postFX, ...partial.postFX }
+  }
+  if (partial.camera !== undefined) {
+    next.camera = { ...prev.camera, ...partial.camera }
+  }
+  if (partial.timeline !== undefined) {
+    next.timeline = { ...prev.timeline, ...partial.timeline }
+  }
+  if (partial.circularSpectrum !== undefined) {
+    next.circularSpectrum = normalizeCircularSpectrum({
+      ...prev.circularSpectrum,
+      ...partial.circularSpectrum,
+    })
+  }
+
+  return next
 }
 
 export function normalizeVisualizerSettings(

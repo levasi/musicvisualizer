@@ -95,9 +95,9 @@ export class PixiLayerCompositor {
       enabled,
       enabled && onSelect
         ? {
-            onSelect,
-            onTransform: onTransform ?? (() => {}),
-          }
+          onSelect,
+          onTransform: onTransform ?? (() => { }),
+        }
         : undefined,
     )
     for (const entry of this.layerSprites.values()) {
@@ -279,6 +279,7 @@ export class PixiLayerCompositor {
 
   private layerIsRenderable(layer: VisualizerLayer): boolean {
     if (!layer.visible) return false
+    if (layer.type === 'specific') return false
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
     if (layer.type === 'timer') return true
@@ -286,13 +287,13 @@ export class PixiLayerCompositor {
   }
 
   private reconcileLayers(layers: VisualizerLayer[], ctx: PixiCompositorContext) {
-    const wantedIds = new Set<string>()
+    const wantedSpriteIds = new Set<string>()
     let stackIndex = 0
 
     for (const layer of layers) {
       if (!this.layerIsRenderable(layer)) continue
 
-      wantedIds.add(layer.id)
+      wantedSpriteIds.add(layer.id)
       let entry = this.layerSprites.get(layer.id)
 
       if (layer.type === 'image') {
@@ -328,7 +329,7 @@ export class PixiLayerCompositor {
     }
 
     for (const id of [...this.layerSprites.keys()]) {
-      if (!wantedIds.has(id)) this.disposeLayerEntry(id)
+      if (!wantedSpriteIds.has(id)) this.disposeLayerEntry(id)
     }
   }
 
@@ -580,6 +581,7 @@ export class PixiLayerCompositor {
 
     for (const layer of settings.layers ?? []) {
       if (!this.layerIsRenderable(layer)) continue
+
       const entry = this.layerSprites.get(layer.id)
       if (!entry) continue
 
@@ -614,7 +616,7 @@ export class PixiLayerCompositor {
 
       this.applyTransform(
         entry,
-        layer,
+        layer as ImageLayer | TextLikeLayer,
         ctx,
         flipH,
         flipV,
@@ -676,6 +678,9 @@ export class PixiLayerCompositor {
         }
         if (l.type === 'timer') {
           return `${l.id}:timer:${l.visible}`
+        }
+        if (l.type === 'specific') {
+          return `${l.id}:specific:${l.visible}`
         }
         return `${l.id}:text:${l.visible}`
       })

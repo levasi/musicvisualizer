@@ -14,7 +14,7 @@ export function FeatureHighlights() {
   return (
     <section
       id="features"
-      className="relative border-y border-border bg-card/80 backdrop-blur-sm"
+      className="relative border-y border-border backdrop-blur-sm"
       aria-label="Product highlights"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">

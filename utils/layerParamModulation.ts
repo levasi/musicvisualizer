@@ -329,5 +329,5 @@ export function computeLayerModulationDeltas(
 }
 
 export function layerParamKeysForType(layerType: VisualizerLayer['type']): LayerParamKey[] {
-  return layerType === 'image' ? IMAGE_LAYER_PARAM_KEYS : TEXT_LAYER_PARAM_KEYS
+  return LAYER_PARAM_KEYS_BY_TYPE[layerType]
 }

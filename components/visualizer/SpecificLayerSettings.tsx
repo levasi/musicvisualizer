@@ -1,0 +1,111 @@
+'use client'
+
+import { toColorInputValue } from '@/utils/colorInput'
+import type { SpecificControl, SpecificLayer } from '@/types/specificLayer'
+import type { VisualizerSettings } from '@/types/visualizer'
+import { buildSettingsPatch, getSettingsValue } from '@/utils/settingsPath'
+import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
+interface SpecificLayerSettingsProps {
+  layer: SpecificLayer
+  settings: VisualizerSettings
+  onUpdateSettings: (partial: Partial<VisualizerSettings>) => void
+}
+
+function readNumber(value: unknown, fallback: number): number {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : fallback
+}
+
+function SpecificControlField({
+  control,
+  settings,
+  onUpdateSettings,
+}: {
+  control: SpecificControl
+  settings: VisualizerSettings
+  onUpdateSettings: (partial: Partial<VisualizerSettings>) => void
+}) {
+  const rawValue = getSettingsValue(settings, control.property)
+
+  const patch = (value: unknown) => {
+    onUpdateSettings(buildSettingsPatch(control.property, value))
+  }
+
+  if (control.input === 'toggle') {
+    const checked = rawValue === true
+    return (
+      <Label className="flex items-center gap-2 cursor-pointer text-xs text-muted-foreground">
+        <Checkbox
+          checked={checked}
+          onCheckedChange={(next) => patch(next === true)}
+        />
+        {control.label}
+      </Label>
+    )
+  }
+
+  if (control.input === 'color') {
+    const color = typeof rawValue === 'string' ? rawValue : '#ffffff'
+    return (
+      <div>
+        <Label className="text-xs text-muted-foreground">{control.label}</Label>
+        <Input
+          type="color"
+          className="h-9 w-full cursor-pointer"
+          value={toColorInputValue(color)}
+          onChange={(e) => patch(e.target.value)}
+        />
+      </div>
+    )
+  }
+
+  const min = control.min ?? 0
+  const max = control.max ?? 1
+  const step = control.step ?? 0.01
+  const value = readNumber(rawValue, min)
+
+  return (
+    <div>
+      <Label className="text-xs text-muted-foreground">{control.label}</Label>
+      <RangeWithTooltip
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        format={(v) => (step >= 1 ? String(Math.round(v)) : v.toFixed(2))}
+        onChange={(next) => patch(step >= 1 ? Math.round(next) : next)}
+      />
+    </div>
+  )
+}
+
+export function SpecificLayerSettings({
+  layer,
+  settings,
+  onUpdateSettings,
+}: SpecificLayerSettingsProps) {
+  if (layer.controls.length === 0) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        No template controls defined for this layer.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {layer.controls.map((control) => (
+        <SpecificControlField
+          key={control.id}
+          control={control}
+          settings={settings}
+          onUpdateSettings={onUpdateSettings}
+        />
+      ))}
+    </div>
+  )
+}

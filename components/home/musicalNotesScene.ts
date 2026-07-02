@@ -145,6 +145,7 @@ interface Note {
   color: number
   waveIndex: number
   yOffset: number
+  clickSpawned: boolean
 }
 
 interface WaveLine {
@@ -424,8 +425,9 @@ export class MusicalNotesScene {
     spawnSlotTotal?: number,
   ): { x: number; y: number; waveIndex: number } {
     if (at) {
-      const { x, y } = this.clampNotePosition(at.x, at.y, wrapRadius)
-      return { x, y, waveIndex: preferredWaveIndex ?? this.nearestWaveIndex(x, y) }
+      const x = clamp(at.x, wrapRadius, this.width - wrapRadius)
+      const y = clamp(at.y, wrapRadius, this.height - wrapRadius)
+      return { x, y, waveIndex: this.nearestWaveIndex(x, y) }
     }
 
     const waveIndex =
@@ -474,13 +476,6 @@ export class MusicalNotesScene {
     }
   }
 
-  private clampNotePosition(x: number, y: number, wrapRadius: number) {
-    return {
-      x: clamp(x, wrapRadius, this.width - wrapRadius),
-      y: clamp(y, wrapRadius, this.height - wrapRadius),
-    }
-  }
-
   private removeOldestNote() {
     const oldest = this.notes.shift()
     if (!oldest) return
@@ -507,6 +502,7 @@ export class MusicalNotesScene {
     preferredWaveIndex?: number,
     spawnSlot?: number,
     spawnSlotTotal?: number,
+    clickSpawned = false,
   ) {
     if (this.notes.length >= MAX_NOTE_COUNT) {
       this.removeOldestNote()
@@ -552,17 +548,11 @@ export class MusicalNotesScene {
     historyY[0] = y
 
     let vx = -(0.04 + Math.random() * (0.1 + depth * 0.12))
-    let vy = (Math.random() - 0.5) * (0.05 + depth * 0.08)
-    if (at) {
-      const dx = x - at.x
-      const dy = y - at.y
-      const dist = Math.hypot(dx, dy) || 1
-      vx += (dx / dist) * 0.8
-      vy += (dy / dist) * 0.8
-    }
+    let vy = clickSpawned ? 0 : (Math.random() - 0.5) * (0.05 + depth * 0.08)
 
-    const yOffset =
-      spawnSlot !== undefined && spawnSlotTotal !== undefined && spawnSlotTotal > 1
+    const yOffset = clickSpawned
+      ? 0
+      : spawnSlot !== undefined && spawnSlotTotal !== undefined && spawnSlotTotal > 1
         ? ((spawnSlot / (spawnSlotTotal - 1)) * 2 - 1) * WAVE_STICK_OFFSET
         : (Math.random() - 0.5) * WAVE_STICK_OFFSET
 
@@ -584,6 +574,7 @@ export class MusicalNotesScene {
       color,
       waveIndex: resolvedWaveIndex,
       yOffset,
+      clickSpawned,
     })
   }
 
@@ -697,10 +688,19 @@ export class MusicalNotesScene {
         const wobbleX = Math.sin(this.elapsed * note.wobbleSpeed + note.wobblePhase) * 0.06
         const wobbleY = Math.cos(this.elapsed * note.wobbleSpeed * 0.8 + note.wobblePhase) * 0.06
 
+        if (note.clickSpawned) {
+          note.waveIndex = this.nearestWaveIndex(note.x, note.y)
+        }
+
         const wave = this.waves[note.waveIndex % this.waves.length]
         if (wave) {
-          note.vy += (this.waveYAt(note.x, wave) + note.yOffset - note.y) * WAVE_STICK_SPRING * frameScale
+          const targetY = this.waveYAt(note.x, wave) + note.yOffset
+          const waveSpring = note.clickSpawned ? WAVE_STICK_SPRING * 1.4 : WAVE_STICK_SPRING
+          note.vy += (targetY - note.y) * waveSpring * frameScale
           note.vx -= WAVE_DRIFT_SPEED * note.depth * frameScale
+          if (note.clickSpawned && Math.abs(targetY - note.y) < 4) {
+            note.clickSpawned = false
+          }
         }
 
         const attract =
@@ -715,7 +715,7 @@ export class MusicalNotesScene {
               )
             : { fx: 0, fy: 0 }
         const repel =
-          burstLevel > 0.001
+          burstLevel > 0.001 && !note.clickSpawned
             ? radialForce(
                 burstPx,
                 burstPy,
@@ -850,12 +850,10 @@ export class MusicalNotesScene {
     this.burstPy = clamp01(y) * this.height
     this.burstLevel = 1
 
-    this.addNote(
-      { x: this.burstPx, y: this.burstPy },
-      this.nearestWaveIndex(this.burstPx, this.burstPy),
-    )
+    this.addNote({ x: this.burstPx, y: this.burstPy }, undefined, undefined, undefined, true)
 
     for (const note of this.notes) {
+      if (note.clickSpawned) continue
       const impulse = radialForce(
         this.burstPx,
         this.burstPy,

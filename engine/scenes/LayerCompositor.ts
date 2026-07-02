@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { ImageLayer, TextLayer, VisualizerLayer } from '~/types/layers'
+import type { ImageLayer, TextLayer, TextLikeLayer, VisualizerLayer } from '~/types/layers'
 import { imageLayerFit, textLayerContentKey } from '~/types/layers'
 import type { EngineSize, IPresetScene, PresetSceneContext } from '~/engine/types'
 import type { CinematicPreset } from '~/types/visualizer'
@@ -122,8 +122,10 @@ export class LayerCompositor implements IPresetScene {
 
   private layerIsRenderable(layer: VisualizerLayer): boolean {
     if (!layer.visible) return false
+    if (layer.type === 'specific') return false
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
+    if (layer.type === 'timer') return true
     return false
   }
 
@@ -356,6 +358,8 @@ export class LayerCompositor implements IPresetScene {
       const entry = this.layerMeshes.get(layer.id)
       if (!entry) continue
 
+      if (layer.type === 'specific') continue
+
       const deltas = computeLayerModulationDeltas(
         layer,
         audio,
@@ -367,8 +371,9 @@ export class LayerCompositor implements IPresetScene {
         this.bandHitStore,
       )
 
-      const baseX = (layer.offsetX ?? 0) * view.width * 0.5
-      const baseY = (layer.offsetY ?? 0) * view.height * 0.5
+      const styled = layer as ImageLayer | TextLikeLayer
+      const baseX = (styled.offsetX ?? 0) * view.width * 0.5
+      const baseY = (styled.offsetY ?? 0) * view.height * 0.5
 
       entry.mesh.position.set(
         baseX + deltas.offsetXAdd,
@@ -376,7 +381,7 @@ export class LayerCompositor implements IPresetScene {
         entry.mesh.position.z,
       )
       entry.mesh.rotation.z = THREE.MathUtils.degToRad(
-        (layer.rotation ?? 0) + deltas.rotationAddDeg,
+        (styled.rotation ?? 0) + deltas.rotationAddDeg,
       )
 
       const flipH = layer.type === 'image' ? (layer as ImageLayer).flipH : false

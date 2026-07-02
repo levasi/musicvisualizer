@@ -19,8 +19,10 @@ import {
   type TextAlign,
   type TextLayer,
   type TimerLayer,
+  type SpecificLayer,
   type VisualizerLayer,
 } from '@/types/layers'
+import { isSpecificLayer } from '@/types/specificLayer'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import { insertLayerAfter, moveLayer, removeLayer, updateLayer } from '@/utils/layers'
 import { registerImageBlobSource } from '@/utils/layerImageBlobStore'
@@ -30,6 +32,7 @@ import {
 } from '@/utils/layerParamModulation'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
+import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
 import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
@@ -102,6 +105,10 @@ function asTimer(layer: VisualizerLayer): TimerLayer {
   return layer as TimerLayer
 }
 
+function asSpecific(layer: VisualizerLayer): SpecificLayer | null {
+  return isSpecificLayer(layer) ? layer : null
+}
+
 function layerLabel(layer: VisualizerLayer) {
   return LAYER_TYPE_LABELS[layer.type] ?? layer.type
 }
@@ -110,6 +117,7 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'image') return !!asImage(layer).imageUrl
   if (layer.type === 'text') return !!asText(layer).text.trim()
   if (layer.type === 'timer') return true
+  if (layer.type === 'specific') return true
   return false
 }
 
@@ -578,6 +586,7 @@ export function LayersPanel({
           const img = layer.type === 'image' ? asImage(layer) : null
           const text = layer.type === 'text' ? asText(layer) : null
           const timer = layer.type === 'timer' ? asTimer(layer) : null
+          const specific = layer.type === 'specific' ? asSpecific(layer) : null
           const expanded = isExpanded(layer.id)
 
           return (
@@ -659,6 +668,10 @@ export function LayersPanel({
                     <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-mono font-semibold text-foreground">
                       0:00
                     </span>
+                  ) : layer.type === 'specific' ? (
+                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-semibold text-foreground">
+                      ◎
+                    </span>
                   ) : (
                     <span className="w-7 h-7 rounded shrink-0 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground/80">
                       ?
@@ -681,7 +694,9 @@ export function LayersPanel({
                           ? 'Empty text'
                           : layer.type === 'timer'
                             ? 'Track timer'
-                            : 'No image'}
+                            : layer.type === 'specific'
+                              ? 'Template controls'
+                              : 'No image'}
                     </span>
                   </span>
                 </span>
@@ -751,7 +766,7 @@ export function LayersPanel({
                           className={cn(
                             'flex-1 text-sm',
                             isStudio &&
-                              'bg-primary hover:bg-primary/90 text-primary-foreground border-0',
+                            'bg-primary hover:bg-primary/90 text-primary-foreground border-0',
                           )}
                           onClick={() => triggerUpload(layer.id)}
                         >
@@ -1400,6 +1415,32 @@ export function LayersPanel({
                     />
                   </div>
 
+                  <Button
+                    type="button"
+                    variant="outline"
+                    appButton="layer-delete"
+                    className="w-full text-sm text-destructive border-destructive/20"
+                    onClick={() => deleteLayer(layer.id)}
+                  >
+                    Delete layer
+                  </Button>
+                </div>
+              )}
+
+              {expanded && layer.type === 'specific' && specific && (
+                <div
+                  className={cn(
+                    'p-3 space-y-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
+                >
+                  <SpecificLayerSettings
+                    layer={specific}
+                    settings={settings}
+                    onUpdateSettings={onUpdateSettings}
+                  />
                   <Button
                     type="button"
                     variant="outline"

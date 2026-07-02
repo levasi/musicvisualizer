@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "id": "concentric-ripple",
+  "name": "Concentric Ripple",
+  "description": "Procedural wavy concentric rings on black — fully code-generated, no image assets.",
+  "category": "minimal",
+  "tags": [
+    "Circular",
+    "Minimal",
+    "Procedural",
+    "Monochrome"
+  ],
+  "badge": "new",
+  "author": "Wave Studio",
+  "preview": {
+    "gradientClass": "bg-gradient-to-br from-black via-zinc-950 to-black"
+  },
+  "project": {
+    "version": 1,
+    "name": "Concentric Ripple",
+    "savedAt": "2026-01-01T00:00:00.000Z",
+    "preset": "dark-energy",
+    "settings": {
+      "primaryColor": "#f2f2f7",
+      "secondaryColor": "#c8c8d0",
+      "backgroundColor": "#000000",
+      "backgroundImage": null,
+      "artworkImage": null,
+      "layers": [
+        {
+          "id": "concentric-ripple-specific",
+          "name": "specific",
+          "type": "specific",
+          "visible": true,
+          "opacity": 1,
+          "controls": [
+            {
+              "id": "ring-count",
+              "label": "Circles",
+              "input": "range",
+              "property": "circularSpectrum.ringCount",
+              "min": 8,
+              "max": 120,
+              "step": 1
+            },
+            {
+              "id": "inner-radius",
+              "label": "Inner radius",
+              "input": "range",
+              "property": "circularSpectrum.innerRadius",
+              "min": 0.05,
+              "max": 0.6,
+              "step": 0.01
+            },
+            {
+              "id": "outer-reach",
+              "label": "Outer reach",
+              "input": "range",
+              "property": "circularSpectrum.maxBarLength",
+              "min": 0.1,
+              "max": 0.6,
+              "step": 0.01
+            },
+            {
+              "id": "line-width",
+              "label": "Line width",
+              "input": "range",
+              "property": "circularSpectrum.barWidth",
+              "min": 0.4,
+              "max": 4,
+              "step": 0.1
+            },
+            {
+              "id": "rotation",
+              "label": "Rotation",
+              "input": "range",
+              "property": "circularSpectrum.rotationSpeed",
+              "min": -12,
+              "max": 12,
+              "step": 0.1
+            },
+            {
+              "id": "line-color",
+              "label": "Line color",
+              "input": "color",
+              "property": "primaryColor"
+            },
+            {
+              "id": "spectrum-opacity",
+              "label": "Opacity",
+              "input": "range",
+              "property": "circularSpectrum.opacity",
+              "min": 0,
+              "max": 1,
+              "step": 0.01
+            }
+          ]
+        }
+      ],
+      "selectedLayerId": "concentric-ripple-specific",
+      "sensitivity": 1.35,
+      "smoothing": 0.7,
+      "projectBpm": 0,
+      "glowIntensity": 0.15,
+      "particleCount": 512,
+      "aspectRatio": "16:9",
+      "intensity": 0.9,
+      "renderMode": "webgl",
+      "circularSpectrum": {
+        "enabled": true,
+        "zIndex": 0,
+        "innerRadius": 0.2,
+        "maxBarLength": 0.42,
+        "barCount": 120,
+        "ringCount": 52,
+        "barWidth": 1.1,
+        "rotationSpeed": 1.8,
+        "opacity": 0.9,
+        "style": "concentric"
+      },
+      "postFX": {
+        "bloom": 0.22,
+        "bloomThreshold": 0.42,
+        "chromaticAberration": 0,
+        "vignette": 0.35,
+        "filmGrain": 0.06,
+        "motionBlur": 0.04,
+        "trail": 0.1,
+        "godRays": 0
+      },
+      "camera": {
+        "orbitSpeed": 0,
+        "zoomPulse": 0,
+        "bassShake": 0,
+        "parallax": 0,
+        "autoOrbit": false
+      },
+      "timeline": {
+        "enabled": false,
+        "sceneChangeBars": 8,
+        "intensityCurve": 0.5,
+        "transitionDuration": 1.2
+      },
+      "embedDisplayMode": "full",
+      "quality": "auto",
+      "essentiaEnabled": true,
+      "essentiaAnalysisHz": 10,
+      "kickSensitivity": 1.1,
+      "kickFrequencyHz": 60,
+      "kickBandHalfWidthHz": 25,
+      "snareSensitivity": 1,
+      "snareFrequencyHz": 220,
+      "snareBandHalfWidthHz": 100,
+      "frequencyBands": []
+    },
+    "assets": {},
+    "audio": null
+  }
+}

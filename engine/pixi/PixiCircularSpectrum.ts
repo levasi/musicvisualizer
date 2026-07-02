@@ -44,8 +44,69 @@ function neumorphicBarColor(value: number): number {
   return (r << 16) | (g << 8) | b
 }
 
+function concentricLineColor(primaryHex: string): number {
+  const [r, g, b] = hexToRgb(primaryHex)
+  return (r << 16) | (g << 8) | b
+}
+
+function drawConcentricRings(
+  graphics: Graphics,
+  cfg: CircularSpectrumSettings,
+  halfMin: number,
+  values: Float32Array,
+  elapsed: number,
+  lineColor: number,
+  sensitivity: number,
+) {
+  const innerR = cfg.innerRadius * halfMin
+  const band = cfg.maxBarLength * halfMin * 2.4
+  const ringCount = Math.max(8, Math.min(120, Math.round(cfg.ringCount || 52)))
+  const segments = Math.max(160, cfg.barCount * 2)
+  const lineW = Math.max(0.35, cfg.barWidth * 0.2)
+
+  for (let ring = 0; ring < ringCount; ring++) {
+    const ringT = ring / Math.max(1, ringCount - 1)
+    const baseR = innerR + ringT * band
+    const ringPhase = elapsed * 0.22 + ring * 0.13
+    let started = false
+
+    for (let i = 0; i <= segments; i++) {
+      const theta = (i / segments) * Math.PI * 2
+      const specIdx = Math.floor((i / segments) * values.length) % values.length
+      const audio = values[specIdx]!
+
+      const wave =
+        Math.sin(theta * 4 + ringPhase) * 0.52 +
+        Math.sin(theta * 9 - ringPhase * 0.75 + ring * 0.08) * 0.3 +
+        Math.sin(theta * 17 + ringPhase * 1.35) * 0.15 +
+        Math.sin(theta * 23 - ringPhase * 0.45 + ring * 0.19) * 0.08
+
+      const spike = audio * audio
+      const amp = baseR * (0.014 + spike * 0.07 * sensitivity)
+      const r = baseR + wave * amp
+      const x = Math.cos(theta) * r
+      const y = Math.sin(theta) * r
+
+      if (!started) {
+        graphics.moveTo(x, y)
+        started = true
+      } else {
+        graphics.lineTo(x, y)
+      }
+    }
+
+    graphics.stroke({
+      width: lineW,
+      color: lineColor,
+      alpha: cfg.opacity * (0.28 + ringT * 0.55),
+      cap: 'round',
+      join: 'round',
+    })
+  }
+}
+
 /**
- * Radial frequency bars for Pixi layer compositor (neumorphic or glow styles).
+ * Radial frequency bars or procedural concentric rings for Pixi layer compositor.
  */
 export class PixiCircularSpectrum {
   private readonly container: Container
@@ -100,7 +161,17 @@ export class PixiCircularSpectrum {
       const [pr, pg, pb] = hexToRgb(settings.primaryColor)
       const [sr, sg, sb] = hexToRgb(settings.secondaryColor)
 
-      if (cfg.style === 'neumorphic') {
+      if (cfg.style === 'concentric') {
+        drawConcentricRings(
+          this.graphics,
+          cfg,
+          halfMin,
+          values,
+          elapsed,
+          concentricLineColor(settings.primaryColor),
+          settings.sensitivity,
+        )
+      } else if (cfg.style === 'neumorphic') {
         for (let i = 0; i < barCount; i++) {
           const value = values[i]!
           const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
