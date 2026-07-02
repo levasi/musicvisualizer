@@ -9,51 +9,17 @@ import { GlowFilter } from 'pixi-filters/glow'
 import { safeGraphicsClear } from '@/utils/pixiGraphics'
 
 const BACKGROUND = 0x07040f
-/** Legacy (U+2669–266F) + SMP notes, clefs, accidentals, rests */
+/** Well-supported legacy musical symbols (U+2669–266F) that render correctly across all devices */
 const NOTE_GLYPHS = [
-  // Note values — legacy
+  // Note values — legacy (well-supported across all platforms)
   '♩',
   '♪',
   '♫',
   '♬',
-  // Accidentals — legacy
+  // Accidentals — legacy (well-supported across all platforms)
   '♭',
   '♮',
   '♯',
-  // Clefs
-  '𝄞',
-  '𝄟',
-  '𝄠',
-  '𝄡',
-  '𝄢',
-  '𝄣',
-  '𝄤',
-  // Note values — formal (whole → 128th)
-  '𝅝',
-  '𝅗𝅥',
-  '𝅘𝅥',
-  '𝅘𝅥𝅮',
-  '𝅘𝅥𝅯',
-  '𝅘𝅥𝅰',
-  '𝅘𝅥𝅱',
-  '𝅘𝅥𝅲',
-  '𝅥',
-  '𝅦',
-  '𝅧',
-  '𝅨',
-  // Double accidentals
-  '𝄪',
-  '𝄫',
-  // Rests (whole → multiple measure)
-  '𝄽',
-  '𝄾',
-  '𝄿',
-  '𝅀',
-  '𝅁',
-  '𝅂',
-  '𝅃',
-  '𝅄',
-  '𝅅',
 ] as const
 const NOTE_COLOR = 0xf4f2f8
 const WAVE_COLORS = [0xa78bfa, 0xe879f9, 0x60a5fa, 0xc084fc] as const
@@ -86,7 +52,6 @@ const BURST_RELEASE_SMOOTH = 0.045
 const NOTE_VELOCITY_DRAG = 0.99
 const NOTE_MAX_SPEED = 1
 /** Pull notes toward their assigned wave line (per frame at 60fps). */
-const WAVE_STICK_SPRING = 0.14
 /** Max random offset from the wave centerline (px). */
 const WAVE_STICK_OFFSET = 1
 /** Horizontal drift along waves (negative = right → left). */
@@ -517,7 +482,7 @@ export class MusicalNotesScene {
     const text = new Text({
       text: glyph,
       style: {
-        fontFamily: 'Georgia, "Times New Roman", serif',
+        fontFamily: 'system-ui, -apple-system, "Segoe UI", Arial, sans-serif',
         fontSize,
         fill: color,
         fontWeight: '400' as TextStyleFontWeight,
@@ -686,7 +651,6 @@ export class MusicalNotesScene {
       for (const note of this.notes) {
         if (this.destroyed || note.text.destroyed) continue
         const wobbleX = Math.sin(this.elapsed * note.wobbleSpeed + note.wobblePhase) * 0.06
-        const wobbleY = Math.cos(this.elapsed * note.wobbleSpeed * 0.8 + note.wobblePhase) * 0.06
 
         if (note.clickSpawned) {
           note.waveIndex = this.nearestWaveIndex(note.x, note.y)
@@ -694,13 +658,7 @@ export class MusicalNotesScene {
 
         const wave = this.waves[note.waveIndex % this.waves.length]
         if (wave) {
-          const targetY = this.waveYAt(note.x, wave) + note.yOffset
-          const waveSpring = note.clickSpawned ? WAVE_STICK_SPRING * 1.4 : WAVE_STICK_SPRING
-          note.vy += (targetY - note.y) * waveSpring * frameScale
           note.vx -= WAVE_DRIFT_SPEED * note.depth * frameScale
-          if (note.clickSpawned && Math.abs(targetY - note.y) < 4) {
-            note.clickSpawned = false
-          }
         }
 
         const attract =
@@ -744,17 +702,19 @@ export class MusicalNotesScene {
 
         note.x +=
           (note.vx + wobbleX) * note.depth * frameScale + attract.fx + repel.fx + sepX
-        note.y +=
-          (note.vy + wobbleY) * note.depth * frameScale + attract.fy + repel.fy + sepY
+        // Keep Y position fixed to wave
+        if (wave) {
+          note.y = this.waveYAt(note.x, wave) + note.yOffset
+          if (note.clickSpawned) {
+            note.clickSpawned = false
+          }
+        }
 
         const drag = NOTE_VELOCITY_DRAG ** frameScale
         note.vx *= drag
-        note.vy *= drag
-        const speed = Math.hypot(note.vx, note.vy)
+        const speed = Math.abs(note.vx)
         if (speed > NOTE_MAX_SPEED) {
-          const scale = NOTE_MAX_SPEED / speed
-          note.vx *= scale
-          note.vy *= scale
+          note.vx = (note.vx / speed) * NOTE_MAX_SPEED
         }
 
         if (burstLevel < 0.15 && note.vx > -0.03 * note.depth) {
