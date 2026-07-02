@@ -17,6 +17,16 @@ export type { HeroBackgroundMode }
 
 const COLLAPSED_FOLDER = { collapsed: true } as const
 
+/** Matches `HomeHeader` (`h-16`) plus a small gap below the bar. */
+const HOME_HEADER_HEIGHT_PX = 64
+const HERO_LEVA_TOP_GAP_PX = 12
+const LEVA_DEFAULT_TOP_PX = 10
+
+const DEFAULT_LEVA_PANEL_POSITION = {
+  x: 0,
+  y: HOME_HEADER_HEIGHT_PX + HERO_LEVA_TOP_GAP_PX - LEVA_DEFAULT_TOP_PX,
+}
+
 interface WavetableLevaControlsProps {
   initialParams: WavetableParams
   onParamsChange: (params: WavetableParams) => void
@@ -270,7 +280,11 @@ export function WavetableLevaControls({
           store={store}
           flat
           oneLineLabels
-          titleBar={{ drag: true, filter: false }}
+          titleBar={{
+            drag: true,
+            filter: false,
+            position: DEFAULT_LEVA_PANEL_POSITION,
+          }}
         />
       </div>
     </div>
