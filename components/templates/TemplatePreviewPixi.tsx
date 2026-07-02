@@ -36,7 +36,7 @@ const EMPTY_AUDIO = {
   barPhase: 0,
 } as const
 
-/** Live Pixi preview of a template's layer stack (e.g. spinning vinyl). */
+/** Live Pixi preview of a template's layer stack. */
 export function TemplatePreviewPixi({
   settings,
   aspectRatio,

@@ -3,7 +3,6 @@ import type { VisualizerPreset } from '~/types/visualizer'
 import type { TemplateBadge, TemplateCategory } from '~/types/template'
 import { validateTemplateDefinition } from '~/utils/validateTemplate'
 
-import vinylRelease from '@/content/templates/vinyl-release.json'
 import whiteSnow from '@/content/templates/white-snow.json'
 import concentricRipple from '@/content/templates/concentric-ripple.json'
 
@@ -53,9 +52,9 @@ export const TEMPLATE_CATEGORIES: { id: TemplateCategory | 'all'; label: string 
   { id: 'retro', label: 'Retro' },
 ]
 
-export const DEFAULT_TEMPLATE_ID = 'vinyl-release'
+export const DEFAULT_TEMPLATE_ID = 'white-snow'
 
-const BUILTIN_RAW = [vinylRelease, whiteSnow, concentricRipple] as const
+const BUILTIN_RAW = [whiteSnow, concentricRipple] as const
 
 function definitionToStudioTemplate(
   definition: ReturnType<typeof validateTemplateDefinition>,

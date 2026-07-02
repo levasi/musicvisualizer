@@ -2,12 +2,21 @@
 
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Plus, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { HeroFloatingCards } from '@/components/home/HeroFloatingCards'
+import {
+  WavetableLevaControls,
+  type HeroBackgroundMode,
+} from '@/components/home/WavetableLevaControls'
 import type { MusicalNotesBackgroundHandle } from '@/components/home/musicalNotesBackgroundTypes'
+import {
+  loadHeroBackgroundMode,
+  loadWavetableParams,
+  type WavetableBackgroundHandle,
+  type WavetableParams,
+} from '@/components/home/wavetableBackgroundTypes'
 import { useHydrated } from '@/hooks/useHydrated'
 import { STUDIO_TEMPLATES } from '@/utils/templates'
 
@@ -16,34 +25,53 @@ const MusicalNotesBackground = dynamic(
   { ssr: false },
 )
 
+const WavetableBackground = dynamic(
+  () => import('@/components/home/WavetableBackground'),
+  { ssr: false },
+)
+
 export function HomeHero() {
   const hydrated = useHydrated()
-  const bgRef = useRef<MusicalNotesBackgroundHandle | null>(null)
+  const notesBgRef = useRef<MusicalNotesBackgroundHandle | null>(null)
+  const wavetableBgRef = useRef<WavetableBackgroundHandle | null>(null)
+  const [backgroundMode, setBackgroundMode] = useState<HeroBackgroundMode>(() => loadHeroBackgroundMode())
+  const [wavetableParams, setWavetableParams] = useState<WavetableParams>(() => loadWavetableParams())
+  const initialWavetableParams = useRef(wavetableParams)
 
-  const onBackgroundReady = useCallback((handle: MusicalNotesBackgroundHandle) => {
-    bgRef.current = handle
+  const onNotesBackgroundReady = useCallback((handle: MusicalNotesBackgroundHandle) => {
+    notesBgRef.current = handle
+  }, [])
+
+  const onWavetableBackgroundReady = useCallback((handle: WavetableBackgroundHandle) => {
+    wavetableBgRef.current = handle
+  }, [])
+
+  const onWavetableParamsChange = useCallback((params: WavetableParams) => {
+    setWavetableParams(params)
+    wavetableBgRef.current?.setParams(params)
   }, [])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    if (backgroundMode !== 'musical-notes') return
     const rect = e.currentTarget.getBoundingClientRect()
-    bgRef.current?.setPointer(
+    notesBgRef.current?.setPointer(
       (e.clientX - rect.left) / rect.width,
       (e.clientY - rect.top) / rect.height,
     )
-  }, [])
+  }, [backgroundMode])
 
   const onPointerLeave = useCallback(() => {
-    bgRef.current?.clearPointer()
+    notesBgRef.current?.clearPointer()
   }, [])
 
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    if (e.button !== 0) return
+    if (backgroundMode !== 'musical-notes' || e.button !== 0) return
     const rect = e.currentTarget.getBoundingClientRect()
-    bgRef.current?.triggerBurst(
+    notesBgRef.current?.triggerBurst(
       (e.clientX - rect.left) / rect.width,
       (e.clientY - rect.top) / rect.height,
     )
-  }, [])
+  }, [backgroundMode])
 
   const firstTemplate = STUDIO_TEMPLATES[0]?.id ?? 'vinyl-release'
 
@@ -54,7 +82,21 @@ export function HomeHero() {
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
     >
-      <MusicalNotesBackground onReady={onBackgroundReady} />
+      <WavetableLevaControls
+        initialParams={initialWavetableParams.current}
+        onParamsChange={onWavetableParamsChange}
+        onBackgroundModeChange={setBackgroundMode}
+      />
+
+      {backgroundMode === 'wavetable' ? (
+        <WavetableBackground
+          params={wavetableParams}
+          onReady={onWavetableBackgroundReady}
+        />
+      ) : (
+        <MusicalNotesBackground onReady={onNotesBackgroundReady} />
+      )}
+
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-background/40 via-transparent to-background"
@@ -63,8 +105,6 @@ export function HomeHero() {
         aria-hidden
         className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_80%_60%_at_70%_40%,color-mix(in_oklch,var(--primary)_12%,transparent),transparent)]"
       />
-
-      <HeroFloatingCards />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-20 w-full">
         <div className="max-w-2xl">
