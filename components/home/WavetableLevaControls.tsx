@@ -2,9 +2,10 @@
 
 import { LevaPanel, button, useControls, useCreateStore } from 'leva'
 import { useEffect, useRef } from 'react'
-import { cn } from '@/lib/utils'
-import { useResizableWidth } from '@/lib/hooks/useResizableWidth'
 import {
+  buildLevaStoreValues,
+  clearWavetableStoredSettings,
+  getDefaultWavetableSettings,
   loadHeroBackgroundMode,
   saveHeroBackgroundMode,
   saveWavetableParams,
@@ -13,6 +14,8 @@ import {
 } from '@/components/home/wavetableBackgroundTypes'
 
 export type { HeroBackgroundMode }
+
+const COLLAPSED_FOLDER = { collapsed: true } as const
 
 interface WavetableLevaControlsProps {
   initialParams: WavetableParams
@@ -30,14 +33,6 @@ export function WavetableLevaControls({
   const backgroundRef = useRef<HeroBackgroundMode>(loadHeroBackgroundMode())
   const skipParamsSyncRef = useRef(true)
   const savedBackgroundMode = backgroundRef.current
-
-  const { width: panelWidth, onResizePointerDown } = useResizableWidth({
-    storageKey: 'musicvisualizer:hero-leva-panel-width',
-    defaultWidth: 280,
-    minWidth: 220,
-    maxWidth: 480,
-    invertDrag: true,
-  })
 
   const { background } = useControls(
     'Hero Banner',
@@ -82,7 +77,18 @@ export function WavetableLevaControls({
           }
         })()
       }),
+      'Reset to default': button(() => {
+        clearWavetableStoredSettings()
+
+        const { params, backgroundMode } = getDefaultWavetableSettings()
+        store.set(buildLevaStoreValues(params, backgroundMode), true)
+
+        backgroundRef.current = backgroundMode
+        paramsRef.current = params
+        skipParamsSyncRef.current = false
+      }),
     },
+    COLLAPSED_FOLDER,
     { store },
   )
 
@@ -180,6 +186,7 @@ export function WavetableLevaControls({
         step: 0.1,
       },
     },
+    COLLAPSED_FOLDER,
     { store },
   )
 
@@ -229,6 +236,7 @@ export function WavetableLevaControls({
         label: 'Rotation Z',
       },
     },
+    COLLAPSED_FOLDER,
     { store },
   )
 
@@ -256,29 +264,13 @@ export function WavetableLevaControls({
   }, [wavetableParams, fieldTransform, onParamsChange])
 
   return (
-    <div
-      className="hero-leva-shell pointer-events-none fixed top-3 right-3 z-50 max-h-[calc(100dvh-1.5rem)]"
-      style={{ width: panelWidth }}
-    >
-      <div className="hero-leva-panel pointer-events-auto relative flex max-h-[inherit] min-h-0 flex-col overflow-hidden rounded-lg shadow-lg shadow-black/30">
+    <div className="hero-leva-shell pointer-events-none fixed inset-0 z-50">
+      <div className="hero-leva-panel pointer-events-auto">
         <LevaPanel
           store={store}
-          fill
           flat
           oneLineLabels
           titleBar={{ drag: true, filter: false }}
-        />
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize scene controls panel"
-          title="Drag to resize"
-          className={cn(
-            'absolute inset-y-0 left-0 z-20 w-1.5 touch-none cursor-col-resize',
-            'hover:bg-primary/25 active:bg-primary/40',
-            'after:absolute after:inset-y-0 after:left-0 after:w-px after:bg-border/60',
-          )}
-          onPointerDown={onResizePointerDown}
         />
       </div>
     </div>

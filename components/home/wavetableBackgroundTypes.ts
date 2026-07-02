@@ -151,3 +151,71 @@ export function saveHeroBackgroundMode(mode: HeroBackgroundMode) {
   if (typeof window === 'undefined') return
   window.localStorage.setItem(HERO_BACKGROUND_STORAGE_KEY, mode)
 }
+
+export function clearWavetableStoredSettings() {
+  if (typeof window === 'undefined') return
+
+  window.localStorage.removeItem(WAVETABLE_PARAMS_STORAGE_KEY)
+  window.localStorage.removeItem(HERO_BACKGROUND_STORAGE_KEY)
+}
+
+const WAVETABLE_LEVA_FOLDER = 'Wavetable'
+const FIELD_TRANSFORM_LEVA_FOLDER = 'Field Transform'
+const HERO_BANNER_LEVA_FOLDER = 'Hero Banner'
+
+const WAVETABLE_LEVA_KEYS: (keyof WavetableParams)[] = [
+  'amplitude',
+  'frequency',
+  'lineCount',
+  'samplesPerLine',
+  'scrollSpeed',
+  'morphSpeed',
+  'noiseStrength',
+  'rippleIntensity',
+  'color',
+  'opacity',
+  'fieldWidth',
+  'fieldDepth',
+  'cameraTilt',
+  'cameraYaw',
+  'cameraDistance',
+]
+
+const FIELD_TRANSFORM_LEVA_KEYS: (keyof WavetableParams)[] = [
+  'fieldPositionX',
+  'fieldPositionY',
+  'fieldPositionZ',
+  'fieldRotationX',
+  'fieldRotationY',
+  'fieldRotationZ',
+]
+
+function levaControlPath(folder: string, key: string) {
+  return `${folder}.${key}`
+}
+
+export function buildLevaStoreValues(
+  params: WavetableParams,
+  backgroundMode: HeroBackgroundMode = DEFAULT_HERO_BACKGROUND_MODE,
+): Record<string, string | number> {
+  const values: Record<string, string | number> = {
+    [levaControlPath(HERO_BANNER_LEVA_FOLDER, 'background')]: backgroundMode,
+  }
+
+  for (const key of WAVETABLE_LEVA_KEYS) {
+    values[levaControlPath(WAVETABLE_LEVA_FOLDER, key)] = params[key] as string | number
+  }
+
+  for (const key of FIELD_TRANSFORM_LEVA_KEYS) {
+    values[levaControlPath(FIELD_TRANSFORM_LEVA_FOLDER, key)] = params[key] as number
+  }
+
+  return values
+}
+
+export function getDefaultWavetableSettings() {
+  return {
+    params: DEFAULT_WAVETABLE_PARAMS,
+    backgroundMode: DEFAULT_HERO_BACKGROUND_MODE,
+  }
+}

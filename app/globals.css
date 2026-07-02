@@ -277,18 +277,7 @@
   padding: clamp(0.75rem, 2.5vmin, 1.5rem);
 }
 
-.hero-leva-panel > div {
-  width: 100% !important;
-  max-width: 100% !important;
-  position: relative !important;
-  top: auto !important;
-  right: auto !important;
-  left: auto !important;
-  bottom: auto !important;
-  transform: none !important;
-}
-
 .hero-leva-panel .leva-c-kWgxhW,
 .hero-leva-panel [class*='leva-'] {
-  max-width: 100%;
+  max-width: calc(100vw - 20px);
 }
