@@ -51,8 +51,36 @@ export function WavetableLevaControls({
         label: 'Background',
       },
       'Save as default': button(() => {
-        saveWavetableParams(paramsRef.current)
-        saveHeroBackgroundMode(backgroundRef.current)
+        void (async () => {
+          const params = paramsRef.current
+          const backgroundMode = backgroundRef.current
+
+          saveWavetableParams(params)
+          saveHeroBackgroundMode(backgroundMode)
+
+          if (process.env.NODE_ENV !== 'development') {
+            return
+          }
+
+          try {
+            const res = await fetch('/api/dev/wavetable-defaults', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ params, backgroundMode }),
+            })
+
+            const data = (await res.json()) as { error?: string; file?: string }
+            if (!res.ok) {
+              throw new Error(data.error ?? 'Failed to save defaults to source file')
+            }
+
+            console.info(`Saved wavetable defaults to ${data.file ?? 'wavetableBackgroundTypes.ts'}`)
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to save defaults'
+            console.error(message)
+            window.alert(`Saved to browser storage only.\n\n${message}`)
+          }
+        })()
       }),
     },
     { store },

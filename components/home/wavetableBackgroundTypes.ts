@@ -56,7 +56,9 @@ export const HERO_BACKGROUND_STORAGE_KEY = 'musicvisualizer:hero-background-mode
 
 export type HeroBackgroundMode = 'wavetable' | 'musical-notes'
 
-const WAVETABLE_PARAM_KEYS = Object.keys(DEFAULT_WAVETABLE_PARAMS) as (keyof WavetableParams)[]
+export const DEFAULT_HERO_BACKGROUND_MODE: HeroBackgroundMode = 'wavetable'
+
+export const WAVETABLE_PARAM_KEYS = Object.keys(DEFAULT_WAVETABLE_PARAMS) as (keyof WavetableParams)[]
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -133,13 +135,15 @@ export function saveWavetableParams(params: WavetableParams) {
 }
 
 export function loadHeroBackgroundMode(): HeroBackgroundMode {
-  if (typeof window === 'undefined') return 'wavetable'
+  if (typeof window === 'undefined') return DEFAULT_HERO_BACKGROUND_MODE
 
   try {
     const raw = window.localStorage.getItem(HERO_BACKGROUND_STORAGE_KEY)
-    return raw === 'musical-notes' ? 'musical-notes' : 'wavetable'
+    if (raw === 'musical-notes') return 'musical-notes'
+    if (raw === 'wavetable') return 'wavetable'
+    return DEFAULT_HERO_BACKGROUND_MODE
   } catch {
-    return 'wavetable'
+    return DEFAULT_HERO_BACKGROUND_MODE
   }
 }
 
