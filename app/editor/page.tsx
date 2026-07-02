@@ -15,7 +15,6 @@ import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph
 import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar } from '@/components/editor/EditorSidebar'
 import { EditorCanvasTools } from '@/components/editor/EditorCanvasTools'
-import { EditorAspectRatioBar } from '@/components/editor/EditorAspectRatioBar'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
 import { useVisualizerSettings } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
@@ -285,14 +284,13 @@ function DesktopEditor() {
           />
         </EditorSidebar>
 
-        <section className="flex-1 min-h-0 min-w-0 flex flex-col gap-3 p-3 lg:p-4 overflow-hidden">
+        <section className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
           <div className="studio-canvas-frame flex-[1.4] min-h-0 flex flex-col overflow-hidden">
-            <EditorAspectRatioBar
-              value={settings.aspectRatio}
-              onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
-            />
             <div className="flex-1 min-h-0 min-w-0 relative">
-              <EditorCanvasTools />
+              <EditorCanvasTools
+                value={settings.aspectRatio}
+                onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
+              />
               <MusicVisualizer
                 ref={visualizerRef}
                 audioUrl={DEFAULT_TRACK_URL}
@@ -321,7 +319,7 @@ function DesktopEditor() {
           {visualizer?.state ? (
             <div
               data-editor-chrome
-              className="shrink-0 flex flex-col gap-3 max-h-[min(34vh,360px)] overflow-y-auto studio-sidebar-scroll pb-1"
+              className="shrink-0 flex flex-col max-h-[min(34vh,360px)] overflow-y-auto studio-sidebar-scroll pb-1"
             >
               <AudioPlayer
                 variant="studio"
