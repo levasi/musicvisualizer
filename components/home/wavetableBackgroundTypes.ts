@@ -19,13 +19,14 @@ export interface WavetableParams {
   fieldRotationX: number
   fieldRotationY: number
   fieldRotationZ: number
+  rippleIntensity: number
 }
 
 export const DEFAULT_WAVETABLE_PARAMS: WavetableParams = {
   amplitude: 2.4,
   frequency: 2.8,
-  lineCount: 48,
-  samplesPerLine: 128,
+  lineCount: 32,
+  samplesPerLine: 72,
   scrollSpeed: 0.35,
   morphSpeed: 0.18,
   color: '#39ff14',
@@ -42,10 +43,12 @@ export const DEFAULT_WAVETABLE_PARAMS: WavetableParams = {
   fieldRotationX: 0,
   fieldRotationY: 0,
   fieldRotationZ: 0,
+  rippleIntensity: 1,
 }
 
 export interface WavetableBackgroundHandle {
   setParams: (params: Partial<WavetableParams>) => void
+  triggerRippleAtClient: (clientX: number, clientY: number) => boolean
 }
 
 export const WAVETABLE_PARAMS_STORAGE_KEY = 'musicvisualizer:wavetable-params'
@@ -102,6 +105,7 @@ export function normalizeWavetableParams(source?: Partial<WavetableParams> | nul
     fieldRotationX: readNumber(input, 'fieldRotationX', DEFAULT_WAVETABLE_PARAMS.fieldRotationX),
     fieldRotationY: readNumber(input, 'fieldRotationY', DEFAULT_WAVETABLE_PARAMS.fieldRotationY),
     fieldRotationZ: readNumber(input, 'fieldRotationZ', DEFAULT_WAVETABLE_PARAMS.fieldRotationZ),
+    rippleIntensity: readNumber(input, 'rippleIntensity', DEFAULT_WAVETABLE_PARAMS.rippleIntensity),
   }
 }
 

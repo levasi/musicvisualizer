@@ -1,8 +1,10 @@
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { ApiError } from '@/lib/server/api-error'
 import { handleApiError } from '@/lib/server/handler'
 import {
   buildGoogleAuthUrl,
+  buildLoginErrorRedirect,
   createOAuthState,
   getGoogleOAuthConfig,
   sanitizeAuthRedirect,
@@ -37,6 +39,11 @@ export async function GET(request: Request) {
 
     return NextResponse.redirect(buildGoogleAuthUrl(config, state))
   } catch (err) {
+    const { searchParams } = new URL(request.url)
+    const redirect = sanitizeAuthRedirect(searchParams.get('redirect'))
+    if (err instanceof ApiError) {
+      return NextResponse.redirect(buildLoginErrorRedirect(err.message, redirect))
+    }
     return handleApiError(err)
   }
 }

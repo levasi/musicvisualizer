@@ -15,6 +15,7 @@ npm-debug.log*
 # Env
 .env
 .env.*
+!.env.example
 
 # Local SQLite database
 /data/

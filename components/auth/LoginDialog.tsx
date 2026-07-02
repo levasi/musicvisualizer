@@ -13,7 +13,7 @@ import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 
 export function LoginDialog() {
   const { open, redirect, errorMessage, closeLogin } = useAuthUi()
-  const { signInWithGoogle, pending } = useAuth()
+  const { signInWithGoogle, pending, googleAuthConfigured } = useAuth()
 
   return (
     <Dialog
@@ -32,6 +32,7 @@ export function LoginDialog() {
         <LoginForm
           errorMessage={errorMessage}
           pending={pending}
+          googleAuthConfigured={googleAuthConfigured}
           onSignIn={() => signInWithGoogle(redirect)}
         />
       </DialogContent>

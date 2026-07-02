@@ -959,26 +959,30 @@ export function AudioFrequencyGraph({
     if (wrapRef.current) ro.observe(wrapRef.current)
 
     let rafId = 0
+    let frameCount = 0
     const tick = () => {
-      const frame = getFrameRef.current?.()
-      if (frame?.data?.length && frame.isActive && frequencyBandsRef.current.length) {
+      frameCount += 1
+      const audioFrame = getFrameRef.current?.()
+      if (audioFrame?.data?.length && audioFrame.isActive && frequencyBandsRef.current.length) {
         const bandsForHits = frequencyBandsRef.current.map((band) => ({
           ...band,
           centerHz: bandCenterHzRef.current(band),
         }))
         bandHitStoreRef.current.update(bandsForHits, {
-          data: frame.data,
-          sampleRate: frame.sampleRate,
-          fftSize: frame.fftSize,
+          data: audioFrame.data,
+          sampleRate: audioFrame.sampleRate,
+          fftSize: audioFrame.fftSize,
         }, performance.now(), spectrumBandHalfWidthLogRef.current)
-        const next: Record<string, number> = {}
-        for (const band of frequencyBandsRef.current) {
-          const raw = bandHitStoreRef.current.getDisplayLevel(band.id)
-          next[band.id] = Math.round(raw * 20) / 20
+        if (frameCount % 3 === 0) {
+          const next: Record<string, number> = {}
+          for (const band of frequencyBandsRef.current) {
+            const raw = bandHitStoreRef.current.getDisplayLevel(band.id)
+            next[band.id] = Math.round(raw * 20) / 20
+          }
+          bandHitLevelsRef.current = next
+          syncBandHitLevelsStateRef.current()
         }
-        bandHitLevelsRef.current = next
-        syncBandHitLevelsStateRef.current()
-      } else {
+      } else if (frameCount % 3 === 0) {
         bandHitLevelsRef.current = {}
         syncBandHitLevelsStateRef.current()
       }

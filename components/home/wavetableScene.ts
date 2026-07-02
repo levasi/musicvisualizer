@@ -17,6 +17,20 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value))
 }
 
+const RIPPLE_DURATION_SEC = 2.4
+const RIPPLES_PER_CLICK = 4
+const RIPPLE_STAGGER_SEC = 0.14
+const RIPPLE_SPEED = 11
+const RIPPLE_BASE_AMP = 2.1
+/** Hero background target — keeps motion smooth without maxing CPU/GPU. */
+const TARGET_FPS = 30
+
+interface WavetableRipple {
+  x: number
+  z: number
+  startTime: number
+}
+
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t
 }
@@ -103,6 +117,13 @@ export class WavetableScene {
   private destroyed = false
   private lineCount = 0
   private samplesPerLine = 0
+  private vertexCount = 0
+  private ripples: WavetableRipple[] = []
+  private readonly targetFrameMs = 1000 / TARGET_FPS
+  private readonly raycaster = new THREE.Raycaster()
+  private readonly pointerNdc = new THREE.Vector2()
+  private readonly localHit = new THREE.Vector3()
+  private pointerDownHandler: ((event: PointerEvent) => void) | null = null
 
   private constructor(
     renderer: THREE.WebGLRenderer,
@@ -124,10 +145,12 @@ export class WavetableScene {
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
     this.updateCamera()
 
-    const { geometry, positions } = this.buildGeometry(this.params)
+    const { geometry, positions, lineCount, samplesPerLine, vertexCount } = this.buildGeometry(this.params)
     this.positions = positions
-    this.lineCount = this.params.lineCount
-    this.samplesPerLine = this.params.samplesPerLine
+    this.lineCount = lineCount
+    this.samplesPerLine = samplesPerLine
+    this.vertexCount = vertexCount
+    this.fillStaticPositions()
 
     const material = new THREE.LineBasicMaterial({
       color: new THREE.Color(this.params.color),
@@ -139,7 +162,6 @@ export class WavetableScene {
 
     this.lines = new THREE.LineSegments(geometry, material)
 
-    const glowGeometry = geometry.clone()
     const glowMaterial = new THREE.LineBasicMaterial({
       color: new THREE.Color(this.params.color),
       transparent: true,
@@ -147,7 +169,7 @@ export class WavetableScene {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
-    this.glowLines = new THREE.LineSegments(glowGeometry, glowMaterial)
+    this.glowLines = new THREE.LineSegments(geometry, glowMaterial)
 
     const field = new THREE.Group()
     field.add(this.glowLines)
@@ -160,6 +182,28 @@ export class WavetableScene {
     this.resize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight)
     this.updateVertices(0)
     this.renderFrame()
+    this.bindPointerEvents()
+  }
+
+  private bindPointerEvents() {
+    const canvas = this.renderer.domElement
+    canvas.style.pointerEvents = 'auto'
+    canvas.style.cursor = 'crosshair'
+
+    this.pointerDownHandler = (event: PointerEvent) => {
+      if (event.button !== 0) return
+      if (this.triggerRippleAtClient(event.clientX, event.clientY)) {
+        event.stopPropagation()
+      }
+    }
+
+    canvas.addEventListener('pointerdown', this.pointerDownHandler)
+  }
+
+  private unbindPointerEvents() {
+    if (!this.pointerDownHandler) return
+    this.renderer.domElement.removeEventListener('pointerdown', this.pointerDownHandler)
+    this.pointerDownHandler = null
   }
 
   static async create(
@@ -172,9 +216,9 @@ export class WavetableScene {
     }
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: 'default',
     })
     renderer.domElement.style.display = 'block'
     renderer.domElement.style.width = '100%'
@@ -195,14 +239,50 @@ export class WavetableScene {
     return scene
   }
 
+  private countVertices(lineCount: number, samplesPerLine: number) {
+    return Math.max(0, lineCount * Math.max(0, samplesPerLine - 1) * 2)
+  }
+
   private buildGeometry(params: WavetableParams) {
     const lineCount = Math.max(8, Math.floor(params.lineCount))
     const samplesPerLine = Math.max(16, Math.floor(params.samplesPerLine))
-    const segmentCount = lineCount * (samplesPerLine - 1)
-    const positions = new Float32Array(segmentCount * 2 * 3)
+    const vertexCount = this.countVertices(lineCount, samplesPerLine)
+    const positions = new Float32Array(vertexCount * 3)
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-    return { geometry, positions, lineCount, samplesPerLine }
+    return { geometry, positions, lineCount, samplesPerLine, vertexCount }
+  }
+
+  private fillStaticPositions() {
+    const { fieldWidth, fieldDepth } = this.params
+    const lineCount = this.lineCount
+    const samplesPerLine = this.samplesPerLine
+    let vertex = 0
+
+    for (let line = 0; line < lineCount; line++) {
+      const zNorm = lineCount <= 1 ? 0 : line / (lineCount - 1)
+      const z = lerp(fieldDepth * 0.5, -fieldDepth * 0.5, zNorm)
+
+      let prevX = 0
+      let prevZ = z
+
+      for (let sample = 0; sample < samplesPerLine; sample++) {
+        const xNorm = sample / (samplesPerLine - 1)
+        const x = lerp(-fieldWidth * 0.5, fieldWidth * 0.5, xNorm)
+
+        if (sample > 0) {
+          const base = vertex * 3
+          this.positions[base] = prevX
+          this.positions[base + 2] = prevZ
+          this.positions[base + 3] = x
+          this.positions[base + 5] = z
+          vertex += 2
+        }
+
+        prevX = x
+        prevZ = z
+      }
+    }
   }
 
   private rebuildGeometry(params: WavetableParams) {
@@ -214,12 +294,14 @@ export class WavetableScene {
     }
 
     this.lines.geometry.dispose()
-    const { geometry, positions, lineCount, samplesPerLine } = this.buildGeometry(params)
+    const { geometry, positions, lineCount, samplesPerLine, vertexCount } = this.buildGeometry(params)
     this.lines.geometry = geometry
-    this.glowLines.geometry = geometry.clone()
+    this.glowLines.geometry = geometry
     this.positions = positions
     this.lineCount = lineCount
     this.samplesPerLine = samplesPerLine
+    this.vertexCount = vertexCount
+    this.fillStaticPositions()
   }
 
   private updateFieldTransform() {
@@ -254,6 +336,106 @@ export class WavetableScene {
     this.camera.lookAt(0, 0, -this.params.fieldDepth * 0.18)
   }
 
+  private sampleRippleDisplacement(x: number, z: number, time: number) {
+    if (this.ripples.length === 0) return 0
+
+    const intensity = clamp(this.params.rippleIntensity, 0, 4)
+    if (intensity <= 0) return 0
+
+    const rippleAmp = RIPPLE_BASE_AMP * intensity
+    let displacement = 0
+
+    for (const ripple of this.ripples) {
+      const age = time - ripple.startTime
+      if (age < 0 || age > RIPPLE_DURATION_SEC) continue
+
+      const dx = x - ripple.x
+      const dz = z - ripple.z
+      const dist = Math.hypot(dx, dz)
+      const waveFront = age * RIPPLE_SPEED
+      const fade = Math.exp(-age * 1.05)
+
+      for (let ring = 0; ring < 3; ring += 1) {
+        const front = waveFront - ring * 1.35
+        const ringDist = Math.abs(dist - front)
+        if (ringDist > 3.5) continue
+
+        const phase = (dist - front) * 2.8 - age * 5.2
+        displacement +=
+          Math.sin(phase) *
+          rippleAmp *
+          fade *
+          Math.exp(-ringDist * 0.42) *
+          (1 - ring * 0.18)
+      }
+    }
+
+    return displacement
+  }
+
+  private pruneRipples(time: number) {
+    if (this.ripples.length === 0) return
+    this.ripples = this.ripples.filter(
+      (ripple) => time - ripple.startTime < RIPPLE_DURATION_SEC + RIPPLE_STAGGER_SEC * RIPPLES_PER_CLICK,
+    )
+  }
+
+  triggerRippleAtClient(clientX: number, clientY: number): boolean {
+    if (this.destroyed || this.reducedMotion) return false
+    if (this.params.rippleIntensity <= 0) return false
+
+    const canvas = this.renderer.domElement
+    const rect = canvas.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return false
+    if (
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    ) {
+      return false
+    }
+
+    this.pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
+    this.pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
+
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera)
+    this.raycaster.params.Line = { threshold: 0.32 }
+
+    this.fieldGroup.updateMatrixWorld(true)
+    const hits = this.raycaster.intersectObject(this.lines, false)
+    if (hits.length === 0) return false
+
+    const hit = hits[0]
+    if (!hit?.point) return false
+
+    this.localHit.copy(hit.point)
+    this.fieldGroup.worldToLocal(this.localHit)
+
+    const halfW = this.params.fieldWidth * 0.5
+    const halfD = this.params.fieldDepth * 0.5
+    if (Math.abs(this.localHit.x) > halfW || Math.abs(this.localHit.z) > halfD) {
+      return false
+    }
+
+    this.spawnRippleAt(this.localHit.x, this.localHit.z)
+    return true
+  }
+
+  private spawnRippleAt(x: number, z: number) {
+    const start = this.elapsed
+
+    for (let i = 0; i < RIPPLES_PER_CLICK; i += 1) {
+      this.ripples.push({
+        x,
+        z,
+        startTime: start + i * RIPPLE_STAGGER_SEC,
+      })
+    }
+
+    this.pruneRipples(start)
+  }
+
   private updateVertices(time: number) {
     const {
       amplitude,
@@ -267,58 +449,45 @@ export class WavetableScene {
 
     const lineCount = this.lineCount
     const samplesPerLine = this.samplesPerLine
-    let index = 0
-
-    const writePoint = (x: number, y: number, z: number) => {
-      this.positions[index++] = x
-      this.positions[index++] = y
-      this.positions[index++] = z
-    }
+    const hasRipples = this.ripples.length > 0
+    let vertex = 0
 
     for (let line = 0; line < lineCount; line++) {
       const zNorm = lineCount <= 1 ? 0 : line / (lineCount - 1)
       const z = lerp(fieldDepth * 0.5, -fieldDepth * 0.5, zNorm)
+      const scroll = time * scrollSpeed * (0.65 + zNorm * 0.35)
+      const morphBase = zNorm * TABLE_COUNT + time * morphSpeed * 6
+      const noiseZ = zNorm * 3.1
 
-      let prevX = 0
       let prevY = 0
-      let prevZ = z
 
       for (let sample = 0; sample < samplesPerLine; sample++) {
         const xNorm = sample / (samplesPerLine - 1)
         const x = lerp(-fieldWidth * 0.5, fieldWidth * 0.5, xNorm)
 
-        const phase =
-          xNorm * frequency +
-          time * scrollSpeed * (0.65 + zNorm * 0.35) +
-          zNorm * 0.4
+        const phase = xNorm * frequency + scroll + zNorm * 0.4
         const tableIndex =
-          zNorm * TABLE_COUNT +
-          time * morphSpeed * 6 +
-          noise2D(xNorm * 2.2, zNorm * 3.1) * noiseStrength * 2.5
+          morphBase + noise2D(xNorm * 2.2, noiseZ) * noiseStrength * 2.5
 
         const wave = sampleWavetable(this.tables, phase, tableIndex)
         const turbulence =
-          noise2D(x * 0.35 + time * 0.4, z * 0.25 - time * 0.25) *
-          noiseStrength
-        const y = wave * amplitude + turbulence
+          noise2D(x * 0.35 + time * 0.4, z * 0.25 - time * 0.25) * noiseStrength
+        const ripple = hasRipples ? this.sampleRippleDisplacement(x, z, time) : 0
+        const y = wave * amplitude + turbulence + ripple
 
         if (sample > 0) {
-          writePoint(prevX, prevY, prevZ)
-          writePoint(x, y, z)
+          const base = vertex * 3
+          this.positions[base + 1] = prevY
+          this.positions[base + 4] = y
+          vertex += 2
         }
 
-        prevX = x
         prevY = y
-        prevZ = z
       }
     }
 
     const positionAttr = this.lines.geometry.getAttribute('position') as THREE.BufferAttribute
     positionAttr.needsUpdate = true
-
-    const glowPositionAttr = this.glowLines.geometry.getAttribute('position') as THREE.BufferAttribute
-    glowPositionAttr.array.set(this.positions)
-    glowPositionAttr.needsUpdate = true
   }
 
   private renderFrame() {
@@ -328,14 +497,19 @@ export class WavetableScene {
 
   private tick = (now: number) => {
     if (!this.running || this.destroyed) return
-    const dt = Math.min(0.05, (now - this.lastFrame) / 1000)
+    this.rafId = requestAnimationFrame(this.tick)
+
+    const frameDeltaMs = now - this.lastFrame
+    if (frameDeltaMs < this.targetFrameMs) return
+
+    const dt = Math.min(0.05, frameDeltaMs / 1000)
     this.lastFrame = now
     if (!this.reducedMotion) {
       this.elapsed += dt
+      this.pruneRipples(this.elapsed)
       this.updateVertices(this.elapsed)
+      this.renderFrame()
     }
-    this.renderFrame()
-    this.rafId = requestAnimationFrame(this.tick)
   }
 
   private lastFrame = 0
@@ -356,9 +530,14 @@ export class WavetableScene {
     }
 
     this.rebuildGeometry(this.params)
+    if (next.fieldWidth !== undefined || next.fieldDepth !== undefined) {
+      this.fillStaticPositions()
+    }
     this.updateFieldTransform()
     this.updateCamera()
-    this.updateVertices(this.elapsed)
+    if (!this.reducedMotion) {
+      this.updateVertices(this.elapsed)
+    }
     this.renderFrame()
   }
 
@@ -393,9 +572,9 @@ export class WavetableScene {
     if (this.destroyed) return
     this.destroyed = true
     this.pause()
+    this.unbindPointerEvents()
     this.lines.geometry.dispose()
       ; (this.lines.material as THREE.Material).dispose()
-    this.glowLines.geometry.dispose()
       ; (this.glowLines.material as THREE.Material).dispose()
     this.renderer.dispose()
     this.renderer.domElement.remove()

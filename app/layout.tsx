@@ -5,12 +5,14 @@ import { AuthUiProvider } from '@/lib/providers/auth-ui-provider'
 import { ConfirmDialogProvider } from '@/lib/providers/confirm-dialog-provider'
 import { ConfirmDialog } from '@/components/visualizer/ConfirmDialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { PRODUCTION_SITE_URL } from '@/lib/site-config'
 import { Geist } from 'next/font/google'
 import { cn } from '@/lib/utils'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(PRODUCTION_SITE_URL),
   title: 'Music Visualizer',
   description: 'Production-ready music visualizer with embed support',
 }

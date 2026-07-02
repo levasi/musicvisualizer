@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/providers/auth-provider'
 export default function LoginPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { signInWithGoogle, pending, isLoggedIn, loaded } = useAuth()
+  const { signInWithGoogle, pending, isLoggedIn, loaded, googleAuthConfigured } = useAuth()
 
   const redirect = searchParams?.get('redirect') ?? '/'
   const error = searchParams?.get('error')
@@ -37,6 +37,7 @@ export default function LoginPageContent() {
       <LoginForm
         errorMessage={errorMessage}
         pending={pending}
+        googleAuthConfigured={googleAuthConfigured}
         onSignIn={() => signInWithGoogle(redirect.startsWith('/') ? redirect : '/')}
       />
     </AuthFormCard>

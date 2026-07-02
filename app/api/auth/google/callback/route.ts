@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import {
   exchangeGoogleCode,
   fetchGoogleUserInfo,
+  buildLoginErrorRedirect,
   getGoogleOAuthConfig,
   sanitizeAuthRedirect,
 } from '@/lib/server/google-oauth'
@@ -12,10 +13,8 @@ import { setSessionCookie, signSessionToken } from '@/lib/server/session'
 const OAUTH_STATE_COOKIE = 'mv_oauth_state'
 const OAUTH_REDIRECT_COOKIE = 'mv_oauth_redirect'
 
-function loginErrorRedirect(message: string) {
-  return NextResponse.redirect(
-    `/login?error=${encodeURIComponent(message)}`,
-  )
+function loginErrorRedirect(message: string, redirect = '/') {
+  return NextResponse.redirect(buildLoginErrorRedirect(message, redirect))
 }
 
 export async function GET(request: Request) {
@@ -32,14 +31,14 @@ export async function GET(request: Request) {
   if (oauthError) {
     const message =
       oauthError === 'access_denied' ? 'Sign-in was cancelled' : 'Google sign-in failed'
-    return loginErrorRedirect(message)
+    return loginErrorRedirect(message, redirect)
   }
 
   const code = url.searchParams.get('code')
   const state = url.searchParams.get('state')
 
   if (!code || !state || !savedState || state !== savedState) {
-    return loginErrorRedirect('Invalid sign-in session. Please try again.')
+    return loginErrorRedirect('Invalid sign-in session. Please try again.', redirect)
   }
 
   try {
@@ -53,6 +52,6 @@ export async function GET(request: Request) {
 
     return NextResponse.redirect(redirect)
   } catch {
-    return loginErrorRedirect('Google sign-in failed. Please try again.')
+    return loginErrorRedirect('Google sign-in failed. Please try again.', redirect)
   }
 }

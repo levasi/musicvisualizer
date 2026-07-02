@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { ApiError } from './api-error'
+import { buildGoogleOAuthRedirectUri } from '@/lib/site-config'
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token'
@@ -25,6 +26,10 @@ export interface GoogleUserInfo {
   picture?: string
 }
 
+export function isGoogleAuthConfigured(): boolean {
+  return Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim())
+}
+
 export function getGoogleOAuthConfig(origin: string): GoogleOAuthConfig {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim()
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim()
@@ -35,7 +40,7 @@ export function getGoogleOAuthConfig(origin: string): GoogleOAuthConfig {
   return {
     clientId,
     clientSecret,
-    redirectUri: `${origin.replace(/\/$/, '')}/api/auth/google/callback`,
+    redirectUri: buildGoogleOAuthRedirectUri(origin),
   }
 }
 
@@ -104,4 +109,12 @@ export function sanitizeAuthRedirect(path: string | null): string {
     return '/'
   }
   return path
+}
+
+export function buildLoginErrorRedirect(message: string, redirect = '/') {
+  const params = new URLSearchParams({
+    error: message,
+    redirect: sanitizeAuthRedirect(redirect),
+  })
+  return `/login?${params.toString()}`
 }

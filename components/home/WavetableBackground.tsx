@@ -24,6 +24,8 @@ const WavetableBackground = forwardRef<WavetableBackgroundHandle, WavetableBackg
 
     useImperativeHandle(ref, () => ({
       setParams: (next) => sceneRef.current?.setParams(next),
+      triggerRippleAtClient: (clientX, clientY) =>
+        sceneRef.current?.triggerRippleAtClient(clientX, clientY) ?? false,
     }))
 
     const onReadyRef = useRef(onReady)
@@ -42,7 +44,7 @@ const WavetableBackground = forwardRef<WavetableBackgroundHandle, WavetableBackg
       const mountGen = ++mountGenRef.current
       const abort = new AbortController()
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const maxDpr = 2
+      const maxDpr = Math.min(1.25, window.devicePixelRatio || 1)
       const cleanupFns: (() => void)[] = []
 
       const destroyScene = (scene: WavetableScene | null) => {
@@ -68,6 +70,8 @@ const WavetableBackground = forwardRef<WavetableBackgroundHandle, WavetableBackg
 
           const handle: WavetableBackgroundHandle = {
             setParams: (next) => scene.setParams(next),
+            triggerRippleAtClient: (clientX, clientY) =>
+              scene.triggerRippleAtClient(clientX, clientY),
           }
           onReadyRef.current?.(handle)
 

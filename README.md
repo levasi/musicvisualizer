@@ -6,16 +6,29 @@ A production-ready **cinematic music visualizer studio** built with **Next.js**,
 
 ```bash
 npm install
+npm run setup:env   # creates .env.local with AUTH_SECRET
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000)
 
-Set `AUTH_SECRET` (min 16 characters) and Google OAuth credentials before running in production:
+Add Google OAuth credentials to `.env.local` (see `.env.example`):
 
 - `GOOGLE_CLIENT_ID` — OAuth 2.0 client ID from [Google Cloud Console](https://console.cloud.google.com/)
 - `GOOGLE_CLIENT_SECRET` — OAuth client secret
-- Add authorized redirect URI: `http://localhost:3000/api/auth/google/callback` (and your production URL)
+- Add **both** authorized redirect URIs in Google Cloud:
+  - `http://localhost:3000/api/auth/google/callback` (local)
+  - `https://musicvisualizer-one.vercel.app/api/auth/google/callback` (production)
+
+### Production ([musicvisualizer-one.vercel.app](https://musicvisualizer-one.vercel.app))
+
+In the Vercel project dashboard → **Settings → Environment Variables**, set:
+
+- `AUTH_SECRET` — same as local (min 16 characters)
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+
+Redeploy after adding variables. OAuth uses the request origin automatically, so no extra URL env var is required.
 
 ## Main features
 

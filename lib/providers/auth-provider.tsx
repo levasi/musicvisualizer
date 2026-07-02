@@ -8,6 +8,7 @@ interface AuthContextValue {
   loaded: boolean
   pending: boolean
   isLoggedIn: boolean
+  googleAuthConfigured: boolean
   fetchUser: () => Promise<void>
   signInWithGoogle: (redirect?: string) => void
   logout: () => Promise<void>
@@ -19,14 +20,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [pending, setPending] = useState(false)
+  const [googleAuthConfigured, setGoogleAuthConfigured] = useState(false)
 
   const fetchUser = useCallback(async () => {
     try {
       const res = await fetch('/api/auth/me')
       const data = await res.json()
       setUser(data.user ?? null)
+      setGoogleAuthConfigured(Boolean(data.googleAuthConfigured))
     } catch {
       setUser(null)
+      setGoogleAuthConfigured(false)
     } finally {
       setLoaded(true)
     }
@@ -37,12 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchUser])
 
   const signInWithGoogle = useCallback((redirect = '/') => {
+    if (!googleAuthConfigured) return
     setPending(true)
     const params = new URLSearchParams()
     if (redirect) params.set('redirect', redirect)
     const query = params.toString()
     window.location.href = query ? `/api/auth/google?${query}` : '/api/auth/google'
-  }, [])
+  }, [googleAuthConfigured])
 
   const logout = useCallback(async () => {
     setPending(true)
@@ -60,11 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loaded,
       pending,
       isLoggedIn: !!user,
+      googleAuthConfigured,
       fetchUser,
       signInWithGoogle,
       logout,
     }),
-    [user, loaded, pending, fetchUser, signInWithGoogle, logout],
+    [user, loaded, pending, googleAuthConfigured, fetchUser, signInWithGoogle, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

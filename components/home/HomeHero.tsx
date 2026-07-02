@@ -65,7 +65,9 @@ export function HomeHero() {
   }, [])
 
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    if (backgroundMode !== 'musical-notes' || e.button !== 0) return
+    if (e.button !== 0) return
+    if (backgroundMode !== 'musical-notes') return
+
     const rect = e.currentTarget.getBoundingClientRect()
     notesBgRef.current?.triggerBurst(
       (e.clientX - rect.left) / rect.width,
@@ -106,7 +108,7 @@ export function HomeHero() {
         className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_80%_60%_at_70%_40%,color-mix(in_oklch,var(--primary)_12%,transparent),transparent)]"
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-20 w-full">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-20 w-full pointer-events-none">
         <div className="max-w-2xl">
           <motion.div
             initial={hydrated ? { opacity: 0, y: 12 } : false}
@@ -144,7 +146,7 @@ export function HomeHero() {
           </motion.p>
 
           <motion.div
-            className="mt-8 flex flex-wrap gap-3"
+            className="mt-8 flex flex-wrap gap-3 pointer-events-auto"
             initial={hydrated ? { opacity: 0, y: 16 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.55, delay: 0.24 }}
@@ -170,21 +172,6 @@ export function HomeHero() {
               <Link href="#templates">Browse Templates</Link>
             </Button>
           </motion.div>
-
-          <motion.p
-            className="mt-8 text-sm text-muted-foreground/80"
-            initial={hydrated ? { opacity: 0 } : false}
-            animate={hydrated ? { opacity: 1 } : false}
-            transition={{ delay: 0.4 }}
-          >
-            Free to try · No install · Start with{' '}
-            <Link
-              href={`/editor?template=${firstTemplate}`}
-              className="text-primary/80 hover:text-primary underline-offset-2 hover:underline"
-            >
-              {STUDIO_TEMPLATES[0]?.name ?? 'a template'}
-            </Link>
-          </motion.p>
         </div>
       </div>
     </section>
