@@ -107,7 +107,7 @@ export function AudioPlayer({
     return (
       <div
         className={cn(
-          'shrink-0 px-4 py-3 backdrop-blur-sm',
+          'shrink-0 px-4 py-3 backdrop-blur-sm border-t border-border',
           className,
         )}
       >
@@ -138,10 +138,9 @@ export function AudioPlayer({
           <div className="flex items-center justify-center gap-1 flex-1">
             <Button
               type="button"
-              variant="ghost"
+              variant="onDark"
               size="icon"
               appButton="audio-restart"
-              className="text-white/50 hover:text-white hover:bg-white/5"
               disabled={!isReady}
               title="Restart"
               onClick={onRestart}
@@ -150,10 +149,9 @@ export function AudioPlayer({
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="onDark"
               size="icon"
               appButton="audio-skip-back"
-              className="text-white/50 hover:text-white hover:bg-white/5"
               disabled={!isReady}
               title="Skip back 5s"
               onClick={() => seekBy(-5)}
@@ -162,9 +160,9 @@ export function AudioPlayer({
             </Button>
             <Button
               type="button"
-              size="icon"
+              variant="play"
+              size="play"
               appButton="audio-play-pause"
-              className="size-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/30 border-0"
               disabled={!isReady}
               onClick={isPlaying ? onPause : onPlay}
             >
@@ -172,10 +170,9 @@ export function AudioPlayer({
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="onDark"
               size="icon"
               appButton="audio-skip-forward"
-              className="text-white/50 hover:text-white hover:bg-white/5"
               disabled={!isReady}
               title="Skip forward 5s"
               onClick={() => seekBy(5)}
@@ -187,10 +184,9 @@ export function AudioPlayer({
           <div ref={volumeRootRef} className="flex items-center gap-2 shrink-0">
             <Button
               type="button"
-              variant="ghost"
+              variant="onDark"
               size="icon"
               appButton="audio-mute-toggle"
-              className="text-white/50 hover:text-white hover:bg-white/5"
               disabled={!isReady}
               onClick={onToggleMute}
             >
@@ -212,10 +208,10 @@ export function AudioPlayer({
             />
             <Button
               type="button"
-              variant="ghost"
+              variant="onDark"
               size="icon"
               appButton="audio-settings"
-              className="text-white/40 hover:text-white hover:bg-white/5"
+              className="text-white/40"
               disabled
               title="Settings"
             >

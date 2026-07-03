@@ -30,7 +30,7 @@ function isVisualizerReady(handle: MusicVisualizerHandle | null) {
 
 function MobileEditorNotice() {
   return (
-    <div className="studio-editor studio-shell h-dvh max-h-dvh flex items-center justify-center bg-background text-foreground p-6">
+    <div className="studio-editor studio-shell h-dvh max-h-dvh flex items-center justify-center text-foreground p-6">
       <div className="max-w-md text-center space-y-4">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-2">
           <svg
@@ -334,7 +334,7 @@ function DesktopEditor() {
           {visualizer?.state ? (
             <div
               data-editor-chrome
-              className="shrink-0 flex flex-col max-h-[min(34vh,360px)] overflow-y-auto studio-sidebar-scroll"
+              className="shrink-0 flex flex-col max-h-[min(34vh,360px)] overflow-y-auto"
             >
               <AudioPlayer
                 variant="studio"

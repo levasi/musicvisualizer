@@ -1077,7 +1077,7 @@ export function AudioFrequencyGraph({
           ref={wrapRef}
           className={cn(
             'freq-graph-canvas-wrap relative rounded-lg border overflow-hidden touch-none select-none',
-            isDark ? 'dark border-white/[0.08] bg-[#0e0e14]' : 'border-border bg-muted',
+            isDark ? 'dark border-white/[0.08]' : 'border-border bg-muted',
           )}
           onPointerDown={onWrapPointerDown}
           onDoubleClick={onWrapDoubleClick}
@@ -1257,7 +1257,7 @@ export function AudioFrequencyGraph({
                   className={cn(
                     'h-7 px-2 rounded-md border text-xs font-semibold outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 shrink-0',
                     isDark
-                      ? 'border-white/15 bg-[#0e0e14] text-white'
+                      ? 'border-white/15 text-white'
                       : 'border-input bg-background text-foreground',
                   )}
                   onChange={(e) => setDraftBandName(e.target.value)}
@@ -1287,7 +1287,7 @@ export function AudioFrequencyGraph({
                   className={cn(
                     'h-7 px-2 rounded-md border text-xs font-semibold tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 shrink-0',
                     isDark
-                      ? 'border-white/15 bg-[#0e0e14] text-white'
+                      ? 'border-white/15 text-white'
                       : 'border-input bg-background text-foreground',
                   )}
                   onChange={(e) => setDraftBandHz(e.target.value)}

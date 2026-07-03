@@ -116,11 +116,15 @@
   }
 
   html {
-    @apply antialiased font-sans;
+    @apply antialiased font-sans bg-card;
   }
 
   body {
-    @apply text-foreground font-sans;
+    @apply text-foreground font-sans overflow-x-hidden;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
   }
 }
 
@@ -130,7 +134,7 @@
   }
 
   .studio-icon-btn {
-    @apply shrink-0 w-6 h-6 inline-flex items-center justify-center rounded-md text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-muted-foreground;
+    @apply shrink-0 w-6 h-6 inline-flex items-center justify-center rounded-md text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-muted-foreground;
   }
 
   .studio-panel-section {

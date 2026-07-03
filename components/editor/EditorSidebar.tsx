@@ -67,14 +67,16 @@ export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSideb
       </nav>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="flex h-full min-h-0 w-[min(100vw-3rem,300px)] flex-col overflow-hidden sm:w-[300px]">
+        <div className="flex h-full min-h-0 w-[300px] flex-col overflow-hidden">
           {tab === 'layers' ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
           ) : null}
           {tab === 'audio' && audioPanel ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{audioPanel}</div>
           ) : null}
-          {tab === 'export' && exportPanel ? exportPanel : null}
+          {tab === 'export' && exportPanel ? (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{exportPanel}</div>
+          ) : null}
           {tab !== 'layers' && tab !== 'audio' && tab !== 'export' ? (
             <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-muted-foreground">
               <p className="mb-1 font-medium text-foreground/60">{SIDEBAR_TABS.find((t) => t.id === tab)?.label}</p>

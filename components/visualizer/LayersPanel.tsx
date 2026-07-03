@@ -525,8 +525,8 @@ export function LayersPanel({
       className={cn(
         'studio-panel flex flex-col gap-0 py-0 min-h-0',
         isStudio
-          ? 'h-full overflow-hidden bg-transparent border-0 shadow-none rounded-none text-white'
-          : 'bg-card border-border',
+          ? 'min-h-0 flex-1 overflow-hidden bg-transparent border-0 shadow-none rounded-none text-white'
+          : 'min-h-0 flex-1 bg-card border-border',
         className,
       )}
     >
@@ -541,15 +541,10 @@ export function LayersPanel({
         </CardTitle>
         <Button
           type="button"
-          variant="ghost"
+          variant={isStudio ? 'onDark' : 'ghost'}
           size="icon-sm"
           appButton="layers-add"
-          className={cn(
-            'size-7',
-            isStudio
-              ? 'text-white/50 hover:text-white hover:bg-white/10'
-              : 'text-muted-foreground',
-          )}
+          className={cn(isStudio && 'hover:bg-white/10', !isStudio && 'text-muted-foreground')}
           title="Add layer"
           onClick={(e) => toggleAddMenu(HEADER_ADD_MENU_INDEX, e)}
         >
@@ -575,7 +570,7 @@ export function LayersPanel({
         onChange={onImageSelect}
       />
 
-      <div>
+      <div className="studio-sidebar-scroll min-h-0 flex-1 overflow-y-auto">
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const text = layer.type === 'text' ? asText(layer) : null
@@ -756,12 +751,9 @@ export function LayersPanel({
                       <div className={cn('p-2 border-t flex gap-2', isStudio ? 'border-white/[0.06]' : 'border-border')}>
                         <Button
                           type="button"
+                          variant={isStudio ? 'cta' : 'default'}
                           appButton="layer-image-upload"
-                          className={cn(
-                            'flex-1 text-sm',
-                            isStudio &&
-                            'bg-primary hover:bg-primary/90 text-primary-foreground border-0',
-                          )}
+                          className="flex-1 text-sm"
                           onClick={() => triggerUpload(layer.id)}
                         >
                           {img.imageUrl ? 'Replace image' : 'Upload image'}
@@ -769,10 +761,10 @@ export function LayersPanel({
                         {img.imageUrl && (
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant={isStudio ? 'onDark' : 'ghost'}
                             size="sm"
                             appButton="layer-image-remove"
-                            className={cn('px-3', isStudio && 'text-white/60 hover:text-white hover:bg-white/5')}
+                            className="px-3"
                             onClick={() => patchLayer(layer.id, { imageUrl: null })}
                           >
                             Remove

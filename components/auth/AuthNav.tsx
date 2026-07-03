@@ -94,10 +94,10 @@ export function AuthNav({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
+              variant="avatar"
               size="icon-sm"
               appButton="auth-user-menu"
-              className="size-8 rounded-full p-0 border-0 shadow-none hover:bg-accent/60 cursor-pointer"
+              className={cn('cursor-pointer', className)}
               title={user.email}
               aria-label={`Account menu for ${userLabel(user)}`}
             >
@@ -144,7 +144,7 @@ export function AuthNav({
   }
 
   return (
-    <Button variant="outline" size="sm" appButton="auth-sign-in-google" className={className} onClick={onSignIn}>
+    <Button variant="surface" size="sm" appButton="auth-sign-in-google" className={className} onClick={onSignIn}>
       Sign in with Google
     </Button>
   )

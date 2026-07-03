@@ -39,11 +39,12 @@ export function HomeHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <AuthNav className="border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground" />
+          <AuthNav />
           <Button
+            variant="cta"
             size="sm"
             appButton="home-header-get-started"
-            className="hidden sm:inline-flex bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-lg shadow-primary/20"
+            className="hidden sm:inline-flex"
             asChild
           >
             <Link href="/editor">Get Started</Link>

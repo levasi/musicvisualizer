@@ -25,7 +25,7 @@ export function EditorExportPanel({
   const isBusy = exportStatus != null && exportStatus !== 'idle'
 
   return (
-    <Card className="flex h-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none">
+    <Card className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none">
       <CardHeader className="shrink-0 space-y-0 border-b border-white/[0.08] px-4 py-3">
         <CardTitle className="text-sm font-semibold tracking-wide text-white">Export</CardTitle>
       </CardHeader>
@@ -37,10 +37,11 @@ export function EditorExportPanel({
 
         <Button
           type="button"
+          variant="cta"
           size="sm"
           appButton="editor-export-video"
           disabled={!canExport}
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-lg shadow-primary/25 gap-2"
+          className="w-full"
           onClick={onExport}
         >
           <Upload className="size-3.5" aria-hidden />

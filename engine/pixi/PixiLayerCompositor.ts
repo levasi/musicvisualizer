@@ -585,17 +585,11 @@ export class PixiLayerCompositor {
       const entry = this.layerSprites.get(layer.id)
       if (!entry) continue
 
-      if (
-        this.layerSelectionEnabled
-        && (layer.type === 'text' || layer.type === 'timer')
-      ) {
+      let transformLayer = layer as ImageLayer | TextLikeLayer
+      if (this.layerSelectionEnabled && (layer.type === 'text' || layer.type === 'timer')) {
         const styled = layer as TextLikeLayer
         const preview = this.textTransform.getDragPreview(layer.id)
-        const effective = preview ? { ...styled, ...preview } : styled
-        this.fitTextLayer(entry, effective, ctx)
-        this.applyTransform(entry, effective, ctx)
-        entry.sprite.alpha = layer.opacity
-        continue
+        transformLayer = preview ? { ...styled, ...preview } : styled
       }
 
       const deltas = computeLayerModulationDeltas(
@@ -616,7 +610,7 @@ export class PixiLayerCompositor {
 
       this.applyTransform(
         entry,
-        layer as ImageLayer | TextLikeLayer,
+        transformLayer,
         ctx,
         flipH,
         flipV,
