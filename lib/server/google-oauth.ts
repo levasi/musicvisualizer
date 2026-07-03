@@ -111,10 +111,15 @@ export function sanitizeAuthRedirect(path: string | null): string {
   return path
 }
 
-export function buildLoginErrorRedirect(message: string, redirect = '/') {
+/** Next.js 15+ requires absolute URLs in NextResponse.redirect(). */
+export function buildAbsoluteRedirect(origin: string, path: string): string {
+  return new URL(sanitizeAuthRedirect(path), origin).href
+}
+
+export function buildLoginErrorRedirect(origin: string, message: string, redirect = '/') {
   const params = new URLSearchParams({
     error: message,
     redirect: sanitizeAuthRedirect(redirect),
   })
-  return `/login?${params.toString()}`
+  return new URL(`/login?${params.toString()}`, origin).href
 }

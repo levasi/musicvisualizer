@@ -14,6 +14,7 @@ import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
 import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph'
 import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar } from '@/components/editor/EditorSidebar'
+import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
 import { EditorCanvasTools } from '@/components/editor/EditorCanvasTools'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
 import { useVisualizerSettings } from '@/lib/hooks/useVisualizerSettings'
@@ -228,8 +229,6 @@ function DesktopEditor() {
         exportProgress={visualizer?.exportProgress}
         menuOpen={menuOpen}
         projectName={projectName}
-        projectBpm={settings.projectBpm}
-        audioFileName={audioFileName}
         projects={projects}
         projectsLoading={projectsLoading}
         saveAsMode={saveAsMode}
@@ -255,8 +254,6 @@ function DesktopEditor() {
         onOpenProject={(id) => void openProject(id)}
         onDelete={(event) => void removeProject(event.id, event.name)}
         onLogin={goToLogin}
-        onAudioSelect={(file) => void onFileSelect(file)}
-        onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
         onExport={() => void visualizerRef.current?.exportFullVideo()}
         onStopExport={() => void visualizerRef.current?.stopExportEarly()}
       />
@@ -274,7 +271,16 @@ function DesktopEditor() {
       />
 
       <main className="flex-1 min-h-0 flex overflow-hidden">
-        <EditorSidebar>
+        <EditorSidebar
+          audioPanel={
+            <EditorAudioPanel
+              audioFileName={audioFileName}
+              projectBpm={settings.projectBpm}
+              onAudioSelect={(file) => void onFileSelect(file)}
+              onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
+            />
+          }
+        >
           <LayersPanel
             settings={settings}
             variant="studio"
@@ -290,6 +296,9 @@ function DesktopEditor() {
               <EditorCanvasTools
                 value={settings.aspectRatio}
                 onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
+                isFullscreen={visualizer?.isFullscreen ?? false}
+                isFullscreenSupported={visualizer?.isFullscreenSupported ?? false}
+                onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
               />
               <MusicVisualizer
                 ref={visualizerRef}

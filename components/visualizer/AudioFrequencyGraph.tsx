@@ -44,6 +44,8 @@ const BAR_COUNT = 72
 const MIN_HZ = 20
 const MAX_HZ = 16_000
 const BAND_DRAG_THRESHOLD_PX = 4
+/** Sidebar spectrum graph — 30fps is enough and cuts idle CPU use. */
+const GRAPH_TARGET_FPS = 30
 /** CSS px reserved at top of graph for band label pills. */
 const BAND_PILL_STRIP_HEIGHT_PX = 28
 
@@ -116,10 +118,9 @@ function resolveBandOverlayStyle(
   level: number,
   selectedBandId: string | null,
   bandId: string,
-  el: Element | null,
+  primary: string,
   dark: boolean,
 ): BandOverlayStyle {
-  const primary = readThemeColor('--primary', el)
   const isHit = level >= 0.95
   const isSelected = selectedBandId === bandId
   const isActive = level > 0.12
@@ -258,6 +259,11 @@ export function AudioFrequencyGraph({
 
   const bandHitLevelsRef = useRef(bandHitLevels)
   bandHitLevelsRef.current = bandHitLevels
+
+  const primaryColorRef = useRef('')
+  useEffect(() => {
+    primaryColorRef.current = readThemeColor('--primary', wrapRef.current)
+  }, [theme, canvasLayoutTick])
 
   useEffect(() => {
     if (!selectedBandId) {
@@ -412,7 +418,7 @@ export function AudioFrequencyGraph({
       level,
       selectedBandIdRef.current,
       bandId,
-      wrapRef.current,
+      primaryColorRef.current,
       dark,
     )
   }, [])
@@ -807,7 +813,6 @@ export function AudioFrequencyGraph({
     const canvas = canvasRef.current
     if (!canvas) return
 
-    resizeCanvas()
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
@@ -915,7 +920,6 @@ export function AudioFrequencyGraph({
     customBandOverlayStyle,
     drawIsolatedBand,
     getFrame,
-    resizeCanvas,
   ])
 
   const drawRef = useRef(draw)
@@ -960,7 +964,14 @@ export function AudioFrequencyGraph({
 
     let rafId = 0
     let frameCount = 0
-    const tick = () => {
+    let lastDrawMs = 0
+    const minFrameMs = 1000 / GRAPH_TARGET_FPS
+    const tick = (now: number) => {
+      if (document.hidden) {
+        rafId = requestAnimationFrame(tick)
+        return
+      }
+
       frameCount += 1
       const audioFrame = getFrameRef.current?.()
       if (audioFrame?.data?.length && audioFrame.isActive && frequencyBandsRef.current.length) {
@@ -987,9 +998,13 @@ export function AudioFrequencyGraph({
         syncBandHitLevelsStateRef.current()
       }
 
-      drawRef.current()
+      if (now - lastDrawMs >= minFrameMs) {
+        lastDrawMs = now
+        drawRef.current()
+      }
       rafId = requestAnimationFrame(tick)
     }
+    resizeCanvas()
     rafId = requestAnimationFrame(tick)
 
     const onKeyDownHandler = (event: KeyboardEvent) => onKeyDownRef.current(event)
@@ -1057,18 +1072,6 @@ export function AudioFrequencyGraph({
         className,
       )}
     >
-      <CardHeader
-        className={cn('px-4 py-2.5 border-b shrink-0', isDark ? 'border-white/[0.08]' : '')}
-      >
-        <CardTitle
-          className={cn(
-            'text-[11px] font-semibold uppercase tracking-widest',
-            isDark ? 'text-white/55' : 'text-sm font-medium normal-case tracking-normal',
-          )}
-        >
-          Frequency spectrum
-        </CardTitle>
-      </CardHeader>
       <CardContent className="px-3 py-2.5">
         <div
           ref={wrapRef}

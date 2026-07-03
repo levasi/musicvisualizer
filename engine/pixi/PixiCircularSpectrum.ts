@@ -10,8 +10,10 @@ function sampleBarValues(
   barCount: number,
   sensitivity: number,
   elapsed: number,
+  reuse?: Float32Array,
 ): Float32Array {
-  const values = new Float32Array(barCount)
+  const values =
+    reuse && reuse.length === barCount ? reuse : new Float32Array(barCount)
 
   if (frequencyData && frequencyData.length > 0) {
     const step = frequencyData.length / barCount
@@ -54,51 +56,28 @@ function drawConcentricRings(
   cfg: CircularSpectrumSettings,
   halfMin: number,
   values: Float32Array,
-  elapsed: number,
   lineColor: number,
   sensitivity: number,
 ) {
   const innerR = cfg.innerRadius * halfMin
   const band = cfg.maxBarLength * halfMin * 2.4
   const ringCount = Math.max(8, Math.min(120, Math.round(cfg.ringCount || 52)))
-  const segments = Math.max(160, cfg.barCount * 2)
   const lineW = Math.max(0.35, cfg.barWidth * 0.2)
+
+  let audioAvg = 0
+  for (let i = 0; i < values.length; i++) audioAvg += values[i]!
+  audioAvg /= values.length
+  const pulse = audioAvg * audioAvg * 0.03 * sensitivity
 
   for (let ring = 0; ring < ringCount; ring++) {
     const ringT = ring / Math.max(1, ringCount - 1)
-    const baseR = innerR + ringT * band
-    const ringPhase = elapsed * 0.22 + ring * 0.13
-    let started = false
+    const r = (innerR + ringT * band) * (1 + pulse)
 
-    for (let i = 0; i <= segments; i++) {
-      const theta = (i / segments) * Math.PI * 2
-      const specIdx = Math.floor((i / segments) * values.length) % values.length
-      const audio = values[specIdx]!
-
-      const wave =
-        Math.sin(theta * 4 + ringPhase) * 0.52 +
-        Math.sin(theta * 9 - ringPhase * 0.75 + ring * 0.08) * 0.3 +
-        Math.sin(theta * 17 + ringPhase * 1.35) * 0.15 +
-        Math.sin(theta * 23 - ringPhase * 0.45 + ring * 0.19) * 0.08
-
-      const spike = audio * audio
-      const amp = baseR * (0.014 + spike * 0.07 * sensitivity)
-      const r = baseR + wave * amp
-      const x = Math.cos(theta) * r
-      const y = Math.sin(theta) * r
-
-      if (!started) {
-        graphics.moveTo(x, y)
-        started = true
-      } else {
-        graphics.lineTo(x, y)
-      }
-    }
-
+    graphics.circle(0, 0, r)
     graphics.stroke({
       width: lineW,
       color: lineColor,
-      alpha: cfg.opacity * (0.28 + ringT * 0.55),
+      alpha: cfg.opacity,
       cap: 'round',
       join: 'round',
     })
@@ -113,6 +92,7 @@ export class PixiCircularSpectrum {
   private readonly graphics: Graphics
   private rotationDeg = 0
   private disposed = false
+  private barValues: Float32Array | null = null
 
   constructor(parent: Container) {
     this.container = new Container()
@@ -148,7 +128,14 @@ export class PixiCircularSpectrum {
       const innerR = cfg.innerRadius * halfMin
       const maxLen = cfg.maxBarLength * halfMin
       const barCount = cfg.barCount
-      const values = sampleBarValues(frequencyData, barCount, settings.sensitivity, elapsed)
+      const values = sampleBarValues(
+        frequencyData,
+        barCount,
+        settings.sensitivity,
+        elapsed,
+        this.barValues && this.barValues.length === barCount ? this.barValues : undefined,
+      )
+      this.barValues = values
 
       if (!safeGraphicsClear(this.graphics)) {
         this.container.visible = false
@@ -162,12 +149,12 @@ export class PixiCircularSpectrum {
       const [sr, sg, sb] = hexToRgb(settings.secondaryColor)
 
       if (cfg.style === 'concentric') {
+        this.graphics.alpha = 1
         drawConcentricRings(
           this.graphics,
           cfg,
           halfMin,
           values,
-          elapsed,
           concentricLineColor(settings.primaryColor),
           settings.sensitivity,
         )

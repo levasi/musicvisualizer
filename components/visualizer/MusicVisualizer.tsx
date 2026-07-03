@@ -71,6 +71,8 @@ export interface MusicVisualizerHandle extends VisualizerAPI {
   playbackMuted: boolean
   setPlaybackVolume: (v: number) => void
   togglePlaybackMute: () => void
+  isFullscreen: boolean
+  isFullscreenSupported: boolean
 }
 
 export interface MusicVisualizerComponentProps extends MusicVisualizerProps {
@@ -271,15 +273,18 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     }, [analyzer.audioContext, analyzer.analyser])
 
     const hasLayerContent = useMemo(
-      () =>
-        (settings.layers ?? []).some((l) => {
+      () => {
+        if (settings.circularSpectrum?.enabled) return true
+        return (settings.layers ?? []).some((l) => {
           if (!l.visible) return false
+          if (l.type === 'specific') return true
           if (l.type === 'image') return !!(l as ImageLayer).imageUrl
           if (l.type === 'text') return !!(l as import('@/types/layers').TextLayer).text.trim()
           if (l.type === 'timer') return true
           return false
-        }),
-      [settings.layers],
+        })
+      },
+      [settings.layers, settings.circularSpectrum?.enabled],
     )
     const canvasIsBlank = useWebGL && !hasLayerContent
 
@@ -327,11 +332,18 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       if (!onTimeupdate) return
       let rafId = 0
       const pushTimeupdate = () => {
-        onTimeupdate({
-          currentTime: analyzerRef.current.state.currentTime,
-          duration: analyzerRef.current.state.duration,
-          progress: analyzerRef.current.state.progress,
-        })
+        const a = analyzerRef.current
+        const el = audioElRef.current
+        const playing =
+          a.state.isPlaying ||
+          !!(el && !el.paused && !el.ended && el.readyState >= 2)
+        if (playing) {
+          onTimeupdate({
+            currentTime: a.state.currentTime,
+            duration: a.state.duration,
+            progress: a.state.progress,
+          })
+        }
         rafId = requestAnimationFrame(pushTimeupdate)
       }
       rafId = requestAnimationFrame(pushTimeupdate)
@@ -520,6 +532,12 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         },
         setPlaybackVolume: (v: number) => analyzerRef.current.setPlaybackVolume(v),
         togglePlaybackMute: () => analyzerRef.current.togglePlaybackMute(),
+        get isFullscreen() {
+          return isFullscreen
+        },
+        get isFullscreenSupported() {
+          return isSupported
+        },
       }),
       [
         api,
@@ -529,6 +547,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         exportStatus,
         fileName,
         isExporting,
+        isFullscreen,
+        isSupported,
         onFileSelect,
         seekWithReset,
         stopExportEarly,
@@ -558,15 +578,15 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         <audio ref={attachAudioElementRef} className="hidden" preload="auto" />
 
         <div ref={previewRef} className={previewClassName}>
-          <div className="preview-stage-toolbar absolute top-3 right-3 z-30 flex items-center gap-2">
-            {isSupported && (
+          {showControls && isSupported ? (
+            <div className="preview-stage-toolbar absolute top-3 right-3 z-30 flex items-center gap-2">
               <PreviewFullscreenButton
                 isFullscreen={isFullscreen}
                 className="border-white/12 bg-[#141418]/90 text-white/75 hover:bg-white/10 hover:text-white"
                 onToggle={() => void toggleFullscreen()}
               />
-            )}
-          </div>
+            </div>
+          ) : null}
 
           {useWebGL ? (
             <VisualizerPixi

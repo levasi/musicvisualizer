@@ -19,8 +19,6 @@ interface EditorHeaderProps {
   exportProgress?: number
   menuOpen: boolean
   projectName: string
-  projectBpm: number
-  audioFileName: string
   projects: StoredProjectMeta[]
   projectsLoading: boolean
   saveAsMode: boolean
@@ -36,8 +34,6 @@ interface EditorHeaderProps {
   onOpenProject: (id: string) => void
   onDelete: (event: { id: string; name: string }) => void
   onLogin: () => void
-  onAudioSelect: (file: File) => void
-  onProjectBpmChange: (value: number) => void
   onExport: () => void
   onStopExport?: () => void
   isForkedBuiltinTemplate?: boolean
@@ -57,8 +53,6 @@ export function EditorHeader({
   exportProgress,
   menuOpen,
   projectName,
-  projectBpm,
-  audioFileName,
   projects,
   projectsLoading,
   saveAsMode,
@@ -74,8 +68,6 @@ export function EditorHeader({
   onOpenProject,
   onDelete,
   onLogin,
-  onAudioSelect,
-  onProjectBpmChange,
   onExport,
   onStopExport,
   isForkedBuiltinTemplate,
@@ -118,8 +110,6 @@ export function EditorHeader({
             open={menuOpen}
             onOpenChange={onOpenChange}
             projectName={projectName}
-            projectBpm={projectBpm}
-            audioFileName={audioFileName}
             projects={projects}
             projectsLoading={projectsLoading}
             busy={projectBusy}
@@ -135,8 +125,6 @@ export function EditorHeader({
             onDelete={onDelete}
             onLogin={onLogin}
             onToggle={onToggleMenu}
-            onAudioSelect={onAudioSelect}
-            onProjectBpmChange={onProjectBpmChange}
             isForkedBuiltinTemplate={isForkedBuiltinTemplate}
             forkTemplateName={forkTemplateName}
             onSaveAsTemplate={onSaveAsTemplate}

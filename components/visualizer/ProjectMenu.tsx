@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { StoredProjectMeta } from '@/utils/projectStore'
-import { AudioUploader } from '@/components/visualizer/AudioUploader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
 export interface ProjectMenuProps {
@@ -15,8 +13,6 @@ export interface ProjectMenuProps {
   busy: boolean
   currentProjectId: string | null
   projectName: string
-  projectBpm: number
-  audioFileName: string
   isDirty: boolean
   saveAsMode: boolean
   isLoggedIn: boolean
@@ -29,8 +25,6 @@ export interface ProjectMenuProps {
   onSetDraftName: (name: string) => void
   onDelete: (payload: { id: string; name: string }) => void
   onLogin: () => void
-  onAudioSelect: (file: File) => void
-  onProjectBpmChange: (value: number) => void
   triggerClassName?: string
   isForkedBuiltinTemplate?: boolean
   forkTemplateName?: string | null
@@ -59,8 +53,6 @@ export function ProjectMenu({
   busy,
   currentProjectId,
   projectName,
-  projectBpm,
-  audioFileName,
   isDirty,
   saveAsMode,
   isLoggedIn,
@@ -73,8 +65,6 @@ export function ProjectMenu({
   onSetDraftName,
   onDelete,
   onLogin,
-  onAudioSelect,
-  onProjectBpmChange,
   triggerClassName,
   isForkedBuiltinTemplate,
   forkTemplateName,
@@ -150,12 +140,6 @@ export function ProjectMenu({
       return
     }
     onSaveAs()
-  }
-
-  function onBpmInput(event: React.ChangeEvent<HTMLInputElement>) {
-    const raw = Number(event.target.value)
-    const bpm = Number.isFinite(raw) ? Math.max(0, Math.min(200, Math.round(raw))) : 0
-    onProjectBpmChange(bpm)
   }
 
   useEffect(() => {
@@ -309,35 +293,6 @@ export function ProjectMenu({
                 </Button>
               </div>
             )}
-          </div>
-
-          <div className="px-3 py-2.5 border-b border-border space-y-2">
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Audio</p>
-              {audioFileName && (
-                <p className="text-[10px] text-muted-foreground mb-2 truncate" title={audioFileName}>
-                  Current: {audioFileName}
-                </p>
-              )}
-              <AudioUploader compact onSelect={onAudioSelect} />
-            </div>
-
-            <Label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground font-normal">
-              <span className="flex items-center justify-between gap-2">
-                <span>BPM</span>
-                <span className="text-[10px] normal-case tracking-normal text-muted-foreground">0 = auto</span>
-              </span>
-              <Input
-                type="number"
-                min={0}
-                max={200}
-                step={1}
-                className="text-sm normal-case tracking-normal"
-                value={projectBpm}
-                placeholder="Auto"
-                onChange={onBpmInput}
-              />
-            </Label>
           </div>
 
           <div className="p-1.5 flex flex-col gap-0.5 border-b border-border">

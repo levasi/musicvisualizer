@@ -1,11 +1,21 @@
 import { cookies } from 'next/headers'
 import { SignJWT, jwtVerify } from 'jose'
+import type { NextResponse } from 'next/server'
 import type { AuthUser } from '@/types/auth'
 import { getAuthSecret } from './api-error'
 import { getDatabase, type UserRow } from './database'
 
-const COOKIE_NAME = 'mv_session'
+export const SESSION_COOKIE_NAME = 'mv_session'
+const COOKIE_NAME = SESSION_COOKIE_NAME
 const MAX_AGE_SEC = 60 * 60 * 24 * 30
+
+export const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax' as const,
+  path: '/',
+  maxAge: MAX_AGE_SEC,
+}
 
 interface SessionPayload {
   sub: string
@@ -39,13 +49,11 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
 
 export async function setSessionCookie(token: string) {
   const cookieStore = await cookies()
-  cookieStore.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: MAX_AGE_SEC,
-  })
+  cookieStore.set(COOKIE_NAME, token, SESSION_COOKIE_OPTIONS)
+}
+
+export function applySessionCookie(response: NextResponse, token: string) {
+  response.cookies.set(COOKIE_NAME, token, SESSION_COOKIE_OPTIONS)
 }
 
 export async function clearSessionCookie() {

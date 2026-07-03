@@ -107,7 +107,7 @@ export function AudioPlayer({
     return (
       <div
         className={cn(
-          'shrink-0 rounded-xl border border-white/[0.08] bg-[#121218]/90 px-4 py-3 backdrop-blur-sm',
+          'shrink-0 px-4 py-3 backdrop-blur-sm',
           className,
         )}
       >

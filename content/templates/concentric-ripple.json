@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "concentric-ripple",
   "name": "Concentric Ripple",
-  "description": "Procedural wavy concentric rings on black — fully code-generated, no image assets.",
+  "description": "Procedural concentric circles on black — fully code-generated, no image assets.",
   "category": "minimal",
   "tags": [
     "Circular",
