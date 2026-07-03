@@ -23,7 +23,7 @@ export interface WavetableParams {
 }
 
 export const DEFAULT_WAVETABLE_PARAMS: WavetableParams = {
-  amplitude: 0.2,
+  amplitude: 0.8,
   frequency: 3.5,
   lineCount: 81,
   samplesPerLine: 240,
@@ -32,17 +32,17 @@ export const DEFAULT_WAVETABLE_PARAMS: WavetableParams = {
   color: '#ffffff',
   noiseStrength: 0.76,
   cameraTilt: 0.62,
-  cameraYaw: -0.49,
+  cameraYaw: 0.56,
   cameraDistance: 23.3,
   opacity: 1,
-  fieldWidth: 51.5,
-  fieldDepth: 28,
-  fieldPositionX: 0,
-  fieldPositionY: 0,
-  fieldPositionZ: 0,
-  fieldRotationX: 0,
-  fieldRotationY: 0,
-  fieldRotationZ: 0,
+  fieldWidth: 20,
+  fieldDepth: 20.5,
+  fieldPositionX: 5.1,
+  fieldPositionY: -0.8,
+  fieldPositionZ: -5.7,
+  fieldRotationX: 9,
+  fieldRotationY: -18,
+  fieldRotationZ: 10,
   rippleIntensity: 0.05,
 }
 

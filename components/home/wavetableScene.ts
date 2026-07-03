@@ -24,6 +24,17 @@ const RIPPLE_SPEED = 11
 const RIPPLE_BASE_AMP = 2.1
 /** Hero background target — keeps motion smooth without maxing CPU/GPU. */
 const TARGET_FPS = 30
+/** LFO rate for wavetable playhead — sine sweep slows at the ends like a knob. */
+const HIGHLIGHT_SCAN_HZ = 0.28
+const HIGHLIGHT_COLOR = '#ffe566'
+const HIGHLIGHT_OPACITY = 1
+const HIGHLIGHT_GLOW_OPACITY = 0.62
+const HIGHLIGHT_FILL_OPACITY = 0.14
+const SCENE_BACKGROUND = 0x141418
+const BOUNDING_BOX_COLOR = 0x3a4034
+const BOUNDING_BOX_OPACITY = 0.35
+const BASE_PLANE_COLOR = 0x1c1f1a
+const BASE_PLANE_OPACITY = 0.55
 
 interface WavetableRipple {
   x: number
@@ -103,8 +114,17 @@ export class WavetableScene {
   private readonly camera: THREE.PerspectiveCamera
   private readonly lines: THREE.LineSegments
   private readonly glowLines: THREE.LineSegments
+  private readonly highlightGlowLines: THREE.LineSegments
+  private readonly highlightLines: THREE.LineSegments
+  private readonly highlightFill: THREE.Mesh
+  private readonly boundingBox: THREE.LineSegments
+  private readonly basePlane: THREE.Mesh
   private readonly fieldGroup: THREE.Group
   private positions: Float32Array
+  private colors!: Float32Array
+  private highlightPositions!: Float32Array
+  private highlightFillPositions!: Float32Array
+  private highlightedLineIndex = 0
   private readonly params: WavetableParams
   private readonly reducedMotion: boolean
 
@@ -135,46 +155,112 @@ export class WavetableScene {
     this.params = { ...DEFAULT_WAVETABLE_PARAMS, ...options.params }
 
     this.renderer = renderer
-    this.renderer.setClearColor(0x000000, 1)
+    this.renderer.setClearColor(SCENE_BACKGROUND, 1)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxDpr))
     container.appendChild(this.renderer.domElement)
 
     this.scene = new THREE.Scene()
-    this.scene.fog = new THREE.FogExp2(0x000000, 0.045)
+    this.scene.fog = new THREE.FogExp2(SCENE_BACKGROUND, 0.028)
 
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
     this.updateCamera()
 
-    const { geometry, positions, lineCount, samplesPerLine, vertexCount } = this.buildGeometry(this.params)
+    const { geometry, positions, colors, lineCount, samplesPerLine, vertexCount } =
+      this.buildGeometry(this.params)
     this.positions = positions
+    this.colors = colors
     this.lineCount = lineCount
     this.samplesPerLine = samplesPerLine
     this.vertexCount = vertexCount
     this.fillStaticPositions()
 
     const material = new THREE.LineBasicMaterial({
-      color: new THREE.Color(this.params.color),
+      color: 0xffffff,
+      vertexColors: true,
       transparent: true,
       opacity: this.params.opacity,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       depthWrite: false,
     })
 
     this.lines = new THREE.LineSegments(geometry, material)
 
     const glowMaterial = new THREE.LineBasicMaterial({
-      color: new THREE.Color(this.params.color),
+      color: 0xffffff,
+      vertexColors: true,
       transparent: true,
-      opacity: this.params.opacity * 0.28,
+      opacity: this.params.opacity * 0.22,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
     this.glowLines = new THREE.LineSegments(geometry, glowMaterial)
+    this.fillLineDepthColors()
+
+    const highlightGeometry = this.buildHighlightGeometry()
+    const highlightColor = new THREE.Color(HIGHLIGHT_COLOR)
+
+    const highlightGlowMaterial = new THREE.LineBasicMaterial({
+      color: highlightColor,
+      transparent: true,
+      opacity: HIGHLIGHT_GLOW_OPACITY,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    this.highlightGlowLines = new THREE.LineSegments(highlightGeometry, highlightGlowMaterial)
+
+    const highlightMaterial = new THREE.LineBasicMaterial({
+      color: highlightColor,
+      transparent: true,
+      opacity: HIGHLIGHT_OPACITY,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    this.highlightLines = new THREE.LineSegments(highlightGeometry, highlightMaterial)
+
+    const highlightFillGeometry = this.buildHighlightFillGeometry()
+    this.highlightFill = new THREE.Mesh(
+      highlightFillGeometry,
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(HIGHLIGHT_COLOR),
+        transparent: true,
+        opacity: HIGHLIGHT_FILL_OPACITY,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    )
+
+    this.boundingBox = new THREE.LineSegments(
+      this.buildBoundingBoxGeometry(),
+      new THREE.LineBasicMaterial({
+        color: BOUNDING_BOX_COLOR,
+        transparent: true,
+        opacity: BOUNDING_BOX_OPACITY,
+        depthWrite: false,
+      }),
+    )
+
+    this.basePlane = new THREE.Mesh(
+      this.buildBasePlaneGeometry(),
+      new THREE.MeshBasicMaterial({
+        color: BASE_PLANE_COLOR,
+        transparent: true,
+        opacity: BASE_PLANE_OPACITY,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    )
+
+    this.syncHighlightPositions()
 
     const field = new THREE.Group()
+    field.add(this.basePlane)
     field.add(this.glowLines)
     field.add(this.lines)
-    field.scale.set(1.02, 1.08, 1)
+    field.add(this.highlightFill)
+    field.add(this.boundingBox)
+    field.add(this.highlightGlowLines)
+    field.add(this.highlightLines)
     this.fieldGroup = field
     this.scene.add(field)
     this.updateFieldTransform()
@@ -216,7 +302,7 @@ export class WavetableScene {
     }
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: false,
+      antialias: true,
       alpha: false,
       powerPreference: 'default',
     })
@@ -243,14 +329,204 @@ export class WavetableScene {
     return Math.max(0, lineCount * Math.max(0, samplesPerLine - 1) * 2)
   }
 
+  private verticesPerLine() {
+    return Math.max(0, (this.samplesPerLine - 1) * 2)
+  }
+
   private buildGeometry(params: WavetableParams) {
     const lineCount = Math.max(8, Math.floor(params.lineCount))
     const samplesPerLine = Math.max(16, Math.floor(params.samplesPerLine))
     const vertexCount = this.countVertices(lineCount, samplesPerLine)
     const positions = new Float32Array(vertexCount * 3)
+    const colors = new Float32Array(vertexCount * 3)
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-    return { geometry, positions, lineCount, samplesPerLine, vertexCount }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    return { geometry, positions, colors, lineCount, samplesPerLine, vertexCount }
+  }
+
+  private fillLineDepthColors() {
+    const baseColor = new THREE.Color(this.params.color)
+    const lineCount = this.lineCount
+    const vertsPerLine = this.verticesPerLine()
+
+    for (let line = 0; line < lineCount; line += 1) {
+      const zNorm = lineCount <= 1 ? 0 : line / (lineCount - 1)
+      const fade = 0.18 + 0.82 * (1 - zNorm)
+      const startVertex = line * vertsPerLine
+
+      for (let v = 0; v < vertsPerLine; v += 1) {
+        const base = (startVertex + v) * 3
+        this.colors[base] = baseColor.r * fade
+        this.colors[base + 1] = baseColor.g * fade
+        this.colors[base + 2] = baseColor.b * fade
+      }
+    }
+
+    const colorAttr = this.lines.geometry.getAttribute('color') as THREE.BufferAttribute
+    colorAttr.needsUpdate = true
+  }
+
+  private buildHighlightFillGeometry() {
+    const quadCount = Math.max(0, this.samplesPerLine - 1)
+    this.highlightFillPositions = new Float32Array(quadCount * 6 * 3)
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(this.highlightFillPositions, 3),
+    )
+    return geometry
+  }
+
+  private buildBoundingBoxGeometry() {
+    const { fieldWidth, fieldDepth, amplitude } = this.params
+    const halfW = fieldWidth * 0.5
+    const halfD = fieldDepth * 0.5
+    const top = amplitude * 1.45
+    const bottom = -amplitude * 1.35
+
+    const corners = [
+      [-halfW, bottom, halfD],
+      [halfW, bottom, halfD],
+      [halfW, bottom, -halfD],
+      [-halfW, bottom, -halfD],
+      [-halfW, top, halfD],
+      [halfW, top, halfD],
+      [halfW, top, -halfD],
+      [-halfW, top, -halfD],
+    ] as const
+
+    const edges = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ] as const
+
+    const positions = new Float32Array(edges.length * 2 * 3)
+    let offset = 0
+    for (const [a, b] of edges) {
+      positions[offset++] = corners[a]![0]
+      positions[offset++] = corners[a]![1]
+      positions[offset++] = corners[a]![2]
+      positions[offset++] = corners[b]![0]
+      positions[offset++] = corners[b]![1]
+      positions[offset++] = corners[b]![2]
+    }
+
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    return geometry
+  }
+
+  private buildBasePlaneGeometry() {
+    const { fieldWidth, fieldDepth, amplitude } = this.params
+    const geometry = new THREE.PlaneGeometry(fieldWidth, fieldDepth)
+    geometry.rotateX(-Math.PI / 2)
+    geometry.translate(0, -amplitude * 1.35, 0)
+    return geometry
+  }
+
+  private syncHighlightFill() {
+    const vertsPerLine = this.verticesPerLine()
+    if (vertsPerLine <= 0 || this.highlightedLineIndex < 0) return
+
+    const startVertex = this.highlightedLineIndex * vertsPerLine
+    const floorY = -this.params.amplitude * 1.35
+    const points: Array<{ x: number; y: number; z: number }> = []
+
+    points.push({
+      x: this.positions[startVertex * 3]!,
+      y: this.positions[startVertex * 3 + 1]!,
+      z: this.positions[startVertex * 3 + 2]!,
+    })
+
+    for (let v = 0; v < vertsPerLine; v += 2) {
+      const base = (startVertex + v) * 3
+      points.push({
+        x: this.positions[base + 3]!,
+        y: this.positions[base + 4]!,
+        z: this.positions[base + 5]!,
+      })
+    }
+
+    let offset = 0
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const a = points[i]!
+      const b = points[i + 1]!
+
+      this.highlightFillPositions[offset++] = a.x
+      this.highlightFillPositions[offset++] = a.y
+      this.highlightFillPositions[offset++] = a.z
+      this.highlightFillPositions[offset++] = b.x
+      this.highlightFillPositions[offset++] = b.y
+      this.highlightFillPositions[offset++] = b.z
+      this.highlightFillPositions[offset++] = b.x
+      this.highlightFillPositions[offset++] = floorY
+      this.highlightFillPositions[offset++] = b.z
+
+      this.highlightFillPositions[offset++] = a.x
+      this.highlightFillPositions[offset++] = a.y
+      this.highlightFillPositions[offset++] = a.z
+      this.highlightFillPositions[offset++] = b.x
+      this.highlightFillPositions[offset++] = floorY
+      this.highlightFillPositions[offset++] = b.z
+      this.highlightFillPositions[offset++] = a.x
+      this.highlightFillPositions[offset++] = floorY
+      this.highlightFillPositions[offset++] = a.z
+    }
+
+    const positionAttr = this.highlightFill.geometry.getAttribute(
+      'position',
+    ) as THREE.BufferAttribute
+    positionAttr.needsUpdate = true
+  }
+
+  private buildHighlightGeometry() {
+    const vertsPerLine = this.verticesPerLine()
+    this.highlightPositions = new Float32Array(vertsPerLine * 3)
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(this.highlightPositions, 3),
+    )
+    return geometry
+  }
+
+  private syncHighlightPositions() {
+    const vertsPerLine = this.verticesPerLine()
+    if (vertsPerLine <= 0 || this.highlightedLineIndex < 0) return
+
+    const startVertex = this.highlightedLineIndex * vertsPerLine
+    for (let v = 0; v < vertsPerLine; v += 1) {
+      const src = (startVertex + v) * 3
+      const dst = v * 3
+      this.highlightPositions[dst] = this.positions[src]!
+      this.highlightPositions[dst + 1] = this.positions[src + 1]!
+      this.highlightPositions[dst + 2] = this.positions[src + 2]!
+    }
+
+    const positionAttr = this.highlightLines.geometry.getAttribute(
+      'position',
+    ) as THREE.BufferAttribute
+    positionAttr.needsUpdate = true
+    this.syncHighlightFill()
+  }
+
+  private highlightLineForTime(time: number) {
+    if (this.lineCount <= 1) return 0
+
+    const normalized = Math.sin(time * HIGHLIGHT_SCAN_HZ * Math.PI * 2) * 0.5 + 0.5
+    return Math.min(this.lineCount - 1, Math.floor(normalized * this.lineCount))
+  }
+
+  private updateHighlightedLine() {
+    if (this.lineCount <= 0) return
+
+    const nextLine = this.highlightLineForTime(this.elapsed)
+    if (nextLine === this.highlightedLineIndex) return
+
+    this.highlightedLineIndex = nextLine
+    this.syncHighlightPositions()
   }
 
   private fillStaticPositions() {
@@ -294,14 +570,34 @@ export class WavetableScene {
     }
 
     this.lines.geometry.dispose()
-    const { geometry, positions, lineCount, samplesPerLine, vertexCount } = this.buildGeometry(params)
+    const { geometry, positions, colors, lineCount, samplesPerLine, vertexCount } =
+      this.buildGeometry(params)
     this.lines.geometry = geometry
     this.glowLines.geometry = geometry
     this.positions = positions
+    this.colors = colors
     this.lineCount = lineCount
     this.samplesPerLine = samplesPerLine
     this.vertexCount = vertexCount
+    this.highlightedLineIndex = this.highlightLineForTime(this.elapsed)
     this.fillStaticPositions()
+    this.fillLineDepthColors()
+
+    this.highlightLines.geometry.dispose()
+    const highlightGeometry = this.buildHighlightGeometry()
+    this.highlightGlowLines.geometry = highlightGeometry
+    this.highlightLines.geometry = highlightGeometry
+
+    this.highlightFill.geometry.dispose()
+    this.highlightFill.geometry = this.buildHighlightFillGeometry()
+
+    this.boundingBox.geometry.dispose()
+    this.boundingBox.geometry = this.buildBoundingBoxGeometry()
+
+    this.basePlane.geometry.dispose()
+    this.basePlane.geometry = this.buildBasePlaneGeometry()
+
+    this.syncHighlightPositions()
   }
 
   private updateFieldTransform() {
@@ -488,6 +784,7 @@ export class WavetableScene {
 
     const positionAttr = this.lines.geometry.getAttribute('position') as THREE.BufferAttribute
     positionAttr.needsUpdate = true
+    this.syncHighlightPositions()
   }
 
   private renderFrame() {
@@ -508,6 +805,7 @@ export class WavetableScene {
       this.elapsed += dt
       this.pruneRipples(this.elapsed)
       this.updateVertices(this.elapsed)
+      this.updateHighlightedLine()
       this.renderFrame()
     }
   }
@@ -521,17 +819,20 @@ export class WavetableScene {
     const material = this.lines.material as THREE.LineBasicMaterial
     const glowMaterial = this.glowLines.material as THREE.LineBasicMaterial
     if (next.color !== undefined) {
-      material.color.set(next.color)
-      glowMaterial.color.set(next.color)
+      this.fillLineDepthColors()
     }
     if (next.opacity !== undefined) {
       material.opacity = next.opacity
-      glowMaterial.opacity = next.opacity * 0.28
+      glowMaterial.opacity = next.opacity * 0.22
     }
 
     this.rebuildGeometry(this.params)
-    if (next.fieldWidth !== undefined || next.fieldDepth !== undefined) {
+    if (next.fieldWidth !== undefined || next.fieldDepth !== undefined || next.amplitude !== undefined) {
       this.fillStaticPositions()
+      this.boundingBox.geometry.dispose()
+      this.boundingBox.geometry = this.buildBoundingBoxGeometry()
+      this.basePlane.geometry.dispose()
+      this.basePlane.geometry = this.buildBasePlaneGeometry()
     }
     this.updateFieldTransform()
     this.updateCamera()
@@ -574,8 +875,17 @@ export class WavetableScene {
     this.pause()
     this.unbindPointerEvents()
     this.lines.geometry.dispose()
+    this.highlightLines.geometry.dispose()
+    this.highlightFill.geometry.dispose()
+    this.boundingBox.geometry.dispose()
+    this.basePlane.geometry.dispose()
       ; (this.lines.material as THREE.Material).dispose()
       ; (this.glowLines.material as THREE.Material).dispose()
+      ; (this.highlightGlowLines.material as THREE.Material).dispose()
+      ; (this.highlightLines.material as THREE.Material).dispose()
+      ; (this.highlightFill.material as THREE.Material).dispose()
+      ; (this.boundingBox.material as THREE.Material).dispose()
+      ; (this.basePlane.material as THREE.Material).dispose()
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }
