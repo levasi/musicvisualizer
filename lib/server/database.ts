@@ -10,12 +10,10 @@ function initSchema(database: Database.Database) {
       id TEXT PRIMARY KEY,
       email TEXT NOT NULL UNIQUE COLLATE NOCASE,
       password_hash TEXT NOT NULL DEFAULT '',
-      google_id TEXT,
       name TEXT,
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS users_email_idx ON users (email);
-    CREATE UNIQUE INDEX IF NOT EXISTS users_google_id_idx ON users (google_id) WHERE google_id IS NOT NULL;
 
     CREATE TABLE IF NOT EXISTS projects (
       id TEXT PRIMARY KEY,
@@ -46,21 +44,32 @@ function migrateProjectsSchema(database: Database.Database) {
 
 function migrateUsersSchema(database: Database.Database) {
   const columns = database.prepare('PRAGMA table_info(users)').all() as { name: string }[]
-  const hasGoogleId = columns.some((column) => column.name === 'google_id')
-  if (!hasGoogleId) {
+  const names = new Set(columns.map((column) => column.name))
+  if (!names.has('google_id')) {
     database.exec('ALTER TABLE users ADD COLUMN google_id TEXT')
     database.exec(
       'CREATE UNIQUE INDEX IF NOT EXISTS users_google_id_idx ON users (google_id) WHERE google_id IS NOT NULL',
     )
   }
+  if (!names.has('picture')) {
+    database.exec('ALTER TABLE users ADD COLUMN picture TEXT')
+  }
+}
+
+export function getDatabasePath(): string {
+  // Vercel serverless only allows writes under /tmp
+  const dir =
+    process.env.VERCEL === '1'
+      ? join('/tmp', 'musicvisualizer')
+      : join(process.cwd(), 'data')
+  mkdirSync(dir, { recursive: true })
+  return join(dir, 'app.sqlite')
 }
 
 export function getDatabase(): Database.Database {
   if (db) return db
 
-  const dir = join(process.cwd(), 'data')
-  mkdirSync(dir, { recursive: true })
-  const path = join(dir, 'app.sqlite')
+  const path = getDatabasePath()
 
   db = new Database(path)
   db.pragma('journal_mode = WAL')
@@ -74,5 +83,9 @@ export interface UserRow {
   password_hash: string
   google_id: string | null
   name: string | null
+  picture: string | null
   created_at: string
 }
+
+export const USER_SELECT =
+  'SELECT id, email, password_hash, google_id, name, picture, created_at FROM users'

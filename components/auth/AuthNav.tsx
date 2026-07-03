@@ -1,10 +1,9 @@
 'use client'
 
-import Link from 'next/link'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { Button } from '@/components/ui/button'
-import { ChevronDown } from 'lucide-react'
+import { User } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +14,49 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
+import type { AuthUser } from '@/types/auth'
+
+function userLabel(user: AuthUser): string {
+  return user.name || user.email
+}
+
+/** Google profile URLs default to small sizes; request a sharper image for the header. */
+function profilePictureUrl(url: string, size = 128): string {
+  if (!url.includes('googleusercontent.com')) return url
+  if (/=s\d+/.test(url)) return url.replace(/=s\d+(-c)?/, `=s${size}$1`)
+  const sep = url.includes('?') ? '&' : '?'
+  return `${url}${sep}sz=${size}`
+}
+
+function UserAvatar({ user, className }: { user: AuthUser; className?: string }) {
+  const label = userLabel(user)
+
+  if (user.picture) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={profilePictureUrl(user.picture)}
+        alt={label}
+        referrerPolicy="no-referrer"
+        className={cn('size-8 shrink-0 rounded-full object-cover', className)}
+      />
+    )
+  }
+
+  const initial = (user.name?.trim() || user.email).charAt(0).toUpperCase()
+
+  return (
+    <span
+      className={cn(
+        'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground',
+        className,
+      )}
+      aria-hidden="true"
+    >
+      {initial || <User className="size-4" />}
+    </span>
+  )
+}
 
 export function AuthNav({
   className,
@@ -38,38 +80,28 @@ export function AuthNav({
 
   if (!loaded) {
     return (
-      <div
-        className={cn(
-          'flex items-center gap-2 text-xs text-muted-foreground',
-          className,
-        )}
-        aria-live="polite"
-        aria-busy="true"
-      >
-        <span className="inline-block w-1.5 h-1.5 rounded-full bg-muted-foreground animate-pulse" aria-hidden="true" />
-        Checking account…
-      </div>
+      <span
+        className={cn('inline-block size-8 shrink-0 rounded-full bg-muted animate-pulse', className)}
+        aria-hidden="true"
+      />
     )
   }
 
   if (isLoggedIn && user) {
     return (
-      <div className="relative shrink-0" role="status" aria-label="Signed in">
+      <div className="relative shrink-0 flex cursor-pointer" role="status" aria-label="Signed in">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="icon-sm"
               appButton="auth-user-menu"
-              className={cn(
-                'max-w-[min(100vw-8rem,200px)] gap-1.5 rounded-full px-2.5',
-                className,
-              )}
+              className="size-8 rounded-full p-0 border-0 shadow-none hover:bg-accent/60 cursor-pointer"
               title={user.email}
+              aria-label={`Account menu for ${userLabel(user)}`}
             >
-              <span className="truncate">{user.name || user.email}</span>
-              <ChevronDown className="size-3 shrink-0 opacity-60" aria-hidden="true" />
+              <UserAvatar user={user} />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-[12rem]">
@@ -80,12 +112,18 @@ export function AuthNav({
               </p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={pending} onClick={onLogout}>
+            <DropdownMenuItem
+              disabled={pending}
+              onClick={onLogout}
+              className="cursor-pointer"
+            >
               Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+
     )
   }
 

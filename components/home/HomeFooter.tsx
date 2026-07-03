@@ -12,10 +12,7 @@ const FOOTER_LINKS = {
     { href: '#faq', label: 'FAQ' },
     { href: '/embed-demo', label: 'Embed demo' },
   ],
-  Account: [
-    { href: '/login', label: 'Sign in' },
-    { href: '/register', label: 'Register' },
-  ],
+  Account: [{ href: '/login', label: 'Sign in' }],
 } as const
 
 export function HomeFooter() {

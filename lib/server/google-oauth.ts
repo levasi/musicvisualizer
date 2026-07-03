@@ -78,7 +78,13 @@ export async function exchangeGoogleCode(
   })
 
   if (!res.ok) {
-    throw new ApiError(401, 'Google sign-in failed')
+    const detail = await res.text().catch(() => '')
+    console.error('Google token exchange failed:', res.status, detail)
+    const message =
+      detail.includes('redirect_uri_mismatch')
+        ? 'Google redirect URI mismatch — add the callback URL in Google Cloud Console'
+        : 'Google sign-in failed'
+    throw new ApiError(401, message)
   }
 
   return res.json() as Promise<GoogleTokenResponse>

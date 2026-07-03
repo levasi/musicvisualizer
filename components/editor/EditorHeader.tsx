@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { AudioWaveform, Upload } from 'lucide-react'
+import { AudioWaveform } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { ProjectMenu } from '@/components/visualizer/ProjectMenu'
 import { Button } from '@/components/ui/button'
@@ -14,9 +14,6 @@ interface EditorHeaderProps {
   isLoggedIn: boolean
   authLoaded: boolean
   currentProjectId: string | null
-  canExport: boolean
-  exportStatus?: string
-  exportProgress?: number
   menuOpen: boolean
   projectName: string
   projects: StoredProjectMeta[]
@@ -34,8 +31,6 @@ interface EditorHeaderProps {
   onOpenProject: (id: string) => void
   onDelete: (event: { id: string; name: string }) => void
   onLogin: () => void
-  onExport: () => void
-  onStopExport?: () => void
   isForkedBuiltinTemplate?: boolean
   forkTemplateName?: string | null
   onSaveAsTemplate?: () => void
@@ -48,9 +43,6 @@ export function EditorHeader({
   isLoggedIn,
   authLoaded,
   currentProjectId,
-  canExport,
-  exportStatus,
-  exportProgress,
   menuOpen,
   projectName,
   projects,
@@ -68,8 +60,6 @@ export function EditorHeader({
   onOpenProject,
   onDelete,
   onLogin,
-  onExport,
-  onStopExport,
   isForkedBuiltinTemplate,
   forkTemplateName,
   onSaveAsTemplate,
@@ -137,7 +127,7 @@ export function EditorHeader({
               <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
               Saved
             </span>
-          ) : (
+          ) : isLoggedIn ? (
             <Button
               type="button"
               variant="ghost"
@@ -147,66 +137,19 @@ export function EditorHeader({
               disabled={projectBusy}
               onClick={onSave}
             >
-              {isDirty && !projectBusy && authLoaded && isLoggedIn && (
+              {isDirty && !projectBusy && (
                 <span className="size-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden />
               )}
-              {projectBusy ? 'Saving…' : authLoaded && !isLoggedIn ? 'Sign in to save' : 'Save'}
-            </Button>
-          )}
-
-          {exportStatus && exportStatus !== 'idle' ? (
-            <div className="hidden sm:flex items-center gap-2 min-w-[120px]">
-              <div className="flex-1 h-1 rounded-full bg-muted overflow-hidden w-20">
-                <div
-                  className="h-full bg-primary transition-all duration-150"
-                  style={{ width: `${(exportProgress ?? 0) * 100}%` }}
-                />
-              </div>
-              <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                {exportStatus === 'recording' ? 'Recording…' : 'Encoding…'}
-              </span>
-            </div>
-          ) : null}
-
-          {exportStatus === 'recording' && onStopExport ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              appButton="editor-export-stop"
-              onClick={onStopExport}
-            >
-              Stop
+              {projectBusy ? 'Saving…' : 'Save'}
             </Button>
           ) : null}
 
-          <Button
-            type="button"
-            size="sm"
-            appButton="editor-export-video"
-            disabled={!canExport}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-lg shadow-primary/25 gap-1.5"
-            onClick={onExport}
-          >
-            <Upload className="size-3.5" aria-hidden />
-            Export video
-          </Button>
-
-          <div className="hidden sm:flex items-center gap-2 pl-1 border-l border-border">
+          <div className="hidden sm:flex items-center gap-2 pl-1">
             <AuthNav
               variant="text-link"
               loginRedirect="/editor"
               className="[&_button]:border-border [&_button]:bg-transparent [&_button]:text-muted-foreground [&_button]:hover:bg-accent [&_button]:hover:text-foreground"
             />
-            <Button
-              variant="outline"
-              size="sm"
-              appButton="editor-register"
-              className="border-primary/40 text-primary hover:bg-primary/10 hover:text-primary-foreground"
-              asChild
-            >
-              <Link href="/register">Register</Link>
-            </Button>
           </div>
         </div>
       </div>

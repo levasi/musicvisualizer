@@ -120,7 +120,7 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply text-foreground font-sans;
   }
 }
 
@@ -259,17 +259,7 @@
   color: var(--foreground);
 }
 
-.studio-editor .studio-canvas-frame {
-  border-radius: 0.75rem;
-  border: 1px solid var(--border);
-  background: var(--card);
-  overflow: hidden;
-}
-
 .studio-editor .studio-canvas-frame .preview-stage {
-  background-color: var(--background);
-  background-image:
-    radial-gradient(circle at 1px 1px, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 0);
   box-shadow: none;
 }
 

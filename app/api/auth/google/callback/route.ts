@@ -55,7 +55,13 @@ export async function GET(request: Request) {
     response.cookies.delete(OAUTH_STATE_COOKIE)
     response.cookies.delete(OAUTH_REDIRECT_COOKIE)
     return response
-  } catch {
-    return loginErrorRedirect(origin, 'Google sign-in failed. Please try again.', redirect)
+  } catch (err) {
+    console.error('Google OAuth callback failed:', err)
+    const message = err instanceof Error ? err.message : 'Google sign-in failed. Please try again.'
+    return loginErrorRedirect(
+      origin,
+      message.includes('Google') ? message : 'Google sign-in failed. Please try again.',
+      redirect,
+    )
   }
 }

@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from 'jose'
 import type { NextResponse } from 'next/server'
 import type { AuthUser } from '@/types/auth'
 import { getAuthSecret } from './api-error'
-import { getDatabase, type UserRow } from './database'
+import { getDatabase, USER_SELECT, type UserRow } from './database'
 
 export const SESSION_COOKIE_NAME = 'mv_session'
 const COOKIE_NAME = SESSION_COOKIE_NAME
@@ -66,6 +66,7 @@ export function rowToAuthUser(row: UserRow): AuthUser {
     id: row.id,
     email: row.email,
     name: row.name,
+    picture: row.picture,
     createdAt: row.created_at,
   }
 }
@@ -79,7 +80,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   if (!payload) return null
 
   const row = getDatabase()
-    .prepare('SELECT id, email, password_hash, google_id, name, created_at FROM users WHERE id = ?')
+    .prepare(`${USER_SELECT} WHERE id = ?`)
     .get(payload.sub) as UserRow | undefined
 
   if (!row || row.email.toLowerCase() !== payload.email.toLowerCase()) return null

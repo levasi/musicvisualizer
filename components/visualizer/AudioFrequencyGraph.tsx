@@ -1147,200 +1147,178 @@ export function AudioFrequencyGraph({
           )}
         </div>
 
-        <div className="mt-2 flex flex-col gap-2">
-          <div
-            className={cn(
-              'flex items-center gap-3 rounded-md border px-2.5 py-2',
-              isDark ? 'border-white/10 bg-white/[0.04]' : 'border-border bg-muted/50',
-            )}
-          >
-            <Label
-              htmlFor="spectrum-band-width"
+        {selectedBand ? (
+          <div className="mt-2 flex flex-col gap-2">
+            <div
               className={cn(
-                'text-[11px] font-medium shrink-0',
-                isDark ? 'text-white/55' : 'text-muted-foreground',
+                'flex items-center gap-3 rounded-md border px-2.5 py-2',
+                isDark ? 'border-white/10 bg-white/[0.04]' : 'border-border bg-muted/50',
               )}
             >
-              Band width
-            </Label>
-            <Slider
-              id="spectrum-band-width"
-              className="flex-1 min-w-0"
-              min={0}
-              max={100}
-              step={1}
-              value={[Math.round(
-                ((spectrumBandHalfWidthLog - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG) /
-                  (MAX_SPECTRUM_BAND_HALF_WIDTH_LOG - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG)) *
-                100,
-              )]}
-              onValueChange={(value) => {
-                const t = (value[0] ?? 0) / 100
-                onSpectrumBandHalfWidthLogChange(
-                  MIN_SPECTRUM_BAND_HALF_WIDTH_LOG +
-                  t * (MAX_SPECTRUM_BAND_HALF_WIDTH_LOG - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG),
-                )
-              }}
-              aria-label="Spectrum band width"
-            />
-            <span
-              className={cn(
-                'text-[11px] tabular-nums shrink-0 w-10 text-right',
-                isDark ? 'text-white/45' : 'text-muted-foreground',
-              )}
-            >
-              {spectrumBandWidthPercent(spectrumBandHalfWidthLog, MIN_HZ, MAX_HZ).toFixed(1)}%
-            </span>
-          </div>
+              <Label
+                htmlFor="spectrum-band-width"
+                className={cn(
+                  'text-[11px] font-medium shrink-0',
+                  isDark ? 'text-white/55' : 'text-muted-foreground',
+                )}
+              >
+                Band width
+              </Label>
+              <Slider
+                id="spectrum-band-width"
+                className="flex-1 min-w-0"
+                min={0}
+                max={100}
+                step={1}
+                value={[Math.round(
+                  ((spectrumBandHalfWidthLog - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG) /
+                    (MAX_SPECTRUM_BAND_HALF_WIDTH_LOG - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG)) *
+                  100,
+                )]}
+                onValueChange={(value) => {
+                  const t = (value[0] ?? 0) / 100
+                  onSpectrumBandHalfWidthLogChange(
+                    MIN_SPECTRUM_BAND_HALF_WIDTH_LOG +
+                    t * (MAX_SPECTRUM_BAND_HALF_WIDTH_LOG - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG),
+                  )
+                }}
+                aria-label="Spectrum band width"
+              />
+              <span
+                className={cn(
+                  'text-[11px] tabular-nums shrink-0 w-10 text-right',
+                  isDark ? 'text-white/45' : 'text-muted-foreground',
+                )}
+              >
+                {spectrumBandWidthPercent(spectrumBandHalfWidthLog, MIN_HZ, MAX_HZ).toFixed(1)}%
+              </span>
+            </div>
 
-          <div
-            className={cn(
-              'flex items-center gap-3 rounded-md border px-2.5 py-2',
-              isDark ? 'border-white/10 bg-white/[0.04]' : 'border-border bg-muted/50',
-              !selectedBand && 'opacity-60',
-            )}
-          >
-            <Label
-              htmlFor="spectrum-band-sensitivity"
+            <div
               className={cn(
-                'text-[11px] font-medium shrink-0',
-                isDark ? 'text-white/55' : 'text-muted-foreground',
+                'flex items-center gap-3 rounded-md border px-2.5 py-2',
+                isDark ? 'border-white/10 bg-white/[0.04]' : 'border-border bg-muted/50',
               )}
             >
-              Band sensitivity
-            </Label>
-            <Slider
-              id="spectrum-band-sensitivity"
-              className="flex-1 min-w-0"
-              min={0}
-              max={100}
-              step={1}
-              disabled={!selectedBand}
-              value={[selectedBand
-                ? Math.round(
+              <Label
+                htmlFor="spectrum-band-sensitivity"
+                className={cn(
+                  'text-[11px] font-medium shrink-0',
+                  isDark ? 'text-white/55' : 'text-muted-foreground',
+                )}
+              >
+                Band sensitivity
+              </Label>
+              <Slider
+                id="spectrum-band-sensitivity"
+                className="flex-1 min-w-0"
+                min={0}
+                max={100}
+                step={1}
+                value={[Math.round(
                   ((normalizeBandSensitivity(selectedBand.sensitivity) - MIN_BAND_SENSITIVITY) /
                     (MAX_BAND_SENSITIVITY - MIN_BAND_SENSITIVITY)) *
                   100,
-                )
-                : Math.round(
-                  ((DEFAULT_BAND_SENSITIVITY - MIN_BAND_SENSITIVITY) /
-                    (MAX_BAND_SENSITIVITY - MIN_BAND_SENSITIVITY)) *
-                  100,
                 )]}
-              onValueChange={(value) => {
-                if (!selectedBand) return
-                const t = (value[0] ?? 0) / 100
-                patchBand(selectedBand.id, {
-                  sensitivity:
-                    MIN_BAND_SENSITIVITY +
-                    t * (MAX_BAND_SENSITIVITY - MIN_BAND_SENSITIVITY),
-                })
-              }}
-              aria-label="Band sensitivity"
-            />
-            <span
-              className={cn(
-                'text-[11px] tabular-nums shrink-0 w-10 text-right',
-                isDark ? 'text-white/45' : 'text-muted-foreground',
-              )}
-            >
-              {selectedBand
-                ? `${normalizeBandSensitivity(selectedBand.sensitivity).toFixed(2)}×`
-                : '—'}
-            </span>
-          </div>
-
-          <div
-            className={cn(
-              'min-h-[2.75rem] flex items-center rounded-md border px-2.5 py-1.5',
-              isDark ? 'border-white/10 bg-white/[0.04]' : 'border-border bg-muted/50',
-            )}
-          >
-            {selectedBand ? (
-              <>
-                <div className="flex items-center gap-2 min-w-0">
-                  <input
-                    id={`band-rename-header-${selectedBand.id}`}
-                    name={`band-rename-header-${selectedBand.id}`}
-                    data-band-rename-input
-                    type="text"
-                    value={draftBandName}
-                    style={{ width: `${bandNameInputWidthCh}ch` }}
-                    className={cn(
-                      'h-7 px-2 rounded-md border text-xs font-semibold outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 shrink-0',
-                      isDark
-                        ? 'border-white/15 bg-[#0e0e14] text-white'
-                        : 'border-input bg-background text-foreground',
-                    )}
-                    onChange={(e) => setDraftBandName(e.target.value)}
-                    onBlur={commitBandName}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        commitBandName()
-                          ; (e.target as HTMLInputElement).blur()
-                      } else if (e.key === 'Escape') {
-                        e.preventDefault()
-                        resetBandNameDraft()
-                          ; (e.target as HTMLInputElement).blur()
-                      }
-                    }}
-                  />
-
-                  <input
-                    id={`band-hz-header-${selectedBand.id}`}
-                    name={`band-hz-header-${selectedBand.id}`}
-                    data-band-hz-input
-                    type="text"
-                    inputMode="decimal"
-                    aria-label="Band center frequency"
-                    value={draftBandHz}
-                    style={{ width: `${bandHzInputWidthCh}ch` }}
-                    className={cn(
-                      'h-7 px-2 rounded-md border text-xs font-semibold tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 shrink-0',
-                      isDark
-                        ? 'border-white/15 bg-[#0e0e14] text-white'
-                        : 'border-input bg-background text-foreground',
-                    )}
-                    onChange={(e) => setDraftBandHz(e.target.value)}
-                    onBlur={commitBandHz}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        commitBandHz()
-                          ; (e.target as HTMLInputElement).blur()
-                      } else if (e.key === 'Escape') {
-                        e.preventDefault()
-                        resetBandHzDraft()
-                          ; (e.target as HTMLInputElement).blur()
-                      }
-                    }}
-                  />
-
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="xs"
-                    appButton="spectrum-band-delete"
-                    className="shrink-0 ml-auto"
-                    onClick={() => removeCustomBand(selectedBand.id)}
-                  >
-                    Delete
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <p
+                onValueChange={(value) => {
+                  const t = (value[0] ?? 0) / 100
+                  patchBand(selectedBand.id, {
+                    sensitivity:
+                      MIN_BAND_SENSITIVITY +
+                      t * (MAX_BAND_SENSITIVITY - MIN_BAND_SENSITIVITY),
+                  })
+                }}
+                aria-label="Band sensitivity"
+              />
+              <span
                 className={cn(
-                  'text-[11px]',
-                  isDark ? 'text-white/30' : 'text-muted-foreground/70',
+                  'text-[11px] tabular-nums shrink-0 w-10 text-right',
+                  isDark ? 'text-white/45' : 'text-muted-foreground',
                 )}
               >
-                Select a band to edit name and frequency
-              </p>
-            )}
+                {`${normalizeBandSensitivity(selectedBand.sensitivity).toFixed(2)}×`}
+              </span>
+            </div>
+
+            <div
+              className={cn(
+                'min-h-[2.75rem] flex items-center rounded-md border px-2.5 py-1.5',
+                isDark ? 'border-white/10 bg-white/[0.04]' : 'border-border bg-muted/50',
+              )}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <input
+                  id={`band-rename-header-${selectedBand.id}`}
+                  name={`band-rename-header-${selectedBand.id}`}
+                  data-band-rename-input
+                  type="text"
+                  value={draftBandName}
+                  style={{ width: `${bandNameInputWidthCh}ch` }}
+                  className={cn(
+                    'h-7 px-2 rounded-md border text-xs font-semibold outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 shrink-0',
+                    isDark
+                      ? 'border-white/15 bg-[#0e0e14] text-white'
+                      : 'border-input bg-background text-foreground',
+                  )}
+                  onChange={(e) => setDraftBandName(e.target.value)}
+                  onBlur={commitBandName}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      commitBandName()
+                        ; (e.target as HTMLInputElement).blur()
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault()
+                      resetBandNameDraft()
+                        ; (e.target as HTMLInputElement).blur()
+                    }
+                  }}
+                />
+
+                <input
+                  id={`band-hz-header-${selectedBand.id}`}
+                  name={`band-hz-header-${selectedBand.id}`}
+                  data-band-hz-input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label="Band center frequency"
+                  value={draftBandHz}
+                  style={{ width: `${bandHzInputWidthCh}ch` }}
+                  className={cn(
+                    'h-7 px-2 rounded-md border text-xs font-semibold tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 shrink-0',
+                    isDark
+                      ? 'border-white/15 bg-[#0e0e14] text-white'
+                      : 'border-input bg-background text-foreground',
+                  )}
+                  onChange={(e) => setDraftBandHz(e.target.value)}
+                  onBlur={commitBandHz}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      commitBandHz()
+                        ; (e.target as HTMLInputElement).blur()
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault()
+                      resetBandHzDraft()
+                        ; (e.target as HTMLInputElement).blur()
+                    }
+                  }}
+                />
+
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="xs"
+                  appButton="spectrum-band-delete"
+                  className="shrink-0 ml-auto"
+                  onClick={() => removeCustomBand(selectedBand.id)}
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <p
           className={cn(

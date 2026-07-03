@@ -575,13 +575,7 @@ export function LayersPanel({
         onChange={onImageSelect}
       />
 
-      <div
-        className={cn(
-          isStudio
-            ? 'flex-1 min-h-0 overflow-y-auto studio-sidebar-scroll divide-y divide-white/[0.06]'
-            : 'overflow-visible divide-y divide-border',
-        )}
-      >
+      <div>
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const text = layer.type === 'text' ? asText(layer) : null

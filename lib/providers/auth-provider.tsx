@@ -23,8 +23,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [googleAuthConfigured, setGoogleAuthConfigured] = useState(false)
 
   const fetchUser = useCallback(async () => {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 8000)
+
     try {
-      const res = await fetch('/api/auth/me')
+      const res = await fetch('/api/auth/me', { signal: controller.signal })
       const data = await res.json()
       setUser(data.user ?? null)
       setGoogleAuthConfigured(Boolean(data.googleAuthConfigured))
@@ -32,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null)
       setGoogleAuthConfigured(false)
     } finally {
+      clearTimeout(timeout)
       setLoaded(true)
     }
   }, [])

@@ -14,6 +14,7 @@ import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
 import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph'
 import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar } from '@/components/editor/EditorSidebar'
+import { EditorExportPanel } from '@/components/editor/EditorExportPanel'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
 import { EditorCanvasTools } from '@/components/editor/EditorCanvasTools'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
@@ -217,16 +218,13 @@ function DesktopEditor() {
   const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
 
   return (
-    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden bg-background text-foreground">
+    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden text-foreground">
       <EditorHeader
         projectBusy={projectBusy}
         isDirty={isDirty}
         isLoggedIn={isLoggedIn}
         authLoaded={authLoaded}
         currentProjectId={currentProjectId}
-        canExport={canExport}
-        exportStatus={visualizer?.exportStatus}
-        exportProgress={visualizer?.exportProgress}
         menuOpen={menuOpen}
         projectName={projectName}
         projects={projects}
@@ -254,8 +252,6 @@ function DesktopEditor() {
         onOpenProject={(id) => void openProject(id)}
         onDelete={(event) => void removeProject(event.id, event.name)}
         onLogin={goToLogin}
-        onExport={() => void visualizerRef.current?.exportFullVideo()}
-        onStopExport={() => void visualizerRef.current?.stopExportEarly()}
       />
 
       <ExportTemplateDialog
@@ -278,6 +274,16 @@ function DesktopEditor() {
               projectBpm={settings.projectBpm}
               onAudioSelect={(file) => void onFileSelect(file)}
               onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
+            />
+          }
+          exportPanel={
+            <EditorExportPanel
+              canExport={canExport}
+              exportStatus={visualizer?.exportStatus}
+              exportProgress={visualizer?.exportProgress}
+              exportError={visualizer?.exportError}
+              onExport={() => void visualizerRef.current?.exportFullVideo()}
+              onStopExport={() => void visualizerRef.current?.stopExportEarly()}
             />
           }
         >
@@ -328,7 +334,7 @@ function DesktopEditor() {
           {visualizer?.state ? (
             <div
               data-editor-chrome
-              className="shrink-0 flex flex-col max-h-[min(34vh,360px)] overflow-y-auto studio-sidebar-scroll pb-1"
+              className="shrink-0 flex flex-col max-h-[min(34vh,360px)] overflow-y-auto studio-sidebar-scroll"
             >
               <AudioPlayer
                 variant="studio"
