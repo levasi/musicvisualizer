@@ -35,10 +35,10 @@ export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSideb
   return (
     <aside
       data-editor-chrome
-      className="flex h-full min-h-0 max-h-full shrink-0 overflow-hidden bg-card"
+      className="flex h-full min-h-0 max-h-full shrink-0 overflow-hidden bg-card border-r"
     >
       <nav
-        className="flex flex-col items-center gap-1 py-3 px-1.5 border-r border-border bg-background"
+        className="flex flex-col items-center gap-1 py-3 px-1.5 border-r border-border"
         aria-label="Editor sections"
       >
         {SIDEBAR_TABS.map((item) => {

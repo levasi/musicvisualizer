@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { toColorInputValue } from '@/utils/colorInput'
 import type { VisualizerSettings } from '@/types/visualizer'
 import {
@@ -121,6 +121,55 @@ function layerHasContent(layer: VisualizerLayer) {
   return false
 }
 
+const layerNameInputClassName =
+  'block w-full min-w-0 text-sm truncate text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground'
+
+function LayerNameInput({
+  layerId,
+  value,
+  onCommit,
+}: {
+  layerId: string
+  value: string
+  onCommit: (name: string) => void
+}) {
+  const [draft, setDraft] = useState(value)
+  const focusedRef = useRef(false)
+
+  useEffect(() => {
+    setDraft(value)
+    focusedRef.current = false
+  }, [layerId])
+
+  useEffect(() => {
+    if (!focusedRef.current) setDraft(value)
+  }, [value])
+
+  return (
+    <Input
+      type="text"
+      className={layerNameInputClassName}
+      value={draft}
+      title={draft}
+      onClick={(e) => e.stopPropagation()}
+      onFocus={() => {
+        focusedRef.current = true
+      }}
+      onBlur={() => {
+        focusedRef.current = false
+        if (draft !== value) onCommit(draft)
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Enter') {
+          e.currentTarget.blur()
+        }
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+    />
+  )
+}
+
 function isLayerAtDefaults(layer: VisualizerLayer) {
   if (layer.type === 'image') {
     const img = asImage(layer)
@@ -177,7 +226,7 @@ function isLayerAtDefaults(layer: VisualizerLayer) {
   return true
 }
 
-export function LayersPanel({
+function LayersPanelInner({
   settings,
   onUpdateSettings,
   onLayerImage,
@@ -667,14 +716,10 @@ export function LayersPanel({
                     </span>
                   )}
                   <span className="min-w-0 text-left flex-1">
-                    <Input
-                      type="text"
-                      className="block w-full min-w-0 text-sm truncate text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground"
+                    <LayerNameInput
+                      layerId={layer.id}
                       value={layer.name}
-                      title={layer.name}
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      onChange={(e) => patchLayer(layer.id, { name: e.target.value })}
+                      onCommit={(name) => patchLayer(layer.id, { name })}
                     />
                     <span className="block text-[10px] text-muted-foreground normal-case tracking-normal">
                       {layerHasContent(layer)
@@ -1459,3 +1504,5 @@ export function LayersPanel({
     </Card>
   )
 }
+
+export const LayersPanel = memo(LayersPanelInner)

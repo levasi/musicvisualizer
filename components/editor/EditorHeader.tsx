@@ -153,9 +153,6 @@ export function EditorHeader({
           </div>
         </div>
       </div>
-      {statusMessage ? (
-        <p className={cn('pb-2 text-xs text-right', statusClass)}>{statusMessage}</p>
-      ) : null}
     </header>
   )
 }

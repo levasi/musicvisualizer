@@ -112,14 +112,6 @@ export function AudioPlayer({
         )}
       >
         <div className="flex items-center gap-3 min-w-0 mb-3">
-          {fileName ? (
-            <p
-              className="text-[11px] font-semibold uppercase tracking-wider text-white/55 truncate shrink-0 max-w-[28%]"
-              title={fileName}
-            >
-              {fileName}
-            </p>
-          ) : null}
           <Slider
             className="flex-1 min-w-0 [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary [&_[data-slot=slider-thumb]]:size-3 [&_[data-slot=slider-thumb]]:border-primary/80"
             min={0}

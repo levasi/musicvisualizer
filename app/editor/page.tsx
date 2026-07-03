@@ -10,23 +10,17 @@ import { mergeProjectSettings } from '@/utils/projectFile'
 import { updateLayer } from '@/utils/layers'
 import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { LayersPanel } from '@/components/visualizer/LayersPanel'
-import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
-import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph'
 import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar } from '@/components/editor/EditorSidebar'
 import { EditorExportPanel } from '@/components/editor/EditorExportPanel'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
 import { EditorCanvasTools } from '@/components/editor/EditorCanvasTools'
+import { EditorPlaybackChrome } from '@/components/editor/EditorPlaybackChrome'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
 import { useVisualizerSettings } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
 import { useMobileDetection } from '@/lib/hooks/useMobileDetection'
 import { cn } from '@/lib/utils'
-
-function isVisualizerReady(handle: MusicVisualizerHandle | null) {
-  const r = handle?.isReady
-  return typeof r === 'boolean' ? r : false
-}
 
 function MobileEditorNotice() {
   return (
@@ -90,12 +84,9 @@ function DesktopEditor() {
   const starterSettings = useMemo(() => mergeProjectSettings(starterProject), [starterProject])
 
   const visualizerRef = useRef<MusicVisualizerHandle | null>(null)
-  const [, setUiTick] = useState(0)
 
   useEffect(() => {
     document.title = 'Editor — Music Visualizer'
-    const id = window.setInterval(() => setUiTick((t) => t + 1), 200)
-    return () => window.clearInterval(id)
   }, [])
 
   const { settings, preset, updateSettings, setPreset, loadSettings } =
@@ -110,10 +101,7 @@ function DesktopEditor() {
 
   const [hasAudio, setHasAudio] = useState(true)
   const [visualizerReady, setVisualizerReady] = useState(false)
-
-  const visualizer = visualizerRef.current
-
-  const audioFileName = visualizer?.fileName || DEFAULT_TRACK_NAME
+  const [audioFileName, setAudioFileName] = useState(DEFAULT_TRACK_NAME)
 
   const readFrequencyFrame = useCallback(() => {
     return visualizerRef.current?.getFrequencyFrame() ?? null
@@ -178,17 +166,12 @@ function DesktopEditor() {
     },
   })
 
-  const canExport = useMemo(() => {
-    const v = visualizerRef.current
-    if (!v) return false
-    return isVisualizerReady(v) && (v.exportStatus ?? 'idle') === 'idle'
-  }, [visualizer])
-
-  async function onFileSelect(file: File) {
+  const onFileSelect = useCallback(async (file: File) => {
     setHasAudio(true)
+    setAudioFileName(file.name)
     markDirty()
     await visualizerRef.current?.loadFile(file)
-  }
+  }, [markDirty])
 
   const onSettingsPatch = useCallback(
     (partial: Partial<VisualizerSettings>) => {
@@ -199,16 +182,25 @@ function DesktopEditor() {
     [markDirty, updateSettings],
   )
 
-  function onLayerImage({ layerId, url }: { layerId: string; url: string }) {
+  const onLayerImage = useCallback(({ layerId, url }: { layerId: string; url: string }) => {
     markDirty()
     visualizerRef.current?.loadImage(url, layerId)
-  }
+  }, [markDirty])
 
-  const statusMessage = projectMessage || visualizer?.exportError
+  const onFrequencyBandsChange = useCallback(
+    (bands: VisualizerSettings['frequencyBands']) => onSettingsPatch({ frequencyBands: bands }),
+    [onSettingsPatch],
+  )
+
+  const onSpectrumBandHalfWidthLogChange = useCallback(
+    (value: number) => onSettingsPatch({ spectrumBandHalfWidthLog: value }),
+    [onSettingsPatch],
+  )
+
+  const statusMessage = projectMessage
   const statusClass = cn(
     projectMessage?.startsWith('Could') ||
-      projectMessage?.startsWith('Sign in') ||
-      visualizer?.exportError
+      projectMessage?.startsWith('Sign in')
       ? 'text-rose-400'
       : projectMessage?.includes('not embedded') || projectMessage?.includes('Audio was')
         ? 'text-amber-400'
@@ -278,10 +270,7 @@ function DesktopEditor() {
           }
           exportPanel={
             <EditorExportPanel
-              canExport={canExport}
-              exportStatus={visualizer?.exportStatus}
-              exportProgress={visualizer?.exportProgress}
-              exportError={visualizer?.exportError}
+              visualizerRef={visualizerRef}
               onExport={() => void visualizerRef.current?.exportFullVideo()}
               onStopExport={() => void visualizerRef.current?.stopExportEarly()}
             />
@@ -302,8 +291,7 @@ function DesktopEditor() {
               <EditorCanvasTools
                 value={settings.aspectRatio}
                 onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
-                isFullscreen={visualizer?.isFullscreen ?? false}
-                isFullscreenSupported={visualizer?.isFullscreenSupported ?? false}
+                visualizerRef={visualizerRef}
                 onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
               />
               <MusicVisualizer
@@ -331,41 +319,14 @@ function DesktopEditor() {
             </div>
           </div>
 
-          {visualizer?.state ? (
-            <div
-              data-editor-chrome
-              className="shrink-0 flex flex-col max-h-[min(34vh,360px)] overflow-y-auto"
-            >
-              <AudioPlayer
-                variant="studio"
-                isPlaying={visualizer.state.isPlaying}
-                isReady={visualizer.state.isReady}
-                currentTime={visualizer.state.currentTime}
-                duration={visualizer.state.duration}
-                progress={visualizer.state.progress}
-                fileName={visualizer.fileName ?? ''}
-                volume={visualizer.playbackVolume ?? 1}
-                muted={visualizer.playbackMuted ?? false}
-                onPlay={() => void visualizerRef.current?.play?.()}
-                onPause={() => visualizerRef.current?.pause?.()}
-                onRestart={() => visualizerRef.current?.restart?.()}
-                onSeek={(ratio) => visualizerRef.current?.seek?.(ratio)}
-                onVolumeChange={(value) => visualizerRef.current?.setPlaybackVolume?.(value)}
-                onToggleMute={() => visualizerRef.current?.togglePlaybackMute?.()}
-              />
-
-              <AudioFrequencyGraph
-                theme="dark"
-                getFrame={readFrequencyFrame}
-                frequencyBands={settings.frequencyBands}
-                onFrequencyBandsChange={(bands) => onSettingsPatch({ frequencyBands: bands })}
-                spectrumBandHalfWidthLog={settings.spectrumBandHalfWidthLog}
-                onSpectrumBandHalfWidthLogChange={(value) =>
-                  onSettingsPatch({ spectrumBandHalfWidthLog: value })
-                }
-              />
-            </div>
-          ) : null}
+          <EditorPlaybackChrome
+            visualizerRef={visualizerRef}
+            getFrame={readFrequencyFrame}
+            frequencyBands={settings.frequencyBands}
+            onFrequencyBandsChange={onFrequencyBandsChange}
+            spectrumBandHalfWidthLog={settings.spectrumBandHalfWidthLog}
+            onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
+          />
         </section>
       </main>
     </div>

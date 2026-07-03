@@ -1,13 +1,17 @@
 'use client'
 
+import type { RefObject } from 'react'
 import type { AspectRatio } from '@/types/visualizer'
+import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
+import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
 interface EditorCanvasToolsProps {
   value: AspectRatio
   onChange: (aspectRatio: AspectRatio) => void
+  visualizerRef?: RefObject<MusicVisualizerHandle | null>
   isFullscreen?: boolean
   isFullscreenSupported?: boolean
   onToggleFullscreen?: () => void
@@ -55,10 +59,17 @@ function FullscreenIcon({ exit }: { exit: boolean }) {
 export function EditorCanvasTools({
   value,
   onChange,
+  visualizerRef,
   isFullscreen = false,
   isFullscreenSupported = false,
   onToggleFullscreen,
 }: EditorCanvasToolsProps) {
+  const live = useVisualizerPoll(visualizerRef)
+  const fullscreen = visualizerRef ? (live?.isFullscreen ?? false) : isFullscreen
+  const fullscreenSupported = visualizerRef
+    ? (live?.isFullscreenSupported ?? false)
+    : isFullscreenSupported
+
   return (
     <div
       className="absolute top-3 left-3 z-30 flex flex-col gap-0.5 p-0.5 rounded-lg border border-border bg-muted/80"
@@ -88,25 +99,25 @@ export function EditorCanvasTools({
         )
       })}
 
-      {isFullscreenSupported && onToggleFullscreen ? (
+      {fullscreenSupported && onToggleFullscreen ? (
         <>
           <div className="mx-1.5 my-0.5 h-px bg-border" aria-hidden />
           <button
             type="button"
-            title={isFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            aria-pressed={isFullscreen}
+            title={fullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
+            aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-pressed={fullscreen}
             onClick={onToggleFullscreen}
             className={cn(
-              appBtn(isFullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
+              appBtn(fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
               appBtn('editor-canvas-fullscreen'),
               'inline-flex items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
-              isFullscreen
+              fullscreen
                 ? 'bg-primary/35 text-primary-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-accent',
             )}
           >
-            <FullscreenIcon exit={isFullscreen} />
+            <FullscreenIcon exit={fullscreen} />
           </button>
         </>
       ) : null}

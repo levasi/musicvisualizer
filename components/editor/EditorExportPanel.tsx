@@ -1,27 +1,29 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
+import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { cn } from '@/lib/utils'
 
 interface EditorExportPanelProps {
-  canExport: boolean
-  exportStatus?: string
-  exportProgress?: number
-  exportError?: string | null
+  visualizerRef: RefObject<MusicVisualizerHandle | null>
   onExport: () => void
   onStopExport?: () => void
 }
 
 export function EditorExportPanel({
-  canExport,
-  exportStatus,
-  exportProgress,
-  exportError,
+  visualizerRef,
   onExport,
   onStopExport,
 }: EditorExportPanelProps) {
+  const live = useVisualizerPoll(visualizerRef)
+  const canExport = live?.canExport ?? false
+  const exportStatus = live?.exportStatus
+  const exportProgress = live?.exportProgress ?? 0
+  const exportError = live?.exportError ?? null
   const isBusy = exportStatus != null && exportStatus !== 'idle'
 
   return (
@@ -70,7 +72,7 @@ export function EditorExportPanel({
             <div className="h-1.5 rounded-full bg-muted overflow-hidden">
               <div
                 className="h-full bg-primary transition-all duration-150"
-                style={{ width: `${(exportProgress ?? 0) * 100}%` }}
+                style={{ width: `${exportProgress * 100}%` }}
               />
             </div>
           </div>

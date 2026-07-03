@@ -1,0 +1,58 @@
+'use client'
+
+import { useEffect, useState, type RefObject } from 'react'
+import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
+
+export interface VisualizerLiveState {
+  state: MusicVisualizerHandle['state']
+  fileName: string
+  playbackVolume: number
+  playbackMuted: boolean
+  exportStatus: MusicVisualizerHandle['exportStatus']
+  exportProgress: number
+  exportError: string | null
+  isFullscreen: boolean
+  isFullscreenSupported: boolean
+  canExport: boolean
+}
+
+function readVisualizerLive(handle: MusicVisualizerHandle | null): VisualizerLiveState | null {
+  if (!handle?.state) return null
+
+  const exportStatus = handle.exportStatus ?? 'idle'
+  const isReady = typeof handle.isReady === 'boolean' ? handle.isReady : false
+
+  return {
+    state: handle.state,
+    fileName: handle.fileName ?? '',
+    playbackVolume: handle.playbackVolume ?? 1,
+    playbackMuted: handle.playbackMuted ?? false,
+    exportStatus,
+    exportProgress: handle.exportProgress ?? 0,
+    exportError: handle.exportError ?? null,
+    isFullscreen: handle.isFullscreen ?? false,
+    isFullscreenSupported: handle.isFullscreenSupported ?? false,
+    canExport: isReady && exportStatus === 'idle',
+  }
+}
+
+/** Poll a visualizer ref without re-rendering unrelated editor chrome (e.g. the layers sidebar). */
+export function useVisualizerPoll(
+  visualizerRef: RefObject<MusicVisualizerHandle | null> | null | undefined,
+  intervalMs = 200,
+) {
+  const [live, setLive] = useState<VisualizerLiveState | null>(() =>
+    visualizerRef ? readVisualizerLive(visualizerRef.current) : null,
+  )
+
+  useEffect(() => {
+    if (!visualizerRef) return undefined
+
+    const tick = () => setLive(readVisualizerLive(visualizerRef.current))
+    tick()
+    const id = window.setInterval(tick, intervalMs)
+    return () => window.clearInterval(id)
+  }, [visualizerRef, intervalMs])
+
+  return live
+}
