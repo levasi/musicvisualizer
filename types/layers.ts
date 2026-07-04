@@ -1,6 +1,7 @@
 import type { LayerParamModulations } from '~/types/layerParamModulation'
 import type { SpecificLayer } from '~/types/specificLayer'
 import type { CircularSpectrumStyle } from '~/types/visualizer'
+import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
 
 export type { SpecificLayer } from '~/types/specificLayer'
 export { createSpecificLayer } from '~/types/specificLayer'
@@ -98,12 +99,18 @@ export type ImageFitMode = 'contain' | 'cover'
 
 export type TextAlign = 'left' | 'center' | 'right'
 
+export const BASE_LAYER_DEFAULTS = {
+  locked: false,
+} as const
+
 export interface BaseLayer {
   id: string
   name: string
   type: LayerType
   visible: boolean
   opacity: number
+  /** When true, the layer cannot be moved or scaled via canvas drag. */
+  locked: boolean
   /** @deprecated Use `paramModulations` per parameter. Kept for older projects. */
   audioAnimation?: LayerAudioAnimation
   /** Per-parameter audio + timeline animation (see layer settings on each control). */
@@ -167,6 +174,14 @@ export interface CircularBarsLayer extends BaseLayer {
   offsetY: number
   scale: number
   rotation: number
+  /** High-pass cutoff (Hz) — bars only react to frequencies above this. */
+  highPassHz: number
+  /** Low-pass cutoff (Hz) — bars only react to frequencies below this. */
+  lowPassHz: number
+  /** Inner / start of bar color gradient (glow) or bar tint (neumorphic). */
+  primaryColor: string
+  /** Outer / end of bar color gradient (glow). */
+  secondaryColor: string
 }
 
 export type VisualizerLayer = ImageLayer | TextLayer | TimerLayer | SpecificLayer | CircularBarsLayer
@@ -195,6 +210,7 @@ export function clampLayerName(name: string): string {
 
 /** Default values for image layer controls (reset targets). */
 export const IMAGE_LAYER_DEFAULTS = {
+  ...BASE_LAYER_DEFAULTS,
   name: 'Image',
   visible: true,
   opacity: 1,
@@ -209,6 +225,7 @@ export const IMAGE_LAYER_DEFAULTS = {
 } as const
 
 export const TEXT_LAYER_DEFAULTS = {
+  ...BASE_LAYER_DEFAULTS,
   name: 'Text',
   visible: true,
   opacity: 1,
@@ -232,7 +249,15 @@ function resolveFit(partial?: Partial<ImageLayer>): ImageFitMode {
   return 'contain'
 }
 
+/** Circular bars layers only support bar styles — not procedural concentric rings. */
+export function normalizeCircularBarsStyle(
+  style?: CircularSpectrumStyle,
+): Exclude<CircularSpectrumStyle, 'concentric'> {
+  return style === 'neumorphic' ? 'neumorphic' : 'glow'
+}
+
 export const TIMER_LAYER_DEFAULTS = {
+  ...BASE_LAYER_DEFAULTS,
   name: 'Timer',
   visible: true,
   opacity: 1,
@@ -250,6 +275,7 @@ export const TIMER_LAYER_DEFAULTS = {
 
 /** Defaults for newly inserted circular bars layers (glow reads well on light backgrounds). */
 export const CIRCULAR_BARS_LAYER_DEFAULTS = {
+  ...BASE_LAYER_DEFAULTS,
   name: 'Bars',
   visible: true,
   opacity: 0.92,
@@ -264,6 +290,10 @@ export const CIRCULAR_BARS_LAYER_DEFAULTS = {
   offsetY: 0,
   scale: 1,
   rotation: 0,
+  highPassHz: 20,
+  lowPassHz: 16_000,
+  primaryColor: '#ff2d95',
+  secondaryColor: '#4d9fff',
 } as const
 
 export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
@@ -273,6 +303,7 @@ export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
     type: 'image',
     visible: partial?.visible ?? IMAGE_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? IMAGE_LAYER_DEFAULTS.opacity,
+    locked: partial?.locked ?? IMAGE_LAYER_DEFAULTS.locked,
     imageUrl: partial?.imageUrl ?? null,
     fit: resolveFit(partial),
     scale: partial?.scale ?? IMAGE_LAYER_DEFAULTS.scale,
@@ -299,6 +330,7 @@ export function createTextLayer(partial?: Partial<TextLayer>): TextLayer {
     type: 'text',
     visible: partial?.visible ?? TEXT_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? TEXT_LAYER_DEFAULTS.opacity,
+    locked: partial?.locked ?? TEXT_LAYER_DEFAULTS.locked,
     text: partial?.text ?? TEXT_LAYER_DEFAULTS.text,
     color: partial?.color ?? TEXT_LAYER_DEFAULTS.color,
     fontSize: partial?.fontSize ?? TEXT_LAYER_DEFAULTS.fontSize,
@@ -326,6 +358,7 @@ export function createTimerLayer(partial?: Partial<TimerLayer>): TimerLayer {
     type: 'timer',
     visible: partial?.visible ?? TIMER_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? TIMER_LAYER_DEFAULTS.opacity,
+    locked: partial?.locked ?? TIMER_LAYER_DEFAULTS.locked,
     placeholder: partial?.placeholder ?? TIMER_LAYER_DEFAULTS.placeholder,
     color: partial?.color ?? TIMER_LAYER_DEFAULTS.color,
     fontSize: partial?.fontSize ?? TIMER_LAYER_DEFAULTS.fontSize,
@@ -347,23 +380,33 @@ export function createTimerLayer(partial?: Partial<TimerLayer>): TimerLayer {
 }
 
 export function createCircularBarsLayer(partial?: Partial<CircularBarsLayer>): CircularBarsLayer {
+  const bandPass = clampSpectrumBandPass(
+    partial?.highPassHz ?? CIRCULAR_BARS_LAYER_DEFAULTS.highPassHz,
+    partial?.lowPassHz ?? CIRCULAR_BARS_LAYER_DEFAULTS.lowPassHz,
+  )
+
   return {
     id: partial?.id ?? crypto.randomUUID(),
     name: clampLayerName(partial?.name ?? CIRCULAR_BARS_LAYER_DEFAULTS.name),
     type: 'circularBars',
     visible: partial?.visible ?? CIRCULAR_BARS_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? CIRCULAR_BARS_LAYER_DEFAULTS.opacity,
+    locked: partial?.locked ?? CIRCULAR_BARS_LAYER_DEFAULTS.locked,
     innerRadius: partial?.innerRadius ?? CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius,
     maxBarLength: partial?.maxBarLength ?? CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength,
     barCount: partial?.barCount ?? CIRCULAR_BARS_LAYER_DEFAULTS.barCount,
     ringCount: partial?.ringCount ?? CIRCULAR_BARS_LAYER_DEFAULTS.ringCount,
     barWidth: partial?.barWidth ?? CIRCULAR_BARS_LAYER_DEFAULTS.barWidth,
     rotationSpeed: partial?.rotationSpeed ?? CIRCULAR_BARS_LAYER_DEFAULTS.rotationSpeed,
-    style: partial?.style ?? CIRCULAR_BARS_LAYER_DEFAULTS.style,
+    style: normalizeCircularBarsStyle(partial?.style ?? CIRCULAR_BARS_LAYER_DEFAULTS.style),
     offsetX: partial?.offsetX ?? CIRCULAR_BARS_LAYER_DEFAULTS.offsetX,
     offsetY: partial?.offsetY ?? CIRCULAR_BARS_LAYER_DEFAULTS.offsetY,
     scale: partial?.scale ?? CIRCULAR_BARS_LAYER_DEFAULTS.scale,
     rotation: partial?.rotation ?? CIRCULAR_BARS_LAYER_DEFAULTS.rotation,
+    highPassHz: bandPass.highPassHz,
+    lowPassHz: bandPass.lowPassHz,
+    primaryColor: partial?.primaryColor ?? CIRCULAR_BARS_LAYER_DEFAULTS.primaryColor,
+    secondaryColor: partial?.secondaryColor ?? CIRCULAR_BARS_LAYER_DEFAULTS.secondaryColor,
     paramModulations: partial?.paramModulations,
     audioAnimation: partial?.audioAnimation ?? {
       scale: [],

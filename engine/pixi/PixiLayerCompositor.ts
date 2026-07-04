@@ -1,8 +1,10 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
 import type { CircularBarsLayer, ImageLayer, TextLayer, TimerLayer, TextLikeLayer, VisualizerLayer } from '~/types/layers'
-import { imageLayerFit, textLayerContentKey, timerLayerContentKey } from '~/types/layers'
+import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey } from '~/types/layers'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
+import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
+import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
 import { createTextLayerCanvas } from '~/utils/createTextLayerCanvas'
 import {
   computeContainPlaneSize,
@@ -263,7 +265,9 @@ export class PixiLayerCompositor {
       }
       sprite.eventMode = 'static'
       const selectedId = this.lastCtx?.settings.selectedLayerId
-      sprite.cursor = selectedId === layerId ? 'move' : 'pointer'
+      const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
+      const locked = layer?.locked === true
+      sprite.cursor = locked || selectedId !== layerId ? 'pointer' : 'move'
       return
     }
 
@@ -277,6 +281,8 @@ export class PixiLayerCompositor {
 
   private applyCircularBarsInteractivity(layerId: string, renderer: PixiCircularSpectrum) {
     const selectedId = this.lastCtx?.settings.selectedLayerId
+    const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
+    const locked = layer?.locked === true
     if (!this.layerSelectionEnabled) {
       renderer.setSelectionInteractivity(false, false)
       return
@@ -284,7 +290,7 @@ export class PixiLayerCompositor {
 
     renderer.setSelectionInteractivity(true, selectedId === layerId, (event) => {
       this.textTransform.onLayerPointerDown(layerId, event)
-    })
+    }, locked)
   }
 
   private updateSelectionOverlay(ctx: PixiCompositorContext) {
@@ -344,6 +350,10 @@ export class PixiLayerCompositor {
   }
 
   private circularBarsConfig(layer: CircularBarsLayer): CircularSpectrumSettings {
+    const bandPass = clampSpectrumBandPass(
+      layer.highPassHz ?? DEFAULT_CIRCULAR_SPECTRUM.highPassHz,
+      layer.lowPassHz ?? DEFAULT_CIRCULAR_SPECTRUM.lowPassHz,
+    )
     return {
       enabled: true,
       zIndex: 0,
@@ -354,7 +364,11 @@ export class PixiLayerCompositor {
       barWidth: layer.barWidth,
       rotationSpeed: layer.rotationSpeed,
       opacity: layer.opacity,
-      style: layer.style,
+      style: normalizeCircularBarsStyle(layer.style),
+      highPassHz: bandPass.highPassHz,
+      lowPassHz: bandPass.lowPassHz,
+      primaryColor: layer.primaryColor,
+      secondaryColor: layer.secondaryColor,
     }
   }
 
@@ -872,6 +886,9 @@ export class PixiLayerCompositor {
         elapsed,
         dt,
         this.spectrum?.data ?? null,
+        this.spectrum
+          ? { sampleRate: this.spectrum.sampleRate, fftSize: this.spectrum.fftSize }
+          : null,
         {
           offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
           offsetY: -effectiveOffsetY + deltas.offsetYAdd / halfH,
@@ -918,6 +935,10 @@ export class PixiLayerCompositor {
           dt,
           this.spectrum?.data ?? null,
           ctx.audio,
+          undefined,
+          this.spectrum
+            ? { sampleRate: this.spectrum.sampleRate, fftSize: this.spectrum.fftSize }
+            : null,
         )
       }
     } catch {

@@ -24,6 +24,7 @@ export interface SpecificLayer extends BaseLayer {
 }
 
 export const SPECIFIC_LAYER_DEFAULTS = {
+  locked: false,
   name: 'specific',
   visible: true,
   opacity: 1,
@@ -71,6 +72,7 @@ export function createSpecificLayer(partial?: Partial<SpecificLayer>): SpecificL
     type: 'specific',
     visible: partial?.visible ?? SPECIFIC_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? SPECIFIC_LAYER_DEFAULTS.opacity,
+    locked: partial?.locked ?? SPECIFIC_LAYER_DEFAULTS.locked,
     controls: normalizeSpecificControls(partial?.controls),
     paramModulations: partial?.paramModulations,
   }

@@ -1,5 +1,9 @@
 /** Log-spaced spectrum sampling and Hz ↔ canvas mapping for frequency graphs. */
 
+export const SPECTRUM_MIN_HZ = 20
+export const SPECTRUM_MAX_HZ = 16_000
+export const SPECTRUM_HZ_MIN_GAP = 80
+
 export function hzToBin(hz: number, sampleRate: number, fftSize: number): number {
   return Math.min(
     Math.floor((fftSize / 2) - 1),
@@ -117,6 +121,48 @@ export function formatSpectrumHz(hz: number): string {
   if (hz >= 10_000) return `${Math.round(hz / 1000)} kHz`
   if (hz >= 1000) return `${(hz / 1000).toFixed(1)} kHz`
   return `${Math.round(hz)} Hz`
+}
+
+/** Map slider position 0–1 to Hz on a log scale. */
+export function hzFromLogT(
+  t: number,
+  minHz = SPECTRUM_MIN_HZ,
+  maxHz = SPECTRUM_MAX_HZ,
+): number {
+  const lo = Math.log10(minHz)
+  const hi = Math.log10(maxHz)
+  const clamped = Math.max(0, Math.min(1, t))
+  return 10 ** (lo + clamped * (hi - lo))
+}
+
+/** Map Hz to slider position 0–1 on a log scale. */
+export function logTFromHz(
+  hz: number,
+  minHz = SPECTRUM_MIN_HZ,
+  maxHz = SPECTRUM_MAX_HZ,
+): number {
+  const lo = Math.log10(minHz)
+  const hi = Math.log10(maxHz)
+  const v = Math.log10(Math.max(minHz, Math.min(maxHz, hz)))
+  return (v - lo) / (hi - lo)
+}
+
+/** Keep high-pass below low-pass with a minimum Hz gap. */
+export function clampSpectrumBandPass(
+  highPassHz: number,
+  lowPassHz: number,
+): { highPassHz: number; lowPassHz: number } {
+  let hp = snapSpectrumDragHz(highPassHz, { minHz: SPECTRUM_MIN_HZ, maxHz: SPECTRUM_MAX_HZ })
+  let lp = snapSpectrumDragHz(lowPassHz, { minHz: SPECTRUM_MIN_HZ, maxHz: SPECTRUM_MAX_HZ })
+
+  if (lp <= hp + SPECTRUM_HZ_MIN_GAP) {
+    lp = Math.min(SPECTRUM_MAX_HZ, hp + SPECTRUM_HZ_MIN_GAP)
+  }
+  if (hp >= lp - SPECTRUM_HZ_MIN_GAP) {
+    hp = Math.max(SPECTRUM_MIN_HZ, lp - SPECTRUM_HZ_MIN_GAP)
+  }
+
+  return { highPassHz: hp, lowPassHz: lp }
 }
 
 /** Peak energy per log-spaced bar (0–1). */

@@ -20,15 +20,15 @@ import {
 } from '~/types/visualizer'
 import { normalizeLayerParamModulations } from '~/utils/layerParamModulation'
 import {
+  clampSpectrumBandPass,
   DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
   DEFAULT_BAND_SENSITIVITY,
   MAX_SPECTRUM_BAND_HALF_WIDTH_LOG,
   MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
   normalizeBandSensitivity,
+  SPECTRUM_MAX_HZ,
+  SPECTRUM_MIN_HZ,
 } from '~/utils/frequencySpectrum'
-
-const MIN_SPECTRUM_HZ = 20
-const MAX_SPECTRUM_HZ = 16_000
 
 function normalizeFrequencyBand(
   band: Partial<SpectrumFrequencyBand>,
@@ -36,7 +36,7 @@ function normalizeFrequencyBand(
 ): SpectrumFrequencyBand {
   const centerRaw = Number(band.centerHz)
   const centerHz = Number.isFinite(centerRaw)
-    ? Math.max(MIN_SPECTRUM_HZ, Math.min(MAX_SPECTRUM_HZ, Math.round(centerRaw)))
+    ? Math.max(SPECTRUM_MIN_HZ, Math.min(SPECTRUM_MAX_HZ, Math.round(centerRaw)))
     : 440
   const name = typeof band.name === 'string' && band.name.trim()
     ? band.name.trim()
@@ -118,6 +118,10 @@ function normalizeCircularSpectrum(
         : merged.style === 'concentric'
           ? 'concentric'
           : 'glow',
+    ...clampSpectrumBandPass(
+      Number(merged.highPassHz) || SPECTRUM_MIN_HZ,
+      Number(merged.lowPassHz) || SPECTRUM_MAX_HZ,
+    ),
   }
 }
 

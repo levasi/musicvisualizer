@@ -232,9 +232,6 @@
 .studio-chrome-scroll {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklch, var(--foreground) 25%, transparent) var(--background);
-}
-
-.studio-sidebar-scroll {
   scrollbar-gutter: stable;
 }
 

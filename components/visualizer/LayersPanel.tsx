@@ -40,7 +40,12 @@ import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
 import { CircularBarsLayerSettings } from '@/components/visualizer/CircularBarsLayerSettings'
-import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
+import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
+import {
+  LayerOptionsSeparator,
+  layerOptionsDivideStackClassName,
+  layerOptionsSectionClassName,
+} from '@/components/visualizer/layerOptionsLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -60,7 +65,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Plus, CircleDot, GripVertical, MoreHorizontal, Trash2 } from 'lucide-react'
+import { Plus, CircleDot, GripVertical, MoreVertical, Trash2, Lock, LockOpen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
@@ -141,7 +146,7 @@ function layerHasContent(layer: VisualizerLayer) {
 }
 
 const layerNameInputClassName =
-  'inline-block w-auto max-w-[8ch] min-w-[1ch] text-sm text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground'
+  'inline-block w-auto max-w-[8ch] text-xs font-medium text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground'
 
 function LayerNameInput({
   layerId,
@@ -200,6 +205,7 @@ function isLayerAtDefaults(layer: VisualizerLayer) {
     return (
       layer.visible === IMAGE_LAYER_DEFAULTS.visible
       && layer.opacity === IMAGE_LAYER_DEFAULTS.opacity
+      && layer.locked === IMAGE_LAYER_DEFAULTS.locked
       && imageLayerFit(img) === IMAGE_LAYER_DEFAULTS.fit
       && img.scale === IMAGE_LAYER_DEFAULTS.scale
       && img.offsetX === IMAGE_LAYER_DEFAULTS.offsetX
@@ -216,6 +222,7 @@ function isLayerAtDefaults(layer: VisualizerLayer) {
     return (
       layer.visible === TEXT_LAYER_DEFAULTS.visible
       && layer.opacity === TEXT_LAYER_DEFAULTS.opacity
+      && layer.locked === TEXT_LAYER_DEFAULTS.locked
       && text.text === TEXT_LAYER_DEFAULTS.text
       && text.color === TEXT_LAYER_DEFAULTS.color
       && text.fontSize === TEXT_LAYER_DEFAULTS.fontSize
@@ -234,6 +241,7 @@ function isLayerAtDefaults(layer: VisualizerLayer) {
     return (
       layer.visible === TIMER_LAYER_DEFAULTS.visible
       && layer.opacity === TIMER_LAYER_DEFAULTS.opacity
+      && layer.locked === TIMER_LAYER_DEFAULTS.locked
       && timer.placeholder === TIMER_LAYER_DEFAULTS.placeholder
       && timer.color === TIMER_LAYER_DEFAULTS.color
       && timer.fontSize === TIMER_LAYER_DEFAULTS.fontSize
@@ -252,6 +260,7 @@ function isLayerAtDefaults(layer: VisualizerLayer) {
     return (
       layer.visible === CIRCULAR_BARS_LAYER_DEFAULTS.visible
       && layer.opacity === CIRCULAR_BARS_LAYER_DEFAULTS.opacity
+      && layer.locked === CIRCULAR_BARS_LAYER_DEFAULTS.locked
       && bars.innerRadius === CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius
       && bars.maxBarLength === CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength
       && bars.barCount === CIRCULAR_BARS_LAYER_DEFAULTS.barCount
@@ -263,6 +272,10 @@ function isLayerAtDefaults(layer: VisualizerLayer) {
       && bars.offsetX === CIRCULAR_BARS_LAYER_DEFAULTS.offsetX
       && bars.offsetY === CIRCULAR_BARS_LAYER_DEFAULTS.offsetY
       && bars.rotation === CIRCULAR_BARS_LAYER_DEFAULTS.rotation
+      && bars.highPassHz === CIRCULAR_BARS_LAYER_DEFAULTS.highPassHz
+      && bars.lowPassHz === CIRCULAR_BARS_LAYER_DEFAULTS.lowPassHz
+      && bars.primaryColor === CIRCULAR_BARS_LAYER_DEFAULTS.primaryColor
+      && bars.secondaryColor === CIRCULAR_BARS_LAYER_DEFAULTS.secondaryColor
       && layerParamModulationsAtDefaults(layer)
     )
   }
@@ -378,6 +391,14 @@ function LayersPanelInner({
     [layers, setLayers],
   )
 
+  const toggleLock = useCallback(
+    (layer: VisualizerLayer, e: React.MouseEvent) => {
+      e.stopPropagation()
+      patchLayer(layer.id, { locked: !layer.locked })
+    },
+    [patchLayer],
+  )
+
   const deleteLayer = useCallback(
     (id: string) => {
       const next = removeLayer(layers, id)
@@ -433,6 +454,7 @@ function LayersPanelInner({
         patchLayer(layer.id, {
           visible: IMAGE_LAYER_DEFAULTS.visible,
           opacity: IMAGE_LAYER_DEFAULTS.opacity,
+          locked: IMAGE_LAYER_DEFAULTS.locked,
           fit: IMAGE_LAYER_DEFAULTS.fit,
           scale: IMAGE_LAYER_DEFAULTS.scale,
           offsetX: IMAGE_LAYER_DEFAULTS.offsetX,
@@ -450,6 +472,7 @@ function LayersPanelInner({
         patchLayer(layer.id, {
           visible: TEXT_LAYER_DEFAULTS.visible,
           opacity: TEXT_LAYER_DEFAULTS.opacity,
+          locked: TEXT_LAYER_DEFAULTS.locked,
           text: TEXT_LAYER_DEFAULTS.text,
           color: TEXT_LAYER_DEFAULTS.color,
           fontSize: TEXT_LAYER_DEFAULTS.fontSize,
@@ -469,6 +492,7 @@ function LayersPanelInner({
         patchLayer(layer.id, {
           visible: TIMER_LAYER_DEFAULTS.visible,
           opacity: TIMER_LAYER_DEFAULTS.opacity,
+          locked: TIMER_LAYER_DEFAULTS.locked,
           placeholder: TIMER_LAYER_DEFAULTS.placeholder,
           color: TIMER_LAYER_DEFAULTS.color,
           fontSize: TIMER_LAYER_DEFAULTS.fontSize,
@@ -488,6 +512,7 @@ function LayersPanelInner({
         patchLayer(layer.id, {
           visible: CIRCULAR_BARS_LAYER_DEFAULTS.visible,
           opacity: CIRCULAR_BARS_LAYER_DEFAULTS.opacity,
+          locked: CIRCULAR_BARS_LAYER_DEFAULTS.locked,
           innerRadius: CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius,
           maxBarLength: CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength,
           barCount: CIRCULAR_BARS_LAYER_DEFAULTS.barCount,
@@ -499,6 +524,10 @@ function LayersPanelInner({
           offsetX: CIRCULAR_BARS_LAYER_DEFAULTS.offsetX,
           offsetY: CIRCULAR_BARS_LAYER_DEFAULTS.offsetY,
           rotation: CIRCULAR_BARS_LAYER_DEFAULTS.rotation,
+          highPassHz: CIRCULAR_BARS_LAYER_DEFAULTS.highPassHz,
+          lowPassHz: CIRCULAR_BARS_LAYER_DEFAULTS.lowPassHz,
+          primaryColor: CIRCULAR_BARS_LAYER_DEFAULTS.primaryColor,
+          secondaryColor: CIRCULAR_BARS_LAYER_DEFAULTS.secondaryColor,
           paramModulations: resetLayerParamModulations(layer),
           audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
@@ -760,8 +789,8 @@ function LayersPanelInner({
                 selectedId === layer.id && 'layer-accordion--active',
                 reorderDragId === layer.id && 'opacity-45',
                 reorderDropIndex === index &&
-                  reorderDragId !== layer.id &&
-                  'ring-1 ring-inset ring-primary/60',
+                reorderDragId !== layer.id &&
+                'ring-1 ring-inset ring-primary/60',
               )}
               onDragOver={(e) => handleReorderDragOver(e, index)}
               onDrop={(e) => handleReorderDrop(e, index)}
@@ -821,6 +850,24 @@ function LayersPanelInner({
                       <span className="text-xs opacity-40">👁‍🗨</span>
                     )}
                   </button>
+                  <button
+                    type="button"
+                    className={cn(
+                      appBtn('layer-toggle-lock'),
+                      'text-muted-foreground hover:text-foreground p-0.5 shrink-0',
+                      layer.locked && 'text-primary',
+                    )}
+                    title={layer.locked ? 'Unlock layer (allow canvas drag)' : 'Lock layer (block canvas drag)'}
+                    aria-label={layer.locked ? 'Unlock layer' : 'Lock layer'}
+                    aria-pressed={layer.locked}
+                    onClick={(e) => toggleLock(layer, e)}
+                  >
+                    {layer.locked ? (
+                      <Lock className="size-3.5" aria-hidden />
+                    ) : (
+                      <LockOpen className="size-3.5 opacity-60" aria-hidden />
+                    )}
+                  </button>
                   {layer.type === 'image' && img?.imageUrl ? (
                     <span className="w-7 h-7 rounded overflow-hidden shrink-0 border border-border bg-muted">
                       <img src={img.imageUrl} alt="" className="w-full h-full object-cover" />
@@ -863,7 +910,7 @@ function LayersPanelInner({
                               ? 'Template controls'
                               : layer.type === 'circularBars'
                                 ? 'Radial spectrum'
-                              : 'No image'}
+                                : 'No image'}
                     </span>
                   </span>
                 </span>
@@ -892,7 +939,7 @@ function LayersPanelInner({
                         aria-label="Layer actions"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <MoreHorizontal className="size-4" aria-hidden />
+                        <MoreVertical className="size-4" aria-hidden />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="min-w-[10rem]">
@@ -916,7 +963,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'image' && img && (
                 <div
                   className={cn(
-                    'p-3 space-y-3 border-t',
+                    'p-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -933,8 +980,8 @@ function LayersPanelInner({
                   }}
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
-                  <div>
-                    <p className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">
+                  <div className={layerOptionsSectionClassName}>
+                    <p className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                       Image
                     </p>
                     <div
@@ -988,6 +1035,9 @@ function LayersPanelInner({
 
                   {img.imageUrl && (
                     <>
+                      <LayerOptionsSeparator studio={isStudio} />
+
+                      <div className={layerOptionsSectionClassName}>
                       <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                         <span className="flex items-center justify-between gap-2 w-full">
                           <span>Fit</span>
@@ -1027,114 +1077,69 @@ function LayersPanelInner({
                           ? 'Fills the preview edge to edge (may crop edges)'
                           : 'Shows the full image with correct aspect ratio'}
                       </p>
-
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                          <span className="flex items-center justify-between gap-2 w-full">
-                            <span>{imageLayerFit(img) === 'cover' ? 'Zoom' : 'Scale'}</span>
-                            <button
-                              type="button"
-                              className={layerFieldResetBtnClass}
-                              title="Reset to default"
-                              disabled={img.scale === IMAGE_LAYER_DEFAULTS.scale}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                patchLayer(layer.id, { scale: IMAGE_LAYER_DEFAULTS.scale })
-                              }}
-                            >
-                              ×
-                            </button>
-                          </span>
-                          <RangeWithTooltip
-                            value={img.scale}
-                            min={0.25}
-                            max={2}
-                            step={0.05}
-                            format={formatScaleValue}
-                            onChange={(scale) => patchLayer(layer.id, { scale })}
-                          />
-                        </div>
-                        <LayerParamModulationButton
-                          layer={layer}
-                          frequencyBands={frequencyBands}
-                          layerType="image"
-                          paramKey="scale"
-                          onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                        />
                       </div>
+
+                      <LayerOptionsSeparator studio={isStudio} />
+
+                      <div className={layerOptionsDivideStackClassName(isStudio)}>
+                      <LayerParamWithAnimation
+                        label={imageLayerFit(img) === 'cover' ? 'Zoom' : 'Scale'}
+                        layer={layer}
+                        layerType="image"
+                        paramKey="scale"
+                        frequencyBands={frequencyBands}
+                        value={img.scale}
+                        defaultValue={IMAGE_LAYER_DEFAULTS.scale}
+                        min={0.25}
+                        max={2}
+                        step={0.05}
+                        format={formatScaleValue}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        onValueChange={(scale) => patchLayer(layer.id, { scale })}
+                        onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                      />
 
                       {(['offsetX', 'offsetY'] as const).map((paramKey) => (
-                        <div key={paramKey} className="flex flex-col gap-1.5">
-                          <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                            <span className="flex items-center justify-between gap-2 w-full">
-                              <span>{paramKey === 'offsetX' ? 'Position X' : 'Position Y'}</span>
-                              <button
-                                type="button"
-                                className={layerFieldResetBtnClass}
-                                title="Reset to default"
-                                disabled={img[paramKey] === IMAGE_LAYER_DEFAULTS[paramKey]}
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  patchLayer(layer.id, { [paramKey]: IMAGE_LAYER_DEFAULTS[paramKey] })
-                                }}
-                              >
-                                ×
-                              </button>
-                            </span>
-                            <RangeWithTooltip
-                              value={img[paramKey]}
-                              min={-1}
-                              max={1}
-                              step={0.01}
-                              format={formatOffsetValue}
-                              onChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
-                            />
-                          </div>
-                          <LayerParamModulationButton
-                            layer={layer}
-                            frequencyBands={frequencyBands}
-                            layerType="image"
-                            paramKey={paramKey}
-                            onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                          />
-                        </div>
+                        <LayerParamWithAnimation
+                          key={paramKey}
+                          label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
+                          layer={layer}
+                          layerType="image"
+                          paramKey={paramKey}
+                          frequencyBands={frequencyBands}
+                          value={img[paramKey]}
+                          defaultValue={IMAGE_LAYER_DEFAULTS[paramKey]}
+                          min={-1}
+                          max={1}
+                          step={0.01}
+                          format={formatOffsetValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onValueChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
+                          onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                        />
                       ))}
 
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                          <span className="flex items-center justify-between gap-2 w-full">
-                            <span>Rotation</span>
-                            <button
-                              type="button"
-                              className={layerFieldResetBtnClass}
-                              title="Reset to default"
-                              disabled={img.rotation === IMAGE_LAYER_DEFAULTS.rotation}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                patchLayer(layer.id, { rotation: IMAGE_LAYER_DEFAULTS.rotation })
-                              }}
-                            >
-                              ×
-                            </button>
-                          </span>
-                          <RangeWithTooltip
-                            value={img.rotation}
-                            min={0}
-                            max={360}
-                            step={1}
-                            format={formatRotationValue}
-                            onChange={(rotation) => patchLayer(layer.id, { rotation })}
-                          />
-                        </div>
-                        <LayerParamModulationButton
-                          layer={layer}
-                          frequencyBands={frequencyBands}
-                          layerType="image"
-                          paramKey="rotation"
-                          onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                        />
+                      <LayerParamWithAnimation
+                        label="Rotation"
+                        layer={layer}
+                        layerType="image"
+                        paramKey="rotation"
+                        frequencyBands={frequencyBands}
+                        value={img.rotation}
+                        defaultValue={IMAGE_LAYER_DEFAULTS.rotation}
+                        min={0}
+                        max={360}
+                        step={1}
+                        format={formatRotationValue}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        onValueChange={(rotation) => patchLayer(layer.id, { rotation })}
+                        onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                      />
                       </div>
 
+                      <LayerOptionsSeparator studio={isStudio} />
+
+                      <div className={layerOptionsSectionClassName}>
                       <div className="space-y-2">
                         {(['flipH', 'flipV'] as const).map((flipKey) => (
                           <div key={flipKey} className="flex items-center justify-between gap-2 w-full">
@@ -1194,42 +1199,29 @@ function LayersPanelInner({
                           />
                         </div>
                       </div>
+                      </div>
                     </>
                   )}
 
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                      <span className="flex items-center justify-between gap-2 w-full">
-                        <span>Opacity</span>
-                        <button
-                          type="button"
-                          className={layerFieldResetBtnClass}
-                          title="Reset to default"
-                          disabled={layer.opacity === IMAGE_LAYER_DEFAULTS.opacity}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            patchLayer(layer.id, { opacity: IMAGE_LAYER_DEFAULTS.opacity })
-                          }}
-                        >
-                          ×
-                        </button>
-                      </span>
-                      <RangeWithTooltip
-                        value={layer.opacity}
-                        min={0}
-                        max={1}
-                        step={0.01}
-                        format={formatOpacityValue}
-                        onChange={(opacity) => patchLayer(layer.id, { opacity })}
-                      />
-                    </div>
-                    <LayerParamModulationButton
-                      layer={layer}
-                      frequencyBands={frequencyBands}
-                      layerType="image"
-                      paramKey="opacity"
-                      onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                    />
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={layerOptionsDivideStackClassName(isStudio)}>
+                  <LayerParamWithAnimation
+                    label="Opacity"
+                    layer={layer}
+                    layerType="image"
+                    paramKey="opacity"
+                    frequencyBands={frequencyBands}
+                    value={layer.opacity}
+                    defaultValue={IMAGE_LAYER_DEFAULTS.opacity}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={formatOpacityValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    onValueChange={(opacity) => patchLayer(layer.id, { opacity })}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
                   </div>
 
                 </div>
@@ -1238,12 +1230,13 @@ function LayersPanelInner({
               {expanded && layer.type === 'text' && text && (
                 <div
                   className={cn(
-                    'p-3 space-y-3 border-t',
+                    'p-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
                   )}
                 >
+                  <div className={layerOptionsSectionClassName}>
                   <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span className="flex items-center justify-between gap-2 w-full">
                       <span>Text</span>
@@ -1267,7 +1260,11 @@ function LayersPanelInner({
                       onChange={(e) => patchLayer(layer.id, { text: e.target.value })}
                     />
                   </div>
+                  </div>
 
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={layerOptionsSectionClassName}>
                   <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span className="flex items-center justify-between gap-2 w-full">
                       <span>Color</span>
@@ -1299,42 +1296,11 @@ function LayersPanelInner({
                       />
                     </div>
                   </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                      <span className="flex items-center justify-between gap-2 w-full">
-                        <span>Font size</span>
-                        <button
-                          type="button"
-                          className={layerFieldResetBtnClass}
-                          title="Reset to default"
-                          disabled={text.fontSize === TEXT_LAYER_DEFAULTS.fontSize}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            patchLayer(layer.id, { fontSize: TEXT_LAYER_DEFAULTS.fontSize })
-                          }}
-                        >
-                          ×
-                        </button>
-                      </span>
-                      <RangeWithTooltip
-                        value={text.fontSize}
-                        min={12}
-                        max={160}
-                        step={1}
-                        format={formatFontSizeValue}
-                        onChange={(fontSize) => patchLayer(layer.id, { fontSize })}
-                      />
-                    </div>
-                    <LayerParamModulationButton
-                      layer={layer}
-                      frequencyBands={frequencyBands}
-                      layerType="text"
-                      paramKey="fontSize"
-                      onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                    />
                   </div>
 
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={layerOptionsSectionClassName}>
                   <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span className="flex items-center justify-between gap-2 w-full">
                       <span>Align</span>
@@ -1367,6 +1333,27 @@ function LayersPanelInner({
                       </SelectContent>
                     </Select>
                   </div>
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={layerOptionsDivideStackClassName(isStudio)}>
+                  <LayerParamWithAnimation
+                    label="Font size"
+                    layer={layer}
+                    layerType="text"
+                    paramKey="fontSize"
+                    frequencyBands={frequencyBands}
+                    value={text.fontSize}
+                    defaultValue={TEXT_LAYER_DEFAULTS.fontSize}
+                    min={12}
+                    max={160}
+                    step={1}
+                    format={formatFontSizeValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    onValueChange={(fontSize) => patchLayer(layer.id, { fontSize })}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
 
                   {(['scale', 'offsetX', 'offsetY', 'rotation'] as const).map((paramKey) => {
                     const labels: Record<typeof paramKey, string> = {
@@ -1383,75 +1370,39 @@ function LayersPanelInner({
                           : { min: -1, max: 1, step: 0.01, format: formatOffsetValue }
 
                     return (
-                      <div key={paramKey} className="flex flex-col gap-1.5">
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                          <span className="flex items-center justify-between gap-2 w-full">
-                            <span>{labels[paramKey]}</span>
-                            <button
-                              type="button"
-                              className={layerFieldResetBtnClass}
-                              title="Reset to default"
-                              disabled={text[paramKey] === TEXT_LAYER_DEFAULTS[paramKey]}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                patchLayer(layer.id, {
-                                  [paramKey]: TEXT_LAYER_DEFAULTS[paramKey],
-                                })
-                              }}
-                            >
-                              ×
-                            </button>
-                          </span>
-                          <RangeWithTooltip
-                            value={text[paramKey]}
-                            {...rangeProps}
-                            onChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
-                          />
-                        </div>
-                        <LayerParamModulationButton
-                          layer={layer}
-                          frequencyBands={frequencyBands}
-                          layerType="text"
-                          paramKey={paramKey}
-                          onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                        />
-                      </div>
+                      <LayerParamWithAnimation
+                        key={paramKey}
+                        label={labels[paramKey]}
+                        layer={layer}
+                        layerType="text"
+                        paramKey={paramKey}
+                        frequencyBands={frequencyBands}
+                        value={text[paramKey]}
+                        defaultValue={TEXT_LAYER_DEFAULTS[paramKey]}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        onValueChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
+                        onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                        {...rangeProps}
+                      />
                     )
                   })}
 
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                      <span className="flex items-center justify-between gap-2 w-full">
-                        <span>Opacity</span>
-                        <button
-                          type="button"
-                          className={layerFieldResetBtnClass}
-                          title="Reset to default"
-                          disabled={layer.opacity === TEXT_LAYER_DEFAULTS.opacity}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            patchLayer(layer.id, { opacity: TEXT_LAYER_DEFAULTS.opacity })
-                          }}
-                        >
-                          ×
-                        </button>
-                      </span>
-                      <RangeWithTooltip
-                        value={layer.opacity}
-                        min={0}
-                        max={1}
-                        step={0.01}
-                        format={formatOpacityValue}
-                        onChange={(opacity) => patchLayer(layer.id, { opacity })}
-                      />
-                    </div>
-                    <LayerParamModulationButton
-                      layer={layer}
-                      frequencyBands={frequencyBands}
-                      layerType="text"
-                      paramKey="opacity"
-                      onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                    />
+                  <LayerParamWithAnimation
+                    label="Opacity"
+                    layer={layer}
+                    layerType="text"
+                    paramKey="opacity"
+                    frequencyBands={frequencyBands}
+                    value={layer.opacity}
+                    defaultValue={TEXT_LAYER_DEFAULTS.opacity}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={formatOpacityValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    onValueChange={(opacity) => patchLayer(layer.id, { opacity })}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
                   </div>
 
                 </div>
@@ -1460,12 +1411,13 @@ function LayersPanelInner({
               {expanded && layer.type === 'timer' && timer && (
                 <div
                   className={cn(
-                    'p-3 space-y-3 border-t',
+                    'p-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
                   )}
                 >
+                  <div className={layerOptionsSectionClassName}>
                   <p className="text-xs text-muted-foreground normal-case tracking-normal">
                     Displays live track time as minutes:seconds while audio plays.
                   </p>
@@ -1480,7 +1432,11 @@ function LayersPanelInner({
                       onChange={(e) => patchLayer(layer.id, { placeholder: e.target.value })}
                     />
                   </div>
+                  </div>
 
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={layerOptionsSectionClassName}>
                   <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span>Color</span>
                     <div className="flex items-center gap-2">
@@ -1498,28 +1454,11 @@ function LayersPanelInner({
                       />
                     </div>
                   </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      Font size
-                    </span>
-                    <RangeWithTooltip
-                      value={timer.fontSize}
-                      min={12}
-                      max={160}
-                      step={1}
-                      format={formatFontSizeValue}
-                      onChange={(fontSize) => patchLayer(layer.id, { fontSize })}
-                    />
-                    <LayerParamModulationButton
-                      layer={layer}
-                      frequencyBands={frequencyBands}
-                      layerType="timer"
-                      paramKey="fontSize"
-                      onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                    />
                   </div>
 
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={layerOptionsSectionClassName}>
                   <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span>Align</span>
                     <Select
@@ -1538,6 +1477,27 @@ function LayersPanelInner({
                       </SelectContent>
                     </Select>
                   </div>
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={layerOptionsDivideStackClassName(isStudio)}>
+                  <LayerParamWithAnimation
+                    label="Font size"
+                    layer={layer}
+                    layerType="timer"
+                    paramKey="fontSize"
+                    frequencyBands={frequencyBands}
+                    value={timer.fontSize}
+                    defaultValue={TIMER_LAYER_DEFAULTS.fontSize}
+                    min={12}
+                    max={160}
+                    step={1}
+                    format={formatFontSizeValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    onValueChange={(fontSize) => patchLayer(layer.id, { fontSize })}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
 
                   {(['scale', 'offsetX', 'offsetY', 'rotation'] as const).map((paramKey) => {
                     const labels: Record<typeof paramKey, string> = {
@@ -1554,45 +1514,39 @@ function LayersPanelInner({
                           : { min: -1, max: 1, step: 0.01, format: formatOffsetValue }
 
                     return (
-                      <div key={paramKey} className="flex flex-col gap-1.5">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                          {labels[paramKey]}
-                        </span>
-                        <RangeWithTooltip
-                          value={timer[paramKey]}
-                          {...rangeProps}
-                          onChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
-                        />
-                        <LayerParamModulationButton
-                          layer={layer}
-                          frequencyBands={frequencyBands}
-                          layerType="timer"
-                          paramKey={paramKey}
-                          onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                        />
-                      </div>
+                      <LayerParamWithAnimation
+                        key={paramKey}
+                        label={labels[paramKey]}
+                        layer={layer}
+                        layerType="timer"
+                        paramKey={paramKey}
+                        frequencyBands={frequencyBands}
+                        value={timer[paramKey]}
+                        defaultValue={TIMER_LAYER_DEFAULTS[paramKey]}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        onValueChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
+                        onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                        {...rangeProps}
+                      />
                     )
                   })}
 
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      Opacity
-                    </span>
-                    <RangeWithTooltip
-                      value={layer.opacity}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      format={formatOpacityValue}
-                      onChange={(opacity) => patchLayer(layer.id, { opacity })}
-                    />
-                    <LayerParamModulationButton
-                      layer={layer}
-                      frequencyBands={frequencyBands}
-                      layerType="timer"
-                      paramKey="opacity"
-                      onPatch={(mod) => patchLayerModulations(layer.id, mod)}
-                    />
+                  <LayerParamWithAnimation
+                    label="Opacity"
+                    layer={layer}
+                    layerType="timer"
+                    paramKey="opacity"
+                    frequencyBands={frequencyBands}
+                    value={layer.opacity}
+                    defaultValue={TIMER_LAYER_DEFAULTS.opacity}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={formatOpacityValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    onValueChange={(opacity) => patchLayer(layer.id, { opacity })}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
                   </div>
 
                 </div>
@@ -1601,7 +1555,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'specific' && specific && (
                 <div
                   className={cn(
-                    'p-3 space-y-3 border-t',
+                    'p-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -1618,7 +1572,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'circularBars' && circularBars && (
                 <div
                   className={cn(
-                    'p-3 space-y-3 border-t',
+                    'p-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -1628,6 +1582,7 @@ function LayersPanelInner({
                     layer={circularBars}
                     frequencyBands={frequencyBands}
                     layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
                     onPatch={(partial) => patchLayer(layer.id, partial)}
                     onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                   />

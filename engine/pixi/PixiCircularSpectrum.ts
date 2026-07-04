@@ -1,8 +1,9 @@
 import { Circle, Container, Graphics, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
-import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
-import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
+import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
+import { DEFAULT_CIRCULAR_SPECTRUM, type CircularSpectrumSettings } from '~/types/visualizer'
 import { hexToRgb } from '~/utils/frequencyBands'
+import { clampSpectrumBandPass, hzToBin } from '~/utils/frequencySpectrum'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface CircularSpectrumTransform {
@@ -14,27 +15,49 @@ export interface CircularSpectrumTransform {
   zIndex: number
 }
 
+export interface FftAnalysisContext {
+  sampleRate: number
+  fftSize: number
+}
+
 function sampleBarValues(
   frequencyData: Uint8Array | null,
   barCount: number,
   sensitivity: number,
   elapsed: number,
+  highPassHz: number,
+  lowPassHz: number,
+  analysis: FftAnalysisContext | null,
   reuse?: Float32Array,
 ): Float32Array {
   const values =
     reuse && reuse.length === barCount ? reuse : new Float32Array(barCount)
 
-  if (frequencyData && frequencyData.length > 0) {
-    const step = frequencyData.length / barCount
+  if (
+    frequencyData
+    && frequencyData.length > 0
+    && analysis
+    && Number.isFinite(analysis.sampleRate)
+    && Number.isFinite(analysis.fftSize)
+    && analysis.fftSize > 0
+  ) {
+    const { highPassHz: minHz, lowPassHz: maxHz } = clampSpectrumBandPass(
+      highPassHz,
+      lowPassHz,
+    )
+    const { sampleRate, fftSize } = analysis
+    const ratio = maxHz / minHz
+
     for (let i = 0; i < barCount; i++) {
-      const start = Math.floor(i * step)
-      const end = Math.max(start + 1, Math.floor((i + 1) * step))
-      let sum = 0
-      for (let j = start; j < end; j++) {
-        sum += frequencyData[j] ?? 0
+      const hz0 = minHz * ratio ** (i / barCount)
+      const hz1 = minHz * ratio ** ((i + 1) / barCount)
+      const b0 = hzToBin(hz0, sampleRate, fftSize)
+      const b1 = hzToBin(hz1, sampleRate, fftSize)
+      let peak = 0
+      for (let b = b0; b <= b1; b++) {
+        peak = Math.max(peak, (frequencyData[b] ?? 0) / 255)
       }
-      const avg = sum / (end - start)
-      values[i] = Math.min(1, (avg / 255) * sensitivity)
+      values[i] = Math.min(1, peak * sensitivity)
     }
     return values
   }
@@ -47,12 +70,19 @@ function sampleBarValues(
   return values
 }
 
-function neumorphicBarColor(value: number): number {
+function neumorphicBarColor(value: number, tint?: { r: number; g: number; b: number }) {
   const lift = Math.round(value * 40)
-  const r = Math.min(255, 0x9a + lift)
-  const g = Math.min(255, 0xa3 + lift - 4)
-  const b = Math.min(255, 0xb0 + lift - 8)
-  return (r << 16) | (g << 8) | b
+  const gray = Math.min(255, 0x9a + lift)
+  if (!tint) {
+    const g = Math.min(255, 0xa3 + lift - 4)
+    const b = Math.min(255, 0xb0 + lift - 8)
+    return (gray << 16) | (g << 8) | b
+  }
+  const mix = 0.28 + value * 0.55
+  const r = Math.round(gray * (1 - mix) + tint.r * mix)
+  const g = Math.round((gray - 4) * (1 - mix) + tint.g * mix)
+  const b = Math.round((gray - 8) * (1 - mix) + tint.b * mix)
+  return (Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b)
 }
 
 function concentricLineColor(primaryHex: string): number {
@@ -66,6 +96,19 @@ function concentricRingCount(cfg: CircularSpectrumSettings): number {
 
 function radialBarRingCount(ringCount: number): number {
   return Math.max(1, Math.min(12, Math.round(ringCount || 1)))
+}
+
+type StrokeStyle = Parameters<Graphics['stroke']>[0]
+
+/** Draw disconnected radial segments (one poly stroke per segment for Pixi v8). */
+function strokeRadialBars(
+  graphics: Graphics,
+  segments: Array<{ x1: number; y1: number; x2: number; y2: number }>,
+  style: StrokeStyle,
+) {
+  for (const { x1, y1, x2, y2 } of segments) {
+    graphics.poly([x1, y1, x2, y2], false).stroke(style)
+  }
 }
 
 function drawConcentricRings(
@@ -90,6 +133,7 @@ function drawConcentricRings(
     const ringT = ring / Math.max(1, ringCount - 1)
     const r = (innerR + ringT * band) * (1 + pulse)
 
+    graphics.beginPath()
     graphics.circle(0, 0, r)
     graphics.stroke({
       width: lineW,
@@ -109,46 +153,55 @@ function drawNeumorphicBars(
   barWidth: number,
   values: Float32Array,
   ringCount: number,
+  tint?: { r: number; g: number; b: number },
 ) {
   const rings = radialBarRingCount(ringCount)
 
-  if (rings === 1) {
-    for (let i = 0; i < barCount; i++) {
-      const value = values[i]!
-      const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
-      const len = Math.max(2, value * maxLen)
-      const x1 = cos * innerR + 1
-      const y1 = sin * innerR + 1
-      const x2 = cos * (innerR + len) + 1
-      const y2 = sin * (innerR + len) + 1
-      graphics.moveTo(x1, y1).lineTo(x2, y2)
-      graphics.stroke({
-        width: barWidth + 0.5,
-        color: 0x7a8494,
-        alpha: 0.35,
-        cap: 'round',
-      })
-    }
+  const drawRingBars = (ringInnerR: number, ringMaxLen: number, shadowOffset: number) => {
+    const shadowSegments: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
+    const mainSegments: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
 
     for (let i = 0; i < barCount; i++) {
       const value = values[i]!
       const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
       const cos = Math.cos(angle)
       const sin = Math.sin(angle)
-      const len = Math.max(2, value * maxLen)
-      const x1 = cos * innerR
-      const y1 = sin * innerR
-      const x2 = cos * (innerR + len)
-      const y2 = sin * (innerR + len)
-      graphics.moveTo(x1, y1).lineTo(x2, y2)
-      graphics.stroke({
+      const len = Math.max(2, value * ringMaxLen)
+
+      shadowSegments.push({
+        x1: cos * ringInnerR + shadowOffset,
+        y1: sin * ringInnerR + shadowOffset,
+        x2: cos * (ringInnerR + len) + shadowOffset,
+        y2: sin * (ringInnerR + len) + shadowOffset,
+      })
+      mainSegments.push({
+        x1: cos * ringInnerR,
+        y1: sin * ringInnerR,
+        x2: cos * (ringInnerR + len),
+        y2: sin * (ringInnerR + len),
+      })
+    }
+
+    strokeRadialBars(graphics, shadowSegments, {
+      width: barWidth + 0.5,
+      color: 0x7a8494,
+      alpha: 0.35,
+      cap: 'round',
+    })
+
+    for (let i = 0; i < barCount; i++) {
+      const value = values[i]!
+      const segment = mainSegments[i]!
+      strokeRadialBars(graphics, [segment], {
         width: barWidth,
-        color: neumorphicBarColor(value),
+        color: neumorphicBarColor(value, tint),
         cap: 'round',
       })
     }
+  }
+
+  if (rings === 1) {
+    drawRingBars(innerR, maxLen, 1)
     return
   }
 
@@ -158,43 +211,7 @@ function drawNeumorphicBars(
   for (let ring = 0; ring < rings; ring++) {
     const ringInnerR = innerR + ring * slice * 0.82
     const ringMaxLen = Math.max(2, slice * 1.05)
-
-    for (let i = 0; i < barCount; i++) {
-      const value = values[i]!
-      const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
-      const len = Math.max(2, value * ringMaxLen)
-      const x1 = cos * ringInnerR + 1
-      const y1 = sin * ringInnerR + 1
-      const x2 = cos * (ringInnerR + len) + 1
-      const y2 = sin * (ringInnerR + len) + 1
-      graphics.moveTo(x1, y1).lineTo(x2, y2)
-      graphics.stroke({
-        width: barWidth + 0.5,
-        color: 0x7a8494,
-        alpha: 0.35,
-        cap: 'round',
-      })
-    }
-
-    for (let i = 0; i < barCount; i++) {
-      const value = values[i]!
-      const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
-      const len = Math.max(2, value * ringMaxLen)
-      const x1 = cos * ringInnerR
-      const y1 = sin * ringInnerR
-      const x2 = cos * (ringInnerR + len)
-      const y2 = sin * (ringInnerR + len)
-      graphics.moveTo(x1, y1).lineTo(x2, y2)
-      graphics.stroke({
-        width: barWidth,
-        color: neumorphicBarColor(value),
-        cap: 'round',
-      })
-    }
+    drawRingBars(ringInnerR, ringMaxLen, 1)
   }
 }
 
@@ -215,25 +232,35 @@ function drawGlowBars(
 ) {
   const rings = radialBarRingCount(ringCount)
 
-  if (rings === 1) {
+  const drawRingBars = (ringInnerR: number, ringMaxLen: number) => {
     for (let i = 0; i < barCount; i++) {
       const value = values[i]!
       const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
       const cos = Math.cos(angle)
       const sin = Math.sin(angle)
-      const len = Math.max(2, value * maxLen)
-      const x1 = cos * innerR
-      const y1 = sin * innerR
-      const x2 = cos * (innerR + len)
-      const y2 = sin * (innerR + len)
+      const len = Math.max(2, value * ringMaxLen)
       const t = i / barCount
       const r = Math.round(pr + (sr - pr) * t)
       const g = Math.round(pg + (sg - pg) * t)
       const b = Math.round(pb + (sb - pb) * t)
       const color = (r << 16) | (g << 8) | b
-      graphics.moveTo(x1, y1).lineTo(x2, y2)
-      graphics.stroke({ width: barWidth, color, alpha: 0.85, cap: 'round' })
+      strokeRadialBars(
+        graphics,
+        [
+          {
+            x1: cos * ringInnerR,
+            y1: sin * ringInnerR,
+            x2: cos * (ringInnerR + len),
+            y2: sin * (ringInnerR + len),
+          },
+        ],
+        { width: barWidth, color, alpha: 0.85, cap: 'round' },
+      )
     }
+  }
+
+  if (rings === 1) {
+    drawRingBars(innerR, maxLen)
     return
   }
 
@@ -243,25 +270,7 @@ function drawGlowBars(
   for (let ring = 0; ring < rings; ring++) {
     const ringInnerR = innerR + ring * slice * 0.82
     const ringMaxLen = Math.max(2, slice * 1.05)
-
-    for (let i = 0; i < barCount; i++) {
-      const value = values[i]!
-      const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
-      const len = Math.max(2, value * ringMaxLen)
-      const x1 = cos * ringInnerR
-      const y1 = sin * ringInnerR
-      const x2 = cos * (ringInnerR + len)
-      const y2 = sin * (ringInnerR + len)
-      const t = i / barCount
-      const r = Math.round(pr + (sr - pr) * t)
-      const g = Math.round(pg + (sg - pg) * t)
-      const b = Math.round(pb + (sb - pb) * t)
-      const color = (r << 16) | (g << 8) | b
-      graphics.moveTo(x1, y1).lineTo(x2, y2)
-      graphics.stroke({ width: barWidth, color, alpha: 0.85, cap: 'round' })
-    }
+    drawRingBars(ringInnerR, ringMaxLen)
   }
 }
 
@@ -278,6 +287,7 @@ export class PixiCircularSpectrum {
   private selectionEnabled = false
   private selected = false
   private hitRadius = 48
+  private selectionBounds = { x: 0, y: 0, width: 0, height: 0 }
 
   constructor(parent: Container) {
     this.container = new Container()
@@ -295,6 +305,7 @@ export class PixiCircularSpectrum {
     frequencyData: Uint8Array | null,
     audio: AudioReactiveState,
     transform?: Partial<CircularSpectrumTransform>,
+    analysis?: FftAnalysisContext | null,
   ) {
     const cfg: CircularSpectrumSettings = settings.circularSpectrum ?? DEFAULT_CIRCULAR_SPECTRUM
     const mergedTransform: CircularSpectrumTransform = {
@@ -305,7 +316,16 @@ export class PixiCircularSpectrum {
       opacity: transform?.opacity ?? cfg.opacity,
       zIndex: transform?.zIndex ?? cfg.zIndex,
     }
-    this.render(cfg, settings, size, elapsed, dt, frequencyData, mergedTransform)
+    this.render(
+      cfg,
+      settings,
+      size,
+      elapsed,
+      dt,
+      frequencyData,
+      analysis ?? null,
+      mergedTransform,
+    )
   }
 
   /** Render with an explicit spectrum config (used by circularBars layers). */
@@ -316,9 +336,10 @@ export class PixiCircularSpectrum {
     elapsed: number,
     dt: number,
     frequencyData: Uint8Array | null,
+    analysis: FftAnalysisContext | null,
     transform: CircularSpectrumTransform,
   ) {
-    this.render(cfg, settings, size, elapsed, dt, frequencyData, transform)
+    this.render(cfg, settings, size, elapsed, dt, frequencyData, analysis, transform)
   }
 
   private render(
@@ -328,6 +349,7 @@ export class PixiCircularSpectrum {
     elapsed: number,
     dt: number,
     frequencyData: Uint8Array | null,
+    analysis: FftAnalysisContext | null,
     transform: CircularSpectrumTransform,
   ) {
     if (this.disposed) return
@@ -347,11 +369,18 @@ export class PixiCircularSpectrum {
       const innerR = cfg.innerRadius * halfMin
       const maxLen = cfg.maxBarLength * halfMin
       const barCount = cfg.barCount
+      const bandPass = clampSpectrumBandPass(
+        cfg.highPassHz ?? DEFAULT_CIRCULAR_SPECTRUM.highPassHz,
+        cfg.lowPassHz ?? DEFAULT_CIRCULAR_SPECTRUM.lowPassHz,
+      )
       const values = sampleBarValues(
         frequencyData,
         barCount,
         settings.sensitivity,
         elapsed,
+        bandPass.highPassHz,
+        bandPass.lowPassHz,
+        analysis,
         this.barValues && this.barValues.length === barCount ? this.barValues : undefined,
       )
       this.barValues = values
@@ -366,10 +395,10 @@ export class PixiCircularSpectrum {
         ((transform.rotation + this.rotationDeg) * Math.PI) / 180
       this.graphics.alpha = Math.min(1, transform.opacity)
 
-      this.updateHitRadius(cfg, size, transform)
+      this.updateSelectionBounds(cx, cy, cfg, size, transform)
 
-      const [pr, pg, pb] = hexToRgb(settings.primaryColor)
-      const [sr, sg, sb] = hexToRgb(settings.secondaryColor)
+      const [pr, pg, pb] = hexToRgb(cfg.primaryColor ?? settings.primaryColor)
+      const [sr, sg, sb] = hexToRgb(cfg.secondaryColor ?? settings.secondaryColor)
 
       if (cfg.style === 'concentric') {
         this.graphics.alpha = 1
@@ -390,6 +419,7 @@ export class PixiCircularSpectrum {
           cfg.barWidth,
           values,
           cfg.ringCount,
+          { r: pr, g: pg, b: pb },
         )
       } else {
         drawGlowBars(
@@ -429,19 +459,14 @@ export class PixiCircularSpectrum {
   }
 
   getBoundsRect() {
-    const bounds = this.container.getBounds()
-    return {
-      x: bounds.x,
-      y: bounds.y,
-      width: bounds.width,
-      height: bounds.height,
-    }
+    return { ...this.selectionBounds }
   }
 
   setSelectionInteractivity(
     enabled: boolean,
     selected: boolean,
     onPointerDown?: (event: FederatedPointerEvent) => void,
+    locked = false,
   ) {
     this.selectionEnabled = enabled
     this.selected = selected
@@ -461,18 +486,30 @@ export class PixiCircularSpectrum {
     this.pointerDownHandler = onPointerDown
     this.container.on('pointerdown', this.pointerDownHandler)
     this.container.eventMode = 'static'
-    this.container.cursor = selected ? 'move' : 'pointer'
+    this.container.cursor = locked || !selected ? 'pointer' : 'move'
     this.container.hitArea = new Circle(0, 0, this.hitRadius)
   }
 
-  private updateHitRadius(
+  private updateSelectionBounds(
+    cx: number,
+    cy: number,
     cfg: CircularSpectrumSettings,
     size: EngineSize,
     transform: CircularSpectrumTransform,
   ) {
     const halfMin = Math.min(size.width, size.height) * transform.scale
-    const outerR = (cfg.innerRadius + cfg.maxBarLength) * halfMin
-    this.hitRadius = Math.max(24, outerR)
+    const layoutOuter =
+      cfg.style === 'concentric'
+        ? (cfg.innerRadius + cfg.maxBarLength * 2.4) * halfMin
+        : (cfg.innerRadius + cfg.maxBarLength) * halfMin
+    const outerR = Math.max(24, layoutOuter + cfg.barWidth * 0.5)
+    this.hitRadius = outerR
+    this.selectionBounds = {
+      x: cx - outerR,
+      y: cy - outerR,
+      width: outerR * 2,
+      height: outerR * 2,
+    }
     if (this.selectionEnabled) {
       this.container.hitArea = new Circle(0, 0, this.hitRadius)
     }

@@ -176,6 +176,14 @@ export interface CircularSpectrumSettings {
   rotationSpeed: number
   opacity: number
   style: CircularSpectrumStyle
+  /** High-pass cutoff (Hz) — energy below this is ignored. */
+  highPassHz: number
+  /** Low-pass cutoff (Hz) — energy above this is ignored. */
+  lowPassHz: number
+  /** Override project primary for this spectrum instance. */
+  primaryColor?: string
+  /** Override project secondary for this spectrum instance. */
+  secondaryColor?: string
 }
 
 export const DEFAULT_CIRCULAR_SPECTRUM: CircularSpectrumSettings = {
@@ -189,6 +197,8 @@ export const DEFAULT_CIRCULAR_SPECTRUM: CircularSpectrumSettings = {
   rotationSpeed: 0,
   opacity: 0.9,
   style: 'glow',
+  highPassHz: 20,
+  lowPassHz: 16_000,
 }
 
 export const DEFAULT_POST_FX: PostFXSettings = {

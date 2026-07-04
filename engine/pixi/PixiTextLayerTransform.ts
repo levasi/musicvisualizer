@@ -15,6 +15,7 @@ export interface SelectableLayerTransform {
   offsetX?: number
   offsetY?: number
   scale?: number
+  locked?: boolean
 }
 
 type ScaleCorner = 'nw' | 'ne' | 'sw' | 'se'
@@ -61,6 +62,10 @@ const HANDLE_CURSORS: Record<ScaleCorner, string> = {
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
+}
+
+function isLayerLocked(layer: SelectableLayerTransform | null | undefined) {
+  return layer?.locked === true
 }
 
 export interface LayerTransformCallbacks {
@@ -179,11 +184,13 @@ export class PixiTextLayerTransform {
     event.stopPropagation()
     const layer = this.getLayer(layerId)
     if (!layer) return
+    if (isLayerLocked(layer)) return
 
     const global = this.eventToRenderer(event)
     const selectedId = this.getSelectedLayerId()
 
     if (selectedId === layerId) {
+      if (isLayerLocked(layer)) return
       this.beginMoveDrag(layerId, layer, event.pointerId, global.x, global.y)
       this.capturePointer(event.pointerId)
       return
@@ -214,11 +221,20 @@ export class PixiTextLayerTransform {
       this.border.fill({ color: 0x000000, alpha: 0.001 })
       this.border.stroke({ width: 2, color: 0xa78bfa, alpha: 0.95 })
 
+      const layerId = this.getSelectedLayerId()
+      const layer = layerId ? this.getLayer?.(layerId) : null
+      const locked = isLayerLocked(layer)
+
       if (this.borderPointerDownHandler) {
         this.border.off('pointerdown', this.borderPointerDownHandler)
+        this.borderPointerDownHandler = null
       }
-      this.borderPointerDownHandler = (event) => this.onBorderPointerDown(event)
-      this.border.on('pointerdown', this.borderPointerDownHandler)
+      if (!locked) {
+        this.borderPointerDownHandler = (event) => this.onBorderPointerDown(event)
+        this.border.on('pointerdown', this.borderPointerDownHandler)
+      }
+      this.border.cursor = locked ? 'default' : 'move'
+      this.border.eventMode = locked ? 'none' : 'static'
 
       const corners: Record<ScaleCorner, { x: number; y: number }> = {
         nw: { x: left, y: top },
@@ -230,8 +246,14 @@ export class PixiTextLayerTransform {
       for (const corner of Object.keys(corners) as ScaleCorner[]) {
         const handle = this.handles[corner]
         const pos = corners[corner]
+        if (locked) {
+          handle.visible = false
+          handle.eventMode = 'none'
+          continue
+        }
         const hitR = HANDLE_RADIUS + HANDLE_HIT_PAD
         handle.visible = true
+        handle.eventMode = 'static'
         handle.circle(pos.x, pos.y, HANDLE_RADIUS)
         handle.fill({ color: 0xffffff, alpha: 1 })
         handle.stroke({ width: 2, color: 0xa78bfa, alpha: 1 })
@@ -305,6 +327,7 @@ export class PixiTextLayerTransform {
 
     const layer = this.getLayer(layerId)
     if (!layer) return
+    if (isLayerLocked(layer)) return
 
     const global = this.eventToRenderer(event)
     this.beginMoveDrag(layerId, layer, event.pointerId, global.x, global.y)
@@ -322,6 +345,7 @@ export class PixiTextLayerTransform {
     const layer = this.getLayer(layerId)
     const center = this.getSelectionCenter(layerId)
     if (!layer || !center) return
+    if (isLayerLocked(layer)) return
 
     const global = this.eventToRenderer(event)
     const startDist = Math.max(Math.hypot(global.x - center.x, global.y - center.y), 12)
@@ -407,8 +431,10 @@ export class PixiTextLayerTransform {
       const layer = this.getLayer?.(pending.layerId)
       if (layer && this.callbacks) {
         this.callbacks.onSelect(pending.layerId)
-        this.beginMoveDrag(pending.layerId, layer, pending.pointerId, pending.startX, pending.startY)
-        this.updateDragAt(global.x, global.y)
+        if (!isLayerLocked(layer)) {
+          this.beginMoveDrag(pending.layerId, layer, pending.pointerId, pending.startX, pending.startY)
+          this.updateDragAt(global.x, global.y)
+        }
       }
       this.pendingSelect = null
     }

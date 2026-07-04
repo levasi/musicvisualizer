@@ -5,8 +5,16 @@ import { CIRCULAR_BARS_LAYER_DEFAULTS } from '@/types/layers'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
-import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
+import { DoubleRangeWithTooltip } from '@/components/visualizer/DoubleRangeWithTooltip'
+import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
+import {
+  LayerOptionsSeparator,
+  layerOptionsDivideStackClassName,
+  layerOptionsSectionClassName,
+  layerParamGroupClassName,
+} from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -15,6 +23,62 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { CircularSpectrumStyle } from '@/types/visualizer'
+import {
+  clampSpectrumBandPass,
+  formatSpectrumHz,
+  hzFromLogT,
+  logTFromHz,
+} from '@/utils/frequencySpectrum'
+import { cn } from '@/lib/utils'
+import { toColorInputValue } from '@/utils/colorInput'
+
+function LayerColorField({
+  label,
+  value,
+  defaultValue,
+  resetBtnClass,
+  onChange,
+}: {
+  label: string
+  value: string
+  defaultValue: string
+  resetBtnClass: string
+  onChange: (color: string) => void
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+      <span className="flex items-center justify-between gap-2 w-full">
+        <span>{label}</span>
+        <button
+          type="button"
+          className={resetBtnClass}
+          title="Reset to default"
+          disabled={value === defaultValue}
+          onClick={(e) => {
+            e.stopPropagation()
+            onChange(defaultValue)
+          }}
+        >
+          ×
+        </button>
+      </span>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+          value={toColorInputValue(value, defaultValue)}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <Input
+          type="text"
+          className="flex-1 font-mono text-xs normal-case tracking-normal"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+    </div>
+  )
+}
 
 function formatScaleValue(value: number) {
   return value.toFixed(2)
@@ -36,6 +100,7 @@ interface CircularBarsLayerSettingsProps {
   layer: CircularBarsLayer
   frequencyBands: SpectrumFrequencyBand[]
   layerFieldResetBtnClass: string
+  studio?: boolean
   onPatch: (partial: Partial<CircularBarsLayer>) => void
   onPatchModulations: (mod: LayerParamModulations) => void
 }
@@ -44,26 +109,21 @@ export function CircularBarsLayerSettings({
   layer,
   frequencyBands,
   layerFieldResetBtnClass,
+  studio = false,
   onPatch,
   onPatchModulations,
 }: CircularBarsLayerSettingsProps) {
   const defaults = CIRCULAR_BARS_LAYER_DEFAULTS
+  const divideStack = layerOptionsDivideStackClassName(studio)
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
+    <div>
+      <div className={layerOptionsSectionClassName}>
         <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Style</Label>
         <Select
-          value={layer.style}
+          value={layer.style === 'concentric' ? 'glow' : layer.style}
           onValueChange={(value) => {
-            const style = value as CircularSpectrumStyle
-            const patch: Partial<CircularBarsLayer> = { style }
-            if (style === 'concentric' && layer.ringCount < 8) {
-              patch.ringCount = 8
-            } else if (style !== 'concentric' && layer.ringCount > 12) {
-              patch.ringCount = 12
-            }
-            onPatch(patch)
+            onPatch({ style: value as Exclude<CircularSpectrumStyle, 'concentric'> })
           }}
         >
           <SelectTrigger className="h-8 text-xs">
@@ -72,11 +132,73 @@ export function CircularBarsLayerSettings({
           <SelectContent>
             <SelectItem value="neumorphic">Neumorphic</SelectItem>
             <SelectItem value="glow">Glow</SelectItem>
-            <SelectItem value="concentric">Concentric rings</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
+      <LayerOptionsSeparator studio={studio} />
+
+      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+        <LayerColorField
+          label={layer.style === 'glow' ? 'Start color' : 'Bar color'}
+          value={layer.primaryColor}
+          defaultValue={defaults.primaryColor}
+          resetBtnClass={layerFieldResetBtnClass}
+          onChange={(primaryColor) => onPatch({ primaryColor })}
+        />
+        {layer.style === 'glow' && (
+          <LayerColorField
+            label="End color"
+            value={layer.secondaryColor}
+            defaultValue={defaults.secondaryColor}
+            resetBtnClass={layerFieldResetBtnClass}
+            onChange={(secondaryColor) => onPatch({ secondaryColor })}
+          />
+        )}
+      </div>
+
+      <LayerOptionsSeparator studio={studio} />
+
+      <div className={cn(layerParamGroupClassName, 'py-3')}>
+        <span className="flex items-center justify-between gap-2 w-full text-[10px] uppercase tracking-wider text-muted-foreground">
+          <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            Frequency range
+          </Label>
+          <button
+            type="button"
+            className={layerFieldResetBtnClass}
+            title="Reset to default"
+            disabled={
+              layer.highPassHz === defaults.highPassHz
+              && layer.lowPassHz === defaults.lowPassHz
+            }
+            onClick={(e) => {
+              e.stopPropagation()
+              onPatch(
+                clampSpectrumBandPass(defaults.highPassHz, defaults.lowPassHz),
+              )
+            }}
+          >
+            ×
+          </button>
+        </span>
+        <DoubleRangeWithTooltip
+          values={[logTFromHz(layer.highPassHz), logTFromHz(layer.lowPassHz)]}
+          min={0}
+          max={1}
+          step={0.002}
+          startLabel="High pass"
+          endLabel="Low pass"
+          format={(t) => formatSpectrumHz(hzFromLogT(t))}
+          onChange={([lowT, highT]) => {
+            onPatch(clampSpectrumBandPass(hzFromLogT(lowT), hzFromLogT(highT)))
+          }}
+        />
+      </div>
+
+      <LayerOptionsSeparator studio={studio} />
+
+      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
       {(
         [
           ['innerRadius', 'Inner radius', 0.1, 0.8, 0.01, (v: number) => v.toFixed(2)],
@@ -115,7 +237,7 @@ export function CircularBarsLayerSettings({
 
       <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
         <span className="flex items-center justify-between gap-2 w-full">
-          <span>{layer.style === 'concentric' ? 'Ring count' : 'Bar rings'}</span>
+          <span>Bar rings</span>
           <button
             type="button"
             className={layerFieldResetBtnClass}
@@ -131,154 +253,88 @@ export function CircularBarsLayerSettings({
         </span>
         <RangeWithTooltip
           value={layer.ringCount}
-          min={layer.style === 'concentric' ? 8 : 1}
-          max={layer.style === 'concentric' ? 120 : 12}
+          min={1}
+          max={12}
           step={1}
           format={(v) => String(Math.round(v))}
           onChange={(value) => onPatch({ ringCount: Math.round(value) })}
         />
       </div>
-
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-          <span className="flex items-center justify-between gap-2 w-full">
-            <span>Scale</span>
-            <button
-              type="button"
-              className={layerFieldResetBtnClass}
-              title="Reset to default"
-              disabled={layer.scale === defaults.scale}
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({ scale: defaults.scale })
-              }}
-            >
-              ×
-            </button>
-          </span>
-          <RangeWithTooltip
-            value={layer.scale}
-            min={0.25}
-            max={2}
-            step={0.05}
-            format={formatScaleValue}
-            onChange={(scale) => onPatch({ scale })}
-          />
-        </div>
-        <LayerParamModulationButton
-          layer={layer}
-          frequencyBands={frequencyBands}
-          layerType="circularBars"
-          paramKey="scale"
-          onPatch={onPatchModulations}
-        />
       </div>
+
+      <LayerOptionsSeparator studio={studio} />
+
+      <div className={divideStack}>
+      <LayerParamWithAnimation
+        label="Scale"
+        layer={layer}
+        layerType="circularBars"
+        paramKey="scale"
+        frequencyBands={frequencyBands}
+        value={layer.scale}
+        defaultValue={defaults.scale}
+        min={0.25}
+        max={2}
+        step={0.05}
+        format={formatScaleValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(scale) => onPatch({ scale })}
+        onPatchModulations={onPatchModulations}
+      />
 
       {(['offsetX', 'offsetY'] as const).map((paramKey) => (
-        <div key={paramKey} className="flex flex-col gap-1.5">
-          <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-            <span className="flex items-center justify-between gap-2 w-full">
-              <span>{paramKey === 'offsetX' ? 'Position X' : 'Position Y'}</span>
-              <button
-                type="button"
-                className={layerFieldResetBtnClass}
-                title="Reset to default"
-                disabled={layer[paramKey] === defaults[paramKey]}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onPatch({ [paramKey]: defaults[paramKey] })
-                }}
-              >
-                ×
-              </button>
-            </span>
-            <RangeWithTooltip
-              value={layer[paramKey]}
-              min={-1}
-              max={1}
-              step={0.01}
-              format={formatOffsetValue}
-              onChange={(value) => onPatch({ [paramKey]: value })}
-            />
-          </div>
-          <LayerParamModulationButton
-            layer={layer}
-            frequencyBands={frequencyBands}
-            layerType="circularBars"
-            paramKey={paramKey}
-            onPatch={onPatchModulations}
-          />
-        </div>
+        <LayerParamWithAnimation
+          key={paramKey}
+          label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
+          layer={layer}
+          layerType="circularBars"
+          paramKey={paramKey}
+          frequencyBands={frequencyBands}
+          value={layer[paramKey]}
+          defaultValue={defaults[paramKey]}
+          min={-1}
+          max={1}
+          step={0.01}
+          format={formatOffsetValue}
+          resetBtnClass={layerFieldResetBtnClass}
+          onValueChange={(value) => onPatch({ [paramKey]: value })}
+          onPatchModulations={onPatchModulations}
+        />
       ))}
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-          <span className="flex items-center justify-between gap-2 w-full">
-            <span>Rotation</span>
-            <button
-              type="button"
-              className={layerFieldResetBtnClass}
-              title="Reset to default"
-              disabled={layer.rotation === defaults.rotation}
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({ rotation: defaults.rotation })
-              }}
-            >
-              ×
-            </button>
-          </span>
-          <RangeWithTooltip
-            value={layer.rotation}
-            min={0}
-            max={360}
-            step={1}
-            format={formatRotationValue}
-            onChange={(rotation) => onPatch({ rotation })}
-          />
-        </div>
-        <LayerParamModulationButton
-          layer={layer}
-          frequencyBands={frequencyBands}
-          layerType="circularBars"
-          paramKey="rotation"
-          onPatch={onPatchModulations}
-        />
-      </div>
+      <LayerParamWithAnimation
+        label="Rotation"
+        layer={layer}
+        layerType="circularBars"
+        paramKey="rotation"
+        frequencyBands={frequencyBands}
+        value={layer.rotation}
+        defaultValue={defaults.rotation}
+        min={0}
+        max={360}
+        step={1}
+        format={formatRotationValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(rotation) => onPatch({ rotation })}
+        onPatchModulations={onPatchModulations}
+      />
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-          <span className="flex items-center justify-between gap-2 w-full">
-            <span>Opacity</span>
-            <button
-              type="button"
-              className={layerFieldResetBtnClass}
-              title="Reset to default"
-              disabled={layer.opacity === defaults.opacity}
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({ opacity: defaults.opacity })
-              }}
-            >
-              ×
-            </button>
-          </span>
-          <RangeWithTooltip
-            value={layer.opacity}
-            min={0}
-            max={1}
-            step={0.01}
-            format={formatOpacityValue}
-            onChange={(opacity) => onPatch({ opacity })}
-          />
-        </div>
-        <LayerParamModulationButton
-          layer={layer}
-          frequencyBands={frequencyBands}
-          layerType="circularBars"
-          paramKey="opacity"
-          onPatch={onPatchModulations}
-        />
+      <LayerParamWithAnimation
+        label="Opacity"
+        layer={layer}
+        layerType="circularBars"
+        paramKey="opacity"
+        frequencyBands={frequencyBands}
+        value={layer.opacity}
+        defaultValue={defaults.opacity}
+        min={0}
+        max={1}
+        step={0.01}
+        format={formatOpacityValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(opacity) => onPatch({ opacity })}
+        onPatchModulations={onPatchModulations}
+      />
       </div>
     </div>
   )
