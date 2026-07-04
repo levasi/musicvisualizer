@@ -228,7 +228,7 @@ function DesktopEditor() {
   const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
 
   return (
-    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden text-foreground">
+    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden bg-background text-foreground">
       <EditorHeader
         projectBusy={projectBusy}
         studioReady={studioReady}

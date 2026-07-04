@@ -16,7 +16,9 @@ import { hexToPixiTint } from '~/utils/pixiColor'
 import { SpectrumBandHitTrackerStore, type SpectrumDriveSnapshot } from '~/utils/spectrumBandHits'
 import {
   PixiTextLayerTransform,
-  type TextLayerTransformPatch,
+  type LayerTransformPatch,
+  type SelectableLayerTransform,
+  type SelectionBounds,
 } from '~/engine/pixi/PixiTextLayerTransform'
 import { PixiCircularSpectrum } from '~/engine/pixi/PixiCircularSpectrum'
 
@@ -72,14 +74,28 @@ export class PixiLayerCompositor {
       getSelectedLayerId: () => this.lastCtx?.settings.selectedLayerId ?? null,
       getSelectionCenter: (layerId) => {
         const entry = this.layerSprites.get(layerId)
-        if (!entry) return null
-        const bounds = entry.sprite.getBounds()
-        return {
-          x: bounds.x + bounds.width / 2,
-          y: bounds.y + bounds.height / 2,
+        if (entry && this.lastCtx) {
+          // Use the sprite's true center (anchor is 0.5) rather than the
+          // viewport-clamped selection bounds, which can be off-center for
+          // cover-fit images that overflow the canvas asymmetrically. Using
+          // the clamped bounds here made the drag grab-offset anchor to the
+          // wrong point, causing the layer to jump on the first drag move.
+          return {
+            x: entry.sprite.x,
+            y: entry.sprite.y,
+          }
         }
+        const renderer = this.circularBarsLayers.get(layerId)
+        if (renderer) {
+          const bounds = renderer.getBoundsRect()
+          return {
+            x: bounds.x + bounds.width / 2,
+            y: bounds.y + bounds.height / 2,
+          }
+        }
+        return null
       },
-      getLayer: (layerId) => this.getTextLikeLayer(layerId),
+      getLayer: (layerId) => this.getSelectableLayerTransform(layerId),
       getViewport: () => this.lastCtx?.size ?? { width: 1, height: 1 },
     })
   }
@@ -87,7 +103,7 @@ export class PixiLayerCompositor {
   setLayerSelection(
     enabled: boolean,
     onSelect?: (layerId: string | null) => void,
-    onTransform?: (layerId: string, patch: TextLayerTransformPatch) => void,
+    onTransform?: (layerId: string, patch: LayerTransformPatch) => void,
   ) {
     this.layerSelectionEnabled = enabled
     this.onLayerSelect = enabled ? onSelect : undefined
@@ -102,8 +118,10 @@ export class PixiLayerCompositor {
         : undefined,
     )
     for (const entry of this.layerSprites.values()) {
-      if (entry.kind === 'text' || entry.kind === 'timer') this.applyTextInteractivity(entry)
-      else if (entry.kind === 'image') entry.sprite.eventMode = 'none'
+      this.applySpriteInteractivity(entry)
+    }
+    for (const [layerId, renderer] of this.circularBarsLayers) {
+      this.applyCircularBarsInteractivity(layerId, renderer)
     }
   }
 
@@ -119,7 +137,10 @@ export class PixiLayerCompositor {
     }
 
     for (const entry of this.layerSprites.values()) {
-      if (entry.kind === 'text' || entry.kind === 'timer') this.applyTextInteractivity(entry)
+      this.applySpriteInteractivity(entry)
+    }
+    for (const [layerId, renderer] of this.circularBarsLayers) {
+      this.applyCircularBarsInteractivity(layerId, renderer)
     }
 
     this.updateSelectionOverlay(this.lastCtx)
@@ -130,17 +151,20 @@ export class PixiLayerCompositor {
   /** Deselect when the user clicks the canvas background (not text / selection UI). */
   onStagePointerDown(event: FederatedPointerEvent) {
     if (!this.layerSelectionEnabled || !this.lastCtx?.settings.selectedLayerId) return
-    if (this.isTextSelectionPointerTarget(event.target as Container)) return
+    if (this.isSelectionPointerTarget(event.target as Container)) return
     this.deselectLayer()
   }
 
-  private isTextSelectionPointerTarget(node: Container | null): boolean {
+  private isSelectionPointerTarget(node: Container | null): boolean {
     if (!node) return false
 
     let current: Container | null = node
     while (current && current !== this.root.parent) {
       for (const entry of this.layerSprites.values()) {
-        if ((entry.kind === 'text' || entry.kind === 'timer') && current === entry.sprite) return true
+        if (current === entry.sprite) return true
+      }
+      for (const renderer of this.circularBarsLayers.values()) {
+        if (renderer.containsTarget(current)) return true
       }
       if (this.textTransform.isInteractiveTarget(current)) return true
       current = current.parent
@@ -152,10 +176,17 @@ export class PixiLayerCompositor {
     this.textTransform.setCanvas(canvas)
   }
 
-  private getTextLikeLayer(layerId: string): TextLikeLayer | null {
+  private getSelectableLayerTransform(layerId: string): SelectableLayerTransform | null {
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
-    if (layer?.type === 'text') return layer as TextLayer
-    if (layer?.type === 'timer') return layer as TimerLayer
+    if (!layer) return null
+    if (
+      layer.type === 'text'
+      || layer.type === 'timer'
+      || layer.type === 'image'
+      || layer.type === 'circularBars'
+    ) {
+      return layer
+    }
     return null
   }
 
@@ -217,17 +248,16 @@ export class PixiLayerCompositor {
       fitHeight: 1,
     }
     this.layerSprites.set(layer.id, entry)
-    if (kind === 'text' || kind === 'timer') this.applyTextInteractivity(entry)
-    else if (this.layerSelectionEnabled) entry.sprite.eventMode = 'none'
+    if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
     return entry
   }
 
-  private applyTextInteractivity(entry: LayerSpriteEntry) {
+  private applySpriteInteractivity(entry: LayerSpriteEntry) {
     const { sprite, layerId } = entry
     if (this.layerSelectionEnabled) {
       if (!entry.pointerDownHandler) {
         entry.pointerDownHandler = (event: FederatedPointerEvent) => {
-          this.textTransform.onTextPointerDown(layerId, event)
+          this.textTransform.onLayerPointerDown(layerId, event)
         }
         sprite.on('pointerdown', entry.pointerDownHandler)
       }
@@ -245,6 +275,18 @@ export class PixiLayerCompositor {
     sprite.cursor = 'default'
   }
 
+  private applyCircularBarsInteractivity(layerId: string, renderer: PixiCircularSpectrum) {
+    const selectedId = this.lastCtx?.settings.selectedLayerId
+    if (!this.layerSelectionEnabled) {
+      renderer.setSelectionInteractivity(false, false)
+      return
+    }
+
+    renderer.setSelectionInteractivity(true, selectedId === layerId, (event) => {
+      this.textTransform.onLayerPointerDown(layerId, event)
+    })
+  }
+
   private updateSelectionOverlay(ctx: PixiCompositorContext) {
     if (!this.layerSelectionEnabled) {
       this.textTransform.updateOverlay(null)
@@ -257,25 +299,38 @@ export class PixiLayerCompositor {
       return
     }
 
-    const entry = this.layerSprites.get(selectedId)
-    if (!entry || (entry.kind !== 'text' && entry.kind !== 'timer') || !entry.sprite.visible) {
-      this.textTransform.updateOverlay(null)
-      return
-    }
-
-    for (const textEntry of this.layerSprites.values()) {
-      if (textEntry.kind === 'text' || textEntry.kind === 'timer') {
-        this.applyTextInteractivity(textEntry)
+    const spriteEntry = this.layerSprites.get(selectedId)
+    if (spriteEntry?.sprite.visible) {
+      for (const entry of this.layerSprites.values()) {
+        this.applySpriteInteractivity(entry)
       }
-    }
-
-    const bounds = entry.sprite.getBounds()
-    if (bounds.width <= 0 || bounds.height <= 0) {
-      this.textTransform.updateOverlay(null)
+      const bounds = this.getSpriteSelectionBounds(spriteEntry, ctx)
+      if (bounds.width <= 0 || bounds.height <= 0) {
+        this.textTransform.updateOverlay(null)
+        return
+      }
+      this.textTransform.updateOverlay(bounds)
       return
     }
 
-    this.textTransform.updateOverlay(bounds)
+    const layer = ctx.settings.layers?.find((l) => l.id === selectedId)
+    if (layer?.type === 'circularBars' && layer.visible) {
+      const renderer = this.circularBarsLayers.get(selectedId)
+      if (!renderer) {
+        this.textTransform.updateOverlay(null)
+        return
+      }
+      this.applyCircularBarsInteractivity(selectedId, renderer)
+      const bounds = renderer.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) {
+        this.textTransform.updateOverlay(null)
+        return
+      }
+      this.textTransform.updateOverlay(bounds)
+      return
+    }
+
+    this.textTransform.updateOverlay(null)
   }
 
   private layerIsRenderable(layer: VisualizerLayer): boolean {
@@ -309,7 +364,11 @@ export class PixiLayerCompositor {
       if (layer.type !== 'circularBars' || !layer.visible) continue
       wanted.add(layer.id)
       if (!this.circularBarsLayers.has(layer.id)) {
-        this.circularBarsLayers.set(layer.id, new PixiCircularSpectrum(this.root))
+        const renderer = new PixiCircularSpectrum(this.root)
+        this.circularBarsLayers.set(layer.id, renderer)
+        if (this.layerSelectionEnabled) {
+          this.applyCircularBarsInteractivity(layer.id, renderer)
+        }
       }
     }
     for (const id of [...this.circularBarsLayers.keys()]) {
@@ -415,12 +474,108 @@ export class PixiLayerCompositor {
       entry.sprite.tint = hexToPixiTint(tint)
     } else {
       entry.sprite.tint = 0xffffff
-      if (this.layerSelectionEnabled && entry.texture) {
-        entry.sprite.hitArea = new Rectangle(-texW / 2, -texH / 2, texW, texH)
-      } else {
-        entry.sprite.hitArea = null
+    }
+
+    if (this.layerSelectionEnabled && entry.texture) {
+      const displayW = Math.max(1, entry.fitWidth * Math.abs(scaleMul))
+      const displayH = Math.max(1, entry.fitHeight * Math.abs(scaleMul))
+      const absSx = Math.max(1e-6, Math.abs(sx))
+      const absSy = Math.max(1e-6, Math.abs(sy))
+      entry.sprite.hitArea = new Rectangle(
+        -(displayW / absSx) / 2,
+        -(displayH / absSy) / 2,
+        displayW / absSx,
+        displayH / absSy,
+      )
+    } else {
+      entry.sprite.hitArea = null
+    }
+  }
+
+  private getSpriteDisplaySize(entry: LayerSpriteEntry): { width: number; height: number } {
+    const texW = Math.max(1, entry.sourceWidth)
+    const texH = Math.max(1, entry.sourceHeight)
+    const fitW = Math.max(1, entry.fitWidth)
+    const fitH = Math.max(1, entry.fitHeight)
+    const scaleMulX = (Math.abs(entry.sprite.scale.x) * texW) / fitW
+    const scaleMulY = (Math.abs(entry.sprite.scale.y) * texH) / fitH
+    return {
+      width: fitW * scaleMulX,
+      height: fitH * scaleMulY,
+    }
+  }
+
+  private getSpriteSelectionBounds(
+    entry: LayerSpriteEntry,
+    ctx: PixiCompositorContext,
+  ): SelectionBounds {
+    const sprite = entry.sprite
+    const { width: displayW, height: displayH } = this.getSpriteDisplaySize(entry)
+    const cx = sprite.x
+    const cy = sprite.y
+    const rot = sprite.rotation
+
+    let x: number
+    let y: number
+    let width: number
+    let height: number
+
+    if (Math.abs(rot) < 1e-6) {
+      x = cx - displayW / 2
+      y = cy - displayH / 2
+      width = displayW
+      height = displayH
+    } else {
+      const cos = Math.cos(rot)
+      const sin = Math.sin(rot)
+      const hw = displayW / 2
+      const hh = displayH / 2
+      const corners = [
+        { x: -hw, y: -hh },
+        { x: hw, y: -hh },
+        { x: hw, y: hh },
+        { x: -hw, y: hh },
+      ]
+      let minX = Infinity
+      let minY = Infinity
+      let maxX = -Infinity
+      let maxY = -Infinity
+      for (const c of corners) {
+        const gx = cx + c.x * cos - c.y * sin
+        const gy = cy + c.x * sin + c.y * cos
+        minX = Math.min(minX, gx)
+        minY = Math.min(minY, gy)
+        maxX = Math.max(maxX, gx)
+        maxY = Math.max(maxY, gy)
+      }
+      x = minX
+      y = minY
+      width = maxX - minX
+      height = maxY - minY
+    }
+
+    if (entry.kind === 'image') {
+      const layer = ctx.settings.layers?.find((l) => l.id === entry.layerId)
+      if (layer?.type === 'image' && imageLayerFit(layer) === 'cover') {
+        const viewW = ctx.size.width
+        const viewH = ctx.size.height
+        const overflows =
+          x < -0.5
+          || y < -0.5
+          || x + width > viewW + 0.5
+          || y + height > viewH + 0.5
+        if (overflows) {
+          const right = Math.min(viewW, x + width)
+          const bottom = Math.min(viewH, y + height)
+          x = Math.max(0, x)
+          y = Math.max(0, y)
+          width = Math.max(0, right - x)
+          height = Math.max(0, bottom - y)
+        }
       }
     }
+
+    return { x, y, width, height }
   }
 
   private fitImageLayer(entry: LayerSpriteEntry, layer: ImageLayer, ctx: PixiCompositorContext) {
@@ -508,7 +663,7 @@ export class PixiLayerCompositor {
       if (!ctxNow) return
       const layer = ctxNow.settings.layers?.find((l) => l.id === layerId) as ImageLayer | undefined
       if (layer) {
-        if (this.layerSelectionEnabled) entry.sprite.eventMode = 'none'
+        if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
         this.fitImageLayer(entry, layer, ctxNow)
       }
     } catch {
@@ -593,10 +748,12 @@ export class PixiLayerCompositor {
 
       if (layer.type === 'image') {
         const img = layer as ImageLayer
+        const preview = this.textTransform.getDragPreview(layer.id)
+        const effective = preview ? { ...img, ...preview } : img
         if (entry.texture) {
-          this.fitImageLayer(entry, img, ctx)
+          this.fitImageLayer(entry, effective, ctx)
         } else {
-          this.applyTransform(entry, img, ctx, img.flipH, img.flipV, img.tint || '#ffffff')
+          this.applyTransform(entry, effective, ctx, effective.flipH, effective.flipV, effective.tint || '#ffffff')
         }
       } else if (layer.type === 'text') {
         const text = layer as TextLayer
@@ -636,10 +793,11 @@ export class PixiLayerCompositor {
       if (!entry) continue
 
       let transformLayer = layer as ImageLayer | TextLikeLayer
-      if (this.layerSelectionEnabled && (layer.type === 'text' || layer.type === 'timer')) {
-        const styled = layer as TextLikeLayer
+      if (this.layerSelectionEnabled) {
         const preview = this.textTransform.getDragPreview(layer.id)
-        transformLayer = preview ? { ...styled, ...preview } : styled
+        if (preview) {
+          transformLayer = { ...transformLayer, ...preview }
+        }
       }
 
       const deltas = computeLayerModulationDeltas(
@@ -697,6 +855,13 @@ export class PixiLayerCompositor {
         this.bandHitStore,
       )
 
+      const preview = this.layerSelectionEnabled
+        ? this.textTransform.getDragPreview(bars.id)
+        : null
+      const effectiveOffsetX = preview?.offsetX ?? bars.offsetX
+      const effectiveOffsetY = preview?.offsetY ?? bars.offsetY
+      const effectiveScale = preview?.scale ?? bars.scale
+
       const halfW = Math.max(1, view.width * 0.5)
       const halfH = Math.max(1, view.height * 0.5)
 
@@ -708,14 +873,18 @@ export class PixiLayerCompositor {
         dt,
         this.spectrum?.data ?? null,
         {
-          offsetX: bars.offsetX + deltas.offsetXAdd / halfW,
-          offsetY: -bars.offsetY + deltas.offsetYAdd / halfH,
-          scale: bars.scale * deltas.scaleMul,
+          offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
+          offsetY: -effectiveOffsetY + deltas.offsetYAdd / halfH,
+          scale: effectiveScale * deltas.scaleMul,
           rotation: bars.rotation + deltas.rotationAddDeg,
           opacity: Math.min(1, bars.opacity + deltas.opacityAdd),
           zIndex: this.stackIndexForLayer(layers, bars.id),
         },
       )
+
+      if (this.layerSelectionEnabled) {
+        this.applyCircularBarsInteractivity(bars.id, renderer)
+      }
     }
   }
 

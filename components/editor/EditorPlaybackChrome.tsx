@@ -35,7 +35,7 @@ export function EditorPlaybackChrome({
   return (
     <div
       data-editor-chrome
-      className="shrink-0 flex flex-col max-h-[min(34vh,360px)] overflow-y-auto"
+      className="studio-chrome-scroll shrink-0 flex w-full flex-col max-h-[min(34vh,360px)] overflow-y-auto bg-background"
     >
       <AudioPlayer
         variant="studio"
@@ -56,7 +56,7 @@ export function EditorPlaybackChrome({
         onToggleMute={() => visualizerRef.current?.togglePlaybackMute?.()}
       />
 
-      < AudioFrequencyGraph
+      <AudioFrequencyGraph
         theme="dark"
         getFrame={getFrame}
         frequencyBands={frequencyBands}
@@ -64,6 +64,6 @@ export function EditorPlaybackChrome({
         spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
         onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
       />
-    </div >
+    </div>
   )
 }

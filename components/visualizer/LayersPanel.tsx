@@ -30,7 +30,7 @@ import {
 } from '@/types/layers'
 import { isSpecificLayer } from '@/types/specificLayer'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
-import { insertLayerAfter, moveLayer, removeLayer, updateLayer } from '@/utils/layers'
+import { insertLayerAfter, moveLayerToIndex, removeLayer, updateLayer } from '@/utils/layers'
 import { registerImageBlobSource } from '@/utils/layerImageBlobStore'
 import {
   layerParamModulationsAtDefaults,
@@ -54,7 +54,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, CircleDot } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Plus, CircleDot, GripVertical, MoreHorizontal, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
@@ -64,6 +70,7 @@ const layerFieldResetBtnClass = cn(
 )
 
 const HEADER_ADD_MENU_INDEX = -1
+const LAYER_REORDER_MIME = 'application/x-mv-layer-id'
 
 const EMPTY_LAYER_AUDIO_ANIMATION: LayerAudioAnimation = {
   scale: [],
@@ -272,7 +279,9 @@ function LayersPanelInner({
   const isStudio = variant === 'studio'
   const imageInputRef = useRef<HTMLInputElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
-  const [isDragging, setIsDragging] = useState(false)
+  const [isImageDragging, setIsImageDragging] = useState(false)
+  const [reorderDragId, setReorderDragId] = useState<string | null>(null)
+  const [reorderDropIndex, setReorderDropIndex] = useState<number | null>(null)
   const [uploadTargetLayerId, setUploadTargetLayerId] = useState<string | null>(null)
   const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({})
   const [addLayerAfterIndex, setAddLayerAfterIndex] = useState<number | null>(null)
@@ -387,12 +396,34 @@ function LayersPanelInner({
     [layers, patch, selectedId],
   )
 
-  const reorder = useCallback(
-    (id: string, direction: 'up' | 'down', e: React.MouseEvent) => {
+  const clearReorderDrag = useCallback(() => {
+    setReorderDragId(null)
+    setReorderDropIndex(null)
+  }, [])
+
+  const handleReorderDragStart = useCallback((e: React.DragEvent, layerId: string) => {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData(LAYER_REORDER_MIME, layerId)
+    setReorderDragId(layerId)
+  }, [])
+
+  const handleReorderDragOver = useCallback((e: React.DragEvent, index: number) => {
+    if (!e.dataTransfer.types.includes(LAYER_REORDER_MIME)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    setReorderDropIndex(index)
+  }, [])
+
+  const handleReorderDrop = useCallback(
+    (e: React.DragEvent, toIndex: number) => {
+      const layerId = e.dataTransfer.getData(LAYER_REORDER_MIME)
+      if (!layerId) return
+      e.preventDefault()
       e.stopPropagation()
-      setLayers(moveLayer(layers, id, direction))
+      setLayers(moveLayerToIndex(layers, layerId, toIndex))
+      clearReorderDrag()
     },
-    [layers, setLayers],
+    [clearReorderDrag, layers, setLayers],
   )
 
   const clearAllLayerSettings = useCallback(
@@ -587,7 +618,7 @@ function LayersPanelInner({
   const onDrop = useCallback(
     (e: React.DragEvent, layerId?: string) => {
       e.preventDefault()
-      setIsDragging(false)
+      setIsImageDragging(false)
       const file = e.dataTransfer?.files?.[0]
       if (!file || !file.type.startsWith('image/')) return
 
@@ -724,10 +755,21 @@ function LayersPanelInner({
             <section
               key={layer.id}
               data-layer-id={layer.id}
-              className={[
-                'relative overflow-visible',
-                selectedId === layer.id ? 'layer-accordion--active' : '',
-              ].join(' ')}
+              className={cn(
+                'relative overflow-visible transition-opacity',
+                selectedId === layer.id && 'layer-accordion--active',
+                reorderDragId === layer.id && 'opacity-45',
+                reorderDropIndex === index &&
+                  reorderDragId !== layer.id &&
+                  'ring-1 ring-inset ring-primary/60',
+              )}
+              onDragOver={(e) => handleReorderDragOver(e, index)}
+              onDrop={(e) => handleReorderDrop(e, index)}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setReorderDropIndex((prev) => (prev === index ? null : prev))
+                }
+              }}
             >
               <div
                 role="button"
@@ -749,30 +791,21 @@ function LayersPanelInner({
                 }}
               >
                 <span className="flex items-center gap-2 min-w-0 flex-1 normal-case tracking-normal">
-                  <span className="flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      className={cn(
-                        appBtn('layer-reorder-up'),
-                        'text-[10px] text-muted-foreground hover:text-foreground px-1 disabled:opacity-30',
-                      )}
-                      disabled={index === 0}
-                      onClick={(e) => reorder(layer.id, 'up', e)}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(
-                        appBtn('layer-reorder-down'),
-                        'text-[10px] text-muted-foreground hover:text-foreground px-1 disabled:opacity-30',
-                      )}
-                      disabled={index === layers.length - 1}
-                      onClick={(e) => reorder(layer.id, 'down', e)}
-                    >
-                      ↓
-                    </button>
-                  </span>
+                  <button
+                    type="button"
+                    draggable
+                    className={cn(
+                      appBtn('layer-reorder-handle'),
+                      'shrink-0 cursor-grab touch-none p-0.5 text-muted-foreground hover:text-foreground active:cursor-grabbing',
+                    )}
+                    title="Drag to reorder"
+                    aria-label="Drag to reorder layer"
+                    onClick={(e) => e.stopPropagation()}
+                    onDragStart={(e) => handleReorderDragStart(e, layer.id)}
+                    onDragEnd={clearReorderDrag}
+                  >
+                    <GripVertical className="size-3.5" aria-hidden />
+                  </button>
                   <button
                     type="button"
                     className={cn(
@@ -834,7 +867,7 @@ function LayersPanelInner({
                     </span>
                   </span>
                 </span>
-                <span className="flex items-center gap-2 shrink-0">
+                <span className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     className={cn(appBtn('layer-clear-settings'), layerFieldResetBtnClass)}
@@ -844,6 +877,38 @@ function LayersPanelInner({
                   >
                     ×
                   </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant={isStudio ? 'onDark' : 'ghost'}
+                        size="icon-sm"
+                        appButton="layer-actions-menu"
+                        className={cn(
+                          'shrink-0 text-muted-foreground hover:text-foreground',
+                          isStudio && 'hover:bg-white/10',
+                        )}
+                        title="Layer actions"
+                        aria-label="Layer actions"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <MoreHorizontal className="size-4" aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-[10rem]">
+                      <DropdownMenuItem
+                        variant="destructive"
+                        className="cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          deleteLayer(layer.id)
+                        }}
+                      >
+                        <Trash2 aria-hidden />
+                        Delete layer
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <span className="text-muted-foreground">{expanded ? '−' : '+'}</span>
                 </span>
               </div>
@@ -857,12 +922,14 @@ function LayersPanelInner({
                       : 'bg-muted/50 border-border',
                   )}
                   onDragOver={(e) => {
+                    if (!e.dataTransfer.types.includes('Files')) return
                     e.preventDefault()
-                    setIsDragging(true)
+                    setIsImageDragging(true)
                   }}
                   onDragLeave={(e) => {
+                    if (!e.dataTransfer.types.includes('Files')) return
                     e.preventDefault()
-                    setIsDragging(false)
+                    setIsImageDragging(false)
                   }}
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
@@ -873,7 +940,7 @@ function LayersPanelInner({
                     <div
                       className={[
                         'rounded-lg border border-dashed transition-colors overflow-hidden',
-                        isDragging
+                        isImageDragging
                           ? 'border-primary/50 bg-primary/5'
                           : 'border-border bg-muted/30',
                       ].join(' ')}
@@ -1165,15 +1232,6 @@ function LayersPanelInner({
                     />
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    appButton="layer-delete"
-                    className="w-full text-sm text-destructive border-destructive/20"
-                    onClick={() => deleteLayer(layer.id)}
-                  >
-                    Delete layer
-                  </Button>
                 </div>
               )}
 
@@ -1396,15 +1454,6 @@ function LayersPanelInner({
                     />
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    appButton="layer-delete"
-                    className="w-full text-sm text-destructive border-destructive/20"
-                    onClick={() => deleteLayer(layer.id)}
-                  >
-                    Delete layer
-                  </Button>
                 </div>
               )}
 
@@ -1546,15 +1595,6 @@ function LayersPanelInner({
                     />
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    appButton="layer-delete"
-                    className="w-full text-sm text-destructive border-destructive/20"
-                    onClick={() => deleteLayer(layer.id)}
-                  >
-                    Delete layer
-                  </Button>
                 </div>
               )}
 
@@ -1572,15 +1612,6 @@ function LayersPanelInner({
                     settings={settings}
                     onUpdateSettings={onUpdateSettings}
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    appButton="layer-delete"
-                    className="w-full text-sm text-destructive border-destructive/20"
-                    onClick={() => deleteLayer(layer.id)}
-                  >
-                    Delete layer
-                  </Button>
                 </div>
               )}
 
@@ -1600,15 +1631,6 @@ function LayersPanelInner({
                     onPatch={(partial) => patchLayer(layer.id, partial)}
                     onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    appButton="layer-delete"
-                    className="w-full text-sm text-destructive border-destructive/20"
-                    onClick={() => deleteLayer(layer.id)}
-                  >
-                    Delete layer
-                  </Button>
                 </div>
               )}
 

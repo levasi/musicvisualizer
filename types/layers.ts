@@ -248,7 +248,7 @@ export const TIMER_LAYER_DEFAULTS = {
   rotation: 0,
 } as const
 
-/** Defaults from the White Snow template neumorphic circular spectrum. */
+/** Defaults for newly inserted circular bars layers (glow reads well on light backgrounds). */
 export const CIRCULAR_BARS_LAYER_DEFAULTS = {
   name: 'Bars',
   visible: true,
@@ -259,7 +259,7 @@ export const CIRCULAR_BARS_LAYER_DEFAULTS = {
   ringCount: 1,
   barWidth: 2.8,
   rotationSpeed: 4,
-  style: 'neumorphic' as CircularSpectrumStyle,
+  style: 'glow' as CircularSpectrumStyle,
   offsetX: 0,
   offsetY: 0,
   scale: 1,

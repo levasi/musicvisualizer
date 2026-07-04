@@ -1,4 +1,4 @@
-import { Container, Graphics } from 'pixi.js'
+import { Circle, Container, Graphics, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
@@ -111,6 +111,47 @@ function drawNeumorphicBars(
   ringCount: number,
 ) {
   const rings = radialBarRingCount(ringCount)
+
+  if (rings === 1) {
+    for (let i = 0; i < barCount; i++) {
+      const value = values[i]!
+      const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
+      const cos = Math.cos(angle)
+      const sin = Math.sin(angle)
+      const len = Math.max(2, value * maxLen)
+      const x1 = cos * innerR + 1
+      const y1 = sin * innerR + 1
+      const x2 = cos * (innerR + len) + 1
+      const y2 = sin * (innerR + len) + 1
+      graphics.moveTo(x1, y1).lineTo(x2, y2)
+      graphics.stroke({
+        width: barWidth + 0.5,
+        color: 0x7a8494,
+        alpha: 0.35,
+        cap: 'round',
+      })
+    }
+
+    for (let i = 0; i < barCount; i++) {
+      const value = values[i]!
+      const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
+      const cos = Math.cos(angle)
+      const sin = Math.sin(angle)
+      const len = Math.max(2, value * maxLen)
+      const x1 = cos * innerR
+      const y1 = sin * innerR
+      const x2 = cos * (innerR + len)
+      const y2 = sin * (innerR + len)
+      graphics.moveTo(x1, y1).lineTo(x2, y2)
+      graphics.stroke({
+        width: barWidth,
+        color: neumorphicBarColor(value),
+        cap: 'round',
+      })
+    }
+    return
+  }
+
   const bandDepth = maxLen * 0.92
   const slice = bandDepth / rings
 
@@ -173,6 +214,29 @@ function drawGlowBars(
   sb: number,
 ) {
   const rings = radialBarRingCount(ringCount)
+
+  if (rings === 1) {
+    for (let i = 0; i < barCount; i++) {
+      const value = values[i]!
+      const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2
+      const cos = Math.cos(angle)
+      const sin = Math.sin(angle)
+      const len = Math.max(2, value * maxLen)
+      const x1 = cos * innerR
+      const y1 = sin * innerR
+      const x2 = cos * (innerR + len)
+      const y2 = sin * (innerR + len)
+      const t = i / barCount
+      const r = Math.round(pr + (sr - pr) * t)
+      const g = Math.round(pg + (sg - pg) * t)
+      const b = Math.round(pb + (sb - pb) * t)
+      const color = (r << 16) | (g << 8) | b
+      graphics.moveTo(x1, y1).lineTo(x2, y2)
+      graphics.stroke({ width: barWidth, color, alpha: 0.85, cap: 'round' })
+    }
+    return
+  }
+
   const bandDepth = maxLen * 0.92
   const slice = bandDepth / rings
 
@@ -210,6 +274,10 @@ export class PixiCircularSpectrum {
   private rotationDeg = 0
   private disposed = false
   private barValues: Float32Array | null = null
+  private pointerDownHandler?: (event: FederatedPointerEvent) => void
+  private selectionEnabled = false
+  private selected = false
+  private hitRadius = 48
 
   constructor(parent: Container) {
     this.container = new Container()
@@ -298,6 +366,8 @@ export class PixiCircularSpectrum {
         ((transform.rotation + this.rotationDeg) * Math.PI) / 180
       this.graphics.alpha = Math.min(1, transform.opacity)
 
+      this.updateHitRadius(cfg, size, transform)
+
       const [pr, pg, pb] = hexToRgb(settings.primaryColor)
       const [sr, sg, sb] = hexToRgb(settings.secondaryColor)
 
@@ -340,6 +410,71 @@ export class PixiCircularSpectrum {
       }
     } catch {
       this.container.visible = false
+    }
+  }
+
+  getContainer(): Container {
+    return this.container
+  }
+
+  containsTarget(node: Container | null): boolean {
+    if (!node) return false
+    let current: Container | null = node
+    while (current) {
+      if (current === this.container || current === this.graphics) return true
+      if (current === this.container.parent) break
+      current = current.parent
+    }
+    return false
+  }
+
+  getBoundsRect() {
+    const bounds = this.container.getBounds()
+    return {
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+    }
+  }
+
+  setSelectionInteractivity(
+    enabled: boolean,
+    selected: boolean,
+    onPointerDown?: (event: FederatedPointerEvent) => void,
+  ) {
+    this.selectionEnabled = enabled
+    this.selected = selected
+
+    if (this.pointerDownHandler) {
+      this.container.off('pointerdown', this.pointerDownHandler)
+      this.pointerDownHandler = undefined
+    }
+
+    if (!enabled || !onPointerDown) {
+      this.container.eventMode = 'none'
+      this.container.cursor = 'default'
+      this.container.hitArea = null
+      return
+    }
+
+    this.pointerDownHandler = onPointerDown
+    this.container.on('pointerdown', this.pointerDownHandler)
+    this.container.eventMode = 'static'
+    this.container.cursor = selected ? 'move' : 'pointer'
+    this.container.hitArea = new Circle(0, 0, this.hitRadius)
+  }
+
+  private updateHitRadius(
+    cfg: CircularSpectrumSettings,
+    size: EngineSize,
+    transform: CircularSpectrumTransform,
+  ) {
+    const halfMin = Math.min(size.width, size.height) * transform.scale
+    const outerR = (cfg.innerRadius + cfg.maxBarLength) * halfMin
+    this.hitRadius = Math.max(24, outerR)
+    if (this.selectionEnabled) {
+      this.container.hitArea = new Circle(0, 0, this.hitRadius)
     }
   }
 

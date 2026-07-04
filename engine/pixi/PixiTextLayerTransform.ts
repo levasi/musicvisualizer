@@ -1,9 +1,17 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js'
-import type { TextLikeLayer } from '~/types/layers'
 import type { EngineSize } from '~/engine/types'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
-export interface TextLayerTransformPatch {
+export interface LayerTransformPatch {
+  offsetX?: number
+  offsetY?: number
+  scale?: number
+}
+
+/** @deprecated Use LayerTransformPatch */
+export type TextLayerTransformPatch = LayerTransformPatch
+
+export interface SelectableLayerTransform {
   offsetX?: number
   offsetY?: number
   scale?: number
@@ -35,7 +43,7 @@ interface PendingSelect {
   startY: number
 }
 
-const SELECTION_PAD = 6
+const SELECTION_PAD = 0
 const HANDLE_RADIUS = 6
 const HANDLE_HIT_PAD = 10
 const DRAG_THRESHOLD = 4
@@ -55,10 +63,13 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
 
-export interface TextLayerTransformCallbacks {
+export interface LayerTransformCallbacks {
   onSelect: (layerId: string | null) => void
-  onTransform: (layerId: string, patch: TextLayerTransformPatch) => void
+  onTransform: (layerId: string, patch: LayerTransformPatch) => void
 }
+
+/** @deprecated Use LayerTransformCallbacks */
+export type TextLayerTransformCallbacks = LayerTransformCallbacks
 
 export interface SelectionBounds {
   x: number
@@ -75,8 +86,8 @@ export class PixiTextLayerTransform {
   private readonly border: Graphics
   private readonly handles: Record<ScaleCorner, Graphics>
   private enabled = false
-  private callbacks: TextLayerTransformCallbacks | null = null
-  private getLayer: ((layerId: string) => TextLikeLayer | null) | null = null
+  private callbacks: LayerTransformCallbacks | null = null
+  private getLayer: ((layerId: string) => SelectableLayerTransform | null) | null = null
   private getViewport: (() => EngineSize) | null = null
   private getSelectedLayerId: () => string | null = () => null
   private getSelectionCenter: (layerId: string) => { x: number; y: number } | null = () => null
@@ -84,7 +95,7 @@ export class PixiTextLayerTransform {
   private activeDrag: ActiveDrag | null = null
   private pendingSelect: PendingSelect | null = null
   private windowBound = false
-  private dragPreview: ({ layerId: string } & TextLayerTransformPatch) | null = null
+  private dragPreview: ({ layerId: string } & LayerTransformPatch) | null = null
   private borderPointerDownHandler: ((event: FederatedPointerEvent) => void) | null = null
   private disposed = false
 
@@ -119,7 +130,7 @@ export class PixiTextLayerTransform {
   configureResolvers(options: {
     getSelectedLayerId: () => string | null
     getSelectionCenter: (layerId: string) => { x: number; y: number } | null
-    getLayer: (layerId: string) => TextLikeLayer | null
+    getLayer: (layerId: string) => SelectableLayerTransform | null
     getViewport: () => EngineSize
   }) {
     this.getSelectedLayerId = options.getSelectedLayerId
@@ -128,7 +139,7 @@ export class PixiTextLayerTransform {
     this.getViewport = options.getViewport
   }
 
-  setEnabled(enabled: boolean, callbacks?: TextLayerTransformCallbacks) {
+  setEnabled(enabled: boolean, callbacks?: LayerTransformCallbacks) {
     this.enabled = enabled
     this.callbacks = enabled ? (callbacks ?? null) : null
     if (!enabled) {
@@ -141,7 +152,7 @@ export class PixiTextLayerTransform {
     return this.activeDrag?.layerId === layerId
   }
 
-  getDragPreview(layerId: string): TextLayerTransformPatch | null {
+  getDragPreview(layerId: string): LayerTransformPatch | null {
     if (this.dragPreview?.layerId !== layerId) return null
     const { layerId: _id, ...patch } = this.dragPreview
     return patch
@@ -162,7 +173,7 @@ export class PixiTextLayerTransform {
     return false
   }
 
-  onTextPointerDown(layerId: string, event: FederatedPointerEvent) {
+  onLayerPointerDown(layerId: string, event: FederatedPointerEvent) {
     if (!this.enabled || !this.callbacks || !this.getLayer) return
 
     event.stopPropagation()
@@ -258,7 +269,12 @@ export class PixiTextLayerTransform {
     }
   }
 
-  private layerCenter(layer: TextLikeLayer, viewport: EngineSize) {
+  /** @deprecated Use onLayerPointerDown */
+  onTextPointerDown(layerId: string, event: FederatedPointerEvent) {
+    this.onLayerPointerDown(layerId, event)
+  }
+
+  private layerCenter(layer: SelectableLayerTransform, viewport: EngineSize) {
     return {
       x: viewport.width / 2 + (layer.offsetX ?? 0) * viewport.width * 0.5,
       y: viewport.height / 2 - (layer.offsetY ?? 0) * viewport.height * 0.5,
@@ -332,7 +348,7 @@ export class PixiTextLayerTransform {
 
   private beginMoveDrag(
     layerId: string,
-    layer: TextLikeLayer,
+    layer: SelectableLayerTransform,
     pointerId: number,
     globalX: number,
     globalY: number,
