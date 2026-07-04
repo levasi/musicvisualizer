@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
-import { DEFAULT_PROJECT_NAME } from '@/utils/defaultProject'
+import { DEFAULT_PROJECT_NAME, createDefaultProject, createEmptyProject } from '@/utils/defaultProject'
 import {
   deleteProjectFromAccount,
   listAccountProjects,
@@ -19,7 +19,7 @@ import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/util
 import type { StoredProjectMeta } from '@/utils/projectStore'
 import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateExport'
 import type { TemplateCategory } from '@/types/template'
-import { createProjectFromTemplate, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
+import { createProjectFromTemplate } from '@/utils/templates'
 import { syncEditorProjectUrl } from '@/utils/editorUrl'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
@@ -479,16 +479,18 @@ export function useStudioProjects(options: {
   )
 
   const applyDefaultProject = useCallback(async (templateId?: string | null) => {
-    const resolvedId = templateId ?? DEFAULT_TEMPLATE_ID
-    const project = createProjectFromTemplate(resolvedId)
+    const resolvedTemplateId = templateId ?? null
+    const project = resolvedTemplateId
+      ? createProjectFromTemplate(resolvedTemplateId)
+      : createDefaultProject()
     setCurrentProjectId(null)
     loadedProjectIdRef.current = null
     setProjectName(project.name)
     setSavedProjectName(null)
     setSaveAsMode(false)
-    setSourceTemplateId(resolvedId)
+    setSourceTemplateId(resolvedTemplateId)
     setCurrentKind('project')
-    syncEditorProjectUrl(null, resolvedId)
+    syncEditorProjectUrl(null, resolvedTemplateId)
     await optionsRef.current.applyLoadedProject(project)
     await optionsRef.current.onNewProject?.()
     clearDirty()
@@ -503,14 +505,26 @@ export function useStudioProjects(options: {
     setBusy(true)
     setMessage(null)
     try {
-      await applyDefaultProject()
+      const key = lastProjectStorageKey()
+      if (key) localStorage.removeItem(key)
+      const project = createEmptyProject()
+      setCurrentProjectId(null)
+      loadedProjectIdRef.current = null
+      setProjectName(project.name)
+      setSavedProjectName(null)
+      setSaveAsMode(false)
       setSourceTemplateId(null)
+      setCurrentKind('project')
+      syncEditorProjectUrl(null, null)
+      await optionsRef.current.applyLoadedProject(project)
+      await optionsRef.current.onNewProject?.()
+      clearDirty()
       closeMenu()
       setMessage('New project started.')
     } finally {
       setBusy(false)
     }
-  }, [isDirty, confirm, applyDefaultProject, closeMenu, setMessage])
+  }, [isDirty, confirm, applyDefaultProject, closeMenu, setMessage, lastProjectStorageKey])
 
   const initializeStudio = useCallback(async () => {
     if (studioInitialized.current || studioInitInFlight.current || !authLoaded) return

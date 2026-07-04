@@ -8,6 +8,8 @@ import {
   createImageLayer,
   createTextLayer,
   createTimerLayer,
+  createCircularBarsLayer,
+  CIRCULAR_BARS_LAYER_DEFAULTS,
   IMAGE_FIT_LABELS,
   IMAGE_LAYER_DEFAULTS,
   imageLayerFit,
@@ -20,6 +22,7 @@ import {
   type TextAlign,
   type TextLayer,
   type TimerLayer,
+  type CircularBarsLayer,
   type SpecificLayer,
   type VisualizerLayer,
   clampLayerName,
@@ -36,6 +39,7 @@ import {
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
+import { CircularBarsLayerSettings } from '@/components/visualizer/CircularBarsLayerSettings'
 import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
@@ -50,7 +54,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus } from 'lucide-react'
+import { Plus, CircleDot } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
@@ -112,6 +116,10 @@ function asSpecific(layer: VisualizerLayer): SpecificLayer | null {
   return isSpecificLayer(layer) ? layer : null
 }
 
+function asCircularBars(layer: VisualizerLayer): CircularBarsLayer {
+  return layer as CircularBarsLayer
+}
+
 function layerLabel(layer: VisualizerLayer) {
   return LAYER_TYPE_LABELS[layer.type] ?? layer.type
 }
@@ -121,6 +129,7 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'text') return !!asText(layer).text.trim()
   if (layer.type === 'timer') return true
   if (layer.type === 'specific') return true
+  if (layer.type === 'circularBars') return true
   return false
 }
 
@@ -228,6 +237,25 @@ function isLayerAtDefaults(layer: VisualizerLayer) {
       && timer.offsetX === TIMER_LAYER_DEFAULTS.offsetX
       && timer.offsetY === TIMER_LAYER_DEFAULTS.offsetY
       && timer.rotation === TIMER_LAYER_DEFAULTS.rotation
+      && layerParamModulationsAtDefaults(layer)
+    )
+  }
+  if (layer.type === 'circularBars') {
+    const bars = asCircularBars(layer)
+    return (
+      layer.visible === CIRCULAR_BARS_LAYER_DEFAULTS.visible
+      && layer.opacity === CIRCULAR_BARS_LAYER_DEFAULTS.opacity
+      && bars.innerRadius === CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius
+      && bars.maxBarLength === CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength
+      && bars.barCount === CIRCULAR_BARS_LAYER_DEFAULTS.barCount
+      && bars.ringCount === CIRCULAR_BARS_LAYER_DEFAULTS.ringCount
+      && bars.barWidth === CIRCULAR_BARS_LAYER_DEFAULTS.barWidth
+      && bars.rotationSpeed === CIRCULAR_BARS_LAYER_DEFAULTS.rotationSpeed
+      && bars.style === CIRCULAR_BARS_LAYER_DEFAULTS.style
+      && bars.scale === CIRCULAR_BARS_LAYER_DEFAULTS.scale
+      && bars.offsetX === CIRCULAR_BARS_LAYER_DEFAULTS.offsetX
+      && bars.offsetY === CIRCULAR_BARS_LAYER_DEFAULTS.offsetY
+      && bars.rotation === CIRCULAR_BARS_LAYER_DEFAULTS.rotation
       && layerParamModulationsAtDefaults(layer)
     )
   }
@@ -423,6 +451,26 @@ function LayersPanelInner({
           paramModulations: resetLayerParamModulations(layer),
           audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
+        return
+      }
+      if (layer.type === 'circularBars') {
+        patchLayer(layer.id, {
+          visible: CIRCULAR_BARS_LAYER_DEFAULTS.visible,
+          opacity: CIRCULAR_BARS_LAYER_DEFAULTS.opacity,
+          innerRadius: CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius,
+          maxBarLength: CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength,
+          barCount: CIRCULAR_BARS_LAYER_DEFAULTS.barCount,
+          ringCount: CIRCULAR_BARS_LAYER_DEFAULTS.ringCount,
+          barWidth: CIRCULAR_BARS_LAYER_DEFAULTS.barWidth,
+          rotationSpeed: CIRCULAR_BARS_LAYER_DEFAULTS.rotationSpeed,
+          style: CIRCULAR_BARS_LAYER_DEFAULTS.style,
+          scale: CIRCULAR_BARS_LAYER_DEFAULTS.scale,
+          offsetX: CIRCULAR_BARS_LAYER_DEFAULTS.offsetX,
+          offsetY: CIRCULAR_BARS_LAYER_DEFAULTS.offsetY,
+          rotation: CIRCULAR_BARS_LAYER_DEFAULTS.rotation,
+          paramModulations: resetLayerParamModulations(layer),
+          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
+        })
       }
     },
     [patchLayer],
@@ -487,6 +535,18 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertCircularBarsLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createCircularBarsLayer({
+        name: clampLayerName(`Bars ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const handleAddImageLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
     insertImageLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
@@ -501,6 +561,11 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertTimerLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
   }, [addLayerAfterIndex, insertTimerLayerAfter, resolveInsertAfterIndex])
+
+  const handleAddCircularBarsLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertCircularBarsLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
+  }, [addLayerAfterIndex, insertCircularBarsLayerAfter, resolveInsertAfterIndex])
 
   const triggerUpload = useCallback((layerId: string) => {
     setUploadTargetLayerId(layerId)
@@ -635,6 +700,7 @@ function LayersPanelInner({
         onSelectImage={handleAddImageLayer}
         onSelectText={handleAddTextLayer}
         onSelectTimer={handleAddTimerLayer}
+        onSelectCircularBars={handleAddCircularBarsLayer}
       />
 
       <input
@@ -651,6 +717,7 @@ function LayersPanelInner({
           const text = layer.type === 'text' ? asText(layer) : null
           const timer = layer.type === 'timer' ? asTimer(layer) : null
           const specific = layer.type === 'specific' ? asSpecific(layer) : null
+          const circularBars = layer.type === 'circularBars' ? asCircularBars(layer) : null
           const expanded = isExpanded(layer.id)
 
           return (
@@ -737,6 +804,10 @@ function LayersPanelInner({
                     <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-semibold text-foreground">
                       ◎
                     </span>
+                  ) : layer.type === 'circularBars' ? (
+                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
+                      <CircleDot className="size-4" aria-hidden />
+                    </span>
                   ) : (
                     <span className="w-7 h-7 rounded shrink-0 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground/80">
                       ?
@@ -757,6 +828,8 @@ function LayersPanelInner({
                             ? 'Track timer'
                             : layer.type === 'specific'
                               ? 'Template controls'
+                              : layer.type === 'circularBars'
+                                ? 'Radial spectrum'
                               : 'No image'}
                     </span>
                   </span>
@@ -1498,6 +1571,34 @@ function LayersPanelInner({
                     layer={specific}
                     settings={settings}
                     onUpdateSettings={onUpdateSettings}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    appButton="layer-delete"
+                    className="w-full text-sm text-destructive border-destructive/20"
+                    onClick={() => deleteLayer(layer.id)}
+                  >
+                    Delete layer
+                  </Button>
+                </div>
+              )}
+
+              {expanded && layer.type === 'circularBars' && circularBars && (
+                <div
+                  className={cn(
+                    'p-3 space-y-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
+                >
+                  <CircularBarsLayerSettings
+                    layer={circularBars}
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                   />
                   <Button
                     type="button"

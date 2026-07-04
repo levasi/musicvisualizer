@@ -1,8 +1,8 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { ImageLayer, TextLayer, TimerLayer, TextLikeLayer, VisualizerLayer } from '~/types/layers'
+import type { CircularBarsLayer, ImageLayer, TextLayer, TimerLayer, TextLikeLayer, VisualizerLayer } from '~/types/layers'
 import { imageLayerFit, textLayerContentKey, timerLayerContentKey } from '~/types/layers'
 import type { EngineSize } from '~/engine/types'
-import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
+import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
 import { createTextLayerCanvas } from '~/utils/createTextLayerCanvas'
 import {
   computeContainPlaneSize,
@@ -57,7 +57,8 @@ export class PixiLayerCompositor {
   private lastCtx: PixiCompositorContext | null = null
   private spectrum: SpectrumDriveSnapshot | null = null
   private readonly bandHitStore = new SpectrumBandHitTrackerStore()
-  private readonly circularSpectrum: PixiCircularSpectrum
+  private readonly legacyCircularSpectrum: PixiCircularSpectrum
+  private readonly circularBarsLayers = new Map<string, PixiCircularSpectrum>()
   private layerSelectionEnabled = false
   private onLayerSelect?: (layerId: string | null) => void
   private disposed = false
@@ -65,7 +66,7 @@ export class PixiLayerCompositor {
   constructor(root: Container) {
     this.root = root
     this.root.sortableChildren = true
-    this.circularSpectrum = new PixiCircularSpectrum(this.root)
+    this.legacyCircularSpectrum = new PixiCircularSpectrum(this.root)
     this.textTransform = new PixiTextLayerTransform(root)
     this.textTransform.configureResolvers({
       getSelectedLayerId: () => this.lastCtx?.settings.selectedLayerId ?? null,
@@ -280,10 +281,53 @@ export class PixiLayerCompositor {
   private layerIsRenderable(layer: VisualizerLayer): boolean {
     if (!layer.visible) return false
     if (layer.type === 'specific') return false
+    if (layer.type === 'circularBars') return true
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
     if (layer.type === 'timer') return true
     return false
+  }
+
+  private circularBarsConfig(layer: CircularBarsLayer): CircularSpectrumSettings {
+    return {
+      enabled: true,
+      zIndex: 0,
+      innerRadius: layer.innerRadius,
+      maxBarLength: layer.maxBarLength,
+      barCount: layer.barCount,
+      ringCount: layer.ringCount,
+      barWidth: layer.barWidth,
+      rotationSpeed: layer.rotationSpeed,
+      opacity: layer.opacity,
+      style: layer.style,
+    }
+  }
+
+  private reconcileCircularBarsLayers(layers: VisualizerLayer[]) {
+    const wanted = new Set<string>()
+    for (const layer of layers) {
+      if (layer.type !== 'circularBars' || !layer.visible) continue
+      wanted.add(layer.id)
+      if (!this.circularBarsLayers.has(layer.id)) {
+        this.circularBarsLayers.set(layer.id, new PixiCircularSpectrum(this.root))
+      }
+    }
+    for (const id of [...this.circularBarsLayers.keys()]) {
+      if (!wanted.has(id)) {
+        this.circularBarsLayers.get(id)?.dispose()
+        this.circularBarsLayers.delete(id)
+      }
+    }
+  }
+
+  private stackIndexForLayer(layers: VisualizerLayer[], layerId: string): number {
+    let index = 0
+    for (const layer of layers) {
+      if (!this.layerIsRenderable(layer)) continue
+      if (layer.id === layerId) return index
+      index += 1
+    }
+    return index
   }
 
   private reconcileLayers(layers: VisualizerLayer[], ctx: PixiCompositorContext) {
@@ -291,6 +335,10 @@ export class PixiLayerCompositor {
     let stackIndex = 0
 
     for (const layer of layers) {
+      if (layer.type === 'circularBars') {
+        if (layer.visible) stackIndex += 1
+        continue
+      }
       if (!this.layerIsRenderable(layer)) continue
 
       wantedSpriteIds.add(layer.id)
@@ -331,6 +379,8 @@ export class PixiLayerCompositor {
     for (const id of [...this.layerSprites.keys()]) {
       if (!wantedSpriteIds.has(id)) this.disposeLayerEntry(id)
     }
+
+    this.reconcileCircularBarsLayers(layers)
   }
 
   private applyTransform(
@@ -624,6 +674,51 @@ export class PixiLayerCompositor {
     }
   }
 
+  private updateCircularBarsLayers(ctx: PixiCompositorContext, dt: number) {
+    const { settings, audio, elapsed, size } = ctx
+    const layers = settings.layers ?? []
+    const mix = settings.intensity * audio.intensity
+    const view = pixelView(size)
+
+    for (const layer of layers) {
+      if (layer.type !== 'circularBars' || !layer.visible) continue
+      const bars = layer as CircularBarsLayer
+      const renderer = this.circularBarsLayers.get(bars.id)
+      if (!renderer) continue
+
+      const deltas = computeLayerModulationDeltas(
+        bars,
+        audio,
+        elapsed,
+        mix,
+        view.width,
+        view.height,
+        settings.frequencyBands ?? [],
+        this.bandHitStore,
+      )
+
+      const halfW = Math.max(1, view.width * 0.5)
+      const halfH = Math.max(1, view.height * 0.5)
+
+      renderer.updateConfig(
+        this.circularBarsConfig(bars),
+        settings,
+        size,
+        elapsed,
+        dt,
+        this.spectrum?.data ?? null,
+        {
+          offsetX: bars.offsetX + deltas.offsetXAdd / halfW,
+          offsetY: -bars.offsetY + deltas.offsetYAdd / halfH,
+          scale: bars.scale * deltas.scaleMul,
+          rotation: bars.rotation + deltas.rotationAddDeg,
+          opacity: Math.min(1, bars.opacity + deltas.opacityAdd),
+          zIndex: this.stackIndexForLayer(layers, bars.id),
+        },
+      )
+    }
+  }
+
   update(ctx: PixiCompositorContext, dt: number) {
     if (this.disposed) return
     this.lastCtx = ctx
@@ -644,15 +739,18 @@ export class PixiLayerCompositor {
     }
 
     this.applyLayerModulations(ctx)
+    this.updateCircularBarsLayers(ctx, dt)
     try {
-      this.circularSpectrum.update(
-        ctx.settings,
-        ctx.size,
-        ctx.elapsed,
-        dt,
-        this.spectrum?.data ?? null,
-        ctx.audio,
-      )
+      if (ctx.settings.circularSpectrum?.enabled) {
+        this.legacyCircularSpectrum.update(
+          ctx.settings,
+          ctx.size,
+          ctx.elapsed,
+          dt,
+          this.spectrum?.data ?? null,
+          ctx.audio,
+        )
+      }
     } catch {
       /* spectrum must not stop layer compositing */
     }
@@ -675,6 +773,9 @@ export class PixiLayerCompositor {
         }
         if (l.type === 'specific') {
           return `${l.id}:specific:${l.visible}`
+        }
+        if (l.type === 'circularBars') {
+          return `${l.id}:circularBars:${l.visible}`
         }
         return `${l.id}:text:${l.visible}`
       })
@@ -729,7 +830,11 @@ export class PixiLayerCompositor {
     for (const id of [...this.layerSprites.keys()]) {
       this.disposeLayerEntry(id)
     }
-    this.circularSpectrum.dispose()
+    for (const entry of this.circularBarsLayers.values()) {
+      entry.dispose()
+    }
+    this.circularBarsLayers.clear()
+    this.legacyCircularSpectrum.dispose()
     try {
       this.textTransform.dispose()
     } catch {

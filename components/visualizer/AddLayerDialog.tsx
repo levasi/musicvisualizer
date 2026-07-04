@@ -1,6 +1,6 @@
 'use client'
 
-import { ImageIcon, Timer, Type } from 'lucide-react'
+import { CircleDot, ImageIcon, Timer, Type } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,6 +17,7 @@ interface AddLayerDialogProps {
   onSelectImage: () => void
   onSelectText: () => void
   onSelectTimer: () => void
+  onSelectCircularBars: () => void
 }
 
 const LAYER_TYPE_CARD_CLASS =
@@ -28,15 +29,16 @@ export function AddLayerDialog({
   onSelectImage,
   onSelectText,
   onSelectTimer,
+  onSelectCircularBars,
 }: AddLayerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add layer</DialogTitle>
           <DialogDescription>Choose a layer type to add to your project.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Button
             type="button"
             variant="outline"
@@ -74,6 +76,19 @@ export function AddLayerDialog({
             <span className="font-medium">{LAYER_TYPE_LABELS.timer}</span>
             <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
               Live track minutes and seconds
+            </span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            appButton="add-layer-circular-bars"
+            className={LAYER_TYPE_CARD_CLASS}
+            onClick={onSelectCircularBars}
+          >
+            <CircleDot className="size-5 text-primary" aria-hidden />
+            <span className="font-medium">{LAYER_TYPE_LABELS.circularBars}</span>
+            <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
+              Animated radial frequency bars
             </span>
           </Button>
         </div>

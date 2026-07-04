@@ -1,10 +1,11 @@
 import type { LayerParamModulations } from '~/types/layerParamModulation'
 import type { SpecificLayer } from '~/types/specificLayer'
+import type { CircularSpectrumStyle } from '~/types/visualizer'
 
 export type { SpecificLayer } from '~/types/specificLayer'
 export { createSpecificLayer } from '~/types/specificLayer'
 
-export type LayerType = 'image' | 'text' | 'timer' | 'specific'
+export type LayerType = 'image' | 'text' | 'timer' | 'specific' | 'circularBars'
 
 /** Live audio signals that can drive layer motion. */
 export type LayerAudioDrive =
@@ -66,6 +67,7 @@ export const LAYER_AUDIO_DRIVES_BY_TYPE: Record<LayerType, LayerAudioDrive[]> = 
   text: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   timer: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   specific: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+  circularBars: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
 }
 
 /** No drives selected — user opts in per property. */
@@ -150,7 +152,24 @@ export interface TimerLayer extends BaseLayer, StyledTextLayerFields {
   placeholder: string
 }
 
-export type VisualizerLayer = ImageLayer | TextLayer | TimerLayer | SpecificLayer
+/** Radial FFT bars — White Snow–style neumorphic circular spectrum as a compositor layer. */
+export interface CircularBarsLayer extends BaseLayer {
+  type: 'circularBars'
+  innerRadius: number
+  maxBarLength: number
+  barCount: number
+  ringCount: number
+  barWidth: number
+  /** Whole ring rotation speed in degrees per second. */
+  rotationSpeed: number
+  style: CircularSpectrumStyle
+  offsetX: number
+  offsetY: number
+  scale: number
+  rotation: number
+}
+
+export type VisualizerLayer = ImageLayer | TextLayer | TimerLayer | SpecificLayer | CircularBarsLayer
 
 export type TextLikeLayer = TextLayer | TimerLayer
 
@@ -159,6 +178,7 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   text: 'Text',
   timer: 'Timer',
   specific: 'Effect',
+  circularBars: 'Circular bars',
 }
 
 export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {
@@ -225,6 +245,24 @@ export const TIMER_LAYER_DEFAULTS = {
   scale: 1,
   offsetX: 0,
   offsetY: 0,
+  rotation: 0,
+} as const
+
+/** Defaults from the White Snow template neumorphic circular spectrum. */
+export const CIRCULAR_BARS_LAYER_DEFAULTS = {
+  name: 'Bars',
+  visible: true,
+  opacity: 0.92,
+  innerRadius: 0.36,
+  maxBarLength: 0.11,
+  barCount: 80,
+  ringCount: 1,
+  barWidth: 2.8,
+  rotationSpeed: 4,
+  style: 'neumorphic' as CircularSpectrumStyle,
+  offsetX: 0,
+  offsetY: 0,
+  scale: 1,
   rotation: 0,
 } as const
 
@@ -306,6 +344,38 @@ export function createTimerLayer(partial?: Partial<TimerLayer>): TimerLayer {
       opacity: [...TIMER_LAYER_ANIMATION_DEFAULTS.opacity],
     },
   }
+}
+
+export function createCircularBarsLayer(partial?: Partial<CircularBarsLayer>): CircularBarsLayer {
+  return {
+    id: partial?.id ?? crypto.randomUUID(),
+    name: clampLayerName(partial?.name ?? CIRCULAR_BARS_LAYER_DEFAULTS.name),
+    type: 'circularBars',
+    visible: partial?.visible ?? CIRCULAR_BARS_LAYER_DEFAULTS.visible,
+    opacity: partial?.opacity ?? CIRCULAR_BARS_LAYER_DEFAULTS.opacity,
+    innerRadius: partial?.innerRadius ?? CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius,
+    maxBarLength: partial?.maxBarLength ?? CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength,
+    barCount: partial?.barCount ?? CIRCULAR_BARS_LAYER_DEFAULTS.barCount,
+    ringCount: partial?.ringCount ?? CIRCULAR_BARS_LAYER_DEFAULTS.ringCount,
+    barWidth: partial?.barWidth ?? CIRCULAR_BARS_LAYER_DEFAULTS.barWidth,
+    rotationSpeed: partial?.rotationSpeed ?? CIRCULAR_BARS_LAYER_DEFAULTS.rotationSpeed,
+    style: partial?.style ?? CIRCULAR_BARS_LAYER_DEFAULTS.style,
+    offsetX: partial?.offsetX ?? CIRCULAR_BARS_LAYER_DEFAULTS.offsetX,
+    offsetY: partial?.offsetY ?? CIRCULAR_BARS_LAYER_DEFAULTS.offsetY,
+    scale: partial?.scale ?? CIRCULAR_BARS_LAYER_DEFAULTS.scale,
+    rotation: partial?.rotation ?? CIRCULAR_BARS_LAYER_DEFAULTS.rotation,
+    paramModulations: partial?.paramModulations,
+    audioAnimation: partial?.audioAnimation ?? {
+      scale: [],
+      position: [],
+      rotation: [],
+      opacity: [],
+    },
+  }
+}
+
+export function isCircularBarsLayer(layer: { type: LayerType }): layer is CircularBarsLayer {
+  return layer.type === 'circularBars'
 }
 
 /** Read fit from layers saved before `fit` replaced `fullScreen`. */

@@ -50,6 +50,30 @@
           }
         },
         {
+          "id": "white-snow-bars",
+          "name": "Bars",
+          "type": "circularBars",
+          "visible": true,
+          "opacity": 0.92,
+          "innerRadius": 0.36,
+          "maxBarLength": 0.11,
+          "barCount": 80,
+          "ringCount": 1,
+          "barWidth": 2.8,
+          "rotationSpeed": 4,
+          "style": "neumorphic",
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 1,
+          "rotation": 0,
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        },
+        {
           "id": "white-snow-rings-outer",
           "name": "Outer rings",
           "type": "image",
@@ -302,7 +326,7 @@
       "intensity": 0.85,
       "renderMode": "webgl",
       "circularSpectrum": {
-        "enabled": true,
+        "enabled": false,
         "zIndex": 0.5,
         "innerRadius": 0.36,
         "maxBarLength": 0.11,

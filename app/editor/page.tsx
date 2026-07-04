@@ -6,6 +6,7 @@ import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerSettings } from '@/types/visualizer'
 import { DEFAULT_TRACK_URL, DEFAULT_TRACK_NAME } from '@/utils/defaultTrack'
 import { createProjectFromTemplate, getStudioTemplate } from '@/utils/templates'
+import { createDefaultProject } from '@/utils/defaultProject'
 import { mergeProjectSettings } from '@/utils/projectFile'
 import { mergeVisualizerSettingsPatch } from '@/utils/projectSettings'
 import { updateLayer } from '@/utils/layers'
@@ -80,8 +81,10 @@ function DesktopEditor() {
   const activeTemplateId = projectId ? null : templateId
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
 
-  const template = useMemo(() => getStudioTemplate(activeTemplateId), [activeTemplateId])
-  const starterProject = useMemo(() => createProjectFromTemplate(activeTemplateId), [activeTemplateId])
+  const starterProject = useMemo(
+    () => (activeTemplateId ? createProjectFromTemplate(activeTemplateId) : createDefaultProject()),
+    [activeTemplateId],
+  )
   const starterSettings = useMemo(() => mergeProjectSettings(starterProject), [starterProject])
 
   const visualizerRef = useRef<MusicVisualizerHandle | null>(null)
@@ -110,8 +113,8 @@ function DesktopEditor() {
   )
 
   useEffect(() => {
-    setPreset(template.preset)
-  }, [setPreset, template.preset])
+    setPreset(starterProject.preset)
+  }, [setPreset, starterProject.preset])
 
   const [hasAudio, setHasAudio] = useState(true)
   const [visualizerReady, setVisualizerReady] = useState(false)

@@ -146,11 +146,20 @@ export const TIMER_LAYER_PARAM_KEYS = TEXT_LAYER_PARAM_KEYS
 
 export const SPECIFIC_LAYER_PARAM_KEYS: LayerParamKey[] = []
 
+export const CIRCULAR_BARS_LAYER_PARAM_KEYS: LayerParamKey[] = [
+  'scale',
+  'offsetX',
+  'offsetY',
+  'rotation',
+  'opacity',
+]
+
 export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   image: IMAGE_LAYER_PARAM_KEYS,
   text: TEXT_LAYER_PARAM_KEYS,
   timer: TIMER_LAYER_PARAM_KEYS,
   specific: SPECIFIC_LAYER_PARAM_KEYS,
+  circularBars: CIRCULAR_BARS_LAYER_PARAM_KEYS,
 }
 
 export const DEFAULT_PARAM_AUDIO: LayerParamAudioBinding = {

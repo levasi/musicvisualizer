@@ -40,7 +40,24 @@ function snareBandModulation(): LayerParamModulation {
   }
 }
 
-/** Curated studio snapshot loaded on first visit and when starting a new project. */
+/** Blank canvas — default settings, no layers. Used by Create New Project. */
+export function createEmptyProject(): MusicVisualizerProject {
+  return {
+    version: PROJECT_FILE_VERSION,
+    name: 'Untitled project',
+    savedAt: new Date().toISOString(),
+    preset: DEFAULT_PROJECT_PRESET,
+    settings: normalizeVisualizerSettings({
+      ...DEFAULT_SETTINGS,
+      layers: [],
+      selectedLayerId: null,
+    }),
+    assets: {},
+    audio: null,
+  }
+}
+
+/** Curated studio snapshot for first visit when no template or saved project applies. */
 export function createDefaultProject(): MusicVisualizerProject {
   const backgroundLayer = createImageLayer({
     id: DEFAULT_IMAGE_LAYER_ID,
@@ -64,7 +81,7 @@ export function createDefaultProject(): MusicVisualizerProject {
     name: 'Mountain is big',
     text: 'Mountain is big',
     color: '#ffffff',
-    fontSize: 44,
+    fontSize: 78,
     fontWeight: '700',
     offsetY: -0.06,
     paramModulations: {
