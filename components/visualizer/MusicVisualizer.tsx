@@ -683,5 +683,3 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     )
   },
 )
-
-export default MusicVisualizer

@@ -14,13 +14,3 @@ export function safeGraphicsClear(graphics: Graphics | null | undefined): boolea
     return false
   }
 }
-
-/** Run graphics draw ops; returns false if context was destroyed mid-draw. */
-export function safeGraphicsDraw(draw: () => void): boolean {
-  try {
-    draw()
-    return true
-  } catch {
-    return false
-  }
-}

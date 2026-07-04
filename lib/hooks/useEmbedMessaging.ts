@@ -69,14 +69,3 @@ export function useEmbedMessaging(handlers: {
 
   return { postToParent }
 }
-
-/** Helper for parent pages sending commands into the iframe */
-export function sendToVisualizerIframe(
-  iframe: HTMLIFrameElement,
-  message: EmbedInboundMessage,
-) {
-  iframe.contentWindow?.postMessage(
-    { source: 'music-visualizer-parent', ...message },
-    '*',
-  )
-}

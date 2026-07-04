@@ -9,7 +9,7 @@ export const layerParamGroupClassName = 'space-y-2.5'
 /** Spacing for non-grouped option blocks (fit, color, upload meta). */
 export const layerOptionsSectionClassName = 'space-y-2 py-3'
 
-export function layerOptionsSeparatorClassName(studio = false) {
+function layerOptionsSeparatorClassName(studio = false) {
   return studio ? 'bg-white/[0.06]' : 'bg-border/60'
 }
 

@@ -58,7 +58,7 @@ function safeRadius(width: number, height: number, extentFactor = 1.9): number {
 }
 
 /** Circular spectrum — radial bars from center */
-export function renderCircular(ctx: RenderContext) {
+function renderCircular(ctx: RenderContext) {
   drawBackground(ctx)
   const { ctx: c, width, height, frame, settings } = ctx
   const cx = width / 2
@@ -99,7 +99,7 @@ export function renderCircular(ctx: RenderContext) {
 }
 
 /** Waveform line — time domain oscilloscope */
-export function renderWaveform(ctx: RenderContext) {
+function renderWaveform(ctx: RenderContext) {
   drawBackground(ctx)
   const { ctx: c, width, height, frame, settings } = ctx
   const data = frame.waveformData
@@ -137,7 +137,7 @@ export function renderWaveform(ctx: RenderContext) {
 }
 
 /** Bar spectrum — classic vertical bars */
-export function renderBars(ctx: RenderContext) {
+function renderBars(ctx: RenderContext) {
   drawBackground(ctx)
   const { ctx: c, width, height, frame, settings } = ctx
   const data = frame.frequencyData
@@ -175,7 +175,7 @@ export function renderBars(ctx: RenderContext) {
 }
 
 /** Particle field — reactive particles driven by frequency bands */
-export function renderParticles(ctx: RenderContext) {
+function renderParticles(ctx: RenderContext) {
   drawBackground(ctx)
   const { ctx: c, width, height, frame, settings } = ctx
   const canvas = c.canvas
@@ -221,7 +221,7 @@ export function renderParticles(ctx: RenderContext) {
 }
 
 /** Album art pulse — concentric rings + optional cover */
-export function renderAlbumPulse(ctx: RenderContext) {
+function renderAlbumPulse(ctx: RenderContext) {
   drawBackground(ctx)
   const { ctx: c, width, height, frame, settings, albumImage } = ctx
   const cx = width / 2

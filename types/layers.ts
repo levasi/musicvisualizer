@@ -4,7 +4,6 @@ import type { CircularSpectrumStyle } from '~/types/visualizer'
 import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
 
 export type { SpecificLayer } from '~/types/specificLayer'
-export { createSpecificLayer } from '~/types/specificLayer'
 
 export type LayerType = 'image' | 'text' | 'timer' | 'specific' | 'circularBars'
 
@@ -430,10 +429,6 @@ export function createCircularBarsLayer(partial?: Partial<CircularBarsLayer>): C
       opacity: [],
     },
   }
-}
-
-export function isCircularBarsLayer(layer: { type: LayerType }): layer is CircularBarsLayer {
-  return layer.type === 'circularBars'
 }
 
 /** Read fit from layers saved before `fit` replaced `fullScreen`. */

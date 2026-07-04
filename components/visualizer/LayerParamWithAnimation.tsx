@@ -8,8 +8,6 @@ import { LayerParamModulationButton } from '@/components/visualizer/LayerParamMo
 import { layerParamGroupClassName } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 
-export { layerParamGroupClassName } from '@/components/visualizer/layerOptionsLayout'
-
 export interface LayerParamWithAnimationProps {
   label: string
   layer: VisualizerLayer

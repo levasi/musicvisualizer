@@ -244,50 +244,6 @@ export class IsolatedOnsetDetector {
   }
 }
 
-/** @deprecated Alias — use IsolatedOnsetDetector */
-export const KickDetector = IsolatedOnsetDetector
-
-/** Adaptive threshold onset detector (legacy energy-only). */
-export class OnsetDetector {
-  private energyHistory: number[] = []
-  private lastHit = -999
-
-  constructor(
-    private readonly minIntervalSec: number,
-    private readonly historySize = 43,
-    private readonly thresholdMul = 1.4,
-  ) {}
-
-  detect(energy: number, time: number): OnsetResult {
-    this.energyHistory.push(energy)
-    if (this.energyHistory.length > this.historySize) this.energyHistory.shift()
-
-    const med = median(this.energyHistory)
-    const spread = mad(this.energyHistory, med)
-    const threshold = med + spread * this.thresholdMul
-
-    if (energy > threshold && time - this.lastHit >= this.minIntervalSec) {
-      this.lastHit = time
-      return {
-        strength: Math.min(1, (energy - threshold) * 4),
-        hit: true,
-      }
-    }
-
-    return { strength: 0, hit: false }
-  }
-
-  /** Decaying pulse after the last hit (for visuals). */
-  pulse(time: number): number {
-    return Math.max(0, 1 - (time - this.lastHit) * 3)
-  }
-
-  reset() {
-    this.energyHistory = []
-    this.lastHit = -999
-  }
-}
-
 /** Kick onset + BPM / bar phase from kick intervals. */
 export class BeatDetector {
   private readonly kickDetector = new IsolatedOnsetDetector()
@@ -499,12 +455,6 @@ export function smoothReactive(
     barPhase: target.barPhase,
   }
 }
-
-export function getBass(state: AudioReactiveState) { return state.bass }
-export function getMid(state: AudioReactiveState) { return state.mids }
-export function getTreble(state: AudioReactiveState) { return state.treble }
-export function getBeatPulse(state: AudioReactiveState) { return state.beatPulse }
-export function getSmoothedVolume(state: AudioReactiveState) { return state.envelopes.master }
 
 export function createEmptyReactive(): AudioReactiveState {
   return structuredClone(EMPTY_REACTIVE)

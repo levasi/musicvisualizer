@@ -356,11 +356,3 @@ export interface ExportRecorder {
   stopRecording: () => Promise<Blob | null>
   captureFrame: () => Promise<Blob | null>
 }
-
-export const FUTURE_EXPORT = {
-  videoExport: true,
-  reelExport: true,
-  templates: false,
-  userAccounts: false,
-  savedPresets: false,
-}

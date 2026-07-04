@@ -1,21 +1,10 @@
-import * as THREE from 'three'
-import type { EngineSize } from '~/engine/types'
-
 export interface ViewPlaneSize {
   width: number
   height: number
 }
 
-const ORTHO_HALF_HEIGHT = 1
 /** Slight scale-up so subpixel gaps never show the background at the edges. */
 const COVER_BLEED = 1.01
-
-/** World-space size of the orthographic view (matches canvas aspect). */
-export function getViewPlaneSize(viewport: EngineSize): ViewPlaneSize {
-  const aspect = viewport.width / viewport.height
-  const height = ORTHO_HALF_HEIGHT * 2
-  return { width: height * aspect, height }
-}
 
 /** Contain: full image visible, correct aspect, centered on canvas. */
 export function computeContainPlaneSize(
@@ -56,15 +45,4 @@ export function computeCoverPlaneSize(
   }
   const width = view.width * COVER_BLEED * s
   return { width, height: width / imgAspect }
-}
-
-/** Reset texture to default UVs (full image on plane, no stretch). */
-export function resetTextureFit(texture: THREE.Texture) {
-  texture.offset.set(0, 0)
-  texture.repeat.set(1, 1)
-  texture.center.set(0.5, 0.5)
-  texture.rotation = 0
-  texture.wrapS = THREE.ClampToEdgeWrapping
-  texture.wrapT = THREE.ClampToEdgeWrapping
-  texture.needsUpdate = true
 }

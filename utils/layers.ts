@@ -1,21 +1,5 @@
 import type { VisualizerLayer } from '~/types/layers'
 
-export function sortLayers(layers: VisualizerLayer[]): VisualizerLayer[] {
-  return [...layers]
-}
-
-export function moveLayer(
-  layers: VisualizerLayer[],
-  id: string,
-  direction: 'up' | 'down',
-): VisualizerLayer[] {
-  const idx = layers.findIndex(l => l.id === id)
-  if (idx < 0) return layers
-  const swap = direction === 'up' ? idx - 1 : idx + 1
-  if (swap < 0 || swap >= layers.length) return layers
-  return moveLayerToIndex(layers, id, swap)
-}
-
 export function moveLayerToIndex(
   layers: VisualizerLayer[],
   id: string,
