@@ -23,6 +23,12 @@ import {
   type SelectionBounds,
 } from '~/engine/pixi/PixiTextLayerTransform'
 import { PixiCircularSpectrum } from '~/engine/pixi/PixiCircularSpectrum'
+import {
+  createImageLayerFilterBundle,
+  destroyImageLayerFilterBundle,
+  syncImageLayerSpriteFilters,
+  type ImageLayerFilterBundle,
+} from '~/engine/pixi/imageLayerFilters'
 
 export interface PixiCompositorContext {
   settings: VisualizerSettings
@@ -42,6 +48,7 @@ interface LayerSpriteEntry {
   sourceHeight: number
   fitWidth: number
   fitHeight: number
+  imageFilters?: ImageLayerFilterBundle
   pointerDownHandler?: (event: FederatedPointerEvent) => void
 }
 
@@ -210,6 +217,7 @@ export class PixiLayerCompositor {
     const entry = this.layerSprites.get(id)
     if (!entry) return
     this.root.removeChild(entry.sprite)
+    destroyImageLayerFilterBundle(entry.imageFilters)
     this.releaseEntryTexture(entry)
     entry.sprite.destroy()
     this.layerSprites.delete(id)
@@ -248,6 +256,7 @@ export class PixiLayerCompositor {
       sourceHeight: 1,
       fitWidth: 1,
       fitHeight: 1,
+      imageFilters: kind === 'image' ? createImageLayerFilterBundle() : undefined,
     }
     this.layerSprites.set(layer.id, entry)
     if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
@@ -769,6 +778,14 @@ export class PixiLayerCompositor {
         } else {
           this.applyTransform(entry, effective, ctx, effective.flipH, effective.flipV, effective.tint || '#ffffff')
         }
+        syncImageLayerSpriteFilters(
+          entry.sprite,
+          effective,
+          entry.imageFilters,
+          ctx.audio.time,
+          ctx.audio,
+          ctx.settings.intensity,
+        )
       } else if (layer.type === 'text') {
         const text = layer as TextLayer
         const preview = this.textTransform.getDragPreview(layer.id)

@@ -14,10 +14,16 @@ import { computeTextPlaneSize } from '~/utils/textLayerFit'
 import { loadUprightImageTexture } from '~/utils/loadUprightImage'
 import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
 import { SpectrumBandHitTrackerStore, type SpectrumDriveSnapshot } from '~/utils/spectrumBandHits'
+import {
+  createImageLayerShaderMaterial,
+  isImageLayerShaderMaterial,
+  syncImageLayerShaderMaterial,
+  type ImageLayerShaderMaterial,
+} from '~/utils/imageLayerMaterial'
 
 interface LayerMeshEntry {
   mesh: THREE.Mesh
-  material: THREE.MeshBasicMaterial
+  material: THREE.MeshBasicMaterial | ImageLayerShaderMaterial
   texture: THREE.Texture | null
   layerId: string
   kind: 'image' | 'text'
@@ -94,11 +100,11 @@ export class LayerCompositor implements IPresetScene {
     ctx: PresetSceneContext,
     kind: 'image' | 'text',
   ): LayerMeshEntry {
-    const material = new THREE.MeshBasicMaterial(
-      kind === 'text'
-        ? { transparent: true, opacity: layer.opacity, depthWrite: false, alphaTest: 0.02 }
-        : { transparent: layer.opacity < 1, opacity: layer.opacity, depthWrite: true },
-    )
+    const material = kind === 'image'
+      ? createImageLayerShaderMaterial(layer.opacity)
+      : new THREE.MeshBasicMaterial(
+        { transparent: true, opacity: layer.opacity, depthWrite: false, alphaTest: 0.02 },
+      )
 
     const view = getViewPlaneSize(ctx.size)
     const geometry = new THREE.PlaneGeometry(view.width, view.height)
@@ -184,7 +190,11 @@ export class LayerCompositor implements IPresetScene {
     )
     entry.mesh.rotation.z = THREE.MathUtils.degToRad(layer.rotation ?? 0)
     entry.mesh.scale.set(flipH ? -1 : 1, flipV ? -1 : 1, 1)
-    entry.material.color.set(tint)
+    if (isImageLayerShaderMaterial(entry.material)) {
+      entry.material.uniforms.color!.value.set(tint)
+    } else {
+      entry.material.color.set(tint)
+    }
   }
 
   private fitImageLayer(entry: LayerMeshEntry, layer: ImageLayer, ctx: PresetSceneContext) {
@@ -214,7 +224,17 @@ export class LayerCompositor implements IPresetScene {
     }
     prevGeometry.dispose()
 
-    entry.material.transparent = layer.opacity < 1
+    if (isImageLayerShaderMaterial(entry.material)) {
+      syncImageLayerShaderMaterial(
+        entry.material,
+        layer,
+        ctx.audio.time,
+        ctx.audio,
+        ctx.settings.intensity,
+      )
+    } else {
+      entry.material.transparent = layer.opacity < 1
+    }
     this.applyTransform(entry, layer, ctx, layer.flipH, layer.flipV, layer.tint || '#ffffff')
   }
 
@@ -237,6 +257,7 @@ export class LayerCompositor implements IPresetScene {
     entry.mesh.geometry = new THREE.PlaneGeometry(plane.width, plane.height)
     prevGeometry.dispose()
 
+    if (isImageLayerShaderMaterial(entry.material)) return
     this.applyTextMaterial(entry.material, layer)
     this.applyTransform(entry, layer, ctx)
   }
@@ -260,8 +281,13 @@ export class LayerCompositor implements IPresetScene {
         entry.texture = texture
         entry.planeWidth = width
         entry.planeHeight = height
-        entry.material.map = texture
-        entry.material.needsUpdate = true
+        if (isImageLayerShaderMaterial(entry.material)) {
+          entry.material.uniforms.map!.value = texture
+          entry.material.needsUpdate = true
+        } else {
+          entry.material.map = texture
+          entry.material.needsUpdate = true
+        }
 
         const ctxNow = this.lastCtx
         if (!ctxNow) return
@@ -295,8 +321,10 @@ export class LayerCompositor implements IPresetScene {
     entry.texture = texture
     entry.planeWidth = width
     entry.planeHeight = height
-    entry.material.map = texture
-    entry.material.needsUpdate = true
+    if (!isImageLayerShaderMaterial(entry.material)) {
+      entry.material.map = texture
+      entry.material.needsUpdate = true
+    }
     this.fitTextLayer(entry, layer, ctx)
   }
 
@@ -320,9 +348,19 @@ export class LayerCompositor implements IPresetScene {
       entry.mesh.visible = this.layerIsRenderable(layer)
 
       if (layer.type === 'image') {
-        entry.material.opacity = layer.opacity
-        entry.material.transparent = layer.opacity < 1
         const img = layer as ImageLayer
+        if (isImageLayerShaderMaterial(entry.material)) {
+          syncImageLayerShaderMaterial(
+            entry.material,
+            img,
+            ctx.audio.time,
+            ctx.audio,
+            ctx.settings.intensity,
+          )
+        } else {
+          entry.material.opacity = layer.opacity
+          entry.material.transparent = layer.opacity < 1
+        }
         if (entry.texture) {
           this.fitImageLayer(entry, img, ctx)
         } else {
@@ -330,7 +368,9 @@ export class LayerCompositor implements IPresetScene {
         }
       } else if (layer.type === 'text') {
         const text = layer as TextLayer
-        this.applyTextMaterial(entry.material, text)
+        if (!isImageLayerShaderMaterial(entry.material)) {
+          this.applyTextMaterial(entry.material, text)
+        }
         const key = textLayerContentKey(text)
         if (entry.contentKey !== key || !entry.texture) {
           this.applyTextTexture(layer.id, text, ctx)
@@ -393,9 +433,23 @@ export class LayerCompositor implements IPresetScene {
         1,
       )
 
-      entry.material.opacity = Math.min(1, layer.opacity + deltas.opacityAdd)
-      if (layer.type === 'image') {
-        entry.material.transparent = entry.material.opacity < 1
+      const opacity = Math.min(1, layer.opacity + deltas.opacityAdd)
+      if (layer.type === 'image' && isImageLayerShaderMaterial(entry.material)) {
+        const img = layer as ImageLayer
+        entry.material.uniforms.opacity!.value = opacity
+        entry.material.transparent = opacity < 1 || (img.filmGrain ?? 0) > 0.001
+        syncImageLayerShaderMaterial(
+          entry.material,
+          { ...img, opacity },
+          ctx.audio.time,
+          ctx.audio,
+          settings.intensity,
+        )
+      } else {
+        entry.material.opacity = opacity
+        if (layer.type === 'image') {
+          entry.material.transparent = opacity < 1
+        }
       }
     }
   }

@@ -146,6 +146,10 @@ export interface ImageLayer extends BaseLayer {
   flipV: boolean
   /** Multiply tint (#ffffff = no tint). */
   tint: string
+  /** Film grain intensity (0 = off, 0.01–0.20 = 1%–20%). */
+  filmGrain: number
+  /** Glitch / RGB-split intensity (0 = off, 0.01 = 1%). */
+  glitch: number
 }
 
 export interface TextLayer extends BaseLayer, StyledTextLayerFields {
@@ -222,6 +226,8 @@ export const IMAGE_LAYER_DEFAULTS = {
   flipH: false,
   flipV: false,
   tint: '#ffffff',
+  filmGrain: 0,
+  glitch: 0,
 } as const
 
 export const TEXT_LAYER_DEFAULTS = {
@@ -254,6 +260,13 @@ export function normalizeCircularBarsStyle(
   style?: CircularSpectrumStyle,
 ): Exclude<CircularSpectrumStyle, 'concentric'> {
   return style === 'neumorphic' ? 'neumorphic' : 'glow'
+}
+
+/** 0 = off; active grain is clamped to 1%–20%. */
+export function normalizeFilmGrain(value: number | undefined, fallback: number): number {
+  const v = value ?? fallback
+  if (v <= 0) return 0
+  return Math.min(0.20, Math.max(0.01, v))
 }
 
 export const TIMER_LAYER_DEFAULTS = {
@@ -313,6 +326,8 @@ export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
     flipH: partial?.flipH ?? IMAGE_LAYER_DEFAULTS.flipH,
     flipV: partial?.flipV ?? IMAGE_LAYER_DEFAULTS.flipV,
     tint: partial?.tint ?? IMAGE_LAYER_DEFAULTS.tint,
+    filmGrain: normalizeFilmGrain(partial?.filmGrain, IMAGE_LAYER_DEFAULTS.filmGrain),
+    glitch: Math.min(0.01, Math.max(0, partial?.glitch ?? IMAGE_LAYER_DEFAULTS.glitch)),
     paramModulations: partial?.paramModulations,
     audioAnimation: partial?.audioAnimation ?? {
       scale: [...IMAGE_LAYER_ANIMATION_DEFAULTS.scale],
