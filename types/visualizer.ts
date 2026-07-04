@@ -327,6 +327,7 @@ export interface VisualizerAPI {
   loadImage: (url: string, layerId?: string) => void
   loadAudio: (url: string) => Promise<void>
   updateSettings: (partial: Partial<VisualizerSettings>) => void
+  loadSettings: (next: VisualizerSettings) => void
   toggleFullscreen: () => Promise<void>
   exportFullVideo: () => Promise<void>
   stopExport: () => Promise<void>

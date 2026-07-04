@@ -14,6 +14,7 @@ import {
 } from '~/utils/projectAssets'
 import { downloadBlob, sanitizeFilename } from '~/utils/download'
 import { normalizeVisualizerSettings } from '~/utils/projectSettings'
+import { logLayerPositions } from '~/utils/debugLayerPositions'
 
 const MAX_AUDIO_BYTES = 80 * 1024 * 1024
 
@@ -45,7 +46,9 @@ export async function buildProjectFile(params: {
   audioName?: string
 }): Promise<MusicVisualizerProject> {
   const normalized = normalizeVisualizerSettings(params.settings)
+  logLayerPositions('save:normalized', normalized)
   const { settings, assets } = await serializeSettingsAssets(normalized)
+  logLayerPositions('save:serialized', settings)
   assertLayerImagesEmbedded(settings, assets)
 
   let audio: ProjectAudio | null = null

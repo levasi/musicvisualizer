@@ -15,10 +15,13 @@ import {
   updateProjectInAccount,
 } from '@/utils/projectAccount'
 import { buildProjectFile } from '@/utils/projectFile'
+import { logLayerPositions } from '@/utils/debugLayerPositions'
+import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/utils/projectSettings'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateExport'
 import type { TemplateCategory } from '@/types/template'
 import { createProjectFromTemplate, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
+import { syncEditorProjectUrl } from '@/utils/editorUrl'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
@@ -31,16 +34,20 @@ type VisualizerHandle = {
   applyProject: (project: MusicVisualizerProject) => Promise<void>
   setPreset: (p: VisualizerPreset) => void
   updateSettings: (s: Partial<VisualizerSettings>) => void
+  loadSettings: (s: VisualizerSettings) => void
   loadFile?: (file: File) => Promise<void>
 }
 
 export function useStudioProjects(options: {
   visualizerRef: RefObject<VisualizerHandle | null>
   visualizerReady?: boolean
+  /** React settings state — canonical at save time (after render). */
   settings: VisualizerSettings
+  /** Sync ref snapshot; used only if settings lag during rapid edits. */
+  getSettings: () => VisualizerSettings
+  preset: VisualizerPreset
   loadSettings: (next: VisualizerSettings) => void
   setPreset: (p: VisualizerPreset) => void
-  syncVisualizerSettings: () => void
   applyLoadedProject: (project: MusicVisualizerProject) => Promise<void>
   onNewProject?: () => void | Promise<void>
   defaultAudioUrl?: string
@@ -69,6 +76,8 @@ export function useStudioProjects(options: {
 
   const studioInitialized = useRef(false)
   const studioInitInFlight = useRef(false)
+  const loadedProjectIdRef = useRef<string | null>(null)
+  const [studioReady, setStudioReady] = useState(false)
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -147,30 +156,42 @@ export function useStudioProjects(options: {
     setSaveAsMode(false)
   }, [])
 
+  const resolveSettingsForSave = useCallback((): VisualizerSettings => {
+    return normalizeVisualizerSettings(optionsRef.current.getSettings())
+  }, [])
+
   const buildCurrentProject = useCallback(
     async (name: string): Promise<MusicVisualizerProject | null> => {
-      const visualizer = options.visualizerRef.current
+      const visualizer = optionsRef.current.visualizerRef.current
       if (!visualizer) {
         setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
         return null
       }
-      const snapshot = visualizer.getState?.()
-      if (!snapshot) {
-        setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
-        return null
+
+      const { preset } = optionsRef.current
+      const visualizerSnapshot = visualizer.getState?.()
+      let editorSettings = resolveSettingsForSave()
+      if (visualizerSnapshot?.settings) {
+        editorSettings = mergeLayerTransformsForSave(editorSettings, visualizerSnapshot.settings)
       }
-      options.loadSettings(snapshot.settings)
-      options.setPreset(snapshot.preset)
+      logLayerPositions('save:editor-state', editorSettings)
+      if (visualizerSnapshot) {
+        logLayerPositions('save:visualizer-getState', visualizerSnapshot.settings, {
+          preset: visualizerSnapshot.preset,
+        })
+      }
       const audio = await visualizer.getAudioBlob()
-      return buildProjectFile({
+      const project = await buildProjectFile({
         name: name.trim() || 'Untitled project',
-        preset: snapshot.preset,
-        settings: snapshot.settings,
+        preset,
+        settings: editorSettings,
         audioBlob: audio?.blob ?? null,
         audioName: audio?.name,
       })
+      logLayerPositions('save:project-file', project.settings, { projectName: project.name })
+      return project
     },
-    [options, setMessage],
+    [resolveSettingsForSave, setMessage],
   )
 
   const rememberProject = useCallback(
@@ -187,20 +208,26 @@ export function useStudioProjects(options: {
         kind: currentKind,
         sourceTemplateId,
       }
-      if (asNew || !currentProjectId) {
+      const existingId = asNew ? null : (currentProjectId ?? loadedProjectIdRef.current)
+      if (!existingId) {
         const meta = await saveProjectToAccount(project, saveOptions)
         setCurrentProjectId(meta.id)
+        loadedProjectIdRef.current = meta.id
         setProjectName(meta.name)
         setSavedProjectName(meta.name)
         setCurrentKind(meta.kind ?? 'project')
         rememberProject(meta.id)
+        syncEditorProjectUrl(meta.id)
         return meta
       }
-      const meta = await updateProjectInAccount(currentProjectId, project, saveOptions)
+      const meta = await updateProjectInAccount(existingId, project, saveOptions)
+      setCurrentProjectId(existingId)
+      loadedProjectIdRef.current = existingId
       setProjectName(meta.name)
       setSavedProjectName(meta.name)
       setCurrentKind(meta.kind ?? 'project')
-      rememberProject(meta.id)
+      rememberProject(existingId)
+      syncEditorProjectUrl(existingId)
       return meta
     },
     [currentProjectId, currentKind, rememberProject, sourceTemplateId],
@@ -248,19 +275,26 @@ export function useStudioProjects(options: {
   const save = useCallback(
     async (asNew = false) => {
       if (!requireAuth('save projects')) return
+      if (!studioReady) {
+        setMessage('Project is still loading — wait a moment and try again.', true)
+        return
+      }
       if (!options.visualizerRef.current) {
         setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
         return
       }
 
-      const forceNew = asNew || saveAsMode || !currentProjectId
+      const forceNew = asNew || saveAsMode
       const name = projectName.trim() || 'Untitled project'
 
       setBusy(true)
       setMessage(null)
       try {
         const project = await buildCurrentProject(name)
-        if (!project) return
+        if (!project) {
+          setMessage('Could not build project — wait for the editor to finish loading.', true)
+          return
+        }
 
         const meta = await persistProject(project, forceNew)
         clearDirty()
@@ -280,8 +314,8 @@ export function useStudioProjects(options: {
       requireAuth,
       options.visualizerRef,
       saveAsMode,
-      currentProjectId,
       projectName,
+      studioReady,
       buildCurrentProject,
       persistProject,
       clearDirty,
@@ -387,12 +421,14 @@ export function useStudioProjects(options: {
         const project = await loadProjectFromAccount(id)
         await options.applyLoadedProject(project)
         setCurrentProjectId(id)
+        loadedProjectIdRef.current = id
         setProjectName(project.name)
         setSavedProjectName(project.name)
         setSourceTemplateId(null)
         setCurrentKind('project')
         clearDirty()
         rememberProject(id)
+        syncEditorProjectUrl(id)
         setMessage(`Opened “${project.name}”.`)
         closeMenu()
       } catch (err) {
@@ -455,11 +491,13 @@ export function useStudioProjects(options: {
     const resolvedId = templateId ?? DEFAULT_TEMPLATE_ID
     const project = createProjectFromTemplate(resolvedId)
     setCurrentProjectId(null)
+    loadedProjectIdRef.current = null
     setProjectName(project.name)
     setSavedProjectName(null)
     setSaveAsMode(false)
     setSourceTemplateId(resolvedId)
     setCurrentKind('project')
+    syncEditorProjectUrl(null, resolvedId)
     await optionsRef.current.applyLoadedProject(project)
     await optionsRef.current.onNewProject?.()
     clearDirty()
@@ -497,10 +535,12 @@ export function useStudioProjects(options: {
           const { project, meta } = await loadAccountEntry(pendingProjectId)
           await optionsRef.current.applyLoadedProject(project)
           setCurrentProjectId(meta.id)
+          loadedProjectIdRef.current = meta.id
           setProjectName(project.name)
           setSavedProjectName(project.name)
           setSourceTemplateId(meta.sourceTemplateId ?? null)
           setCurrentKind(meta.kind === 'template' ? 'template' : 'project')
+          syncEditorProjectUrl(meta.id)
           clearDirty()
           setMessage(`Opened “${project.name}”.`)
           studioInitialized.current = true
@@ -518,10 +558,12 @@ export function useStudioProjects(options: {
             const project = await loadProjectFromAccount(id)
             await optionsRef.current.applyLoadedProject(project)
             setCurrentProjectId(id)
+            loadedProjectIdRef.current = id
             setProjectName(project.name)
             setSavedProjectName(project.name)
             setSourceTemplateId(null)
             setCurrentKind('project')
+            syncEditorProjectUrl(id)
             clearDirty()
             setMessage(`Restored “${project.name}”.`)
             studioInitialized.current = true
@@ -536,6 +578,7 @@ export function useStudioProjects(options: {
       studioInitialized.current = true
     } finally {
       studioInitInFlight.current = false
+      setStudioReady(true)
     }
   }, [
     authLoaded,
@@ -569,6 +612,7 @@ export function useStudioProjects(options: {
     projectName,
     isDirty,
     saveAsMode,
+    studioReady,
     isLoggedIn,
     authLoaded,
     sourceTemplateId,

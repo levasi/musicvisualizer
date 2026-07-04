@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { toColorInputValue } from '@/utils/colorInput'
+import type { VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import type { VisualizerSettings } from '@/types/visualizer'
 import {
   createImageLayer,
@@ -21,6 +22,8 @@ import {
   type TimerLayer,
   type SpecificLayer,
   type VisualizerLayer,
+  clampLayerName,
+  LAYER_NAME_MAX_LENGTH,
 } from '@/types/layers'
 import { isSpecificLayer } from '@/types/specificLayer'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
@@ -67,7 +70,7 @@ const EMPTY_LAYER_AUDIO_ANIMATION: LayerAudioAnimation = {
 
 export interface LayersPanelProps {
   settings: VisualizerSettings
-  onUpdateSettings: (partial: Partial<VisualizerSettings>) => void
+  onUpdateSettings: (partial: VisualizerSettingsPatch) => void
   onLayerImage: (payload: { layerId: string; url: string }) => void
   className?: string
   variant?: 'default' | 'studio'
@@ -122,7 +125,7 @@ function layerHasContent(layer: VisualizerLayer) {
 }
 
 const layerNameInputClassName =
-  'block w-full min-w-0 text-sm truncate text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground'
+  'inline-block w-auto max-w-[8ch] min-w-[1ch] text-sm text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground'
 
 function LayerNameInput({
   layerId,
@@ -133,23 +136,26 @@ function LayerNameInput({
   value: string
   onCommit: (name: string) => void
 }) {
-  const [draft, setDraft] = useState(value)
+  const [draft, setDraft] = useState(() => clampLayerName(value))
   const focusedRef = useRef(false)
+  const inputWidthCh = Math.min(Math.max(draft.length || 1, 1), LAYER_NAME_MAX_LENGTH)
 
   useEffect(() => {
-    setDraft(value)
+    setDraft(clampLayerName(value))
     focusedRef.current = false
   }, [layerId])
 
   useEffect(() => {
-    if (!focusedRef.current) setDraft(value)
+    if (!focusedRef.current) setDraft(clampLayerName(value))
   }, [value])
 
   return (
     <Input
       type="text"
       className={layerNameInputClassName}
+      style={{ width: `${inputWidthCh}ch` }}
       value={draft}
+      maxLength={LAYER_NAME_MAX_LENGTH}
       title={draft}
       onClick={(e) => e.stopPropagation()}
       onFocus={() => {
@@ -157,7 +163,9 @@ function LayerNameInput({
       }}
       onBlur={() => {
         focusedRef.current = false
-        if (draft !== value) onCommit(draft)
+        const next = clampLayerName(draft)
+        setDraft(next)
+        if (next !== clampLayerName(value)) onCommit(next)
       }}
       onKeyDown={(e) => {
         e.stopPropagation()
@@ -165,7 +173,7 @@ function LayerNameInput({
           e.currentTarget.blur()
         }
       }}
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={(e) => setDraft(clampLayerName(e.target.value))}
     />
   )
 }
@@ -246,7 +254,7 @@ function LayersPanelInner({
   const selectedId = settings.selectedLayerId
 
   const patch = useCallback(
-    (partial: Partial<VisualizerSettings>) => {
+    (partial: VisualizerSettingsPatch) => {
       onUpdateSettings(partial)
     },
     [onUpdateSettings],
@@ -254,12 +262,12 @@ function LayersPanelInner({
 
   const setLayers = useCallback(
     (next: VisualizerLayer[], selected?: string | null) => {
-      patch({
+      onUpdateSettings((prev) => ({
         layers: next,
-        selectedLayerId: selected ?? settings.selectedLayerId,
-      })
+        selectedLayerId: selected ?? prev.selectedLayerId,
+      }))
     },
-    [patch, settings.selectedLayerId],
+    [onUpdateSettings],
   )
 
   const isExpanded = useCallback(
@@ -273,9 +281,11 @@ function LayersPanelInner({
 
   const patchLayer = useCallback(
     (layerId: string, partial: Partial<VisualizerLayer>) => {
-      setLayers(updateLayer(layers, layerId, partial) as VisualizerLayer[])
+      onUpdateSettings((prev) => ({
+        layers: updateLayer(prev.layers ?? [], layerId, partial) as VisualizerLayer[],
+      }))
     },
-    [layers, setLayers],
+    [onUpdateSettings],
   )
 
   const patchLayerModulations = useCallback(
@@ -292,18 +302,23 @@ function LayersPanelInner({
     (layerId: string, file: File) => {
       const url = URL.createObjectURL(file)
       registerImageBlobSource(url, file)
-      const existing = layers.find((l) => l.id === layerId)
-      const imagePatch: Partial<ImageLayer> = { imageUrl: url }
-      if (existing?.type === 'image' && !layerHasContent(existing)) {
-        imagePatch.name = file.name.replace(/\.[^.]+$/, '') || existing.name
-        imagePatch.fit = IMAGE_LAYER_DEFAULTS.fit
-        imagePatch.scale = IMAGE_LAYER_DEFAULTS.scale
-      }
-      const next = updateLayer(layers, layerId, imagePatch) as VisualizerLayer[]
-      setLayers(next, layerId)
+      onUpdateSettings((prev) => {
+        const currentLayers = prev.layers ?? []
+        const existing = currentLayers.find((l) => l.id === layerId)
+        const imagePatch: Partial<ImageLayer> = { imageUrl: url }
+        if (existing?.type === 'image' && !layerHasContent(existing)) {
+          imagePatch.name = clampLayerName(file.name.replace(/\.[^.]+$/, '') || existing.name)
+          imagePatch.fit = IMAGE_LAYER_DEFAULTS.fit
+          imagePatch.scale = IMAGE_LAYER_DEFAULTS.scale
+        }
+        return {
+          layers: updateLayer(currentLayers, layerId, imagePatch) as VisualizerLayer[],
+          selectedLayerId: layerId,
+        }
+      })
       onLayerImage({ layerId, url })
     },
-    [layers, onLayerImage, setLayers],
+    [onLayerImage, onUpdateSettings],
   )
 
   const toggleAccordion = useCallback(
@@ -438,7 +453,7 @@ function LayersPanelInner({
   const insertImageLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createImageLayer({
-        name: `Image ${layers.length + 1}`,
+        name: clampLayerName(`Image ${layers.length + 1}`),
       })
       setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
       setExpanded(layer.id, true)
@@ -450,7 +465,7 @@ function LayersPanelInner({
   const insertTextLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createTextLayer({
-        name: `Text ${layers.length + 1}`,
+        name: clampLayerName(`Text ${layers.length + 1}`),
       })
       setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
       setExpanded(layer.id, true)
@@ -462,7 +477,7 @@ function LayersPanelInner({
   const insertTimerLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createTimerLayer({
-        name: `Timer ${layers.length + 1}`,
+        name: clampLayerName(`Timer ${layers.length + 1}`),
       })
       setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
       setExpanded(layer.id, true)

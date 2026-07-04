@@ -46,6 +46,7 @@ const VisualizerPixi = dynamic(
 )
 
 export interface MusicVisualizerHandle extends VisualizerAPI {
+  loadSettings: (next: VisualizerSettings) => void
   loadFile: (file: File) => Promise<void>
   applyProject: (project: MusicVisualizerProject) => Promise<void>
   getAudioBlob: () => Promise<{ blob: Blob; name: string } | null>
@@ -110,7 +111,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     },
     ref,
   ) {
-    const { settings, preset, updateSettings, setPreset } = useVisualizerSettings({
+    const { settings, preset, updateSettings, setPreset, loadSettings: replaceSettings } = useVisualizerSettings({
       ...settingsProp,
     })
 
@@ -304,10 +305,13 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     }, [presetProp, setPreset])
 
     useEffect(() => {
-      if (settingsProp && Object.keys(settingsProp).length) {
-        updateSettings(settingsProp)
+      if (!settingsProp || Object.keys(settingsProp).length === 0) return
+      if (Array.isArray((settingsProp as VisualizerSettings).layers)) {
+        replaceSettings(settingsProp as VisualizerSettings)
+        return
       }
-    }, [settingsProp, updateSettings])
+      updateSettings(settingsProp)
+    }, [settingsProp, replaceSettings, updateSettings])
 
     useEffect(() => {
       audioReactiveRef.current.reset()
@@ -456,6 +460,9 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           updateSettings(s)
           onUpdateSettings?.(s)
         },
+        loadSettings: (next: VisualizerSettings) => {
+          replaceSettings(next)
+        },
         toggleFullscreen,
         exportFullVideo,
         stopExport: stopExportEarly,
@@ -476,6 +483,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         stopExportEarly,
         toggleFullscreen,
         updateSettings,
+        replaceSettings,
       ],
     )
 

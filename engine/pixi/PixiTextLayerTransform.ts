@@ -3,6 +3,8 @@ import type { TextLikeLayer } from '~/types/layers'
 import type { EngineSize } from '~/engine/types'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
+import { logLayerTransform } from '~/utils/debugLayerPositions'
+
 export interface TextLayerTransformPatch {
   offsetX?: number
   offsetY?: number
@@ -398,8 +400,41 @@ export class PixiTextLayerTransform {
     }
   }
 
+  private commitActiveDrag() {
+    if (!this.activeDrag || !this.callbacks) return
+
+    if (this.dragPreview?.layerId === this.activeDrag.layerId) {
+      const { layerId, ...patch } = this.dragPreview
+      logLayerTransform('transform:commit-preview', { layerId: layerId.slice(0, 8), patch })
+      this.callbacks.onTransform(layerId, patch)
+      return
+    }
+
+    if (this.activeDrag.kind === 'move' && this.getViewport) {
+      const viewport = this.getViewport()
+      const centerX = this.activeDrag.centerX
+      const centerY = this.activeDrag.centerY
+      const { offsetX, offsetY } = this.offsetsFromCenter(centerX, centerY, viewport)
+      logLayerTransform('transform:commit-fallback', {
+        layerId: this.activeDrag.layerId.slice(0, 8),
+        offsetX,
+        offsetY,
+      })
+      this.callbacks.onTransform(this.activeDrag.layerId, { offsetX, offsetY })
+      return
+    }
+
+    if (this.activeDrag.kind === 'scale') {
+      logLayerTransform('transform:commit-scale-fallback', {
+        layerId: this.activeDrag.layerId.slice(0, 8),
+        scale: this.activeDrag.startScale,
+      })
+    }
+  }
+
   private onWindowPointerUp = (event: PointerEvent) => {
     if (this.activeDrag && event.pointerId === this.activeDrag.pointerId) {
+      this.commitActiveDrag()
       this.activeDrag = null
       this.dragPreview = null
       this.releasePointer(event.pointerId)

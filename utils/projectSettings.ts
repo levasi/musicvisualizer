@@ -4,6 +4,7 @@ import {
   createTimerLayer,
   type ImageLayer,
   type TextLayer,
+  type TextLikeLayer,
   type TimerLayer,
   type VisualizerLayer,
 } from '~/types/layers'
@@ -140,6 +141,41 @@ export function mergeVisualizerSettingsPatch(
   }
 
   return next
+}
+
+/** Prefer live canvas transforms when the visualizer snapshot differs from editor state. */
+export function mergeLayerTransformsForSave(
+  editor: VisualizerSettings,
+  snapshot: VisualizerSettings,
+): VisualizerSettings {
+  const snapMap = new Map((snapshot.layers ?? []).map((layer) => [layer.id, layer]))
+  let changed = false
+
+  const layers = (editor.layers ?? []).map((layer) => {
+    if (layer.type !== 'text' && layer.type !== 'timer') return layer
+
+    const snap = snapMap.get(layer.id)
+    if (!snap || (snap.type !== 'text' && snap.type !== 'timer')) return layer
+
+    const fromEditor = layer as TextLikeLayer
+    const fromSnapshot = snap as TextLikeLayer
+    const offsetX = fromSnapshot.offsetX ?? fromEditor.offsetX
+    const offsetY = fromSnapshot.offsetY ?? fromEditor.offsetY
+    const scale = fromSnapshot.scale ?? fromEditor.scale
+
+    if (
+      offsetX === fromEditor.offsetX
+      && offsetY === fromEditor.offsetY
+      && scale === fromEditor.scale
+    ) {
+      return layer
+    }
+
+    changed = true
+    return { ...layer, offsetX, offsetY, scale } as typeof layer
+  })
+
+  return changed ? { ...editor, layers } : editor
 }
 
 export function normalizeVisualizerSettings(

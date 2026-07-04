@@ -7,6 +7,8 @@ import type { VisualizerSettings } from '@/types/visualizer'
 import { DEFAULT_TRACK_URL, DEFAULT_TRACK_NAME } from '@/utils/defaultTrack'
 import { createProjectFromTemplate, getStudioTemplate } from '@/utils/templates'
 import { mergeProjectSettings } from '@/utils/projectFile'
+import { mergeVisualizerSettingsPatch } from '@/utils/projectSettings'
+import { enableLayerPositionDebug, disableLayerPositionDebug, isLayerPositionDebugEnabled, logLayerPositions, logLayerTransform } from '@/utils/debugLayerPositions'
 import { updateLayer } from '@/utils/layers'
 import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { LayersPanel } from '@/components/visualizer/LayersPanel'
@@ -17,7 +19,7 @@ import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
 import { EditorCanvasTools } from '@/components/editor/EditorCanvasTools'
 import { EditorPlaybackChrome } from '@/components/editor/EditorPlaybackChrome'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
-import { useVisualizerSettings } from '@/lib/hooks/useVisualizerSettings'
+import { useVisualizerSettings, type VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
 import { useMobileDetection } from '@/lib/hooks/useMobileDetection'
 import { cn } from '@/lib/utils'
@@ -85,15 +87,39 @@ function DesktopEditor() {
 
   const visualizerRef = useRef<MusicVisualizerHandle | null>(null)
 
-  useEffect(() => {
-    document.title = 'Editor — Music Visualizer'
-  }, [])
-
-  const { settings, preset, updateSettings, setPreset, loadSettings } =
+  const { settings, preset, setPreset, loadSettings } =
     useVisualizerSettings(starterSettings)
 
   const settingsRef = useRef(settings)
-  settingsRef.current = settings
+
+  useEffect(() => {
+    document.title = 'Editor — Music Visualizer'
+    if (typeof window !== 'undefined') {
+      const win = window as Window & {
+        mvEnablePositionDebug?: () => void
+        mvDisablePositionDebug?: () => void
+      }
+      win.mvEnablePositionDebug = enableLayerPositionDebug
+      win.mvDisablePositionDebug = disableLayerPositionDebug
+    }
+    if (isLayerPositionDebugEnabled()) {
+      logLayerPositions('init:editor', settingsRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    settingsRef.current = settings
+  }, [settings])
+
+  const getSettings = useCallback(() => settingsRef.current, [])
+
+  const loadSettingsWithRef = useCallback(
+    (next: VisualizerSettings) => {
+      settingsRef.current = next
+      loadSettings(next)
+    },
+    [loadSettings],
+  )
 
   useEffect(() => {
     setPreset(template.preset)
@@ -107,21 +133,22 @@ function DesktopEditor() {
     return visualizerRef.current?.getFrequencyFrame() ?? null
   }, [])
 
-  const syncVisualizerSettings = useCallback(() => {
-    visualizerRef.current?.updateSettings({ ...settingsRef.current })
-  }, [])
-
   const applyLoadedProject = useCallback(
     async (project: MusicVisualizerProject) => {
       const next = mergeProjectSettings(project)
-      loadSettings(next)
+      logLayerPositions('load:mergeProjectSettings', next, { projectName: project.name })
+      loadSettingsWithRef(next)
       setPreset(project.preset)
-      syncVisualizerSettings()
       visualizerRef.current?.setPreset(project.preset)
+      visualizerRef.current?.loadSettings(next)
       await visualizerRef.current?.applyProject(project)
+      const snapshot = visualizerRef.current?.getState?.()
+      if (snapshot) {
+        logLayerPositions('load:visualizer-getState', snapshot.settings, { projectName: project.name })
+      }
       setHasAudio(!!project.audio)
     },
-    [loadSettings, setPreset, syncVisualizerSettings],
+    [loadSettingsWithRef, setPreset],
   )
 
   const {
@@ -135,6 +162,7 @@ function DesktopEditor() {
     projectName,
     isDirty,
     saveAsMode,
+    studioReady,
     isLoggedIn,
     authLoaded,
     saveAsTemplate,
@@ -155,9 +183,10 @@ function DesktopEditor() {
     visualizerRef,
     visualizerReady,
     settings,
-    loadSettings,
+    getSettings,
+    preset,
+    loadSettings: loadSettingsWithRef,
     setPreset,
-    syncVisualizerSettings,
     applyLoadedProject,
     initialTemplateId: activeTemplateId,
     initialProjectId: projectId,
@@ -174,12 +203,23 @@ function DesktopEditor() {
   }, [markDirty])
 
   const onSettingsPatch = useCallback(
-    (partial: Partial<VisualizerSettings>) => {
-      updateSettings(partial)
-      visualizerRef.current?.updateSettings(partial)
+    (partial: VisualizerSettingsPatch) => {
+      const next = mergeVisualizerSettingsPatch(
+        settingsRef.current,
+        typeof partial === 'function' ? partial(settingsRef.current) : partial,
+      )
+      const touchesLayers =
+        typeof partial === 'function'
+        || (typeof partial === 'object' && partial !== null && 'layers' in partial)
+      if (touchesLayers) {
+        logLayerPositions('patch:editor', next, {
+          source: typeof partial === 'function' ? 'functional' : 'partial',
+        })
+      }
+      loadSettingsWithRef(next)
       markDirty()
     },
-    [markDirty, updateSettings],
+    [loadSettingsWithRef, markDirty],
   )
 
   const onLayerImage = useCallback(({ layerId, url }: { layerId: string; url: string }) => {
@@ -213,6 +253,7 @@ function DesktopEditor() {
     <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden text-foreground">
       <EditorHeader
         projectBusy={projectBusy}
+        studioReady={studioReady}
         isDirty={isDirty}
         isLoggedIn={isLoggedIn}
         authLoaded={authLoaded}
@@ -304,9 +345,13 @@ function DesktopEditor() {
                 onReady={() => setVisualizerReady(true)}
                 onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
                 onLayerTransform={(layerId, patch) => {
-                  onSettingsPatch({
-                    layers: updateLayer(settingsRef.current.layers ?? [], layerId, patch),
+                  logLayerTransform('transform:canvas', {
+                    layerId: layerId.slice(0, 8),
+                    patch,
                   })
+                  onSettingsPatch((prev) => ({
+                    layers: updateLayer(prev.layers ?? [], layerId, patch),
+                  }))
                 }}
               />
               {!hasAudio ? (

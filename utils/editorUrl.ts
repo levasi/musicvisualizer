@@ -1,0 +1,27 @@
+/** Keep the editor URL in sync with the loaded/saved project so refresh restores it. */
+export function syncEditorProjectUrl(
+  projectId: string | null,
+  templateId?: string | null,
+): void {
+  if (typeof window === 'undefined') return
+
+  const url = new URL(window.location.href)
+  const path = url.pathname
+
+  if (projectId) {
+    url.searchParams.set('project', projectId)
+    url.searchParams.delete('template')
+  } else if (templateId) {
+    url.searchParams.set('template', templateId)
+    url.searchParams.delete('project')
+  } else {
+    url.searchParams.delete('project')
+    url.searchParams.delete('template')
+  }
+
+  const next = `${path}${url.search}${url.hash}`
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
+  if (next !== current) {
+    window.history.replaceState(null, '', next)
+  }
+}

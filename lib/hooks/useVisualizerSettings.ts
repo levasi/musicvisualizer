@@ -11,6 +11,10 @@ import {
   normalizeVisualizerSettings,
 } from '@/utils/projectSettings'
 
+export type VisualizerSettingsPatch =
+  | Partial<VisualizerSettings>
+  | ((prev: VisualizerSettings) => Partial<VisualizerSettings>)
+
 /**
  * Visualizer settings with merge support for embed props / URL params.
  */
@@ -21,8 +25,13 @@ export function useVisualizerSettings(initial?: Partial<VisualizerSettings>) {
   })
   const [preset, setPresetState] = useState<VisualizerPreset>('neon-pulse')
 
-  const updateSettings = useCallback((partial: Partial<VisualizerSettings>) => {
-    setSettings((prev) => mergeVisualizerSettingsPatch(prev, partial))
+  const updateSettings = useCallback((partial: VisualizerSettingsPatch) => {
+    setSettings((prev) =>
+      mergeVisualizerSettingsPatch(
+        prev,
+        typeof partial === 'function' ? partial(prev) : partial,
+      ),
+    )
   }, [])
 
   const setPreset = useCallback((value: VisualizerPreset) => {

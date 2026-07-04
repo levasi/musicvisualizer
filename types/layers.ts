@@ -166,9 +166,16 @@ export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {
   cover: 'Cover canvas',
 }
 
+/** Max characters shown/stored for layer list titles. */
+export const LAYER_NAME_MAX_LENGTH = 8
+
+export function clampLayerName(name: string): string {
+  return name.trim().slice(0, LAYER_NAME_MAX_LENGTH)
+}
+
 /** Default values for image layer controls (reset targets). */
 export const IMAGE_LAYER_DEFAULTS = {
-  name: 'Image layer',
+  name: 'Image',
   visible: true,
   opacity: 1,
   fit: 'contain' as ImageFitMode,
@@ -182,7 +189,7 @@ export const IMAGE_LAYER_DEFAULTS = {
 } as const
 
 export const TEXT_LAYER_DEFAULTS = {
-  name: 'Text layer',
+  name: 'Text',
   visible: true,
   opacity: 1,
   text: 'Your text',
@@ -224,7 +231,7 @@ export const TIMER_LAYER_DEFAULTS = {
 export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
   return {
     id: partial?.id ?? crypto.randomUUID(),
-    name: partial?.name ?? IMAGE_LAYER_DEFAULTS.name,
+    name: clampLayerName(partial?.name ?? IMAGE_LAYER_DEFAULTS.name),
     type: 'image',
     visible: partial?.visible ?? IMAGE_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? IMAGE_LAYER_DEFAULTS.opacity,
@@ -250,7 +257,7 @@ export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
 export function createTextLayer(partial?: Partial<TextLayer>): TextLayer {
   return {
     id: partial?.id ?? crypto.randomUUID(),
-    name: partial?.name ?? TEXT_LAYER_DEFAULTS.name,
+    name: clampLayerName(partial?.name ?? TEXT_LAYER_DEFAULTS.name),
     type: 'text',
     visible: partial?.visible ?? TEXT_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? TEXT_LAYER_DEFAULTS.opacity,
@@ -277,7 +284,7 @@ export function createTextLayer(partial?: Partial<TextLayer>): TextLayer {
 export function createTimerLayer(partial?: Partial<TimerLayer>): TimerLayer {
   return {
     id: partial?.id ?? crypto.randomUUID(),
-    name: partial?.name ?? TIMER_LAYER_DEFAULTS.name,
+    name: clampLayerName(partial?.name ?? TIMER_LAYER_DEFAULTS.name),
     type: 'timer',
     visible: partial?.visible ?? TIMER_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? TIMER_LAYER_DEFAULTS.opacity,

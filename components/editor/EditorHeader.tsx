@@ -10,6 +10,7 @@ import type { StoredProjectMeta } from '@/utils/projectStore'
 
 interface EditorHeaderProps {
   projectBusy: boolean
+  studioReady?: boolean
   isDirty: boolean
   isLoggedIn: boolean
   authLoaded: boolean
@@ -39,6 +40,7 @@ interface EditorHeaderProps {
 
 export function EditorHeader({
   projectBusy,
+  studioReady = true,
   isDirty,
   isLoggedIn,
   authLoaded,
@@ -134,13 +136,13 @@ export function EditorHeader({
               size="sm"
               appButton="editor-save"
               className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-accent gap-1.5"
-              disabled={projectBusy}
+              disabled={projectBusy || !studioReady}
               onClick={onSave}
             >
-              {isDirty && !projectBusy && (
+              {isDirty && !projectBusy && studioReady && (
                 <span className="size-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden />
               )}
-              {projectBusy ? 'Saving…' : 'Save'}
+              {projectBusy ? 'Saving…' : !studioReady ? 'Loading…' : 'Save'}
             </Button>
           ) : null}
 
