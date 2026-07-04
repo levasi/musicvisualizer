@@ -8,7 +8,6 @@ import { DEFAULT_TRACK_URL, DEFAULT_TRACK_NAME } from '@/utils/defaultTrack'
 import { createProjectFromTemplate, getStudioTemplate } from '@/utils/templates'
 import { mergeProjectSettings } from '@/utils/projectFile'
 import { mergeVisualizerSettingsPatch } from '@/utils/projectSettings'
-import { enableLayerPositionDebug, disableLayerPositionDebug, isLayerPositionDebugEnabled, logLayerPositions, logLayerTransform } from '@/utils/debugLayerPositions'
 import { updateLayer } from '@/utils/layers'
 import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { LayersPanel } from '@/components/visualizer/LayersPanel'
@@ -94,17 +93,6 @@ function DesktopEditor() {
 
   useEffect(() => {
     document.title = 'Editor — Music Visualizer'
-    if (typeof window !== 'undefined') {
-      const win = window as Window & {
-        mvEnablePositionDebug?: () => void
-        mvDisablePositionDebug?: () => void
-      }
-      win.mvEnablePositionDebug = enableLayerPositionDebug
-      win.mvDisablePositionDebug = disableLayerPositionDebug
-    }
-    if (isLayerPositionDebugEnabled()) {
-      logLayerPositions('init:editor', settingsRef.current)
-    }
   }, [])
 
   useEffect(() => {
@@ -136,16 +124,11 @@ function DesktopEditor() {
   const applyLoadedProject = useCallback(
     async (project: MusicVisualizerProject) => {
       const next = mergeProjectSettings(project)
-      logLayerPositions('load:mergeProjectSettings', next, { projectName: project.name })
       loadSettingsWithRef(next)
       setPreset(project.preset)
       visualizerRef.current?.setPreset(project.preset)
       visualizerRef.current?.loadSettings(next)
       await visualizerRef.current?.applyProject(project)
-      const snapshot = visualizerRef.current?.getState?.()
-      if (snapshot) {
-        logLayerPositions('load:visualizer-getState', snapshot.settings, { projectName: project.name })
-      }
       setHasAudio(!!project.audio)
     },
     [loadSettingsWithRef, setPreset],
@@ -208,14 +191,6 @@ function DesktopEditor() {
         settingsRef.current,
         typeof partial === 'function' ? partial(settingsRef.current) : partial,
       )
-      const touchesLayers =
-        typeof partial === 'function'
-        || (typeof partial === 'object' && partial !== null && 'layers' in partial)
-      if (touchesLayers) {
-        logLayerPositions('patch:editor', next, {
-          source: typeof partial === 'function' ? 'functional' : 'partial',
-        })
-      }
       loadSettingsWithRef(next)
       markDirty()
     },
@@ -345,10 +320,6 @@ function DesktopEditor() {
                 onReady={() => setVisualizerReady(true)}
                 onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
                 onLayerTransform={(layerId, patch) => {
-                  logLayerTransform('transform:canvas', {
-                    layerId: layerId.slice(0, 8),
-                    patch,
-                  })
                   onSettingsPatch((prev) => ({
                     layers: updateLayer(prev.layers ?? [], layerId, patch),
                   }))

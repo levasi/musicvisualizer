@@ -243,6 +243,7 @@ function LayersPanelInner({
 }: LayersPanelProps) {
   const isStudio = variant === 'studio'
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [uploadTargetLayerId, setUploadTargetLayerId] = useState<string | null>(null)
   const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({})
@@ -539,10 +540,20 @@ function LayersPanelInner({
     const id = settings.selectedLayerId
     const prevId = prevSelectedLayerIdRef.current
     if (id && id !== prevId) {
-      setExpanded(id, true)
+      const container = scrollContainerRef.current
+      const row = container?.querySelector<HTMLElement>(`[data-layer-id="${CSS.escape(id)}"]`)
+      if (row && container) {
+        const rowRect = row.getBoundingClientRect()
+        const containerRect = container.getBoundingClientRect()
+        const inView =
+          rowRect.top >= containerRect.top && rowRect.bottom <= containerRect.bottom
+        if (!inView) {
+          row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        }
+      }
     }
     prevSelectedLayerIdRef.current = id
-  }, [settings.selectedLayerId, setExpanded])
+  }, [settings.selectedLayerId])
 
   useEffect(() => {
     if (layers.length === 0) {
@@ -634,7 +645,7 @@ function LayersPanelInner({
         onChange={onImageSelect}
       />
 
-      <div className="studio-sidebar-scroll min-h-0 flex-1 overflow-y-auto">
+      <div ref={scrollContainerRef} className="studio-sidebar-scroll min-h-0 flex-1 overflow-y-auto">
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const text = layer.type === 'text' ? asText(layer) : null
@@ -645,6 +656,7 @@ function LayersPanelInner({
           return (
             <section
               key={layer.id}
+              data-layer-id={layer.id}
               className={[
                 'relative overflow-visible',
                 selectedId === layer.id ? 'layer-accordion--active' : '',

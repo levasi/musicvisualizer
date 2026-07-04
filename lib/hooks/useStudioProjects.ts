@@ -15,7 +15,6 @@ import {
   updateProjectInAccount,
 } from '@/utils/projectAccount'
 import { buildProjectFile } from '@/utils/projectFile'
-import { logLayerPositions } from '@/utils/debugLayerPositions'
 import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/utils/projectSettings'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateExport'
@@ -174,22 +173,14 @@ export function useStudioProjects(options: {
       if (visualizerSnapshot?.settings) {
         editorSettings = mergeLayerTransformsForSave(editorSettings, visualizerSnapshot.settings)
       }
-      logLayerPositions('save:editor-state', editorSettings)
-      if (visualizerSnapshot) {
-        logLayerPositions('save:visualizer-getState', visualizerSnapshot.settings, {
-          preset: visualizerSnapshot.preset,
-        })
-      }
       const audio = await visualizer.getAudioBlob()
-      const project = await buildProjectFile({
+      return buildProjectFile({
         name: name.trim() || 'Untitled project',
         preset,
         settings: editorSettings,
         audioBlob: audio?.blob ?? null,
         audioName: audio?.name,
       })
-      logLayerPositions('save:project-file', project.settings, { projectName: project.name })
-      return project
     },
     [resolveSettingsForSave, setMessage],
   )

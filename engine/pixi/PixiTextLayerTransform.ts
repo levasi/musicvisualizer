@@ -3,8 +3,6 @@ import type { TextLikeLayer } from '~/types/layers'
 import type { EngineSize } from '~/engine/types'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
-import { logLayerTransform } from '~/utils/debugLayerPositions'
-
 export interface TextLayerTransformPatch {
   offsetX?: number
   offsetY?: number
@@ -405,7 +403,6 @@ export class PixiTextLayerTransform {
 
     if (this.dragPreview?.layerId === this.activeDrag.layerId) {
       const { layerId, ...patch } = this.dragPreview
-      logLayerTransform('transform:commit-preview', { layerId: layerId.slice(0, 8), patch })
       this.callbacks.onTransform(layerId, patch)
       return
     }
@@ -415,20 +412,8 @@ export class PixiTextLayerTransform {
       const centerX = this.activeDrag.centerX
       const centerY = this.activeDrag.centerY
       const { offsetX, offsetY } = this.offsetsFromCenter(centerX, centerY, viewport)
-      logLayerTransform('transform:commit-fallback', {
-        layerId: this.activeDrag.layerId.slice(0, 8),
-        offsetX,
-        offsetY,
-      })
       this.callbacks.onTransform(this.activeDrag.layerId, { offsetX, offsetY })
       return
-    }
-
-    if (this.activeDrag.kind === 'scale') {
-      logLayerTransform('transform:commit-scale-fallback', {
-        layerId: this.activeDrag.layerId.slice(0, 8),
-        scale: this.activeDrag.startScale,
-      })
     }
   }
 
