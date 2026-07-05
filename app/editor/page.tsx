@@ -16,7 +16,7 @@ import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar } from '@/components/editor/EditorSidebar'
 import { EditorExportPanel } from '@/components/editor/EditorExportPanel'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
-import { EditorCanvasTools } from '@/components/editor/EditorCanvasTools'
+import { EditorCanvasTools, EditorSpectrumToggle } from '@/components/editor/EditorCanvasTools'
 import { EditorPlaybackChrome } from '@/components/editor/EditorPlaybackChrome'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
 import { useVisualizerSettings, type VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
@@ -308,37 +308,41 @@ function DesktopEditor() {
 
         <section className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
           <div className="studio-canvas-frame flex-[1.4] min-h-0 flex flex-col overflow-hidden">
-            <div className="flex-1 min-h-0 min-w-0 relative flex">
+            <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
               <EditorCanvasTools
                 value={settings.aspectRatio}
                 onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
                 visualizerRef={visualizerRef}
                 onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
-                spectrumVisible={spectrumVisible}
-                onToggleSpectrumVisible={toggleSpectrumVisible}
               />
-              <MusicVisualizer
-                ref={visualizerRef}
-                audioUrl={DEFAULT_TRACK_URL}
-                preset={preset}
-                settings={settings}
-                showControls={false}
-                className="h-full min-h-0"
-                onReady={() => setVisualizerReady(true)}
-                onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
-                onLayerTransform={(layerId, patch) => {
-                  onSettingsPatch((prev) => ({
-                    layers: updateLayer(prev.layers ?? [], layerId, patch),
-                  }))
-                }}
+              <div className="relative flex-1 min-h-0 min-w-0">
+                <MusicVisualizer
+                  ref={visualizerRef}
+                  audioUrl={DEFAULT_TRACK_URL}
+                  preset={preset}
+                  settings={settings}
+                  showControls={false}
+                  className="h-full min-h-0"
+                  onReady={() => setVisualizerReady(true)}
+                  onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
+                  onLayerTransform={(layerId, patch) => {
+                    onSettingsPatch((prev) => ({
+                      layers: updateLayer(prev.layers ?? [], layerId, patch),
+                    }))
+                  }}
+                />
+                {!hasAudio ? (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                    <p className="text-sm text-muted-foreground bg-card/90 px-4 py-2 rounded-lg border border-border backdrop-blur">
+                      Upload audio to start the visual engine
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+              <EditorSpectrumToggle
+                visible={spectrumVisible}
+                onToggle={toggleSpectrumVisible}
               />
-              {!hasAudio ? (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                  <p className="text-sm text-muted-foreground bg-card/90 px-4 py-2 rounded-lg border border-border backdrop-blur">
-                    Upload audio to start the visual engine
-                  </p>
-                </div>
-              ) : null}
             </div>
           </div>
 

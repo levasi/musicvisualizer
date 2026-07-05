@@ -9,6 +9,18 @@ import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
+const CANVAS_TOOLBAR_RAIL_CLASS =
+  'shrink-0 flex flex-col gap-0.5 p-0.5 bg-muted/80'
+
+function canvasToolBtnClass(active: boolean) {
+  return cn(
+    'inline-flex items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+    active
+      ? 'bg-primary/35 text-primary-foreground shadow-sm'
+      : 'text-muted-foreground hover:text-foreground hover:bg-accent',
+  )
+}
+
 interface EditorCanvasToolsProps {
   value: AspectRatio
   onChange: (aspectRatio: AspectRatio) => void
@@ -16,8 +28,6 @@ interface EditorCanvasToolsProps {
   isFullscreen?: boolean
   isFullscreenSupported?: boolean
   onToggleFullscreen?: () => void
-  spectrumVisible?: boolean
-  onToggleSpectrumVisible?: () => void
 }
 
 function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number }) {
@@ -66,8 +76,6 @@ export function EditorCanvasTools({
   isFullscreen = false,
   isFullscreenSupported = false,
   onToggleFullscreen,
-  spectrumVisible = true,
-  onToggleSpectrumVisible,
 }: EditorCanvasToolsProps) {
   const live = useVisualizerPoll(visualizerRef)
   const fullscreen = visualizerRef ? (live?.isFullscreen ?? false) : isFullscreen
@@ -75,83 +83,85 @@ export function EditorCanvasTools({
     ? (live?.isFullscreenSupported ?? false)
     : isFullscreenSupported
 
-  const toolBtnClass = (active: boolean) =>
-    cn(
-      'inline-flex items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
-      active
-        ? 'bg-primary/35 text-primary-foreground shadow-sm'
-        : 'text-muted-foreground hover:text-foreground hover:bg-accent',
-    )
+  const toolBtnClass = canvasToolBtnClass
 
   return (
-    <>
-      <div
-        className="flex flex-col gap-0.5 p-0.5 border-r border-border"
-        role="toolbar"
-        aria-label="Canvas tools"
-      >
-        {ASPECT_RATIO_OPTIONS.map((option) => {
-          const active = value === option.value
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              title={`${option.label} — ${option.description}`}
-              aria-label={`${option.label} — ${option.description}`}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                appBtn(`editor-aspect-ratio-${option.value.replace(':', '-')}`),
-                toolBtnClass(active),
-              )}
-            >
-              <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
-            </button>
-          )
-        })}
-
-        {fullscreenSupported && onToggleFullscreen ? (
-          <>
-            <div className="mx-1.5 my-0.5 h-px bg-border" aria-hidden />
-            <button
-              type="button"
-              title={fullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
-              aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              aria-pressed={fullscreen}
-              onClick={onToggleFullscreen}
-              className={cn(
-                appBtn(fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
-                appBtn('editor-canvas-fullscreen'),
-                toolBtnClass(fullscreen),
-              )}
-            >
-              <FullscreenIcon exit={fullscreen} />
-            </button>
-          </>
-        ) : null}
-      </div>
-
-      {onToggleSpectrumVisible ? (
-        <div
-          className="preview-stage-toolbar z-30 flex flex-col gap-0.5 p-0.5 border-l border-border"
-          role="toolbar"
-          aria-label="Spectrum panel"
-        >
+    <div
+      className={cn(CANVAS_TOOLBAR_RAIL_CLASS, 'border-r border-border')}
+      role="toolbar"
+      aria-label="Canvas tools"
+    >
+      {ASPECT_RATIO_OPTIONS.map((option) => {
+        const active = value === option.value
+        return (
           <button
+            key={option.value}
             type="button"
-            title={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
-            aria-label={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
-            aria-pressed={spectrumVisible}
-            onClick={onToggleSpectrumVisible}
+            aria-pressed={active}
+            title={`${option.label} — ${option.description}`}
+            aria-label={`${option.label} — ${option.description}`}
+            onClick={() => onChange(option.value)}
             className={cn(
-              appBtn('editor-spectrum-panel-toggle'),
-              toolBtnClass(spectrumVisible),
+              appBtn(`editor-aspect-ratio-${option.value.replace(':', '-')}`),
+              toolBtnClass(active),
             )}
           >
-            <Activity className="size-4" aria-hidden />
+            <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
           </button>
-        </div>
+        )
+      })}
+
+      {fullscreenSupported && onToggleFullscreen ? (
+        <>
+          <div className="mx-1.5 my-0.5 h-px bg-border" aria-hidden />
+          <button
+            type="button"
+            title={fullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
+            aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-pressed={fullscreen}
+            onClick={onToggleFullscreen}
+            className={cn(
+              appBtn(fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
+              appBtn('editor-canvas-fullscreen'),
+              toolBtnClass(fullscreen),
+            )}
+          >
+            <FullscreenIcon exit={fullscreen} />
+          </button>
+        </>
       ) : null}
-    </>
+    </div>
+  )
+}
+
+interface EditorSpectrumToggleProps {
+  visible: boolean
+  onToggle: () => void
+  className?: string
+}
+
+/** Spectrum panel visibility — right rail, mirrors the left canvas toolbar. */
+export function EditorSpectrumToggle({ visible, onToggle, className }: EditorSpectrumToggleProps) {
+  return (
+    <div
+      className={cn(
+        CANVAS_TOOLBAR_RAIL_CLASS,
+        'preview-stage-toolbar border-l border-border',
+        className,
+      )}
+      role="toolbar"
+      aria-label="Spectrum panel"
+    >
+      <button
+        type="button"
+        title={visible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
+        aria-label={visible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
+        aria-pressed={visible}
+        onClick={onToggle}
+        className={cn(appBtn('editor-spectrum-panel-toggle'), canvasToolBtnClass(visible))}
+      >
+        <Activity className="size-4" aria-hidden />
+      </button>
+    </div>
   )
 }

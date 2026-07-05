@@ -2,8 +2,10 @@
 
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
+import { useDesignSystem } from '@/lib/providers/design-system-provider'
+import { isDesignSystemAdmin } from '@/utils/designTokens'
 import { Button } from '@/components/ui/button'
-import { User } from 'lucide-react'
+import { Palette, User } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,6 +71,7 @@ export function AuthNav({
 }) {
   const { user, loaded, pending, isLoggedIn, logout } = useAuth()
   const { openLogin } = useAuthUi()
+  const { openDialog: openDesignSystem } = useDesignSystem()
 
   const onLogout = async () => {
     await logout()
@@ -112,6 +115,15 @@ export function AuthNav({
               </p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {isDesignSystemAdmin(user.email) ? (
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => openDesignSystem()}
+              >
+                <Palette className="size-4" aria-hidden />
+                Design system
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem
               disabled={pending}
               onClick={onLogout}

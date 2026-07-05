@@ -95,6 +95,9 @@ export function TemplatesGallery() {
                         <Play className="size-5 text-foreground ml-0.5" fill="currentColor" aria-hidden />
                       </span>
                     </span>
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-2.5 pt-8 pointer-events-none">
+                      <p className="text-sm font-medium text-white truncate">{template.name}</p>
+                    </div>
                   </div>
                 </Link>
               </motion.li>

@@ -37,7 +37,7 @@ export function EditorPlaybackChrome({
   return (
     <div
       data-editor-chrome
-      className="studio-chrome-scroll shrink-0 flex w-full flex-col max-h-[min(34vh,360px)] overflow-y-auto bg-background"
+      className="studio-chrome-scroll shrink-0 flex w-full flex-col max-h-[min(34vh,360px)] overflow-y-auto"
     >
       <AudioPlayer
         variant="studio"
@@ -59,14 +59,14 @@ export function EditorPlaybackChrome({
       />
 
       {spectrumVisible ? (
-      <AudioFrequencyGraph
-        theme="dark"
-        getFrame={getFrame}
-        frequencyBands={frequencyBands}
-        onFrequencyBandsChange={onFrequencyBandsChange}
-        spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
-        onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
-      />
+        <AudioFrequencyGraph
+          theme="dark"
+          getFrame={getFrame}
+          frequencyBands={frequencyBands}
+          onFrequencyBandsChange={onFrequencyBandsChange}
+          spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
+          onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
+        />
       ) : null}
     </div>
   )
