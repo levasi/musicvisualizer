@@ -75,7 +75,7 @@ import { appBtn } from '@/utils/appButton'
 
 const layerFieldResetBtnClass = cn(
   appBtn('layer-field-reset'),
-  'shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
+  'shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-primary hover:text-primary hover:bg-primary/15 transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:text-muted-foreground disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
 )
 
 const HEADER_ADD_MENU_INDEX = -1
@@ -1091,7 +1091,7 @@ function LayersPanelInner({
                                 patchLayer(layer.id, { fit: IMAGE_LAYER_DEFAULTS.fit })
                               }}
                             >
-                              ×
+                              ↺
                             </button>
                           </span>
                           <Select
@@ -1202,7 +1202,7 @@ function LayersPanelInner({
                                   patchLayer(layer.id, { [flipKey]: IMAGE_LAYER_DEFAULTS[flipKey] })
                                 }}
                               >
-                                ×
+                                ↺
                               </button>
                             </div>
                           ))}
@@ -1221,7 +1221,7 @@ function LayersPanelInner({
                                 patchLayer(layer.id, { tint: IMAGE_LAYER_DEFAULTS.tint })
                               }}
                             >
-                              ×
+                              ↺
                             </button>
                           </span>
                           <div className="flex items-center gap-2">
@@ -1258,7 +1258,7 @@ function LayersPanelInner({
                                       patchLayer(layer.id, { [effectKey]: IMAGE_LAYER_DEFAULTS[effectKey] })
                                     }}
                                   >
-                                    ×
+                                    ↺
                                   </button>
                                 </span>
                                 <RangeWithTooltip
@@ -1328,7 +1328,7 @@ function LayersPanelInner({
                             patchLayer(layer.id, { text: TEXT_LAYER_DEFAULTS.text })
                           }}
                         >
-                          ×
+                          ↺
                         </button>
                       </span>
                       <Textarea
@@ -1356,7 +1356,7 @@ function LayersPanelInner({
                             patchLayer(layer.id, { color: TEXT_LAYER_DEFAULTS.color })
                           }}
                         >
-                          ×
+                          ↺
                         </button>
                       </span>
                       <div className="flex items-center gap-2">
@@ -1392,7 +1392,7 @@ function LayersPanelInner({
                             patchLayer(layer.id, { textAlign: TEXT_LAYER_DEFAULTS.textAlign })
                           }}
                         >
-                          ×
+                          ↺
                         </button>
                       </span>
                       <Select

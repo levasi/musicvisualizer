@@ -385,21 +385,21 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
                 <div className="rounded-xl border border-border bg-card/40 p-3 space-y-2">
                   {group.label === 'Typography'
                     ? group.tokens.map((tokenKey) => (
-                        <FontTokenRow
-                          key={tokenKey}
-                          tokenKey={tokenKey as FontTokenKey}
-                          value={draft[tokenKey]}
-                          onChange={(value) => updateToken(tokenKey, value)}
-                        />
-                      ))
+                      <FontTokenRow
+                        key={tokenKey}
+                        tokenKey={tokenKey as FontTokenKey}
+                        value={draft[tokenKey]}
+                        onChange={(value) => updateToken(tokenKey, value)}
+                      />
+                    ))
                     : group.tokens.map((tokenKey) => (
-                        <TokenRow
-                          key={tokenKey}
-                          tokenKey={tokenKey}
-                          value={draft[tokenKey]}
-                          onChange={(value) => updateToken(tokenKey, value)}
-                        />
-                      ))}
+                      <TokenRow
+                        key={tokenKey}
+                        tokenKey={tokenKey}
+                        value={draft[tokenKey]}
+                        onChange={(value) => updateToken(tokenKey, value)}
+                      />
+                    ))}
                 </div>
               </section>
             ))}

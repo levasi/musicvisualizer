@@ -57,7 +57,7 @@ export function LayerParamWithAnimation({
             onValueChange(defaultValue)
           }}
         >
-          ×
+          ↺
         </button>
       </span>
       <RangeWithTooltip

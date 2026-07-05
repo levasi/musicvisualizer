@@ -59,7 +59,7 @@ function LayerColorField({
             onChange(defaultValue)
           }}
         >
-          ×
+          ↺
         </button>
       </span>
       <div className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export function CircularBarsLayerSettings({
               )
             }}
           >
-            ×
+            ↺
           </button>
         </span>
         <DoubleRangeWithTooltip
@@ -221,7 +221,7 @@ export function CircularBarsLayerSettings({
                 onPatch({ [key]: defaults[key] })
               }}
             >
-              ×
+              ↺
             </button>
           </span>
           <RangeWithTooltip
@@ -248,7 +248,7 @@ export function CircularBarsLayerSettings({
               onPatch({ ringCount: defaults.ringCount })
             }}
           >
-            ×
+            ↺
           </button>
         </span>
         <RangeWithTooltip

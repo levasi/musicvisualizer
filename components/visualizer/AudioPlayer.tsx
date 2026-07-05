@@ -95,8 +95,9 @@ function VolumeExpandControl({
         type="button"
         disabled={!isReady}
         aria-expanded={volumeOpen}
-        aria-label="Volume"
-        title="Volume"
+        aria-pressed={muted}
+        aria-label={muted ? 'Unmute' : 'Mute'}
+        title={muted ? 'Unmute' : 'Mute'}
         className={cn(
           appBtn('audio-volume-toggle'),
           'absolute bottom-0 right-0 flex flex-col-reverse items-end justify-end overflow-hidden rounded-lg disabled:pointer-events-none disabled:opacity-50',
@@ -111,7 +112,7 @@ function VolumeExpandControl({
         )}
         onClick={(e) => {
           e.stopPropagation()
-          if (isReady) setVolumeOpen((open) => !open)
+          if (isReady) onToggleMute()
         }}
       >
         <span className="flex size-9 shrink-0 items-center justify-center">
@@ -133,12 +134,9 @@ function VolumeExpandControl({
           onClick={(e) => e.stopPropagation()}
         >
           <Slider
+            variant="filled"
             orientation="vertical"
-            className={cn(
-              'h-24',
-              variant === 'studio' &&
-              '[&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary/80',
-            )}
+            className="h-24"
             min={0}
             max={100}
             step={1}
@@ -147,19 +145,6 @@ function VolumeExpandControl({
             aria-label="Volume"
             onValueChange={onVolumeSliderChange}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            appButton="audio-mute-toggle"
-            title={muted ? 'Unmute' : 'Mute'}
-            onClick={(e) => {
-              e.stopPropagation()
-              onToggleMute()
-            }}
-          >
-            {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
-          </Button>
         </div>
       </button>
     </div>
@@ -243,7 +228,7 @@ export function AudioPlayer({
           </Button>
 
           <Slider
-            className="flex-1 min-w-0 [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary [&_[data-slot=slider-thumb]]:size-3 [&_[data-slot=slider-thumb]]:border-primary/80"
+            className="flex-1 min-w-0"
             min={0}
             max={100}
             step={1}
