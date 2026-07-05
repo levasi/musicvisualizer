@@ -51,9 +51,25 @@ export interface CatalogStudioTemplate {
   source: 'catalog'
   catalogId: string
   settings: VisualizerSettings
+  savedAt: string
 }
 
-export type GalleryTemplate = StudioTemplate | UserStudioTemplate | CatalogStudioTemplate
+export interface BuiltinStudioTemplate {
+  id: string
+  name: string
+  description: string
+  preset: VisualizerPreset
+  previewClass: string
+  category: TemplateCategory
+  tags: string[]
+  badge?: TemplateBadge
+  author?: string
+  source: 'builtin'
+  settings: VisualizerSettings
+  savedAt: string
+}
+
+export type GalleryTemplate = BuiltinStudioTemplate | UserStudioTemplate | CatalogStudioTemplate
 
 export const TEMPLATE_CATEGORIES: { id: TemplateCategory | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -169,18 +185,39 @@ export function catalogMetaToGalleryTemplate(
     category: entry.category,
     tags: entry.tags,
     settings: entry.settings,
+    savedAt: entry.savedAt,
     source: 'catalog',
     ...(entry.badge ? { badge: entry.badge } : {}),
     ...(entry.author ? { author: entry.author } : {}),
   }
 }
 
-export function getTemplateEditorHref(template: GalleryTemplate): string {
+export function builtinMetaToGalleryTemplate(
+  entry: CatalogTemplateMeta & { settings: VisualizerSettings; preset: VisualizerPreset },
+): BuiltinStudioTemplate {
+  return {
+    id: entry.id,
+    name: entry.name,
+    description: entry.description,
+    preset: entry.preset,
+    previewClass: entry.previewClass,
+    category: entry.category,
+    tags: entry.tags,
+    settings: entry.settings,
+    savedAt: entry.savedAt,
+    source: 'builtin',
+    ...(entry.badge ? { badge: entry.badge } : {}),
+    ...(entry.author ? { author: entry.author } : {}),
+  }
+}
+
+export function getTemplateEditorHref(template: GalleryTemplate, options?: { edit?: boolean }): string {
+  const edit = options?.edit ? '&editTemplate=1' : ''
   if (template.source === 'catalog') {
-    return `/editor?catalog=${template.catalogId}`
+    return `/editor?catalog=${template.catalogId}${edit}`
   }
   if (template.source === 'user') {
-    return `/editor?project=${template.projectId}`
+    return `/editor?project=${template.projectId}${edit}`
   }
-  return `/editor?template=${template.id}`
+  return `/editor?template=${template.id}${edit}`
 }

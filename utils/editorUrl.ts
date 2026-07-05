@@ -3,6 +3,7 @@ export function syncEditorProjectUrl(
   projectId: string | null,
   templateId?: string | null,
   catalogId?: string | null,
+  editTemplate = false,
 ): void {
   if (typeof window === 'undefined') return
 
@@ -25,6 +26,12 @@ export function syncEditorProjectUrl(
     url.searchParams.delete('project')
     url.searchParams.delete('template')
     url.searchParams.delete('catalog')
+  }
+
+  if (editTemplate) {
+    url.searchParams.set('editTemplate', '1')
+  } else {
+    url.searchParams.delete('editTemplate')
   }
 
   const next = `${path}${url.search}${url.hash}`

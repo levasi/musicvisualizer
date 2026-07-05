@@ -29,6 +29,27 @@ function initSchema(database: Database.Database) {
 
   migrateUsersSchema(database)
   migrateProjectsSchema(database)
+  migrateHiddenBuiltinSchema(database)
+  migrateBuiltinOverridesSchema(database)
+}
+
+function migrateBuiltinOverridesSchema(database: Database.Database) {
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS builtin_template_overrides (
+      id TEXT PRIMARY KEY,
+      data TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `)
+}
+
+function migrateHiddenBuiltinSchema(database: Database.Database) {
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS hidden_builtin_templates (
+      id TEXT PRIMARY KEY,
+      hidden_at TEXT NOT NULL
+    );
+  `)
 }
 
 function migrateProjectsSchema(database: Database.Database) {

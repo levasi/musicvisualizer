@@ -98,3 +98,25 @@ export async function PUT(request: Request, context: RouteContext) {
     return handleApiError(err)
   }
 }
+
+export async function DELETE(_request: Request, context: RouteContext) {
+  try {
+    const user = await requireUser()
+    if (!isAppAdmin(user.email)) {
+      throw new ApiError(403, 'Only admins can delete catalog templates')
+    }
+
+    const { id } = await context.params
+    if (!id) throw new ApiError(400, 'Template id is required')
+
+    const result = getDatabase()
+      .prepare(`DELETE FROM projects WHERE id = ? AND kind = 'template' AND published = 1`)
+      .run(id)
+
+    if (result.changes === 0) throw new ApiError(404, 'Template not found')
+
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    return handleApiError(err)
+  }
+}

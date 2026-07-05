@@ -88,6 +88,7 @@ function DesktopEditor() {
   const templateId = searchParams.get('template')
   const projectId = searchParams.get('project')
   const catalogId = searchParams.get('catalog')
+  const editTemplate = searchParams.get('editTemplate') === '1'
   const activeTemplateId = projectId || catalogId ? null : templateId
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const { isAdmin } = useAuth()
@@ -189,9 +190,11 @@ function DesktopEditor() {
     isLoggedIn,
     authLoaded,
     saveAsTemplate,
+    saveGalleryTemplate,
     exportTemplateJson,
     sourceTemplateId,
     isForkedBuiltinTemplate,
+    isEditingGalleryTemplate,
     markDirty,
     noteSettingsChange,
     toggleMenu,
@@ -215,6 +218,7 @@ function DesktopEditor() {
     initialTemplateId: activeTemplateId,
     initialProjectId: projectId,
     initialCatalogId: catalogId,
+    initialEditTemplate: editTemplate && isAdmin,
     onNewProject: () => {
       void applyDefaultTrack()
     },
@@ -292,143 +296,148 @@ function DesktopEditor() {
         )}
         aria-hidden={!studioReady}
       >
-      <EditorHeader
-        projectBusy={projectBusy}
-        studioReady={studioReady}
-        isDirty={isDirty}
-        isLoggedIn={isLoggedIn}
-        isAdmin={isAdmin}
-        authLoaded={authLoaded}
-        currentProjectId={currentProjectId}
-        menuOpen={menuOpen}
-        projectName={projectName}
-        projects={projects}
-        projectsLoading={projectsLoading}
-        saveAsMode={saveAsMode}
-        statusMessage={statusMessage}
-        statusClass={statusClass}
-        isForkedBuiltinTemplate={isForkedBuiltinTemplate}
-        forkTemplateName={forkTemplateName}
-        onCreateNew={() => void createNew()}
-        onSave={() => {
-          if (!isLoggedIn) {
-            goToLogin()
-            return
-          }
-          void saveProject()
-        }}
-        onToggleMenu={() => void toggleMenu()}
-        onOpenChange={setMenuOpen}
-        onRenameProject={(event) => renameProjectById(event.id, event.name)}
-        onSetDraftName={setDraftProjectName}
-        onSaveAs={startSaveAs}
-        onSaveAsTemplate={isAdmin ? () => void saveAsTemplate() : undefined}
-        onExportTemplateJson={isAdmin ? () => setExportDialogOpen(true) : undefined}
-        onOpenProject={(id) => void openProject(id)}
-        onDelete={(event) => void removeProject(event.id, event.name)}
-        onLogin={goToLogin}
-      />
+        <EditorHeader
+          projectBusy={projectBusy}
+          studioReady={studioReady}
+          isDirty={isDirty}
+          isLoggedIn={isLoggedIn}
+          isAdmin={isAdmin}
+          authLoaded={authLoaded}
+          currentProjectId={currentProjectId}
+          menuOpen={menuOpen}
+          projectName={projectName}
+          projects={projects}
+          projectsLoading={projectsLoading}
+          saveAsMode={saveAsMode}
+          statusMessage={statusMessage}
+          statusClass={statusClass}
+          isForkedBuiltinTemplate={isForkedBuiltinTemplate}
+          forkTemplateName={forkTemplateName}
+          isEditingGalleryTemplate={isEditingGalleryTemplate}
+          onCreateNew={() => void createNew()}
+          onSave={() => {
+            if (!isLoggedIn) {
+              goToLogin()
+              return
+            }
+            if (isEditingGalleryTemplate) {
+              void saveGalleryTemplate()
+              return
+            }
+            void saveProject()
+          }}
+          onToggleMenu={() => void toggleMenu()}
+          onOpenChange={setMenuOpen}
+          onRenameProject={(event) => renameProjectById(event.id, event.name)}
+          onSetDraftName={setDraftProjectName}
+          onSaveAs={startSaveAs}
+          onSaveAsTemplate={isAdmin ? () => void saveAsTemplate() : undefined}
+          onExportTemplateJson={isAdmin ? () => setExportDialogOpen(true) : undefined}
+          onOpenProject={(id) => void openProject(id)}
+          onDelete={(event) => void removeProject(event.id, event.name)}
+          onLogin={goToLogin}
+        />
 
-      <ExportTemplateDialog
-        open={exportDialogOpen}
-        busy={projectBusy}
-        defaultId={projectName.trim().toLowerCase().replace(/\s+/g, '-')}
-        defaultName={projectName}
-        onOpenChange={setExportDialogOpen}
-        onExport={async (catalog) => {
-          await exportTemplateJson(catalog)
-          setExportDialogOpen(false)
-        }}
-      />
+        <ExportTemplateDialog
+          open={exportDialogOpen}
+          busy={projectBusy}
+          defaultId={projectName.trim().toLowerCase().replace(/\s+/g, '-')}
+          defaultName={projectName}
+          onOpenChange={setExportDialogOpen}
+          onExport={async (catalog) => {
+            await exportTemplateJson(catalog)
+            setExportDialogOpen(false)
+          }}
+        />
 
-      <main className="flex-1 min-h-0 flex overflow-hidden">
-        <EditorSidebar
-          tab={sidebarTab}
-          onTabChange={setSidebarTab}
-          audioPanel={
-            <EditorAudioPanel
-              hasAudio={hasAudio}
-              isDefaultAudio={isDefaultAudio}
-              activeDefaultTrackId={activeDefaultTrackId}
-              audioFileName={audioFileName}
-              projectBpm={settings.projectBpm}
-              onAudioSelect={(file) => void onFileSelect(file)}
-              onAudioRemove={onAudioRemove}
-              onDefaultTrackSelect={(trackId) => void onDefaultTrackSelect(trackId)}
-              onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
-            />
-          }
-          exportPanel={
-            <EditorExportPanel
-              visualizerRef={visualizerRef}
-              projectAspectRatio={settings.aspectRatio}
-              onStopExport={() => void visualizerRef.current?.stopExportEarly()}
-            />
-          }
-        >
-          <LayersPanel
-            settings={settings}
-            variant="studio"
-            className="min-h-0"
-            baselineLayers={baselineSettings?.layers}
-            onUpdateSettings={onSettingsPatch}
-            onLayerImage={onLayerImage}
-          />
-        </EditorSidebar>
-
-        <section className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
-          <div className="studio-canvas-frame flex-[1.4] min-h-0 flex flex-col overflow-hidden">
-            <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
-              <EditorCanvasTools
-                value={settings.aspectRatio}
-                onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
-                visualizerRef={visualizerRef}
-                onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
+        <main className="flex-1 min-h-0 flex overflow-hidden">
+          <EditorSidebar
+            tab={sidebarTab}
+            onTabChange={setSidebarTab}
+            audioPanel={
+              <EditorAudioPanel
+                hasAudio={hasAudio}
+                isDefaultAudio={isDefaultAudio}
+                activeDefaultTrackId={activeDefaultTrackId}
+                audioFileName={audioFileName}
+                projectBpm={settings.projectBpm}
+                onAudioSelect={(file) => void onFileSelect(file)}
+                onAudioRemove={onAudioRemove}
+                onDefaultTrackSelect={(trackId) => void onDefaultTrackSelect(trackId)}
+                onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
               />
-              <div className="relative flex-1 min-h-0 min-w-0">
-                <MusicVisualizer
-                  ref={visualizerRef}
-                  audioUrl={DEFAULT_TRACK_URL}
-                  preset={preset}
-                  settings={settings}
-                  showControls={false}
-                  className="h-full min-h-0"
-                  showThirdsGrid={thirdsGridVisible}
+            }
+            exportPanel={
+              <EditorExportPanel
+                visualizerRef={visualizerRef}
+                projectAspectRatio={settings.aspectRatio}
+                onStopExport={() => void visualizerRef.current?.stopExportEarly()}
+              />
+            }
+          >
+            <LayersPanel
+              settings={settings}
+              variant="studio"
+              className="min-h-0"
+              baselineLayers={baselineSettings?.layers}
+              onUpdateSettings={onSettingsPatch}
+              onLayerImage={onLayerImage}
+            />
+          </EditorSidebar>
+
+          <section className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
+            <div className="studio-canvas-frame flex-[1.4] min-h-0 flex flex-col overflow-hidden">
+              <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
+                <EditorCanvasTools
+                  value={settings.aspectRatio}
+                  onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
+                  visualizerRef={visualizerRef}
+                  onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
+                />
+                <div className="relative flex-1 min-h-0 min-w-0">
+                  <MusicVisualizer
+                    ref={visualizerRef}
+                    audioUrl={DEFAULT_TRACK_URL}
+                    preset={preset}
+                    settings={settings}
+                    showControls={false}
+                    className="h-full min-h-0"
+                    showThirdsGrid={thirdsGridVisible}
+                    layerSnapEnabled={layerSnapEnabled}
+                    onReady={() => setVisualizerReady(true)}
+                    onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
+                    onLayerTransform={(layerId, patch) => {
+                      onSettingsPatch((prev) => ({
+                        layers: updateLayer(prev.layers ?? [], layerId, patch),
+                      }))
+                    }}
+                  />
+                </div>
+                <EditorCanvasRightTools
+                  spectrumVisible={spectrumVisible}
+                  onToggleSpectrum={toggleSpectrumVisible}
+                  thirdsGridVisible={thirdsGridVisible}
+                  onToggleThirdsGrid={toggleThirdsGridVisible}
                   layerSnapEnabled={layerSnapEnabled}
-                  onReady={() => setVisualizerReady(true)}
-                  onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
-                  onLayerTransform={(layerId, patch) => {
-                    onSettingsPatch((prev) => ({
-                      layers: updateLayer(prev.layers ?? [], layerId, patch),
-                    }))
-                  }}
+                  onToggleLayerSnap={toggleLayerSnapEnabled}
                 />
               </div>
-              <EditorCanvasRightTools
-                spectrumVisible={spectrumVisible}
-                onToggleSpectrum={toggleSpectrumVisible}
-                thirdsGridVisible={thirdsGridVisible}
-                onToggleThirdsGrid={toggleThirdsGridVisible}
-                layerSnapEnabled={layerSnapEnabled}
-                onToggleLayerSnap={toggleLayerSnapEnabled}
-              />
             </div>
-          </div>
 
-          <EditorPlaybackChrome
-            visualizerRef={visualizerRef}
-            hasAudio={hasAudio}
-            isDefaultAudio={isDefaultAudio}
-            onOpenAudioTab={() => setSidebarTab('audio')}
-            getFrame={readFrequencyFrame}
-            frequencyBands={settings.frequencyBands}
-            onFrequencyBandsChange={onFrequencyBandsChange}
-            spectrumBandHalfWidthLog={settings.spectrumBandHalfWidthLog}
-            onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
-            spectrumVisible={spectrumVisible}
-          />
-        </section>
-      </main>
+            <EditorPlaybackChrome
+              visualizerRef={visualizerRef}
+              hasAudio={hasAudio}
+              isDefaultAudio={isDefaultAudio}
+              onOpenAudioTab={() => setSidebarTab('audio')}
+              getFrame={readFrequencyFrame}
+              frequencyBands={settings.frequencyBands}
+              onFrequencyBandsChange={onFrequencyBandsChange}
+              spectrumBandHalfWidthLog={settings.spectrumBandHalfWidthLog}
+              onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
+              spectrumVisible={spectrumVisible}
+            />
+          </section>
+        </main>
       </div>
     </div>
   )

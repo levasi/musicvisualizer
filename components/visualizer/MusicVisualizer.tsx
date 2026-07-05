@@ -230,8 +230,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       async (url: string, displayName?: string) => {
         setFileName(
           displayName ??
-            getDefaultTrackByUrl(url)?.name ??
-            (url.split('/').pop() ?? 'Remote track'),
+          getDefaultTrackByUrl(url)?.name ??
+          (url.split('/').pop() ?? 'Remote track'),
         )
         audioReactiveRef.current.reset()
         await analyzerRef.current.loadFromUrl(url)

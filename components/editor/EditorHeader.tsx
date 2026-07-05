@@ -35,6 +35,7 @@ interface EditorHeaderProps {
   onLogin: () => void
   isForkedBuiltinTemplate?: boolean
   forkTemplateName?: string | null
+  isEditingGalleryTemplate?: boolean
   onSaveAsTemplate?: () => void
   onExportTemplateJson?: () => void
 }
@@ -66,10 +67,17 @@ export function EditorHeader({
   onLogin,
   isForkedBuiltinTemplate,
   forkTemplateName,
+  isEditingGalleryTemplate = false,
   onSaveAsTemplate,
   onExportTemplateJson,
 }: EditorHeaderProps) {
-  const showSaved = authLoaded && isLoggedIn && currentProjectId && !isDirty && !projectBusy
+  const showSaved =
+    authLoaded &&
+    isLoggedIn &&
+    (currentProjectId || isEditingGalleryTemplate) &&
+    !isDirty &&
+    !projectBusy
+  const saveLabel = isEditingGalleryTemplate ? 'Save template' : 'Save'
 
   return (
     <header
@@ -149,7 +157,7 @@ export function EditorHeader({
               {isDirty && !projectBusy && studioReady && (
                 <span className="size-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden />
               )}
-              {projectBusy ? 'Saving…' : !studioReady ? 'Loading…' : 'Save'}
+              {projectBusy ? 'Saving…' : !studioReady ? 'Loading…' : saveLabel}
             </Button>
           ) : null}
 

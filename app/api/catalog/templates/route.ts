@@ -9,6 +9,8 @@ import {
 } from '@/lib/server/catalog'
 import { deserializeProject } from '@/lib/server/projects'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   try {
     const rows = getDatabase()
