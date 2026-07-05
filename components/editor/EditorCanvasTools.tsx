@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { Activity } from 'lucide-react'
+import { Activity, Grid3x3, Magnet } from 'lucide-react'
 import type { AspectRatio } from '@/types/visualizer'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
@@ -134,31 +134,63 @@ export function EditorCanvasTools({
   )
 }
 
-interface EditorSpectrumToggleProps {
-  visible: boolean
-  onToggle: () => void
+interface EditorCanvasRightToolsProps {
+  spectrumVisible: boolean
+  onToggleSpectrum: () => void
+  thirdsGridVisible: boolean
+  onToggleThirdsGrid: () => void
+  layerSnapEnabled: boolean
+  onToggleLayerSnap: () => void
   className?: string
 }
 
-/** Spectrum panel visibility — right rail, mirrors the left canvas toolbar. */
-export function EditorSpectrumToggle({ visible, onToggle, className }: EditorSpectrumToggleProps) {
+/** Canvas helpers — right rail, mirrors the left canvas toolbar. */
+export function EditorCanvasRightTools({
+  spectrumVisible,
+  onToggleSpectrum,
+  thirdsGridVisible,
+  onToggleThirdsGrid,
+  layerSnapEnabled,
+  onToggleLayerSnap,
+  className,
+}: EditorCanvasRightToolsProps) {
   return (
     <div
       className={cn(
         CANVAS_TOOLBAR_RAIL_CLASS,
-        'preview-stage-toolbar border-l border-border',
+        'border-l border-border',
         className,
       )}
       role="toolbar"
-      aria-label="Spectrum panel"
+      aria-label="Canvas helpers"
     >
       <button
         type="button"
-        title={visible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
-        aria-label={visible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
-        aria-pressed={visible}
-        onClick={onToggle}
-        className={cn(appBtn('editor-spectrum-panel-toggle'), canvasToolBtnClass(visible))}
+        title={layerSnapEnabled ? 'Disable layer snap' : 'Enable layer snap to canvas edges and center'}
+        aria-label={layerSnapEnabled ? 'Disable layer snap' : 'Enable layer snap'}
+        aria-pressed={layerSnapEnabled}
+        onClick={onToggleLayerSnap}
+        className={cn(appBtn('editor-layer-snap-toggle'), canvasToolBtnClass(layerSnapEnabled))}
+      >
+        <Magnet className="size-4" aria-hidden />
+      </button>
+      <button
+        type="button"
+        title={thirdsGridVisible ? 'Hide rule-of-thirds grid' : 'Show rule-of-thirds grid'}
+        aria-label={thirdsGridVisible ? 'Hide rule-of-thirds grid' : 'Show rule-of-thirds grid'}
+        aria-pressed={thirdsGridVisible}
+        onClick={onToggleThirdsGrid}
+        className={cn(appBtn('editor-thirds-grid-toggle'), canvasToolBtnClass(thirdsGridVisible))}
+      >
+        <Grid3x3 className="size-4" aria-hidden />
+      </button>
+      <button
+        type="button"
+        title={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
+        aria-label={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
+        aria-pressed={spectrumVisible}
+        onClick={onToggleSpectrum}
+        className={cn(appBtn('editor-spectrum-panel-toggle'), canvasToolBtnClass(spectrumVisible))}
       >
         <Activity className="size-4" aria-hidden />
       </button>

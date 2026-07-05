@@ -14,8 +14,9 @@ import {
   saveTemplateToAccount,
   updateProjectInAccount,
 } from '@/utils/projectAccount'
-import { buildProjectFile } from '@/utils/projectFile'
+import { buildProjectFile, mergeProjectSettings } from '@/utils/projectFile'
 import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/utils/projectSettings'
+import { resolveSettingsAssets } from '@/utils/projectAssets'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateExport'
 import type { TemplateCategory } from '@/types/template'
@@ -30,6 +31,13 @@ import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
 
 const LAST_PROJECT_KEY = 'mv-last-project-id'
+
+function captureProjectSnapshot(preset: VisualizerPreset, settings: VisualizerSettings): string {
+  return JSON.stringify({
+    preset,
+    settings: normalizeVisualizerSettings(settings),
+  })
+}
 
 type VisualizerHandle = {
   getAudioBlob: () => Promise<{ blob: Blob; name: string } | null>
@@ -80,6 +88,7 @@ export function useStudioProjects(options: {
   const studioInitialized = useRef(false)
   const studioInitInFlight = useRef(false)
   const loadedProjectIdRef = useRef<string | null>(null)
+  const cleanSnapshotRef = useRef<string | null>(null)
   const [studioReady, setStudioReady] = useState(false)
   const optionsRef = useRef(options)
   optionsRef.current = options
@@ -88,13 +97,38 @@ export function useStudioProjects(options: {
     return user ? `${LAST_PROJECT_KEY}:${user.id}` : null
   }, [user])
 
+  const syncCleanSnapshot = useCallback((preset?: VisualizerPreset, settings?: VisualizerSettings) => {
+    const { preset: currentPreset, getSettings } = optionsRef.current
+    cleanSnapshotRef.current = captureProjectSnapshot(
+      preset ?? currentPreset,
+      settings ?? getSettings(),
+    )
+    setIsDirty(false)
+  }, [])
+
   const markDirty = useCallback(() => {
     setIsDirty(true)
   }, [])
 
-  const clearDirty = useCallback(() => {
-    setIsDirty(false)
+  const noteSettingsChange = useCallback((next: VisualizerSettings) => {
+    const { preset } = optionsRef.current
+    const snapshot = captureProjectSnapshot(preset, next)
+    setIsDirty(cleanSnapshotRef.current === null || snapshot !== cleanSnapshotRef.current)
   }, [])
+
+  const applySavedProjectState = useCallback(
+    (project: MusicVisualizerProject) => {
+      const resolved = resolveSettingsAssets(project.settings, project.assets ?? {})
+      optionsRef.current.loadSettings(resolved)
+      optionsRef.current.setPreset(project.preset)
+      const visualizer = optionsRef.current.visualizerRef.current
+      visualizer?.setPreset(project.preset)
+      visualizer?.loadSettings(resolved)
+      cleanSnapshotRef.current = captureProjectSnapshot(project.preset, resolved)
+      setIsDirty(false)
+    },
+    [],
+  )
 
   const setMessage = useCallback((text: string | null, isError = false) => {
     setMessageState(text)
@@ -329,7 +363,7 @@ export function useStudioProjects(options: {
         }
 
         const meta = await persistProject(project, forceNew)
-        clearDirty()
+        applySavedProjectState(project)
         setSaveAsMode(false)
 
         const audioNote = project.audio ? '' : ' Audio was not embedded.'
@@ -350,7 +384,7 @@ export function useStudioProjects(options: {
       studioReady,
       buildCurrentProject,
       persistProject,
-      clearDirty,
+      applySavedProjectState,
       menuOpen,
       refreshProjects,
       setMessage,
@@ -377,7 +411,7 @@ export function useStudioProjects(options: {
       setProjectName(meta.name)
       setSavedProjectName(meta.name)
       setCurrentKind('template')
-      clearDirty()
+      applySavedProjectState(stripped)
       setSaveAsMode(false)
       rememberProject(meta.id)
       setMessage(`Saved template “${meta.name}”.`)
@@ -393,7 +427,7 @@ export function useStudioProjects(options: {
     projectName,
     buildCurrentProject,
     sourceTemplateId,
-    clearDirty,
+    applySavedProjectState,
     rememberProject,
     menuOpen,
     refreshProjects,
@@ -458,7 +492,7 @@ export function useStudioProjects(options: {
         setSavedProjectName(project.name)
         setSourceTemplateId(null)
         setCurrentKind('project')
-        clearDirty()
+        syncCleanSnapshot(project.preset, mergeProjectSettings(project))
         rememberProject(id)
         syncEditorProjectUrl(id)
         setMessage(`Opened “${project.name}”.`)
@@ -475,7 +509,7 @@ export function useStudioProjects(options: {
       currentProjectId,
       confirm,
       options,
-      clearDirty,
+      syncCleanSnapshot,
       rememberProject,
       closeMenu,
       setMessage,
@@ -534,8 +568,8 @@ export function useStudioProjects(options: {
     syncEditorProjectUrl(null, resolvedTemplateId)
     await optionsRef.current.applyLoadedProject(project)
     await optionsRef.current.onNewProject?.()
-    clearDirty()
-  }, [clearDirty])
+    syncCleanSnapshot(project.preset, mergeProjectSettings(project))
+  }, [syncCleanSnapshot])
 
   const createNew = useCallback(async () => {
     if (isDirty) {
@@ -559,7 +593,7 @@ export function useStudioProjects(options: {
       syncEditorProjectUrl(null, null)
       await optionsRef.current.applyLoadedProject(project)
       await optionsRef.current.onNewProject?.()
-      clearDirty()
+      syncCleanSnapshot(project.preset, mergeProjectSettings(project))
       closeMenu()
       setMessage('New project started.')
     } finally {
@@ -587,7 +621,7 @@ export function useStudioProjects(options: {
           setSourceTemplateId(meta.sourceTemplateId ?? null)
           setCurrentKind(meta.kind === 'template' ? 'template' : 'project')
           syncEditorProjectUrl(meta.id)
-          clearDirty()
+          syncCleanSnapshot(project.preset, mergeProjectSettings(project))
           setMessage(`Opened “${project.name}”.`)
           studioInitialized.current = true
           return
@@ -610,7 +644,7 @@ export function useStudioProjects(options: {
             setSourceTemplateId(null)
             setCurrentKind('project')
             syncEditorProjectUrl(id)
-            clearDirty()
+            syncCleanSnapshot(project.preset, mergeProjectSettings(project))
             setMessage(`Restored “${project.name}”.`)
             studioInitialized.current = true
             return
@@ -631,7 +665,7 @@ export function useStudioProjects(options: {
     isLoggedIn,
     user,
     lastProjectStorageKey,
-    clearDirty,
+    syncCleanSnapshot,
     setMessage,
     applyDefaultProject,
   ])
@@ -665,6 +699,7 @@ export function useStudioProjects(options: {
     isForkedBuiltinTemplate,
     currentKind,
     markDirty,
+    noteSettingsChange,
     toggleMenu,
     closeMenu,
     refreshProjects,

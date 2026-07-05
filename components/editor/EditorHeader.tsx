@@ -98,6 +98,11 @@ export function EditorHeader({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+          {statusMessage ? (
+            <span className={cn('hidden sm:inline text-xs max-w-[14rem] truncate', statusClass)}>
+              {statusMessage}
+            </span>
+          ) : null}
           <ProjectMenu
             open={menuOpen}
             onOpenChange={onOpenChange}

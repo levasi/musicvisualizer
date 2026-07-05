@@ -90,6 +90,8 @@ export interface MusicVisualizerComponentProps extends MusicVisualizerProps {
   onUpdateSettings?: (settings: Partial<VisualizerSettings>) => void
   onLayerSelect?: (layerId: string | null) => void
   onLayerTransform?: (layerId: string, patch: import('@/engine/pixi/PixiTextLayerTransform').TextLayerTransformPatch) => void
+  showThirdsGrid?: boolean
+  layerSnapEnabled?: boolean
 }
 
 export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizerComponentProps>(
@@ -110,6 +112,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       onUpdateSettings,
       onLayerSelect,
       onLayerTransform,
+      showThirdsGrid = false,
+      layerSnapEnabled = false,
     },
     ref,
   ) {
@@ -434,14 +438,33 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     }, [])
 
     useEffect(() => {
-      const onFullscreenKey = (e: KeyboardEvent) => {
-        if (e.key !== 'f' && e.key !== 'F') return
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-        e.preventDefault()
-        void toggleFullscreen()
+      const isEditableTarget = (target: EventTarget | null) => {
+        if (!(target instanceof HTMLElement)) return false
+        if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return true
+        if (target instanceof HTMLSelectElement) return true
+        if (target.isContentEditable) return true
+        return !!target.closest('[contenteditable="true"], [role="dialog"]')
       }
-      window.addEventListener('keydown', onFullscreenKey)
-      return () => window.removeEventListener('keydown', onFullscreenKey)
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (isEditableTarget(e.target)) return
+
+        if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault()
+          void toggleFullscreen()
+          return
+        }
+
+        if (e.key !== ' ' && e.code !== 'Space') return
+        e.preventDefault()
+        const analyzer = analyzerRef.current
+        if (!analyzer.state.isReady) return
+        if (analyzer.state.isPlaying) analyzer.pause()
+        else void analyzer.play()
+      }
+
+      window.addEventListener('keydown', onKeyDown)
+      return () => window.removeEventListener('keydown', onKeyDown)
     }, [toggleFullscreen])
 
     const api: VisualizerAPI = useMemo(
@@ -614,6 +637,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               isPlaying={analyzer.state.isPlaying}
               transparent={transparentEmbed}
               layerSelection={!!onLayerSelect && !embedMode}
+              showThirdsGrid={showThirdsGrid}
+              layerSnapEnabled={layerSnapEnabled}
               onLayerSelect={onLayerSelect}
               onLayerTransform={onLayerTransform}
               className="absolute inset-0 h-full w-full"
@@ -626,6 +651,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               frame={currentFrame}
               isPlaying={analyzer.state.isPlaying}
               albumImageUrl={albumArtUrl}
+              showThirdsGrid={showThirdsGrid}
               className="absolute inset-0 h-full w-full"
             />
           )}

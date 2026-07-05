@@ -1,5 +1,6 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
+import { snapLayerCenter, type LayerSnapResult } from '~/utils/layerSnap'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface LayerTransformPatch {
@@ -35,6 +36,8 @@ interface ActiveDrag {
   /** Pointer minus layer center at drag start — keeps the grabbed point under the cursor. */
   grabOffsetX: number
   grabOffsetY: number
+  halfWidth: number
+  halfHeight: number
 }
 
 interface PendingSelect {
@@ -52,6 +55,9 @@ const MIN_SCALE = 0.25
 const MAX_SCALE = 2
 const MIN_OFFSET = -1
 const MAX_OFFSET = 1
+/** Theme primary green — matches `--primary` in dark mode. */
+const SNAP_GUIDE_COLOR = 0x8dba13
+const SNAP_GUIDE_ALPHA = 0.85
 
 const HANDLE_CURSORS: Record<ScaleCorner, string> = {
   nw: 'nwse-resize',
@@ -88,6 +94,7 @@ export interface SelectionBounds {
  */
 export class PixiTextLayerTransform {
   private readonly root: Container
+  private readonly snapGuides: Graphics
   private readonly border: Graphics
   private readonly handles: Record<ScaleCorner, Graphics>
   private enabled = false
@@ -96,6 +103,8 @@ export class PixiTextLayerTransform {
   private getViewport: (() => EngineSize) | null = null
   private getSelectedLayerId: () => string | null = () => null
   private getSelectionCenter: (layerId: string) => { x: number; y: number } | null = () => null
+  private getSelectionBounds: (layerId: string) => SelectionBounds | null = () => null
+  private snapEnabled = false
   private canvas: HTMLCanvasElement | null = null
   private activeDrag: ActiveDrag | null = null
   private pendingSelect: PendingSelect | null = null
@@ -111,7 +120,13 @@ export class PixiTextLayerTransform {
     this.root.eventMode = 'passive'
     parent.addChild(this.root)
 
+    this.snapGuides = new Graphics()
+    this.snapGuides.eventMode = 'none'
+    this.snapGuides.zIndex = 0
+    this.root.addChild(this.snapGuides)
+
     this.border = new Graphics()
+    this.border.zIndex = 1
     this.border.eventMode = 'static'
     this.border.cursor = 'move'
     this.root.addChild(this.border)
@@ -135,13 +150,19 @@ export class PixiTextLayerTransform {
   configureResolvers(options: {
     getSelectedLayerId: () => string | null
     getSelectionCenter: (layerId: string) => { x: number; y: number } | null
+    getSelectionBounds: (layerId: string) => SelectionBounds | null
     getLayer: (layerId: string) => SelectableLayerTransform | null
     getViewport: () => EngineSize
   }) {
     this.getSelectedLayerId = options.getSelectedLayerId
     this.getSelectionCenter = options.getSelectionCenter
+    this.getSelectionBounds = options.getSelectionBounds
     this.getLayer = options.getLayer
     this.getViewport = options.getViewport
+  }
+
+  setSnapEnabled(enabled: boolean) {
+    this.snapEnabled = enabled
   }
 
   setEnabled(enabled: boolean, callbacks?: LayerTransformCallbacks) {
@@ -364,6 +385,8 @@ export class PixiTextLayerTransform {
       startDist,
       grabOffsetX: 0,
       grabOffsetY: 0,
+      halfWidth: 0,
+      halfHeight: 0,
     }
     this.handles[corner].cursor = HANDLE_CURSORS[corner]
     this.capturePointer(event.pointerId)
@@ -380,6 +403,7 @@ export class PixiTextLayerTransform {
     this.pendingSelect = null
     const viewport = this.getViewport?.() ?? { width: 1, height: 1 }
     const center = this.getSelectionCenter(layerId) ?? this.layerCenter(layer, viewport)
+    const bounds = this.getSelectionBounds(layerId)
     this.activeDrag = {
       kind: 'move',
       layerId,
@@ -394,6 +418,8 @@ export class PixiTextLayerTransform {
       startDist: 1,
       grabOffsetX: globalX - center.x,
       grabOffsetY: globalY - center.y,
+      halfWidth: bounds ? bounds.width / 2 : 0,
+      halfHeight: bounds ? bounds.height / 2 : 0,
     }
     this.ensureWindowListeners()
   }
@@ -464,6 +490,7 @@ export class PixiTextLayerTransform {
       this.commitActiveDrag()
       this.activeDrag = null
       this.dragPreview = null
+      this.clearSnapGuides()
       this.releasePointer(event.pointerId)
       this.removeWindowListeners()
       return
@@ -481,8 +508,19 @@ export class PixiTextLayerTransform {
     const viewport = this.getViewport()
 
     if (this.activeDrag.kind === 'move') {
-      const centerX = globalX - this.activeDrag.grabOffsetX
-      const centerY = globalY - this.activeDrag.grabOffsetY
+      let centerX = globalX - this.activeDrag.grabOffsetX
+      let centerY = globalY - this.activeDrag.grabOffsetY
+      if (this.snapEnabled) {
+        const snapped = snapLayerCenter(centerX, centerY, viewport, {
+          halfWidth: this.activeDrag.halfWidth,
+          halfHeight: this.activeDrag.halfHeight,
+        })
+        centerX = snapped.x
+        centerY = snapped.y
+        this.updateSnapGuides(snapped, viewport)
+      } else {
+        this.clearSnapGuides()
+      }
       const { offsetX, offsetY } = this.offsetsFromCenter(centerX, centerY, viewport)
       this.callbacks.onTransform(this.activeDrag.layerId, { offsetX, offsetY })
       this.dragPreview = { layerId: this.activeDrag.layerId, offsetX, offsetY }
@@ -493,6 +531,7 @@ export class PixiTextLayerTransform {
       Math.hypot(globalX - this.activeDrag.centerX, globalY - this.activeDrag.centerY),
       12,
     )
+    this.clearSnapGuides()
     const scale = clamp(
       this.activeDrag.startScale * (dist / this.activeDrag.startDist),
       MIN_SCALE,
@@ -508,6 +547,7 @@ export class PixiTextLayerTransform {
     this.activeDrag = null
     this.pendingSelect = null
     this.dragPreview = null
+    this.clearSnapGuides()
     this.removeWindowListeners()
   }
 
@@ -529,6 +569,47 @@ export class PixiTextLayerTransform {
     }
   }
 
+  private clearSnapGuides() {
+    if (this.disposed) return
+    try {
+      safeGraphicsClear(this.snapGuides)
+    } catch {
+      /* graphics already destroyed */
+    }
+  }
+
+  private updateSnapGuides(result: LayerSnapResult, viewport: EngineSize) {
+    if (this.disposed) return
+    try {
+      if (!safeGraphicsClear(this.snapGuides)) return
+
+      const showVertical = result.snapX === 'center'
+      const showHorizontal = result.snapY === 'center'
+      if (!showVertical && !showHorizontal) return
+
+      const { width: vw, height: vh } = viewport
+
+      if (showVertical) {
+        const x = vw / 2
+        this.snapGuides.moveTo(x, 0)
+        this.snapGuides.lineTo(x, vh)
+      }
+      if (showHorizontal) {
+        const y = vh / 2
+        this.snapGuides.moveTo(0, y)
+        this.snapGuides.lineTo(vw, y)
+      }
+
+      this.snapGuides.stroke({
+        width: 1,
+        color: SNAP_GUIDE_COLOR,
+        alpha: SNAP_GUIDE_ALPHA,
+      })
+    } catch {
+      /* graphics destroyed during teardown */
+    }
+  }
+
   private clearOverlay() {
     if (this.disposed) return
     if (this.borderPointerDownHandler) {
@@ -536,6 +617,7 @@ export class PixiTextLayerTransform {
       this.borderPointerDownHandler = null
     }
     try {
+      this.clearSnapGuides()
       this.clearOverlayGraphics()
     } catch {
       /* graphics already destroyed */

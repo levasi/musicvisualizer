@@ -11,6 +11,7 @@ import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
 import type { TextLayerTransformPatch } from '@/engine/pixi/PixiTextLayerTransform'
 import type { AudioReactiveState, VisualizerSettings } from '@/types/visualizer'
 import { usePreviewViewport } from '@/lib/hooks/usePreviewViewport'
+import { CanvasThirdsGrid } from '@/components/visualizer/CanvasThirdsGrid'
 
 export interface VisualizerPixiHandle {
   loadImage: (url: string, layerId?: string) => void
@@ -35,6 +36,8 @@ interface VisualizerPixiProps {
   transparent?: boolean
   className?: string
   layerSelection?: boolean
+  showThirdsGrid?: boolean
+  layerSnapEnabled?: boolean
   onLayerSelect?: (layerId: string | null) => void
   onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
 }
@@ -51,6 +54,8 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
       transparent,
       className,
       layerSelection,
+      showThirdsGrid = false,
+      layerSnapEnabled = false,
       onLayerSelect,
       onLayerTransform,
     },
@@ -61,9 +66,11 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     )
     const engineRef = useRef<PixiVisualEngine | null>(null)
     const settingsRef = useRef(settings)
+    const layerSnapEnabledRef = useRef(layerSnapEnabled)
     const onLayerSelectRef = useRef(onLayerSelect)
     const onLayerTransformRef = useRef(onLayerTransform)
     settingsRef.current = settings
+    layerSnapEnabledRef.current = layerSnapEnabled
     onLayerSelectRef.current = onLayerSelect
     onLayerTransformRef.current = onLayerTransform
 
@@ -118,6 +125,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
             ? (layerId, patch) => onLayerTransformRef.current?.(layerId, patch)
             : undefined,
         )
+        engine.setLayerSnapEnabled(!!layerSnapEnabledRef.current)
         engine.resize()
         engine.start()
         engineRef.current = engine
@@ -157,6 +165,10 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     }, [layerSelection])
 
     useEffect(() => {
+      engineRef.current?.setLayerSnapEnabled(!!layerSnapEnabled)
+    }, [layerSnapEnabled])
+
+    useEffect(() => {
       engineRef.current?.setSettings(settings)
     }, [settings])
 
@@ -180,11 +192,14 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         className={`preview-viewport preview-viewport--size-container visualizer-pixi ${transparent ? 'bg-transparent' : ''} ${layerSelection ? 'visualizer-pixi--selectable' : ''} ${className ?? ''}`}
         aria-label="Music visualizer preview"
       >
-        <div
-          ref={boxRef}
-          className="preview-canvas-box preview-canvas-box--formatted"
-          style={boxStyle}
-        />
+        <div className="relative shrink-0">
+          <div
+            ref={boxRef}
+            className="preview-canvas-box preview-canvas-box--formatted"
+            style={boxStyle}
+          />
+          {showThirdsGrid ? <CanvasThirdsGrid /> : null}
+        </div>
       </div>
     )
   },

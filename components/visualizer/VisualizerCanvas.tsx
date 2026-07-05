@@ -11,6 +11,7 @@ import {
 import { renderPreset } from '@/components/visualizer/presets'
 import type { AnalyserFrame, LegacyVisualizerPreset, VisualizerSettings } from '@/types/visualizer'
 import { usePreviewViewport } from '@/lib/hooks/usePreviewViewport'
+import { CanvasThirdsGrid } from '@/components/visualizer/CanvasThirdsGrid'
 
 export interface VisualizerCanvasHandle {
   getCanvas: () => HTMLCanvasElement | null
@@ -24,6 +25,7 @@ interface VisualizerCanvasProps {
   frame: AnalyserFrame | null
   isPlaying: boolean
   albumImageUrl?: string | null
+  showThirdsGrid?: boolean
   className?: string
 }
 
@@ -31,7 +33,7 @@ const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 
 
 export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCanvasProps>(
   function VisualizerCanvas(
-    { preset, settings, frame, isPlaying, albumImageUrl, className },
+    { preset, settings, frame, isPlaying, albumImageUrl, showThirdsGrid = false, className },
     ref,
   ) {
     const { viewportRef, boxRef, boxStyle, boxSize, isReady, updateSize } = usePreviewViewport(
@@ -127,20 +129,23 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
         ref={viewportRef}
         className={`preview-viewport preview-viewport--size-container visualizer-canvas-container ${className ?? ''}`}
       >
-        <div
-          ref={boxRef}
-          className="preview-canvas-box preview-canvas-box--formatted"
-          style={{
-            ...boxStyle,
-            backgroundColor: settings.backgroundColor,
-            backgroundImage: settings.backgroundImage
-              ? `url(${settings.backgroundImage})`
-              : undefined,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
-        >
-          <canvas ref={canvasRef} className="block w-full h-full" aria-label="Music visualizer canvas" />
+        <div className="relative shrink-0">
+          <div
+            ref={boxRef}
+            className="preview-canvas-box preview-canvas-box--formatted"
+            style={{
+              ...boxStyle,
+              backgroundColor: settings.backgroundColor,
+              backgroundImage: settings.backgroundImage
+                ? `url(${settings.backgroundImage})`
+                : undefined,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          >
+            <canvas ref={canvasRef} className="block w-full h-full" aria-label="Music visualizer canvas" />
+          </div>
+          {showThirdsGrid ? <CanvasThirdsGrid /> : null}
         </div>
       </div>
     )

@@ -289,6 +289,26 @@ export function useAudioAnalyzer(options?: {
     return audioRef.current
   }, [])
 
+  const cacheAudioFromUrl = useCallback(
+    async (url: string, name?: string): Promise<boolean> => {
+      try {
+        const res = await fetch(url)
+        if (!res.ok) return false
+        const blob = await res.blob()
+        const resolvedName =
+          name ??
+          lastSourceFileRef.current?.name ??
+          url.split('/').pop()?.split('?')[0] ??
+          'audio'
+        cachedAudioBlobRef.current = { blob, name: resolvedName }
+        return true
+      } catch {
+        return false
+      }
+    },
+    [],
+  )
+
   const loadFromUrl = useCallback(
     async (url: string, loadOptions?: { cacheName?: string }): Promise<void> => {
       const audio = audioRef.current ?? (await waitForAudioElement())
@@ -311,11 +331,16 @@ export function useAudioAnalyzer(options?: {
           duration: audio.duration || prev.duration,
           isReady: true,
         }))
+        if (!cachedAudioBlobRef.current) {
+          await cacheAudioFromUrl(url, loadOptions?.cacheName)
+        }
         return
       }
 
       loadedUrlRef.current = url
-      lastSourceFileRef.current = null
+      if (!url.startsWith('blob:')) {
+        lastSourceFileRef.current = null
+      }
 
       audio.pause()
       setState((prev) => ({
@@ -360,20 +385,11 @@ export function useAudioAnalyzer(options?: {
         audio.load()
       })
 
-      if (lastSourceFileRef.current || url.startsWith('blob:')) return
-
-      try {
-        const res = await fetch(url)
-        if (!res.ok) return
-        const blob = await res.blob()
-        const name =
-          loadOptions?.cacheName ?? url.split('/').pop()?.split('?')[0] ?? 'audio'
-        cachedAudioBlobRef.current = { blob, name }
-      } catch {
-        cachedAudioBlobRef.current = null
+      if (!lastSourceFileRef.current) {
+        await cacheAudioFromUrl(url, loadOptions?.cacheName)
       }
     },
-    [waitForAudioElement, initAudioGraph],
+    [waitForAudioElement, initAudioGraph, cacheAudioFromUrl],
   )
 
   const loadFromFile = useCallback(
@@ -383,7 +399,7 @@ export function useAudioAnalyzer(options?: {
       cachedAudioBlobRef.current = { blob: file, name: file.name }
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
       objectUrlRef.current = URL.createObjectURL(file)
-      await loadFromUrl(objectUrlRef.current)
+      await loadFromUrl(objectUrlRef.current, { cacheName: file.name })
     },
     [loadFromUrl],
   )
@@ -455,19 +471,13 @@ export function useAudioAnalyzer(options?: {
       return { blob: lastSourceFileRef.current, name: lastSourceFileRef.current.name }
     }
     if (cachedAudioBlobRef.current) return cachedAudioBlobRef.current
+
     const audio = audioRef.current
-    if (!audio?.src || audio.src.startsWith('blob:')) return null
-    try {
-      const res = await fetch(audio.src)
-      if (!res.ok) return null
-      const blob = await res.blob()
-      const name = audio.src.split('/').pop()?.split('?')[0] || 'audio'
-      cachedAudioBlobRef.current = { blob, name }
-      return cachedAudioBlobRef.current
-    } catch {
-      return null
-    }
-  }, [])
+    if (!audio?.src) return null
+
+    const cached = await cacheAudioFromUrl(audio.src)
+    return cached ? cachedAudioBlobRef.current : null
+  }, [cacheAudioFromUrl])
 
   const dispose = useCallback(() => {
     pause()

@@ -16,13 +16,15 @@ import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar } from '@/components/editor/EditorSidebar'
 import { EditorExportPanel } from '@/components/editor/EditorExportPanel'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
-import { EditorCanvasTools, EditorSpectrumToggle } from '@/components/editor/EditorCanvasTools'
+import { EditorCanvasTools, EditorCanvasRightTools } from '@/components/editor/EditorCanvasTools'
 import { EditorPlaybackChrome } from '@/components/editor/EditorPlaybackChrome'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
 import { useVisualizerSettings, type VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
 import { useMobileDetection } from '@/lib/hooks/useMobileDetection'
 import { useSpectrumPanelVisible } from '@/lib/hooks/useSpectrumPanelVisible'
+import { useThirdsGridVisible } from '@/lib/hooks/useThirdsGridVisible'
+import { useLayerSnapEnabled } from '@/lib/hooks/useLayerSnapEnabled'
 import { cn } from '@/lib/utils'
 
 function MobileEditorNotice() {
@@ -121,6 +123,8 @@ function DesktopEditor() {
   const [visualizerReady, setVisualizerReady] = useState(false)
   const [audioFileName, setAudioFileName] = useState(DEFAULT_TRACK_NAME)
   const { visible: spectrumVisible, toggle: toggleSpectrumVisible } = useSpectrumPanelVisible()
+  const { visible: thirdsGridVisible, toggle: toggleThirdsGridVisible } = useThirdsGridVisible()
+  const { enabled: layerSnapEnabled, toggle: toggleLayerSnapEnabled } = useLayerSnapEnabled()
 
   const readFrequencyFrame = useCallback(() => {
     return visualizerRef.current?.getFrequencyFrame() ?? null
@@ -135,6 +139,7 @@ function DesktopEditor() {
       visualizerRef.current?.loadSettings(next)
       await visualizerRef.current?.applyProject(project)
       setHasAudio(!!project.audio)
+      setAudioFileName(project.audio?.name ?? DEFAULT_TRACK_NAME)
     },
     [loadSettingsWithRef, setPreset],
   )
@@ -158,6 +163,7 @@ function DesktopEditor() {
     sourceTemplateId,
     isForkedBuiltinTemplate,
     markDirty,
+    noteSettingsChange,
     toggleMenu,
     save: saveProject,
     renameProjectById,
@@ -197,9 +203,9 @@ function DesktopEditor() {
         typeof partial === 'function' ? partial(settingsRef.current) : partial,
       )
       loadSettingsWithRef(next)
-      markDirty()
+      noteSettingsChange(next)
     },
-    [loadSettingsWithRef, markDirty],
+    [loadSettingsWithRef, noteSettingsChange],
   )
 
   const onLayerImage = useCallback(({ layerId, url }: { layerId: string; url: string }) => {
@@ -323,6 +329,8 @@ function DesktopEditor() {
                   settings={settings}
                   showControls={false}
                   className="h-full min-h-0"
+                  showThirdsGrid={thirdsGridVisible}
+                  layerSnapEnabled={layerSnapEnabled}
                   onReady={() => setVisualizerReady(true)}
                   onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
                   onLayerTransform={(layerId, patch) => {
@@ -339,9 +347,13 @@ function DesktopEditor() {
                   </div>
                 ) : null}
               </div>
-              <EditorSpectrumToggle
-                visible={spectrumVisible}
-                onToggle={toggleSpectrumVisible}
+              <EditorCanvasRightTools
+                spectrumVisible={spectrumVisible}
+                onToggleSpectrum={toggleSpectrumVisible}
+                thirdsGridVisible={thirdsGridVisible}
+                onToggleThirdsGrid={toggleThirdsGridVisible}
+                layerSnapEnabled={layerSnapEnabled}
+                onToggleLayerSnap={toggleLayerSnapEnabled}
               />
             </div>
           </div>

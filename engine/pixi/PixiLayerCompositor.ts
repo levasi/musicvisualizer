@@ -104,9 +104,33 @@ export class PixiLayerCompositor {
         }
         return null
       },
+      getSelectionBounds: (layerId) => this.getLayerSelectionBounds(layerId),
       getLayer: (layerId) => this.getSelectableLayerTransform(layerId),
       getViewport: () => this.lastCtx?.size ?? { width: 1, height: 1 },
     })
+  }
+
+  setLayerSnapEnabled(enabled: boolean) {
+    this.textTransform.setSnapEnabled(enabled)
+  }
+
+  private getLayerSelectionBounds(layerId: string): SelectionBounds | null {
+    const ctx = this.lastCtx
+    if (!ctx) return null
+
+    const spriteEntry = this.layerSprites.get(layerId)
+    if (spriteEntry?.sprite.visible) {
+      return this.getSpriteSelectionBounds(spriteEntry, ctx)
+    }
+
+    const renderer = this.circularBarsLayers.get(layerId)
+    if (renderer) {
+      const bounds = renderer.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) return null
+      return bounds
+    }
+
+    return null
   }
 
   setLayerSelection(

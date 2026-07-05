@@ -234,6 +234,10 @@ export class PixiVisualEngine {
     }
   }
 
+  setLayerSnapEnabled(enabled: boolean) {
+    this.compositor.setLayerSnapEnabled(enabled)
+  }
+
   private wrapLayerTransform(
     onTransform?: (layerId: string, patch: TextLayerTransformPatch) => void,
   ) {
