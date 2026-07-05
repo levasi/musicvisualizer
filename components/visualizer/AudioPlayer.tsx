@@ -27,6 +27,7 @@ interface AudioPlayerProps {
   onVolumeChange: (value: number) => void
   onToggleMute: () => void
   hasAudio?: boolean
+  showUploadPrompt?: boolean
   onUploadAudio?: () => void
 }
 
@@ -188,6 +189,7 @@ export function AudioPlayer({
   onVolumeChange,
   onToggleMute,
   hasAudio = true,
+  showUploadPrompt = false,
   onUploadAudio,
 }: AudioPlayerProps) {
   const [volumeOpen, setVolumeOpen] = useState(false)
@@ -247,15 +249,30 @@ export function AudioPlayer({
           </Button>
 
           {hasAudio ? (
-            <Slider
-              className="flex-1 min-w-0"
-              min={0}
-              max={100}
-              step={1}
-              value={[progress * 100]}
-              disabled={!isReady}
-              onValueChange={onSeekChange}
-            />
+            <>
+              <Slider
+                className="flex-1 min-w-0"
+                min={0}
+                max={100}
+                step={1}
+                value={[progress * 100]}
+                disabled={!isReady}
+                onValueChange={onSeekChange}
+              />
+              {showUploadPrompt ? (
+                <Button
+                  type="button"
+                  variant="cta"
+                  size="sm"
+                  appButton="audio-upload-open-tab"
+                  className="shrink-0"
+                  onClick={onUploadAudio}
+                >
+                  <Music className="size-3.5" aria-hidden />
+                  Upload audio
+                </Button>
+              ) : null}
+            </>
           ) : (
             <div
               className="flex flex-1 min-w-0 items-center justify-center gap-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2"

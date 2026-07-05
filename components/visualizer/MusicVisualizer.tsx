@@ -25,7 +25,7 @@ import type { ImageLayer } from '@/types/layers'
 import { updateLayer } from '@/utils/layers'
 import { createEmptyReactive } from '@/utils/audioAnalysis'
 import type { MusicVisualizerProject } from '@/types/project'
-import { DEFAULT_TRACK_NAME } from '@/utils/defaultTrack'
+import { getDefaultTrackByUrl } from '@/utils/defaultTracks'
 import { projectAudioToFile } from '@/utils/projectFile'
 import { cloneVisualizerSettings } from '@/utils/settingsClone'
 import { useVisualizerSettings } from '@/lib/hooks/useVisualizerSettings'
@@ -230,9 +230,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       async (url: string, displayName?: string) => {
         setFileName(
           displayName ??
-            (url.includes('reverent-bit')
-              ? DEFAULT_TRACK_NAME
-              : (url.split('/').pop() ?? 'Remote track')),
+            getDefaultTrackByUrl(url)?.name ??
+            (url.split('/').pop() ?? 'Remote track'),
         )
         audioReactiveRef.current.reset()
         await analyzerRef.current.loadFromUrl(url)

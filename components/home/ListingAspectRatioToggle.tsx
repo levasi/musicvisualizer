@@ -38,7 +38,6 @@ export function ListingAspectRatioToggle({
       role="group"
       aria-label="Preview aspect ratio"
     >
-      <span className="text-xs text-muted-foreground">Preview</span>
       <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/30">
         {LISTING_ASPECT_RATIO_OPTIONS.map((option) => {
           const active = value === option.value

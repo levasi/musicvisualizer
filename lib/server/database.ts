@@ -40,6 +40,27 @@ function migrateProjectsSchema(database: Database.Database) {
   if (!names.has('source_template_id')) {
     database.exec(`ALTER TABLE projects ADD COLUMN source_template_id TEXT`)
   }
+  if (!names.has('published')) {
+    database.exec(`ALTER TABLE projects ADD COLUMN published INTEGER NOT NULL DEFAULT 0`)
+  }
+  if (!names.has('catalog_description')) {
+    database.exec(`ALTER TABLE projects ADD COLUMN catalog_description TEXT`)
+  }
+  if (!names.has('catalog_category')) {
+    database.exec(`ALTER TABLE projects ADD COLUMN catalog_category TEXT`)
+  }
+  if (!names.has('catalog_tags')) {
+    database.exec(`ALTER TABLE projects ADD COLUMN catalog_tags TEXT`)
+  }
+  if (!names.has('catalog_badge')) {
+    database.exec(`ALTER TABLE projects ADD COLUMN catalog_badge TEXT`)
+  }
+  if (!names.has('catalog_author')) {
+    database.exec(`ALTER TABLE projects ADD COLUMN catalog_author TEXT`)
+  }
+  if (!names.has('catalog_gradient')) {
+    database.exec(`ALTER TABLE projects ADD COLUMN catalog_gradient TEXT`)
+  }
 }
 
 function migrateUsersSchema(database: Database.Database) {

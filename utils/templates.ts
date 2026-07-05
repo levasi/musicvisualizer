@@ -1,6 +1,6 @@
 import type { MusicVisualizerProject } from '~/types/project'
-import type { VisualizerPreset } from '~/types/visualizer'
-import type { TemplateBadge, TemplateCategory } from '~/types/template'
+import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
+import type { CatalogTemplateMeta, TemplateBadge, TemplateCategory } from '~/types/template'
 import { validateTemplateDefinition } from '~/utils/validateTemplate'
 
 import whiteSnow from '@/content/templates/white-snow.json'
@@ -38,7 +38,22 @@ export interface UserStudioTemplate {
   createProject: () => MusicVisualizerProject
 }
 
-export type GalleryTemplate = StudioTemplate | UserStudioTemplate
+export interface CatalogStudioTemplate {
+  id: string
+  name: string
+  description: string
+  preset: VisualizerPreset
+  previewClass: string
+  category: TemplateCategory
+  tags: string[]
+  badge?: TemplateBadge
+  author?: string
+  source: 'catalog'
+  catalogId: string
+  settings: VisualizerSettings
+}
+
+export type GalleryTemplate = StudioTemplate | UserStudioTemplate | CatalogStudioTemplate
 
 export const TEMPLATE_CATEGORIES: { id: TemplateCategory | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -141,7 +156,29 @@ export function accountTemplateToGalleryTemplate(
   }
 }
 
+export function catalogMetaToGalleryTemplate(
+  entry: CatalogTemplateMeta & { settings: VisualizerSettings; preset: VisualizerPreset },
+): CatalogStudioTemplate {
+  return {
+    id: `catalog-${entry.id}`,
+    catalogId: entry.id,
+    name: entry.name,
+    description: entry.description,
+    preset: entry.preset,
+    previewClass: entry.previewClass,
+    category: entry.category,
+    tags: entry.tags,
+    settings: entry.settings,
+    source: 'catalog',
+    ...(entry.badge ? { badge: entry.badge } : {}),
+    ...(entry.author ? { author: entry.author } : {}),
+  }
+}
+
 export function getTemplateEditorHref(template: GalleryTemplate): string {
+  if (template.source === 'catalog') {
+    return `/editor?catalog=${template.catalogId}`
+  }
   if (template.source === 'user') {
     return `/editor?project=${template.projectId}`
   }

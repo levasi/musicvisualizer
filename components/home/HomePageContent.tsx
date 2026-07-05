@@ -22,7 +22,7 @@ export function HomePageContent() {
       <HomeHeader />
       <main className="flex-1">
         <HomeHero />
-        <FeatureHighlights />
+        {/* <FeatureHighlights /> */}
         <TemplatesGallery />
         <WhyCreators />
         <CommunityCreations />

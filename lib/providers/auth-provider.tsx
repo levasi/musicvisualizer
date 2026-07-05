@@ -2,12 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AuthUser } from '@/types/auth'
+import { isAppAdmin } from '@/utils/admin'
 
 interface AuthContextValue {
   user: AuthUser | null
   loaded: boolean
   pending: boolean
   isLoggedIn: boolean
+  isAdmin: boolean
   googleAuthConfigured: boolean
   fetchUser: () => Promise<void>
   signInWithGoogle: (redirect?: string) => void
@@ -69,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loaded,
       pending,
       isLoggedIn: !!user,
+      isAdmin: user ? isAppAdmin(user.email) || Boolean(user.isAdmin) : false,
       googleAuthConfigured,
       fetchUser,
       signInWithGoogle,

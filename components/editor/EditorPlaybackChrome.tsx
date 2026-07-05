@@ -13,6 +13,7 @@ interface EditorPlaybackChromeProps {
   spectrumBandHalfWidthLog: number
   spectrumVisible?: boolean
   hasAudio?: boolean
+  isDefaultAudio?: boolean
   onOpenAudioTab?: () => void
   onFrequencyBandsChange: (bands: SpectrumFrequencyBand[]) => void
   onSpectrumBandHalfWidthLogChange: (value: number) => void
@@ -30,6 +31,7 @@ export function EditorPlaybackChrome({
   spectrumBandHalfWidthLog,
   spectrumVisible = true,
   hasAudio = true,
+  isDefaultAudio = false,
   onOpenAudioTab,
   onFrequencyBandsChange,
   onSpectrumBandHalfWidthLogChange,
@@ -62,6 +64,7 @@ export function EditorPlaybackChrome({
         onVolumeChange={(value) => visualizerRef.current?.setPlaybackVolume?.(value)}
         onToggleMute={() => visualizerRef.current?.togglePlaybackMute?.()}
         hasAudio={hasAudio}
+        showUploadPrompt={isDefaultAudio}
         onUploadAudio={onOpenAudioTab}
       />
 

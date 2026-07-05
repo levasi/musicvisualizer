@@ -34,10 +34,32 @@ export interface TemplateDefinition {
   project: MusicVisualizerProject
 }
 
+export interface CatalogTemplateMeta {
+  id: string
+  name: string
+  description: string
+  category: TemplateCategory
+  tags: string[]
+  badge?: TemplateBadge
+  author?: string
+  previewClass: string
+  preset: string
+  savedAt: string
+}
+
 export interface AccountProjectMeta {
   id: string
   name: string
   savedAt: string
   kind: ProjectKind
   sourceTemplateId: string | null
+}
+
+export interface PublishTemplateCatalog {
+  description: string
+  category: TemplateCategory
+  tags: string[]
+  gradientClass: string
+  badge?: TemplateBadge
+  author?: string
 }

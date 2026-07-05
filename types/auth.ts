@@ -4,4 +4,5 @@ export interface AuthUser {
   name: string | null
   picture: string | null
   createdAt: string
+  isAdmin?: boolean
 }

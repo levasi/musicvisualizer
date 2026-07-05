@@ -2,6 +2,7 @@
 export function syncEditorProjectUrl(
   projectId: string | null,
   templateId?: string | null,
+  catalogId?: string | null,
 ): void {
   if (typeof window === 'undefined') return
 
@@ -11,12 +12,19 @@ export function syncEditorProjectUrl(
   if (projectId) {
     url.searchParams.set('project', projectId)
     url.searchParams.delete('template')
+    url.searchParams.delete('catalog')
+  } else if (catalogId) {
+    url.searchParams.set('catalog', catalogId)
+    url.searchParams.delete('project')
+    url.searchParams.delete('template')
   } else if (templateId) {
     url.searchParams.set('template', templateId)
     url.searchParams.delete('project')
+    url.searchParams.delete('catalog')
   } else {
     url.searchParams.delete('project')
     url.searchParams.delete('template')
+    url.searchParams.delete('catalog')
   }
 
   const next = `${path}${url.search}${url.hash}`

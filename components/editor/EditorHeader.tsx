@@ -13,6 +13,7 @@ interface EditorHeaderProps {
   studioReady?: boolean
   isDirty: boolean
   isLoggedIn: boolean
+  isAdmin?: boolean
   authLoaded: boolean
   currentProjectId: string | null
   menuOpen: boolean
@@ -43,6 +44,7 @@ export function EditorHeader({
   studioReady = true,
   isDirty,
   isLoggedIn,
+  isAdmin = false,
   authLoaded,
   currentProjectId,
   menuOpen,
@@ -124,8 +126,8 @@ export function EditorHeader({
             onToggle={onToggleMenu}
             isForkedBuiltinTemplate={isForkedBuiltinTemplate}
             forkTemplateName={forkTemplateName}
-            onSaveAsTemplate={onSaveAsTemplate}
-            onExportTemplateJson={onExportTemplateJson}
+            onSaveAsTemplate={isAdmin ? onSaveAsTemplate : undefined}
+            onExportTemplateJson={isAdmin ? onExportTemplateJson : undefined}
             triggerClassName="border-border bg-muted/30 text-foreground/80 hover:bg-accent hover:text-foreground"
           />
 

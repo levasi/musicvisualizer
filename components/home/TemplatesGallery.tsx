@@ -1,10 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Play } from 'lucide-react'
-import { STUDIO_TEMPLATES, getTemplateEditorHref } from '@/utils/templates'
+import {
+  STUDIO_TEMPLATES,
+  catalogMetaToGalleryTemplate,
+  getTemplateEditorHref,
+  type GalleryTemplate,
+} from '@/utils/templates'
+import { listCatalogTemplates } from '@/utils/catalogTemplates'
 import { Badge } from '@/components/ui/badge'
 import { TemplatePreviewPixi } from '@/components/templates/TemplatePreviewPixi'
 import { ListingAspectRatioToggle } from '@/components/home/ListingAspectRatioToggle'
@@ -22,17 +28,46 @@ const BADGE_STYLES = {
   hot: 'bg-rose-500/90 text-white border-0',
 } as const
 
+function templatePreviewSettings(template: GalleryTemplate) {
+  if (template.source === 'catalog') return template.settings
+  return template.createProject().settings
+}
+
 export function TemplatesGallery() {
   const [listingAspectRatio, setListingAspectRatio] =
     useState<ListingAspectRatio>(DEFAULT_LISTING_ASPECT_RATIO)
+  const [catalogTemplates, setCatalogTemplates] = useState<
+    ReturnType<typeof catalogMetaToGalleryTemplate>[]
+  >([])
+
+  useEffect(() => {
+    let cancelled = false
+    void listCatalogTemplates()
+      .then((entries) => {
+        if (!cancelled) {
+          setCatalogTemplates(entries.map((entry) => catalogMetaToGalleryTemplate(entry)))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogTemplates([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const galleryTemplates = useMemo(
+    () => [...STUDIO_TEMPLATES, ...catalogTemplates],
+    [catalogTemplates],
+  )
 
   const previewSettingsById = useMemo(() => {
-    const map = new Map<string, ReturnType<(typeof STUDIO_TEMPLATES)[number]['createProject']>['settings']>()
-    for (const template of STUDIO_TEMPLATES) {
-      map.set(template.id, template.createProject().settings)
+    const map = new Map<string, ReturnType<typeof templatePreviewSettings>>()
+    for (const template of galleryTemplates) {
+      map.set(template.id, templatePreviewSettings(template))
     }
     return map
-  }, [])
+  }, [galleryTemplates])
 
   return (
     <section id="templates" className="py-20 sm:py-28 bg-background">
@@ -54,7 +89,7 @@ export function TemplatesGallery() {
         </div>
 
         <ul className={cn('grid gap-4 sm:gap-5', LISTING_TEMPLATE_GRID_CLASS)}>
-          {STUDIO_TEMPLATES.map((template, index) => {
+          {galleryTemplates.map((template, index) => {
             const previewSettings = previewSettingsById.get(template.id)
             if (!previewSettings) return null
 
@@ -90,6 +125,11 @@ export function TemplatesGallery() {
                         {template.badge}
                       </Badge>
                     ) : null}
+                    {template.source === 'catalog' ? (
+                      <Badge className="absolute top-3 right-3 text-[10px] font-semibold bg-violet-500/90 text-white border-0">
+                        Studio
+                      </Badge>
+                    ) : null}
                     <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                       <span className="flex size-12 items-center justify-center rounded-full bg-foreground/20 backdrop-blur-md border border-border">
                         <Play className="size-5 text-foreground ml-0.5" fill="currentColor" aria-hidden />
@@ -97,6 +137,9 @@ export function TemplatesGallery() {
                     </span>
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-2.5 pt-8 pointer-events-none">
                       <p className="text-sm font-medium text-white truncate">{template.name}</p>
+                      {template.description ? (
+                        <p className="text-[11px] text-white/70 truncate">{template.description}</p>
+                      ) : null}
                     </div>
                   </div>
                 </Link>

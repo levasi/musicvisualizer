@@ -4,7 +4,11 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useSearchParams } from 'next/navigation'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerSettings } from '@/types/visualizer'
-import { DEFAULT_TRACK_URL } from '@/utils/defaultTrack'
+import {
+  DEFAULT_TRACK_URL,
+  getDefaultTrack,
+  PRIMARY_DEFAULT_TRACK,
+} from '@/utils/defaultTracks'
 import { createProjectFromTemplate, getStudioTemplate } from '@/utils/templates'
 import { createEmptyProject } from '@/utils/defaultProject'
 import { mergeProjectSettings } from '@/utils/projectFile'
@@ -26,6 +30,7 @@ import { useMobileDetection } from '@/lib/hooks/useMobileDetection'
 import { useSpectrumPanelVisible } from '@/lib/hooks/useSpectrumPanelVisible'
 import { useThirdsGridVisible } from '@/lib/hooks/useThirdsGridVisible'
 import { useLayerSnapEnabled } from '@/lib/hooks/useLayerSnapEnabled'
+import { useAuth } from '@/lib/providers/auth-provider'
 import { cn } from '@/lib/utils'
 
 function MobileEditorNotice() {
@@ -82,8 +87,10 @@ function DesktopEditor() {
   const searchParams = useSearchParams()
   const templateId = searchParams.get('template')
   const projectId = searchParams.get('project')
-  const activeTemplateId = projectId ? null : templateId
+  const catalogId = searchParams.get('catalog')
+  const activeTemplateId = projectId || catalogId ? null : templateId
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
+  const { isAdmin } = useAuth()
 
   const starterProject = useMemo(
     () => (activeTemplateId ? createProjectFromTemplate(activeTemplateId) : createEmptyProject()),
@@ -121,6 +128,8 @@ function DesktopEditor() {
   }, [setPreset, starterProject.preset])
 
   const [hasAudio, setHasAudio] = useState(false)
+  const [isDefaultAudio, setIsDefaultAudio] = useState(false)
+  const [activeDefaultTrackId, setActiveDefaultTrackId] = useState<string | null>(null)
   const [sidebarTab, setSidebarTab] = useState<EditorSidebarTab>('layers')
   const [visualizerReady, setVisualizerReady] = useState(false)
   const [audioFileName, setAudioFileName] = useState('')
@@ -132,6 +141,18 @@ function DesktopEditor() {
     return visualizerRef.current?.getFrequencyFrame() ?? null
   }, [])
 
+  const applyDefaultTrack = useCallback(
+    async (trackId: string = PRIMARY_DEFAULT_TRACK.id) => {
+      const track = getDefaultTrack(trackId) ?? PRIMARY_DEFAULT_TRACK
+      await visualizerRef.current?.loadAudio(track.url)
+      setHasAudio(true)
+      setIsDefaultAudio(true)
+      setActiveDefaultTrackId(track.id)
+      setAudioFileName(track.name)
+    },
+    [],
+  )
+
   const applyLoadedProject = useCallback(
     async (project: MusicVisualizerProject) => {
       const next = mergeProjectSettings(project)
@@ -142,14 +163,14 @@ function DesktopEditor() {
       await visualizerRef.current?.applyProject(project)
       if (project.audio) {
         setHasAudio(true)
+        setIsDefaultAudio(false)
+        setActiveDefaultTrackId(null)
         setAudioFileName(project.audio.name)
       } else {
-        visualizerRef.current?.clearAudio()
-        setHasAudio(false)
-        setAudioFileName('')
+        await applyDefaultTrack()
       }
     },
-    [loadSettingsWithRef, setPreset],
+    [applyDefaultTrack, loadSettingsWithRef, setPreset],
   )
 
   const {
@@ -193,25 +214,33 @@ function DesktopEditor() {
     applyLoadedProject,
     initialTemplateId: activeTemplateId,
     initialProjectId: projectId,
+    initialCatalogId: catalogId,
     onNewProject: () => {
-      setHasAudio(false)
-      setAudioFileName('')
+      void applyDefaultTrack()
     },
   })
 
   const onFileSelect = useCallback(async (file: File) => {
     setHasAudio(true)
+    setIsDefaultAudio(false)
+    setActiveDefaultTrackId(null)
     setAudioFileName(file.name)
     markDirty()
     await visualizerRef.current?.loadFile(file)
   }, [markDirty])
 
+  const onDefaultTrackSelect = useCallback(
+    async (trackId: string) => {
+      if (trackId === activeDefaultTrackId) return
+      await applyDefaultTrack(trackId)
+    },
+    [activeDefaultTrackId, applyDefaultTrack],
+  )
+
   const onAudioRemove = useCallback(() => {
-    visualizerRef.current?.clearAudio()
-    setHasAudio(false)
-    setAudioFileName('')
+    void applyDefaultTrack()
     markDirty()
-  }, [markDirty])
+  }, [applyDefaultTrack, markDirty])
 
   const onSettingsPatch = useCallback(
     (partial: VisualizerSettingsPatch) => {
@@ -268,6 +297,7 @@ function DesktopEditor() {
         studioReady={studioReady}
         isDirty={isDirty}
         isLoggedIn={isLoggedIn}
+        isAdmin={isAdmin}
         authLoaded={authLoaded}
         currentProjectId={currentProjectId}
         menuOpen={menuOpen}
@@ -292,8 +322,8 @@ function DesktopEditor() {
         onRenameProject={(event) => renameProjectById(event.id, event.name)}
         onSetDraftName={setDraftProjectName}
         onSaveAs={startSaveAs}
-        onSaveAsTemplate={() => void saveAsTemplate()}
-        onExportTemplateJson={() => setExportDialogOpen(true)}
+        onSaveAsTemplate={isAdmin ? () => void saveAsTemplate() : undefined}
+        onExportTemplateJson={isAdmin ? () => setExportDialogOpen(true) : undefined}
         onOpenProject={(id) => void openProject(id)}
         onDelete={(event) => void removeProject(event.id, event.name)}
         onLogin={goToLogin}
@@ -318,10 +348,13 @@ function DesktopEditor() {
           audioPanel={
             <EditorAudioPanel
               hasAudio={hasAudio}
+              isDefaultAudio={isDefaultAudio}
+              activeDefaultTrackId={activeDefaultTrackId}
               audioFileName={audioFileName}
               projectBpm={settings.projectBpm}
               onAudioSelect={(file) => void onFileSelect(file)}
               onAudioRemove={onAudioRemove}
+              onDefaultTrackSelect={(trackId) => void onDefaultTrackSelect(trackId)}
               onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
             />
           }
@@ -370,13 +403,6 @@ function DesktopEditor() {
                     }))
                   }}
                 />
-                {!hasAudio ? (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                    <p className="text-sm text-muted-foreground bg-card/90 px-4 py-2 rounded-lg border border-border backdrop-blur">
-                      Upload audio to start the visual engine
-                    </p>
-                  </div>
-                ) : null}
               </div>
               <EditorCanvasRightTools
                 spectrumVisible={spectrumVisible}
@@ -392,6 +418,7 @@ function DesktopEditor() {
           <EditorPlaybackChrome
             visualizerRef={visualizerRef}
             hasAudio={hasAudio}
+            isDefaultAudio={isDefaultAudio}
             onOpenAudioTab={() => setSidebarTab('audio')}
             getFrame={readFrequencyFrame}
             frequencyBands={settings.frequencyBands}

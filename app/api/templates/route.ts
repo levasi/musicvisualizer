@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { ApiError } from '@/lib/server/api-error'
+import { isAppAdmin } from '@/lib/server/admin'
+import { parseCatalogPayload } from '@/lib/server/catalog'
 import { getDatabase } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
 import {
@@ -40,15 +43,40 @@ export async function POST(request: Request) {
     const body = await request.json()
     const project = parseProjectPayload(body?.project)
     const { sourceTemplateId } = parseSaveOptions(body)
+    const publish = Boolean(body?.publish)
+    const catalog = publish ? parseCatalogPayload(body?.catalog) : null
+
+    if (publish && !isAppAdmin(user.email)) {
+      throw new ApiError(403, 'Only admins can publish templates to the catalog')
+    }
+
     const data = serializeProject({ ...project, audio: null })
     const id = randomUUID()
 
     getDatabase()
       .prepare(
-        `INSERT INTO projects (id, user_id, name, saved_at, data, kind, source_template_id)
-         VALUES (?, ?, ?, ?, ?, 'template', ?)`,
+        `INSERT INTO projects (
+           id, user_id, name, saved_at, data, kind, source_template_id,
+           published, catalog_description, catalog_category, catalog_tags,
+           catalog_badge, catalog_author, catalog_gradient
+         )
+         VALUES (?, ?, ?, ?, ?, 'template', ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(id, user.id, project.name, project.savedAt, data, sourceTemplateId)
+      .run(
+        id,
+        user.id,
+        project.name,
+        project.savedAt,
+        data,
+        sourceTemplateId,
+        publish ? 1 : 0,
+        catalog?.description ?? null,
+        catalog?.category ?? null,
+        catalog ? JSON.stringify(catalog.tags) : null,
+        catalog?.badge ?? null,
+        catalog?.author ?? null,
+        catalog?.gradientClass ?? null,
+      )
 
     const row = getDatabase()
       .prepare(`SELECT id, name, saved_at, kind, source_template_id FROM projects WHERE id = ?`)

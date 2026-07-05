@@ -20,6 +20,7 @@ import { resolveSettingsAssets } from '@/utils/projectAssets'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateExport'
 import type { TemplateCategory } from '@/types/template'
+import { loadCatalogTemplate } from '@/utils/catalogTemplates'
 import { createProjectFromTemplate } from '@/utils/templates'
 import { syncEditorProjectUrl } from '@/utils/editorUrl'
 import {
@@ -68,6 +69,8 @@ export function useStudioProjects(options: {
   initialTemplateId?: string | null
   /** When set, load this saved account project or template */
   initialProjectId?: string | null
+  /** When set, load a published catalog template (public gallery) */
+  initialCatalogId?: string | null
 }) {
   const { user, isLoggedIn, loaded: authLoaded } = useAuth()
   const { openLogin } = useAuthUi()
@@ -647,6 +650,27 @@ export function useStudioProjects(options: {
     try {
       const pendingTemplateId = optionsRef.current.initialTemplateId
       const pendingProjectId = optionsRef.current.initialProjectId
+      const pendingCatalogId = optionsRef.current.initialCatalogId
+
+      if (pendingCatalogId) {
+        try {
+          const { project } = await loadCatalogTemplate(pendingCatalogId)
+          await optionsRef.current.applyLoadedProject(project)
+          setCurrentProjectId(null)
+          loadedProjectIdRef.current = null
+          setProjectName(project.name)
+          setSavedProjectName(null)
+          setSourceTemplateId(null)
+          setCurrentKind('project')
+          syncEditorProjectUrl(null, null, pendingCatalogId)
+          syncCleanSnapshot(project.preset, mergeProjectSettings(project))
+          setMessage(`Opened “${project.name}”.`)
+          studioInitialized.current = true
+          return
+        } catch {
+          setMessage('Could not open the requested template.', true)
+        }
+      }
 
       if (pendingProjectId && isLoggedIn) {
         try {
