@@ -116,11 +116,11 @@
   }
 
   html {
-    @apply antialiased font-sans bg-background;
+    @apply antialiased font-sans;
   }
 
   body {
-    @apply bg-background text-foreground font-sans overflow-x-hidden;
+    @apply bg-card text-foreground font-sans overflow-x-hidden;
   }
 
   button:not(:disabled) {

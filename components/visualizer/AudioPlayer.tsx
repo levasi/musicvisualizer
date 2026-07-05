@@ -5,7 +5,6 @@ import {
   Pause,
   Play,
   Repeat,
-  Settings2,
   SkipBack,
   SkipForward,
   Volume2,
@@ -111,7 +110,7 @@ export function AudioPlayer({
           className,
         )}
       >
-        <div className="flex items-center gap-3 min-w-0 mb-3">
+        <div className="flex items-center gap-3 min-w-0">
           <Slider
             className="flex-1 min-w-0 [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary [&_[data-slot=slider-thumb]]:size-3 [&_[data-slot=slider-thumb]]:border-primary/80"
             min={0}
@@ -198,17 +197,6 @@ export function AudioPlayer({
               aria-label="Volume"
               onValueChange={onVolumeSliderChange}
             />
-            <Button
-              type="button"
-              variant="onDark"
-              size="icon"
-              appButton="audio-settings"
-              className="text-white/40"
-              disabled
-              title="Settings"
-            >
-              <Settings2 className="size-4" />
-            </Button>
           </div>
         </div>
       </div>

@@ -11,6 +11,7 @@ interface EditorPlaybackChromeProps {
   visualizerRef: RefObject<MusicVisualizerHandle | null>
   frequencyBands: SpectrumFrequencyBand[]
   spectrumBandHalfWidthLog: number
+  spectrumVisible?: boolean
   onFrequencyBandsChange: (bands: SpectrumFrequencyBand[]) => void
   onSpectrumBandHalfWidthLogChange: (value: number) => void
   getFrame: () => {
@@ -25,6 +26,7 @@ export function EditorPlaybackChrome({
   visualizerRef,
   frequencyBands,
   spectrumBandHalfWidthLog,
+  spectrumVisible = true,
   onFrequencyBandsChange,
   onSpectrumBandHalfWidthLogChange,
   getFrame,
@@ -56,6 +58,7 @@ export function EditorPlaybackChrome({
         onToggleMute={() => visualizerRef.current?.togglePlaybackMute?.()}
       />
 
+      {spectrumVisible ? (
       <AudioFrequencyGraph
         theme="dark"
         getFrame={getFrame}
@@ -64,6 +67,7 @@ export function EditorPlaybackChrome({
         spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
         onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
       />
+      ) : null}
     </div>
   )
 }

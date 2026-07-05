@@ -1,6 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
+import { Activity } from 'lucide-react'
 import type { AspectRatio } from '@/types/visualizer'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
@@ -15,6 +16,8 @@ interface EditorCanvasToolsProps {
   isFullscreen?: boolean
   isFullscreenSupported?: boolean
   onToggleFullscreen?: () => void
+  spectrumVisible?: boolean
+  onToggleSpectrumVisible?: () => void
 }
 
 function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number }) {
@@ -63,6 +66,8 @@ export function EditorCanvasTools({
   isFullscreen = false,
   isFullscreenSupported = false,
   onToggleFullscreen,
+  spectrumVisible = true,
+  onToggleSpectrumVisible,
 }: EditorCanvasToolsProps) {
   const live = useVisualizerPoll(visualizerRef)
   const fullscreen = visualizerRef ? (live?.isFullscreen ?? false) : isFullscreen
@@ -70,57 +75,83 @@ export function EditorCanvasTools({
     ? (live?.isFullscreenSupported ?? false)
     : isFullscreenSupported
 
-  return (
-    <div
-      className="absolute top-3 left-3 z-30 flex flex-col gap-0.5 p-0.5 rounded-lg border border-border bg-muted/80"
-      role="toolbar"
-      aria-label="Canvas tools"
-    >
-      {ASPECT_RATIO_OPTIONS.map((option) => {
-        const active = value === option.value
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={active}
-            title={`${option.label} — ${option.description}`}
-            aria-label={`${option.label} — ${option.description}`}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              appBtn(`editor-aspect-ratio-${option.value.replace(':', '-')}`),
-              'inline-flex items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
-              active
-                ? 'bg-primary/35 text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent',
-            )}
-          >
-            <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
-          </button>
-        )
-      })}
+  const toolBtnClass = (active: boolean) =>
+    cn(
+      'inline-flex items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+      active
+        ? 'bg-primary/35 text-primary-foreground shadow-sm'
+        : 'text-muted-foreground hover:text-foreground hover:bg-accent',
+    )
 
-      {fullscreenSupported && onToggleFullscreen ? (
-        <>
-          <div className="mx-1.5 my-0.5 h-px bg-border" aria-hidden />
+  return (
+    <>
+      <div
+        className="flex flex-col gap-0.5 p-0.5 border-r border-border"
+        role="toolbar"
+        aria-label="Canvas tools"
+      >
+        {ASPECT_RATIO_OPTIONS.map((option) => {
+          const active = value === option.value
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active}
+              title={`${option.label} — ${option.description}`}
+              aria-label={`${option.label} — ${option.description}`}
+              onClick={() => onChange(option.value)}
+              className={cn(
+                appBtn(`editor-aspect-ratio-${option.value.replace(':', '-')}`),
+                toolBtnClass(active),
+              )}
+            >
+              <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
+            </button>
+          )
+        })}
+
+        {fullscreenSupported && onToggleFullscreen ? (
+          <>
+            <div className="mx-1.5 my-0.5 h-px bg-border" aria-hidden />
+            <button
+              type="button"
+              title={fullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
+              aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              aria-pressed={fullscreen}
+              onClick={onToggleFullscreen}
+              className={cn(
+                appBtn(fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
+                appBtn('editor-canvas-fullscreen'),
+                toolBtnClass(fullscreen),
+              )}
+            >
+              <FullscreenIcon exit={fullscreen} />
+            </button>
+          </>
+        ) : null}
+      </div>
+
+      {onToggleSpectrumVisible ? (
+        <div
+          className="preview-stage-toolbar z-30 flex flex-col gap-0.5 p-0.5 border-l border-border"
+          role="toolbar"
+          aria-label="Spectrum panel"
+        >
           <button
             type="button"
-            title={fullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
-            aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            aria-pressed={fullscreen}
-            onClick={onToggleFullscreen}
+            title={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
+            aria-label={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
+            aria-pressed={spectrumVisible}
+            onClick={onToggleSpectrumVisible}
             className={cn(
-              appBtn(fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
-              appBtn('editor-canvas-fullscreen'),
-              'inline-flex items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
-              fullscreen
-                ? 'bg-primary/35 text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent',
+              appBtn('editor-spectrum-panel-toggle'),
+              toolBtnClass(spectrumVisible),
             )}
           >
-            <FullscreenIcon exit={fullscreen} />
+            <Activity className="size-4" aria-hidden />
           </button>
-        </>
+        </div>
       ) : null}
-    </div>
+    </>
   )
 }

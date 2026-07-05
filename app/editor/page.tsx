@@ -22,6 +22,7 @@ import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
 import { useVisualizerSettings, type VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
 import { useMobileDetection } from '@/lib/hooks/useMobileDetection'
+import { useSpectrumPanelVisible } from '@/lib/hooks/useSpectrumPanelVisible'
 import { cn } from '@/lib/utils'
 
 function MobileEditorNotice() {
@@ -60,7 +61,7 @@ function EditorPageContent() {
   // Show loading during hydration to prevent SSR mismatch
   if (!isHydrated) {
     return (
-      <div className="studio-editor studio-shell h-dvh max-h-dvh flex items-center justify-center bg-background text-foreground">
+      <div className="studio-editor studio-shell h-dvh max-h-dvh flex items-center justify-center text-foreground">
         <div className="text-sm text-muted-foreground">Loading editor…</div>
       </div>
     )
@@ -119,6 +120,7 @@ function DesktopEditor() {
   const [hasAudio, setHasAudio] = useState(true)
   const [visualizerReady, setVisualizerReady] = useState(false)
   const [audioFileName, setAudioFileName] = useState(DEFAULT_TRACK_NAME)
+  const { visible: spectrumVisible, toggle: toggleSpectrumVisible } = useSpectrumPanelVisible()
 
   const readFrequencyFrame = useCallback(() => {
     return visualizerRef.current?.getFrequencyFrame() ?? null
@@ -228,7 +230,7 @@ function DesktopEditor() {
   const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
 
   return (
-    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden bg-background text-foreground">
+    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden text-foreground">
       <EditorHeader
         projectBusy={projectBusy}
         studioReady={studioReady}
@@ -306,12 +308,14 @@ function DesktopEditor() {
 
         <section className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
           <div className="studio-canvas-frame flex-[1.4] min-h-0 flex flex-col overflow-hidden">
-            <div className="flex-1 min-h-0 min-w-0 relative">
+            <div className="flex-1 min-h-0 min-w-0 relative flex">
               <EditorCanvasTools
                 value={settings.aspectRatio}
                 onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
                 visualizerRef={visualizerRef}
                 onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
+                spectrumVisible={spectrumVisible}
+                onToggleSpectrumVisible={toggleSpectrumVisible}
               />
               <MusicVisualizer
                 ref={visualizerRef}
@@ -345,6 +349,7 @@ function DesktopEditor() {
             onFrequencyBandsChange={onFrequencyBandsChange}
             spectrumBandHalfWidthLog={settings.spectrumBandHalfWidthLog}
             onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
+            spectrumVisible={spectrumVisible}
           />
         </section>
       </main>
