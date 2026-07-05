@@ -8,6 +8,7 @@ import {
   parseSaveOptions,
   rowToMeta,
   serializeProject,
+  assertUniqueProjectName,
   type ProjectRow,
 } from '@/lib/server/projects'
 import { requireUser } from '@/lib/server/session'
@@ -49,6 +50,8 @@ export async function PUT(request: Request, context: RouteContext) {
     const { kind, sourceTemplateId } = parseSaveOptions(body)
     const data = serializeProject(project)
 
+    assertUniqueProjectName(user.id, project.name, kind, id)
+
     const result = getDatabase()
       .prepare(
         `UPDATE projects SET name = ?, saved_at = ?, data = ?, kind = ?, source_template_id = ?
@@ -75,6 +78,14 @@ export async function PATCH(request: Request, context: RouteContext) {
     const body = await request.json()
     const name = typeof body?.name === 'string' ? body.name.trim() || 'Untitled project' : null
     if (!name) throw new ApiError(400, 'Name is required')
+
+    const existing = getDatabase()
+      .prepare(`SELECT kind FROM projects WHERE id = ? AND user_id = ?`)
+      .get(id, user.id) as { kind: string } | undefined
+    if (!existing) throw new ApiError(404, 'Project not found')
+
+    const kind = existing.kind === 'template' ? 'template' : 'project'
+    assertUniqueProjectName(user.id, name, kind, id)
 
     const result = getDatabase()
       .prepare(`UPDATE projects SET name = ? WHERE id = ? AND user_id = ?`)

@@ -21,6 +21,10 @@ import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateE
 import type { TemplateCategory } from '@/types/template'
 import { createProjectFromTemplate } from '@/utils/templates'
 import { syncEditorProjectUrl } from '@/utils/editorUrl'
+import {
+  duplicateProjectNameMessage,
+  findDuplicateProjectName,
+} from '@/utils/projectName'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
@@ -200,6 +204,26 @@ export function useStudioProjects(options: {
         sourceTemplateId,
       }
       const existingId = asNew ? null : (currentProjectId ?? loadedProjectIdRef.current)
+
+      if (saveOptions.kind === 'project') {
+        let knownProjects = projects.filter((entry) => (entry.kind ?? 'project') === 'project')
+        if (knownProjects.length === 0) {
+          try {
+            knownProjects = (await listAccountProjects()).filter(
+              (entry) => (entry.kind ?? 'project') === 'project',
+            )
+          } catch {
+            // Server enforces uniqueness if the list could not be loaded.
+          }
+        }
+        const duplicate = findDuplicateProjectName(knownProjects, project.name, {
+          excludeId: existingId,
+        })
+        if (duplicate) {
+          throw new Error(duplicateProjectNameMessage(project.name))
+        }
+      }
+
       if (!existingId) {
         const meta = await saveProjectToAccount(project, saveOptions)
         setCurrentProjectId(meta.id)
@@ -221,7 +245,7 @@ export function useStudioProjects(options: {
       syncEditorProjectUrl(existingId)
       return meta
     },
-    [currentProjectId, currentKind, rememberProject, sourceTemplateId],
+    [currentProjectId, currentKind, projects, rememberProject, sourceTemplateId],
   )
 
   const renameProjectById = useCallback(
@@ -232,6 +256,22 @@ export function useStudioProjects(options: {
       setBusy(true)
       setMessage(null)
       try {
+        let knownProjects = projects.filter((entry) => (entry.kind ?? 'project') === 'project')
+        if (knownProjects.length === 0) {
+          try {
+            knownProjects = (await listAccountProjects()).filter(
+              (entry) => (entry.kind ?? 'project') === 'project',
+            )
+          } catch {
+            // Server enforces uniqueness if the list could not be loaded.
+          }
+        }
+        const duplicate = findDuplicateProjectName(knownProjects, trimmed, { excludeId: id })
+        if (duplicate) {
+          setMessage(duplicateProjectNameMessage(trimmed), true)
+          return
+        }
+
         const meta = await renameProjectInAccount(id, trimmed)
         if (currentProjectId === id) {
           setProjectName(meta.name)
@@ -248,6 +288,7 @@ export function useStudioProjects(options: {
     [
       requireAuth,
       currentProjectId,
+      projects,
       menuOpen,
       refreshProjects,
       setMessage,

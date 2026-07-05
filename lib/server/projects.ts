@@ -2,6 +2,8 @@ import type { MusicVisualizerProject } from '@/types/project'
 import type { ProjectKind } from '@/types/template'
 import { PROJECT_FILE_VERSION } from '@/types/project'
 import { ApiError } from './api-error'
+import { getDatabase } from './database'
+import { normalizeProjectName } from '@/utils/projectName'
 
 const MAX_PROJECT_BYTES = 100 * 1024 * 1024
 
@@ -76,6 +78,38 @@ export function parseSaveOptions(body: unknown): {
       ? raw.sourceTemplateId.trim()
       : null
   return { kind, sourceTemplateId }
+}
+
+export function assertUniqueProjectName(
+  userId: string,
+  name: string,
+  kind: ProjectKind,
+  excludeId?: string | null,
+): void {
+  const normalized = normalizeProjectName(name).toLowerCase()
+  const row = excludeId
+    ? (getDatabase()
+        .prepare(
+          `SELECT id FROM projects
+           WHERE user_id = ? AND kind = ? AND LOWER(TRIM(name)) = ? AND id != ?
+           LIMIT 1`,
+        )
+        .get(userId, kind, normalized, excludeId) as { id: string } | undefined)
+    : (getDatabase()
+        .prepare(
+          `SELECT id FROM projects
+           WHERE user_id = ? AND kind = ? AND LOWER(TRIM(name)) = ?
+           LIMIT 1`,
+        )
+        .get(userId, kind, normalized) as { id: string } | undefined)
+
+  if (row) {
+    const label = kind === 'template' ? 'template' : 'project'
+    throw new ApiError(
+      409,
+      `A ${label} named “${normalizeProjectName(name)}” already exists. Choose a different name.`,
+    )
+  }
 }
 
 export function deserializeProject(data: string): MusicVisualizerProject {

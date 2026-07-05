@@ -7,6 +7,7 @@ import {
   parseSaveOptions,
   rowToMeta,
   serializeProject,
+  assertUniqueProjectName,
 } from '@/lib/server/projects'
 import { requireUser } from '@/lib/server/session'
 
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
     const { kind, sourceTemplateId } = parseSaveOptions(body)
     const data = serializeProject(project)
     const id = randomUUID()
+
+    assertUniqueProjectName(user.id, project.name, kind)
 
     getDatabase()
       .prepare(
