@@ -962,7 +962,7 @@ function LayersPanelInner({
                     disabled={isLayerAtDefaults(layer)}
                     onClick={(e) => clearAllLayerSettings(layer, e)}
                   >
-                    ×
+                    ↺
                   </button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

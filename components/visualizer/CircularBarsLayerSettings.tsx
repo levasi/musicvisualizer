@@ -199,142 +199,142 @@ export function CircularBarsLayerSettings({
       <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-      {(
-        [
-          ['innerRadius', 'Inner radius', 0.1, 0.8, 0.01, (v: number) => v.toFixed(2)],
-          ['maxBarLength', 'Bar length', 0.02, 0.3, 0.01, (v: number) => v.toFixed(2)],
-          ['barCount', 'Bar count', 16, 128, 1, (v: number) => String(Math.round(v))],
-          ['barWidth', 'Bar width', 0.5, 8, 0.1, (v: number) => v.toFixed(1)],
-          ['rotationSpeed', 'Spin speed', -20, 20, 0.5, (v: number) => `${v.toFixed(1)}°/s`],
-        ] as const
-      ).map(([key, label, min, max, step, format]) => (
-        <div key={key} className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+        {(
+          [
+            ['innerRadius', 'Inner radius', 0.1, 0.8, 0.01, (v: number) => v.toFixed(2)],
+            ['maxBarLength', 'Bar length', 0.02, 0.3, 0.01, (v: number) => v.toFixed(2)],
+            ['barCount', 'Bar count', 16, 128, 1, (v: number) => String(Math.round(v))],
+            ['barWidth', 'Bar width', 0.5, 8, 0.1, (v: number) => v.toFixed(1)],
+            ['rotationSpeed', 'Spin speed', -20, 20, 0.5, (v: number) => `${v.toFixed(1)}°/s`],
+          ] as const
+        ).map(([key, label, min, max, step, format]) => (
+          <div key={key} className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+            <span className="flex items-center justify-between gap-2 w-full">
+              <span>{label}</span>
+              <button
+                type="button"
+                className={layerFieldResetBtnClass}
+                title="Reset to default"
+                disabled={layer[key] === defaults[key]}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onPatch({ [key]: defaults[key] })
+                }}
+              >
+                ↺
+              </button>
+            </span>
+            <RangeWithTooltip
+              value={layer[key]}
+              min={min}
+              max={max}
+              step={step}
+              format={format}
+              onChange={(value) => onPatch({ [key]: value })}
+            />
+          </div>
+        ))}
+
+        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
           <span className="flex items-center justify-between gap-2 w-full">
-            <span>{label}</span>
+            <span>Bar rings</span>
             <button
               type="button"
               className={layerFieldResetBtnClass}
               title="Reset to default"
-              disabled={layer[key] === defaults[key]}
+              disabled={layer.ringCount === defaults.ringCount}
               onClick={(e) => {
                 e.stopPropagation()
-                onPatch({ [key]: defaults[key] })
+                onPatch({ ringCount: defaults.ringCount })
               }}
             >
               ↺
             </button>
           </span>
           <RangeWithTooltip
-            value={layer[key]}
-            min={min}
-            max={max}
-            step={step}
-            format={format}
-            onChange={(value) => onPatch({ [key]: value })}
+            value={layer.ringCount}
+            min={1}
+            max={12}
+            step={1}
+            format={(v) => String(Math.round(v))}
+            onChange={(value) => onPatch({ ringCount: Math.round(value) })}
           />
         </div>
-      ))}
-
-      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-        <span className="flex items-center justify-between gap-2 w-full">
-          <span>Bar rings</span>
-          <button
-            type="button"
-            className={layerFieldResetBtnClass}
-            title="Reset to default"
-            disabled={layer.ringCount === defaults.ringCount}
-            onClick={(e) => {
-              e.stopPropagation()
-              onPatch({ ringCount: defaults.ringCount })
-            }}
-          >
-            ↺
-          </button>
-        </span>
-        <RangeWithTooltip
-          value={layer.ringCount}
-          min={1}
-          max={12}
-          step={1}
-          format={(v) => String(Math.round(v))}
-          onChange={(value) => onPatch({ ringCount: Math.round(value) })}
-        />
-      </div>
       </div>
 
       <LayerOptionsSeparator studio={studio} />
 
       <div className={divideStack}>
-      <LayerParamWithAnimation
-        label="Scale"
-        layer={layer}
-        layerType="circularBars"
-        paramKey="scale"
-        frequencyBands={frequencyBands}
-        value={layer.scale}
-        defaultValue={defaults.scale}
-        min={0.25}
-        max={2}
-        step={0.05}
-        format={formatScaleValue}
-        resetBtnClass={layerFieldResetBtnClass}
-        onValueChange={(scale) => onPatch({ scale })}
-        onPatchModulations={onPatchModulations}
-      />
-
-      {(['offsetX', 'offsetY'] as const).map((paramKey) => (
         <LayerParamWithAnimation
-          key={paramKey}
-          label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
+          label="Scale"
           layer={layer}
           layerType="circularBars"
-          paramKey={paramKey}
+          paramKey="scale"
           frequencyBands={frequencyBands}
-          value={layer[paramKey]}
-          defaultValue={defaults[paramKey]}
-          min={-1}
-          max={1}
-          step={0.01}
-          format={formatOffsetValue}
+          value={layer.scale}
+          defaultValue={defaults.scale}
+          min={0.25}
+          max={2}
+          step={0.05}
+          format={formatScaleValue}
           resetBtnClass={layerFieldResetBtnClass}
-          onValueChange={(value) => onPatch({ [paramKey]: value })}
+          onValueChange={(scale) => onPatch({ scale })}
           onPatchModulations={onPatchModulations}
         />
-      ))}
 
-      <LayerParamWithAnimation
-        label="Rotation"
-        layer={layer}
-        layerType="circularBars"
-        paramKey="rotation"
-        frequencyBands={frequencyBands}
-        value={layer.rotation}
-        defaultValue={defaults.rotation}
-        min={0}
-        max={360}
-        step={1}
-        format={formatRotationValue}
-        resetBtnClass={layerFieldResetBtnClass}
-        onValueChange={(rotation) => onPatch({ rotation })}
-        onPatchModulations={onPatchModulations}
-      />
+        {(['offsetX', 'offsetY'] as const).map((paramKey) => (
+          <LayerParamWithAnimation
+            key={paramKey}
+            label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
+            layer={layer}
+            layerType="circularBars"
+            paramKey={paramKey}
+            frequencyBands={frequencyBands}
+            value={layer[paramKey]}
+            defaultValue={defaults[paramKey]}
+            min={-1}
+            max={1}
+            step={0.01}
+            format={formatOffsetValue}
+            resetBtnClass={layerFieldResetBtnClass}
+            onValueChange={(value) => onPatch({ [paramKey]: value })}
+            onPatchModulations={onPatchModulations}
+          />
+        ))}
 
-      <LayerParamWithAnimation
-        label="Opacity"
-        layer={layer}
-        layerType="circularBars"
-        paramKey="opacity"
-        frequencyBands={frequencyBands}
-        value={layer.opacity}
-        defaultValue={defaults.opacity}
-        min={0}
-        max={1}
-        step={0.01}
-        format={formatOpacityValue}
-        resetBtnClass={layerFieldResetBtnClass}
-        onValueChange={(opacity) => onPatch({ opacity })}
-        onPatchModulations={onPatchModulations}
-      />
+        <LayerParamWithAnimation
+          label="Rotation"
+          layer={layer}
+          layerType="circularBars"
+          paramKey="rotation"
+          frequencyBands={frequencyBands}
+          value={layer.rotation}
+          defaultValue={defaults.rotation}
+          min={0}
+          max={360}
+          step={1}
+          format={formatRotationValue}
+          resetBtnClass={layerFieldResetBtnClass}
+          onValueChange={(rotation) => onPatch({ rotation })}
+          onPatchModulations={onPatchModulations}
+        />
+
+        <LayerParamWithAnimation
+          label="Opacity"
+          layer={layer}
+          layerType="circularBars"
+          paramKey="opacity"
+          frequencyBands={frequencyBands}
+          value={layer.opacity}
+          defaultValue={defaults.opacity}
+          min={0}
+          max={1}
+          step={0.01}
+          format={formatOpacityValue}
+          resetBtnClass={layerFieldResetBtnClass}
+          onValueChange={(opacity) => onPatch({ opacity })}
+          onPatchModulations={onPatchModulations}
+        />
       </div>
     </div>
   )

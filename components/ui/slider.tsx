@@ -12,7 +12,7 @@ const sliderRangeClassName =
   "absolute rounded-none bg-gradient-to-r from-primary/85 to-primary data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full data-[orientation=vertical]:bg-gradient-to-t data-[orientation=vertical]:from-primary/85 data-[orientation=vertical]:to-primary left-0"
 
 const sliderThumbClassName =
-  "relative z-10 block size-3.5 shrink-0 cursor-pointer rounded-full border-2 border-primary/75 bg-background shadow-[0_1px_4px_rgba(0,0,0,0.3),0_0_10px_color-mix(in_oklch,var(--primary)_35%,transparent)] transition-[transform,box-shadow,border-color] duration-150 ease-out select-none after:absolute after:-inset-2.5 hover:scale-110 hover:border-primary hover:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_0_14px_color-mix(in_oklch,var(--primary)_50%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-105 disabled:pointer-events-none disabled:opacity-50"
+  "relative z-10 block size-3.5 shrink-0 cursor-pointer rounded-full border-2 border-primary/75 bg-background shadow-[0_1px_4px_rgba(0,0,0,0.3),0_0_10px_color-mix(in_oklch,var(--primary)_35%,transparent)] transition-[box-shadow,border-color] duration-150 ease-out select-none after:absolute after:-inset-2.5 hover:scale-110 hover:border-primary hover:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_0_14px_color-mix(in_oklch,var(--primary)_50%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-105 disabled:pointer-events-none disabled:opacity-50"
 
 type SliderVariant = "default" | "filled"
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Pause,
   Play,
@@ -83,6 +83,28 @@ function VolumeExpandControl({
   onToggleMute,
 }: VolumeExpandControlProps) {
   const iconClass = variant === 'studio' ? 'size-4' : 'size-5'
+  const [dragVolume, setDragVolume] = useState<number | null>(null)
+  const sliderVolume = dragVolume ?? displayVolume
+
+  useEffect(() => {
+    setDragVolume(null)
+  }, [muted])
+
+  useEffect(() => {
+    if (dragVolume === null) return
+    if (Math.abs(displayVolume - dragVolume) < 0.05) {
+      setDragVolume(null)
+    }
+  }, [displayVolume, dragVolume])
+
+  const handleVolumeChange = useCallback(
+    (values: number[]) => {
+      const value = values[0] ?? 0
+      setDragVolume(value)
+      onVolumeSliderChange(values)
+    },
+    [onVolumeSliderChange],
+  )
 
   return (
     <div
@@ -116,7 +138,7 @@ function VolumeExpandControl({
         }}
       >
         <span className="flex size-9 shrink-0 items-center justify-center">
-          {muted || displayVolume === 0 ? (
+          {muted || displayVolume < 0.5 ? (
             <VolumeX className={iconClass} />
           ) : (
             <Volume2 className={iconClass} />
@@ -139,11 +161,11 @@ function VolumeExpandControl({
             className="h-24"
             min={0}
             max={100}
-            step={1}
-            value={[displayVolume]}
+            step={0.1}
+            value={[sliderVolume]}
             disabled={!isReady}
             aria-label="Volume"
-            onValueChange={onVolumeSliderChange}
+            onValueChange={handleVolumeChange}
           />
         </div>
       </button>
@@ -173,10 +195,7 @@ export function AudioPlayer({
   const [volumeOpen, setVolumeOpen] = useState(false)
   const volumeRootRef = useRef<HTMLDivElement | null>(null)
 
-  const displayVolume = useMemo(() => {
-    if (muted) return 0
-    return Math.round(volume * 100)
-  }, [muted, volume])
+  const displayVolume = muted ? 0 : volume * 100
 
   const onSeekChange = useCallback(
     (values: number[]) => {
