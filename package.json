@@ -9,9 +9,15 @@
     "validate:templates": "npx tsx scripts/export-builtin-templates.ts",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "setup:env": "node scripts/setup-env.mjs"
+    "setup:env": "node scripts/setup-env.mjs",
+    "remotion:studio": "remotion studio remotion/index.tsx",
+    "remotion:render": "remotion render remotion/index.tsx"
   },
   "dependencies": {
+    "@remotion/cli": "^4.0.484",
+    "@remotion/media": "^4.0.484",
+    "@remotion/media-utils": "^4.0.484",
+    "@remotion/web-renderer": "^4.0.484",
     "@tailwindcss/postcss": "^4.3.2",
     "better-sqlite3": "^12.10.0",
     "class-variance-authority": "^0.7.1",
@@ -27,6 +33,7 @@
     "radix-ui": "^1.6.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "remotion": "^4.0.484",
     "shadcn": "^4.12.0",
     "tailwind-merge": "^3.6.0",
     "three": "^0.184.0",

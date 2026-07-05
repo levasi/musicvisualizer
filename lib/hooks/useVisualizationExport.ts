@@ -2,28 +2,39 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createExportRecorder } from '@/engine/export/ExportRecorder'
-import { downloadBlob, sanitizeFilename } from '@/utils/download'
+import { useRemotionExport, type ExportStatus } from '@/lib/hooks/useRemotionExport'
+import type { VideoExportOptions } from '@/types/export'
+import { saveExportBlob } from '@/utils/exportSave'
+import { saveExportLocation } from '@/utils/exportLocationStore'
+import { appendExportHistory } from '@/utils/exportHistory'
+import { saveRememberedExportSettings } from '@/utils/exportSettings'
+import { sanitizeFilename } from '@/utils/download'
+import { getExportErrorMessage } from '@/utils/exportErrors'
 
-export type ExportStatus = 'idle' | 'recording' | 'processing'
+export type { ExportStatus }
 
-export function useVisualizationExport(options: {
+function useMediaRecorderExport(options: {
   getCanvas: () => HTMLCanvasElement | null
   getAudioElement: () => HTMLAudioElement | null
-  getTrackTitle: () => string
   isReady: () => boolean
   play: () => Promise<void>
   pause: () => void
-  restart: () => void
   seekStart: () => void
+  enabled: boolean
 }) {
   const [status, setStatus] = useState<ExportStatus>('idle')
   const statusRef = useRef<ExportStatus>('idle')
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
   const setExportStatus = useCallback((next: ExportStatus) => {
     statusRef.current = next
     setStatus(next)
+  }, [])
+
+  const clearSuccessMessage = useCallback(() => {
+    setSuccessMessage(null)
   }, [])
 
   const recorderRef = useRef<ReturnType<typeof createExportRecorder> | null>(null)
@@ -38,88 +49,143 @@ export function useVisualizationExport(options: {
   }, [])
 
   const watchProgress = useCallback(
-    (audio: HTMLAudioElement) => {
+    (audio: HTMLAudioElement, trimEndSec: number) => {
       clearProgressTimer()
       progressTimerRef.current = setInterval(() => {
-        if (audio.duration > 0) {
-          setProgress(audio.currentTime / audio.duration)
-        }
+        const span = Math.max(0.001, trimEndSec)
+        setProgress(Math.min(1, audio.currentTime / span))
       }, 100)
     },
     [clearProgressTimer],
   )
 
-  const exportFullVideo = useCallback(async () => {
-    if (statusRef.current !== 'idle') return
-    const canvas = options.getCanvas()
-    const audio = options.getAudioElement()
-    if (!canvas) {
-      setError('Visualizer canvas is not ready.')
-      return
-    }
-    if (!audio || !options.isReady()) {
-      setError('Load audio before exporting.')
-      return
-    }
-
-    setError(null)
-    setExportStatus('recording')
-    setProgress(0)
-
-    const recorder = createExportRecorder({
-      getCanvas: options.getCanvas,
-      getAudioElement: options.getAudioElement,
-    })
-    recorderRef.current = recorder
-
-    try {
-      options.seekStart()
-      options.pause()
-      audio.currentTime = 0
-      await new Promise((r) => setTimeout(r, 150))
-
-      recorder.startRecording({ fps: 30, format: 'webm' })
-      watchProgress(audio)
-
-      await new Promise<void>((resolve) => {
-        stopResolveRef.current = resolve
-        const onEnded = () => {
-          audio.removeEventListener('ended', onEnded)
-          resolve()
-        }
-        audio.addEventListener('ended', onEnded)
-        options.play().catch(() => resolve())
-      })
-
-      setExportStatus('processing')
-      clearProgressTimer()
-
-      const blob = await recorder.stopRecording()
-      if (!blob || blob.size === 0) {
-        throw new Error('Recording produced an empty file.')
+  const exportFullVideo = useCallback(
+    async (exportOptions: VideoExportOptions) => {
+      if (!options.enabled || statusRef.current !== 'idle') return null
+      const canvas = options.getCanvas()
+      const audio = options.getAudioElement()
+      if (!canvas) {
+        setError('Visualizer canvas is not ready.')
+        return null
+      }
+      if (!audio || !options.isReady()) {
+        setError('Load audio before exporting.')
+        return null
       }
 
-      const ext = blob.type.includes('webm') ? 'webm' : 'mp4'
-      downloadBlob(blob, sanitizeFilename(options.getTrackTitle(), ext))
-      setProgress(1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Export failed.')
-      options.pause()
-    } finally {
-      clearProgressTimer()
-      recorderRef.current = null
-      setExportStatus('idle')
-      stopResolveRef.current = null
-    }
-  }, [clearProgressTimer, options, setExportStatus, watchProgress])
+      setError(null)
+      setSuccessMessage(null)
+      setExportStatus('recording')
+      setProgress(0)
+
+      const recorder = createExportRecorder({
+        getCanvas: options.getCanvas,
+        getAudioElement: options.getAudioElement,
+      })
+      recorderRef.current = recorder
+
+      const filename = sanitizeFilename(
+        exportOptions.filename.replace(/\.[^/.]+$/, ''),
+        'webm',
+      )
+
+      try {
+        options.pause()
+        audio.currentTime = exportOptions.trimStartSec
+        await new Promise((r) => setTimeout(r, 150))
+
+        recorder.startRecording({ fps: exportOptions.fps, format: 'webm' })
+        watchProgress(audio, exportOptions.trimEndSec)
+
+        await new Promise<void>((resolve) => {
+          stopResolveRef.current = resolve
+          const onEnded = () => {
+            audio.removeEventListener('ended', onEnded)
+            resolve()
+          }
+          const onTimeUpdate = () => {
+            if (audio.currentTime >= exportOptions.trimEndSec) {
+              audio.removeEventListener('timeupdate', onTimeUpdate)
+              audio.pause()
+              resolve()
+            }
+          }
+          audio.addEventListener('ended', onEnded)
+          audio.addEventListener('timeupdate', onTimeUpdate)
+          options.play().catch(() => resolve())
+        })
+
+        setExportStatus('processing')
+        clearProgressTimer()
+
+        const blob = await recorder.stopRecording()
+        if (!blob || blob.size === 0) {
+          throw new Error('Recording produced an empty file.')
+        }
+
+        const legacyExportId = `legacy-${Date.now()}`
+        const saveResult = await saveExportBlob(
+          blob,
+          filename,
+          exportOptions.destination === 'picker' ? exportOptions.fileHandle : null,
+          exportOptions.destination === 'picker' ? exportOptions.directoryHandle : null,
+          exportOptions.destination === 'picker' ? exportOptions.pickerDisplayPath : null,
+        )
+
+        if (saveResult.usedPicker) {
+          await saveExportLocation(legacyExportId, {
+            directoryHandle: exportOptions.directoryHandle ?? undefined,
+            fileHandle: saveResult.fileHandle,
+          })
+        }
+
+        if (exportOptions.rememberSettings) {
+          saveRememberedExportSettings(exportOptions)
+        }
+
+        appendExportHistory({
+          id: legacyExportId,
+          filename,
+          format: 'webm',
+          resolution: exportOptions.resolution,
+          fps: exportOptions.fps,
+          fileSizeBytes: blob.size,
+          durationSec: exportOptions.trimEndSec - exportOptions.trimStartSec,
+          savedAt: new Date().toISOString(),
+          destinationLabel: saveResult.destinationLabel,
+          savedViaPicker: saveResult.usedPicker,
+        })
+
+        const message = saveResult.usedPicker
+          ? `Saved to ${saveResult.destinationLabel}`
+          : `Saved to Downloads as ${filename}`
+
+        setProgress(1)
+        setSuccessMessage(message)
+        return { successMessage: message }
+      } catch (e) {
+        const message = getExportErrorMessage(e)
+        if (message) setError(message)
+        options.pause()
+        return null
+      } finally {
+        clearProgressTimer()
+        recorderRef.current = null
+        setExportStatus('idle')
+        stopResolveRef.current = null
+      }
+    },
+    [clearProgressTimer, options, setExportStatus, watchProgress],
+  )
 
   const stopExportEarly = useCallback(async () => {
-    if (statusRef.current !== 'recording') return
+    if (!options.enabled || statusRef.current !== 'recording') return
     options.pause()
     stopResolveRef.current?.()
   }, [options])
 
   useEffect(() => {
+    if (!options.enabled) return
     return () => {
       clearProgressTimer()
       if (statusRef.current === 'recording') {
@@ -133,8 +199,44 @@ export function useVisualizationExport(options: {
     status,
     progress,
     error,
+    successMessage,
+    clearSuccessMessage,
     exportFullVideo,
     stopExportEarly,
     isExporting: status !== 'idle',
   }
+}
+
+export function useVisualizationExport(options: {
+  getCanvas: () => HTMLCanvasElement | null
+  getAudioElement: () => HTMLAudioElement | null
+  getAudioBlob: () => Promise<{ blob: Blob; name: string } | null>
+  getSettings: () => import('@/types/visualizer').VisualizerSettings
+  isReady: () => boolean
+  play: () => Promise<void>
+  pause: () => void
+  restart: () => void
+  seekStart: () => void
+  preferRemotion?: boolean
+}) {
+  const preferRemotion = options.preferRemotion !== false
+
+  const remotion = useRemotionExport({
+    enabled: preferRemotion,
+    getSettings: options.getSettings,
+    getAudioBlob: options.getAudioBlob,
+    isReady: options.isReady,
+  })
+
+  const legacy = useMediaRecorderExport({
+    enabled: !preferRemotion,
+    getCanvas: options.getCanvas,
+    getAudioElement: options.getAudioElement,
+    isReady: options.isReady,
+    play: options.play,
+    pause: options.pause,
+    seekStart: options.seekStart,
+  })
+
+  return preferRemotion ? remotion : legacy
 }

@@ -43,7 +43,11 @@ function formatWhen(iso: string) {
 }
 
 function isConfirmDialogTarget(target: EventTarget | null) {
-  return target instanceof Element && !!target.closest('[data-confirm-dialog]')
+  return (
+    target instanceof Element &&
+    (!!target.closest('[data-confirm-dialog]') ||
+      !!target.closest('[data-duplicate-project-dialog]'))
+  )
 }
 
 export function ProjectMenu({

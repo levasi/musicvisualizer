@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback } from 'react'
-import { Slider } from '@/components/ui/slider'
+import { Slider, type SliderVariant } from '@/components/ui/slider'
 import { cn } from '@/lib/utils'
 
 interface DoubleRangeWithTooltipProps {
@@ -13,6 +13,8 @@ interface DoubleRangeWithTooltipProps {
   startLabel?: string
   endLabel?: string
   inputClass?: string
+  variant?: SliderVariant
+  disabled?: boolean
   onChange: (values: [number, number]) => void
 }
 
@@ -25,6 +27,8 @@ export function DoubleRangeWithTooltip({
   startLabel = 'Min',
   endLabel = 'Max',
   inputClass,
+  variant = 'filled',
+  disabled = false,
   onChange,
 }: DoubleRangeWithTooltipProps) {
   const [low, high] = values
@@ -67,9 +71,11 @@ export function DoubleRangeWithTooltip({
       </div>
       <Slider
         className={cn('w-full', inputClass)}
+        variant={variant}
         min={minValue}
         max={maxValue}
         step={stepValue}
+        disabled={disabled}
         value={[low, high]}
         onValueChange={onValueChange}
       />

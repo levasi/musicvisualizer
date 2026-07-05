@@ -298,7 +298,7 @@ function DesktopEditor() {
           exportPanel={
             <EditorExportPanel
               visualizerRef={visualizerRef}
-              onExport={() => void visualizerRef.current?.exportFullVideo()}
+              projectAspectRatio={settings.aspectRatio}
               onStopExport={() => void visualizerRef.current?.stopExportEarly()}
             />
           }

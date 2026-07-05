@@ -32,6 +32,7 @@ import { useVisualizerSettings } from '@/lib/hooks/useVisualizerSettings'
 import { useAudioAnalyzer } from '@/lib/hooks/useAudioAnalyzer'
 import { useAudioReactive } from '@/lib/hooks/useAudioReactive'
 import { useVisualizationExport, type ExportStatus } from '@/lib/hooks/useVisualizationExport'
+import type { VideoExportOptions } from '@/types/export'
 import { useFullscreenPreview } from '@/lib/hooks/useFullscreenPreview'
 import { VisualizerCanvas, type VisualizerCanvasHandle } from '@/components/visualizer/VisualizerCanvas'
 import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
@@ -63,6 +64,10 @@ export interface MusicVisualizerHandle extends VisualizerAPI {
   exportStatus: ExportStatus
   exportProgress: number
   exportError: string | null
+  exportSuccessMessage: string | null
+  clearExportSuccessMessage: () => void
+  supportsRemotionExport: boolean
+  getAudioDuration: () => number
   isExporting: boolean
   isReady: boolean
   state: import('@/lib/hooks/useAudioAnalyzer').AudioAnalyzerState
@@ -159,16 +164,16 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       status: exportStatus,
       progress: exportProgress,
       error: exportError,
-      exportFullVideo,
+      successMessage: exportSuccessMessage,
+      clearSuccessMessage: clearExportSuccessMessage,
+      exportFullVideo: runExport,
       stopExportEarly,
       isExporting,
     } = useVisualizationExport({
       getCanvas: getExportCanvas,
       getAudioElement: () => audioElRef.current,
-      getTrackTitle: () => {
-        const name = fileName.replace(/\.[^/.]+$/, '').trim()
-        return name || 'visualizer'
-      },
+      getAudioBlob: () => analyzerRef.current.getAudioBlob(),
+      getSettings: () => settingsRef.current,
       isReady: () => analyzer.state.isReady,
       play: () => analyzer.play(),
       pause: () => analyzer.pause(),
@@ -176,7 +181,15 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       seekStart: () => {
         if (audioElRef.current) audioElRef.current.currentTime = 0
       },
+      preferRemotion: useWebGL,
     })
+
+    const exportFullVideo = useCallback(
+      async (options: VideoExportOptions) => {
+        await runExport(options)
+      },
+      [runExport],
+    )
 
     const { isFullscreen, isSupported, toggle: toggleFullscreen } = useFullscreenPreview(previewRef)
 
@@ -545,6 +558,14 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         get exportError() {
           return exportError
         },
+        get exportSuccessMessage() {
+          return exportSuccessMessage
+        },
+        clearExportSuccessMessage,
+        get supportsRemotionExport() {
+          return useWebGL
+        },
+        getAudioDuration: () => analyzerRef.current.state.duration,
         get isExporting() {
           return isExporting
         },
@@ -583,6 +604,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         exportError,
         exportProgress,
         exportStatus,
+        exportSuccessMessage,
+        clearExportSuccessMessage,
         fileName,
         isExporting,
         isFullscreen,
@@ -590,6 +613,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         onFileSelect,
         seekWithReset,
         stopExportEarly,
+        useWebGL,
       ],
     )
 

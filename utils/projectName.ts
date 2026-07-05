@@ -28,3 +28,23 @@ export function findDuplicateProjectName(
 export function duplicateProjectNameMessage(name: string): string {
   return `A project named “${normalizeProjectName(name)}” already exists. Choose a different name.`
 }
+
+export function suggestUniqueProjectName(
+  projects: StoredProjectMeta[],
+  baseName: string,
+  options: { excludeId?: string | null; kind?: 'project' | 'template' } = {},
+): string {
+  const normalized = normalizeProjectName(baseName)
+  if (!findDuplicateProjectName(projects, normalized, options)) return normalized
+
+  for (let n = 2; n < 1000; n++) {
+    const candidate = `${normalized} (${n})`
+    if (!findDuplicateProjectName(projects, candidate, options)) return candidate
+  }
+
+  return `${normalized} ${Date.now()}`
+}
+
+export function isSameProjectNameAs(a: string, b: string): boolean {
+  return projectNamesMatch(a, b)
+}

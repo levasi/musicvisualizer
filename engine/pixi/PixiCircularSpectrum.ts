@@ -1,6 +1,7 @@
 import { Circle, Container, Graphics, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
+import { EXPORT_RESOLUTION_SHORT_SIDE } from '~/types/export'
 import { DEFAULT_CIRCULAR_SPECTRUM, type CircularSpectrumSettings } from '~/types/visualizer'
 import { hexToRgb } from '~/utils/frequencyBands'
 import { clampSpectrumBandPass, hzToBin } from '~/utils/frequencySpectrum'
@@ -100,6 +101,13 @@ function radialBarRingCount(ringCount: number): number {
 
 type StrokeStyle = Parameters<Graphics['stroke']>[0]
 
+/** Bar width slider is calibrated for 720p; scale stroke with canvas size. */
+const CIRCULAR_BAR_WIDTH_REF_SHORT_SIDE = EXPORT_RESOLUTION_SHORT_SIDE['720p']
+
+function scaledCircularBarWidth(barWidth: number, halfMin: number): number {
+  return barWidth * (halfMin / CIRCULAR_BAR_WIDTH_REF_SHORT_SIDE)
+}
+
 /** Draw disconnected radial segments (one poly stroke per segment for Pixi v8). */
 function strokeRadialBars(
   graphics: Graphics,
@@ -118,11 +126,12 @@ function drawConcentricRings(
   values: Float32Array,
   lineColor: number,
   sensitivity: number,
+  barWidth: number,
 ) {
   const innerR = cfg.innerRadius * halfMin
   const band = cfg.maxBarLength * halfMin * 2.4
   const ringCount = concentricRingCount(cfg)
-  const lineW = Math.max(0.35, cfg.barWidth * 0.2)
+  const lineW = Math.max(0.35, barWidth * 0.2)
 
   let audioAvg = 0
   for (let i = 0; i < values.length; i++) audioAvg += values[i]!
@@ -369,6 +378,7 @@ export class PixiCircularSpectrum {
       const innerR = cfg.innerRadius * halfMin
       const maxLen = cfg.maxBarLength * halfMin
       const barCount = cfg.barCount
+      const scaledBarWidth = scaledCircularBarWidth(cfg.barWidth, halfMin)
       const bandPass = clampSpectrumBandPass(
         cfg.highPassHz ?? DEFAULT_CIRCULAR_SPECTRUM.highPassHz,
         cfg.lowPassHz ?? DEFAULT_CIRCULAR_SPECTRUM.lowPassHz,
@@ -395,7 +405,7 @@ export class PixiCircularSpectrum {
         ((transform.rotation + this.rotationDeg) * Math.PI) / 180
       this.graphics.alpha = Math.min(1, transform.opacity)
 
-      this.updateSelectionBounds(cx, cy, cfg, size, transform)
+      this.updateSelectionBounds(cx, cy, cfg, size, transform, scaledBarWidth)
 
       const [pr, pg, pb] = hexToRgb(cfg.primaryColor ?? settings.primaryColor)
       const [sr, sg, sb] = hexToRgb(cfg.secondaryColor ?? settings.secondaryColor)
@@ -409,6 +419,7 @@ export class PixiCircularSpectrum {
           values,
           concentricLineColor(settings.primaryColor),
           settings.sensitivity,
+          scaledBarWidth,
         )
       } else if (cfg.style === 'neumorphic') {
         drawNeumorphicBars(
@@ -416,7 +427,7 @@ export class PixiCircularSpectrum {
           innerR,
           maxLen,
           barCount,
-          cfg.barWidth,
+          scaledBarWidth,
           values,
           cfg.ringCount,
           { r: pr, g: pg, b: pb },
@@ -427,7 +438,7 @@ export class PixiCircularSpectrum {
           innerR,
           maxLen,
           barCount,
-          cfg.barWidth,
+          scaledBarWidth,
           values,
           cfg.ringCount,
           pr,
@@ -496,13 +507,14 @@ export class PixiCircularSpectrum {
     cfg: CircularSpectrumSettings,
     size: EngineSize,
     transform: CircularSpectrumTransform,
+    scaledBarWidth: number,
   ) {
     const halfMin = Math.min(size.width, size.height) * transform.scale
     const layoutOuter =
       cfg.style === 'concentric'
         ? (cfg.innerRadius + cfg.maxBarLength * 2.4) * halfMin
         : (cfg.innerRadius + cfg.maxBarLength) * halfMin
-    const outerR = Math.max(24, layoutOuter + cfg.barWidth * 0.5)
+    const outerR = Math.max(24, layoutOuter + scaledBarWidth * 0.5)
     this.hitRadius = outerR
     this.selectionBounds = {
       x: cx - outerR,

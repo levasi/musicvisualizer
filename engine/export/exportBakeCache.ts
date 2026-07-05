@@ -1,0 +1,26 @@
+import type { AudioReactiveState } from '~/types/visualizer'
+
+export interface BakedAudioFrame {
+  reactive: AudioReactiveState
+  frequencyData: Uint8Array
+}
+
+export interface BakedAudioExport {
+  frames: BakedAudioFrame[]
+  sampleRate: number
+  fftSize: number
+}
+
+const cache = new Map<string, BakedAudioExport>()
+
+export function setExportBake(id: string, data: BakedAudioExport): void {
+  cache.set(id, data)
+}
+
+export function getExportBake(id: string): BakedAudioExport | undefined {
+  return cache.get(id)
+}
+
+export function clearExportBake(id: string): void {
+  cache.delete(id)
+}

@@ -25,10 +25,12 @@ import { syncEditorProjectUrl } from '@/utils/editorUrl'
 import {
   duplicateProjectNameMessage,
   findDuplicateProjectName,
+  suggestUniqueProjectName,
 } from '@/utils/projectName'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
+import { useDuplicateProjectNameDialog } from '@/lib/providers/duplicate-project-name-provider'
 
 const LAST_PROJECT_KEY = 'mv-last-project-id'
 
@@ -70,6 +72,7 @@ export function useStudioProjects(options: {
   const { user, isLoggedIn, loaded: authLoaded } = useAuth()
   const { openLogin } = useAuthUi()
   const { confirm } = useConfirmDialog()
+  const { ask: askDuplicateProjectName } = useDuplicateProjectNameDialog()
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [projects, setProjects] = useState<StoredProjectMeta[]>([])
@@ -231,25 +234,35 @@ export function useStudioProjects(options: {
     [lastProjectStorageKey],
   )
 
+  const loadKnownProjects = useCallback(async () => {
+    let knownProjects = projects.filter((entry) => (entry.kind ?? 'project') === 'project')
+    if (knownProjects.length === 0) {
+      try {
+        knownProjects = (await listAccountProjects()).filter(
+          (entry) => (entry.kind ?? 'project') === 'project',
+        )
+      } catch {
+        // Server enforces uniqueness if the list could not be loaded.
+      }
+    }
+    return knownProjects
+  }, [projects])
+
   const persistProject = useCallback(
-    async (project: MusicVisualizerProject, asNew: boolean) => {
+    async (
+      project: MusicVisualizerProject,
+      asNew: boolean,
+      options?: { overwriteId?: string | null },
+    ) => {
       const saveOptions = {
         kind: currentKind,
         sourceTemplateId,
       }
-      const existingId = asNew ? null : (currentProjectId ?? loadedProjectIdRef.current)
+      const existingId =
+        options?.overwriteId ?? (asNew ? null : (currentProjectId ?? loadedProjectIdRef.current))
 
-      if (saveOptions.kind === 'project') {
-        let knownProjects = projects.filter((entry) => (entry.kind ?? 'project') === 'project')
-        if (knownProjects.length === 0) {
-          try {
-            knownProjects = (await listAccountProjects()).filter(
-              (entry) => (entry.kind ?? 'project') === 'project',
-            )
-          } catch {
-            // Server enforces uniqueness if the list could not be loaded.
-          }
-        }
+      if (saveOptions.kind === 'project' && !options?.overwriteId) {
+        const knownProjects = await loadKnownProjects()
         const duplicate = findDuplicateProjectName(knownProjects, project.name, {
           excludeId: existingId,
         })
@@ -279,7 +292,7 @@ export function useStudioProjects(options: {
       syncEditorProjectUrl(existingId)
       return meta
     },
-    [currentProjectId, currentKind, projects, rememberProject, sourceTemplateId],
+    [currentProjectId, currentKind, loadKnownProjects, rememberProject, sourceTemplateId],
   )
 
   const renameProjectById = useCallback(
@@ -290,16 +303,7 @@ export function useStudioProjects(options: {
       setBusy(true)
       setMessage(null)
       try {
-        let knownProjects = projects.filter((entry) => (entry.kind ?? 'project') === 'project')
-        if (knownProjects.length === 0) {
-          try {
-            knownProjects = (await listAccountProjects()).filter(
-              (entry) => (entry.kind ?? 'project') === 'project',
-            )
-          } catch {
-            // Server enforces uniqueness if the list could not be loaded.
-          }
-        }
+        let knownProjects = await loadKnownProjects()
         const duplicate = findDuplicateProjectName(knownProjects, trimmed, { excludeId: id })
         if (duplicate) {
           setMessage(duplicateProjectNameMessage(trimmed), true)
@@ -322,7 +326,7 @@ export function useStudioProjects(options: {
     [
       requireAuth,
       currentProjectId,
-      projects,
+      loadKnownProjects,
       menuOpen,
       refreshProjects,
       setMessage,
@@ -351,18 +355,44 @@ export function useStudioProjects(options: {
       }
 
       const forceNew = asNew || saveAsMode
-      const name = projectName.trim() || 'Untitled project'
+      let name = projectName.trim() || 'Untitled project'
 
       setBusy(true)
       setMessage(null)
       try {
+        let overwriteId: string | undefined
+
+        if (currentKind === 'project') {
+          const knownProjects = await loadKnownProjects()
+
+          while (true) {
+            const existingId = forceNew ? null : (currentProjectId ?? loadedProjectIdRef.current)
+            const duplicate = findDuplicateProjectName(knownProjects, name, { excludeId: existingId })
+            if (!duplicate) break
+
+            const resolution = await askDuplicateProjectName({
+              proposedName: name,
+              existingName: duplicate.name,
+              suggestedName: suggestUniqueProjectName(knownProjects, name, { excludeId: existingId }),
+            })
+
+            if (resolution.action === 'cancel') return
+            if (resolution.action === 'overwrite') {
+              overwriteId = duplicate.id
+              break
+            }
+            name = resolution.name
+            setProjectName(name)
+          }
+        }
+
         const project = await buildCurrentProject(name)
         if (!project) {
           setMessage('Could not build project — wait for the editor to finish loading.', true)
           return
         }
 
-        const meta = await persistProject(project, forceNew)
+        const meta = await persistProject(project, forceNew && !overwriteId, { overwriteId })
         applySavedProjectState(project)
         setSaveAsMode(false)
 
@@ -382,6 +412,9 @@ export function useStudioProjects(options: {
       saveAsMode,
       projectName,
       studioReady,
+      currentKind,
+      loadKnownProjects,
+      askDuplicateProjectName,
       buildCurrentProject,
       persistProject,
       applySavedProjectState,

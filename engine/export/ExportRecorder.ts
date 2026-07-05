@@ -21,7 +21,7 @@ function buildCombinedStream(
   fps: number,
 ): MediaStream {
   const videoStream = canvas.captureStream(fps)
-  const tracks = [...videoStream.getVideoTracks()]
+  const tracks: MediaStreamTrack[] = [...videoStream.getVideoTracks()]
 
   if (audio && 'captureStream' in audio && typeof audio.captureStream === 'function') {
     const audioStream = (audio as HTMLMediaElement & { captureStream(): MediaStream }).captureStream()

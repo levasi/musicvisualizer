@@ -13,6 +13,19 @@ export interface PixiVisualEngineOptions {
   enableLayerSelection?: boolean
   onLayerSelect?: (layerId: string | null) => void
   onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
+  /** Fixed pixel size for offline export (skips container measurement). */
+  fixedSize?: EngineSize
+  /** Export mode: no RAF loop, resolution 1, minimal DOM styling. */
+  headless?: boolean
+}
+
+export interface RenderFrameAtTimeParams {
+  timeSec: number
+  audio: AudioReactiveState
+  frequencyData: Uint8Array
+  sampleRate: number
+  fftSize: number
+  dt?: number
 }
 
 /**
@@ -37,9 +50,13 @@ export class PixiVisualEngine {
   private onLayerSelect?: (layerId: string | null) => void
   private onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
   private stagePointerDownHandler?: (event: import('pixi.js').FederatedPointerEvent) => void
+  private fixedSize: EngineSize | null = null
+  private headless = false
 
   constructor(options: PixiVisualEngineOptions) {
     this.container = options.container
+    this.fixedSize = options.fixedSize ?? null
+    this.headless = options.headless ?? false
     this.settings = options.settings
     this.enableLayerSelection = options.enableLayerSelection ?? false
     this.onLayerSelect = options.onLayerSelect
@@ -61,8 +78,8 @@ export class PixiVisualEngine {
       background: bg.color,
       backgroundAlpha: transparent ? 0 : bg.alpha,
       antialias: true,
-      resolution: Math.min(window.devicePixelRatio, 2),
-      autoDensity: true,
+      resolution: this.headless ? 1 : Math.min(window.devicePixelRatio, 2),
+      autoDensity: !this.headless,
       autoStart: false,
       preserveDrawingBuffer: true,
     })
@@ -77,8 +94,13 @@ export class PixiVisualEngine {
     }
 
     app.canvas.style.display = 'block'
-    app.canvas.style.width = '100%'
-    app.canvas.style.height = '100%'
+    if (this.headless) {
+      app.canvas.style.width = `${width}px`
+      app.canvas.style.height = `${height}px`
+    } else {
+      app.canvas.style.width = '100%'
+      app.canvas.style.height = '100%'
+    }
     app.canvas.style.touchAction = 'none'
     this.container.appendChild(app.canvas)
     app.stage.eventMode = 'static'
@@ -101,14 +123,16 @@ export class PixiVisualEngine {
     )
     this.syncCompositor()
 
-    const ro = new ResizeObserver(() => {
-      if (this.disposed) return
-      requestAnimationFrame(() => {
-        if (!this.disposed) this.resize()
+    if (!this.headless) {
+      const ro = new ResizeObserver(() => {
+        if (this.disposed) return
+        requestAnimationFrame(() => {
+          if (!this.disposed) this.resize()
+        })
       })
-    })
-    ro.observe(this.container)
-      ; (this as unknown as { _ro: ResizeObserver })._ro = ro
+      ro.observe(this.container)
+        ; (this as unknown as { _ro: ResizeObserver })._ro = ro
+    }
   }
 
   private emptyAudio(): AudioReactiveState {
@@ -138,6 +162,12 @@ export class PixiVisualEngine {
   }
 
   private getContainerSize(): EngineSize {
+    if (this.fixedSize) {
+      return {
+        width: Math.max(1, this.fixedSize.width),
+        height: Math.max(1, this.fixedSize.height),
+      }
+    }
     const width = this.container.clientWidth
     const height = this.container.clientHeight
     if (width > 0 && height > 0) {
@@ -327,6 +357,35 @@ export class PixiVisualEngine {
 
   getCanvas(): HTMLCanvasElement | null {
     return this.app?.canvas ?? null
+  }
+
+  renderFrameAtTime(params: RenderFrameAtTimeParams) {
+    if (this.disposed || !this.app) return
+
+    const { timeSec, audio, frequencyData, sampleRate, fftSize, dt = 1 / 60 } = params
+    this.elapsed = timeSec
+    this.audio = audio
+    this.frequencyData = frequencyData
+    this.spectrumSampleRate = sampleRate
+    this.spectrumFftSize = fftSize
+    this.compositor.setFrequencyData(frequencyData, sampleRate, fftSize)
+
+    const size = this.getContainerSize()
+    const scaledAudio = {
+      ...audio,
+      intensity: Math.min(1, audio.intensity * this.settings.intensity),
+    }
+
+    this.compositor.update(
+      {
+        settings: this.settings,
+        audio: scaledAudio,
+        size,
+        elapsed: timeSec,
+      },
+      dt,
+    )
+    this.app.render()
   }
 
   async captureFrame(): Promise<Blob | null> {

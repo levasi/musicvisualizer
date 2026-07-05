@@ -12,6 +12,8 @@ export interface VisualizerLiveState {
   exportStatus: MusicVisualizerHandle['exportStatus']
   exportProgress: number
   exportError: string | null
+  exportSuccessMessage: string | null
+  supportsRemotionExport: boolean
   isFullscreen: boolean
   isFullscreenSupported: boolean
   canExport: boolean
@@ -32,6 +34,8 @@ function readVisualizerLive(handle: MusicVisualizerHandle | null): VisualizerLiv
     exportStatus,
     exportProgress: handle.exportProgress ?? 0,
     exportError: handle.exportError ?? null,
+    exportSuccessMessage: handle.exportSuccessMessage ?? null,
+    supportsRemotionExport: handle.supportsRemotionExport ?? true,
     isFullscreen: handle.isFullscreen ?? false,
     isFullscreenSupported: handle.isFullscreenSupported ?? false,
     canExport: isReady && exportStatus === 'idle',
