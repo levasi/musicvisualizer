@@ -27,10 +27,20 @@ interface EditorSidebarProps {
   children: React.ReactNode
   audioPanel?: React.ReactNode
   exportPanel?: React.ReactNode
+  tab?: EditorSidebarTab
+  onTabChange?: (tab: EditorSidebarTab) => void
 }
 
-export function EditorSidebar({ children, audioPanel, exportPanel }: EditorSidebarProps) {
-  const [tab, setTab] = useState<EditorSidebarTab>('layers')
+export function EditorSidebar({
+  children,
+  audioPanel,
+  exportPanel,
+  tab: controlledTab,
+  onTabChange,
+}: EditorSidebarProps) {
+  const [internalTab, setInternalTab] = useState<EditorSidebarTab>('layers')
+  const tab = controlledTab ?? internalTab
+  const setTab = onTabChange ?? setInternalTab
 
   return (
     <aside

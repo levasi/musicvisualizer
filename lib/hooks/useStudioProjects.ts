@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
-import { DEFAULT_PROJECT_NAME, createDefaultProject, createEmptyProject } from '@/utils/defaultProject'
+import { DEFAULT_PROJECT_NAME, createEmptyProject } from '@/utils/defaultProject'
 import {
   deleteProjectFromAccount,
   listAccountProjects,
@@ -93,6 +93,7 @@ export function useStudioProjects(options: {
   const loadedProjectIdRef = useRef<string | null>(null)
   const cleanSnapshotRef = useRef<string | null>(null)
   const [studioReady, setStudioReady] = useState(false)
+  const [baselineSettings, setBaselineSettings] = useState<VisualizerSettings | null>(null)
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -102,10 +103,12 @@ export function useStudioProjects(options: {
 
   const syncCleanSnapshot = useCallback((preset?: VisualizerPreset, settings?: VisualizerSettings) => {
     const { preset: currentPreset, getSettings } = optionsRef.current
+    const resolvedSettings = normalizeVisualizerSettings(settings ?? getSettings())
     cleanSnapshotRef.current = captureProjectSnapshot(
       preset ?? currentPreset,
-      settings ?? getSettings(),
+      resolvedSettings,
     )
+    setBaselineSettings(resolvedSettings)
     setIsDirty(false)
   }, [])
 
@@ -127,7 +130,9 @@ export function useStudioProjects(options: {
       const visualizer = optionsRef.current.visualizerRef.current
       visualizer?.setPreset(project.preset)
       visualizer?.loadSettings(resolved)
-      cleanSnapshotRef.current = captureProjectSnapshot(project.preset, resolved)
+      const normalized = normalizeVisualizerSettings(resolved)
+      cleanSnapshotRef.current = captureProjectSnapshot(project.preset, normalized)
+      setBaselineSettings(normalized)
       setIsDirty(false)
     },
     [],
@@ -590,7 +595,7 @@ export function useStudioProjects(options: {
     const resolvedTemplateId = templateId ?? null
     const project = resolvedTemplateId
       ? createProjectFromTemplate(resolvedTemplateId)
-      : createDefaultProject()
+      : createEmptyProject()
     setCurrentProjectId(null)
     loadedProjectIdRef.current = null
     setProjectName(project.name)
@@ -726,6 +731,7 @@ export function useStudioProjects(options: {
     isDirty,
     saveAsMode,
     studioReady,
+    baselineSettings,
     isLoggedIn,
     authLoaded,
     sourceTemplateId,

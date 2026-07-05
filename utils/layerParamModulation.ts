@@ -156,6 +156,44 @@ export function paramModulationIsDefault(mod: LayerParamModulation): boolean {
     && timeline.alternate === DEFAULT_PARAM_TIMELINE.alternate
 }
 
+function audioBindingsEqual(
+  a: LayerParamModulation['audio'],
+  b: LayerParamModulation['audio'],
+): boolean {
+  if (!a || !b) return false
+  return (
+    a.enabled === b.enabled
+    && a.drives.length === b.drives.length
+    && a.drives.every((drive, index) => drive === b.drives[index])
+    && a.amount === b.amount
+    && a.frequency === b.frequency
+    && a.reverse === b.reverse
+    && a.easing === b.easing
+  )
+}
+
+function timelineBindingsEqual(
+  a: LayerParamModulation['timeline'],
+  b: LayerParamModulation['timeline'],
+): boolean {
+  if (!a || !b) return false
+  return (
+    a.enabled === b.enabled
+    && a.amount === b.amount
+    && a.frequency === b.frequency
+    && a.reverse === b.reverse
+    && a.duration === b.duration
+    && a.delay === b.delay
+    && a.easing === b.easing
+    && a.loop === b.loop
+    && a.alternate === b.alternate
+  )
+}
+
+export function paramModulationEquals(a: LayerParamModulation, b: LayerParamModulation): boolean {
+  return audioBindingsEqual(a.audio, b.audio) && timelineBindingsEqual(a.timeline, b.timeline)
+}
+
 export function layerParamModulationsAtDefaults(layer: VisualizerLayer): boolean {
   const keys = LAYER_PARAM_KEYS_BY_TYPE[layer.type]
   const legacy = resolveLayerAudioAnimation(layer)

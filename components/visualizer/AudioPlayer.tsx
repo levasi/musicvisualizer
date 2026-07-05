@@ -1,13 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Pause,
-  Play,
-  Repeat,
-  Volume2,
-  VolumeX,
-} from 'lucide-react'
+import { Music, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Slider } from '@/components/ui/slider'
@@ -32,6 +26,8 @@ interface AudioPlayerProps {
   onSeek: (ratio: number) => void
   onVolumeChange: (value: number) => void
   onToggleMute: () => void
+  hasAudio?: boolean
+  onUploadAudio?: () => void
 }
 
 function formatTime(seconds: number) {
@@ -191,6 +187,8 @@ export function AudioPlayer({
   onSeek,
   onVolumeChange,
   onToggleMute,
+  hasAudio = true,
+  onUploadAudio,
 }: AudioPlayerProps) {
   const [volumeOpen, setVolumeOpen] = useState(false)
   const volumeRootRef = useRef<HTMLDivElement | null>(null)
@@ -224,6 +222,8 @@ export function AudioPlayer({
   }, [])
 
   if (variant === 'studio') {
+    const controlsDisabled = !hasAudio || !isReady
+
     return (
       <div
         className={cn(
@@ -237,7 +237,7 @@ export function AudioPlayer({
             variant="onDark"
             size="icon"
             appButton="audio-play-pause"
-            disabled={!isReady}
+            disabled={controlsDisabled}
             className="size-9 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground shadow-sm shadow-primary/15"
             title={isPlaying ? 'Pause' : 'Play'}
             aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -246,15 +246,35 @@ export function AudioPlayer({
             {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
           </Button>
 
-          <Slider
-            className="flex-1 min-w-0"
-            min={0}
-            max={100}
-            step={1}
-            value={[progress * 100]}
-            disabled={!isReady}
-            onValueChange={onSeekChange}
-          />
+          {hasAudio ? (
+            <Slider
+              className="flex-1 min-w-0"
+              min={0}
+              max={100}
+              step={1}
+              value={[progress * 100]}
+              disabled={!isReady}
+              onValueChange={onSeekChange}
+            />
+          ) : (
+            <div
+              className="flex flex-1 min-w-0 items-center justify-center gap-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2"
+              role="status"
+            >
+              <p className="text-xs text-amber-100/90">Upload an audio track to start the visualizer</p>
+              <Button
+                type="button"
+                variant="cta"
+                size="sm"
+                appButton="audio-upload-open-tab"
+                className="shrink-0"
+                onClick={onUploadAudio}
+              >
+                <Music className="size-3.5" aria-hidden />
+                Upload audio
+              </Button>
+            </div>
+          )}
 
           <span className="text-[11px] tabular-nums text-white/45 shrink-0">
             {formatTime(currentTime)} / {formatTime(duration)}
@@ -265,7 +285,7 @@ export function AudioPlayer({
             variant="onDark"
             size="icon"
             appButton="audio-loop-toggle"
-            disabled={!isReady}
+            disabled={controlsDisabled}
             title={loopEnabled ? 'Disable loop' : 'Enable loop'}
             aria-pressed={loopEnabled}
             aria-label={loopEnabled ? 'Loop enabled' : 'Loop disabled'}
@@ -277,7 +297,7 @@ export function AudioPlayer({
 
           <VolumeExpandControl
             variant="studio"
-            isReady={isReady}
+            isReady={hasAudio && isReady}
             muted={muted}
             displayVolume={displayVolume}
             volumeOpen={volumeOpen}

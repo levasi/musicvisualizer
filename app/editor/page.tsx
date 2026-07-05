@@ -4,20 +4,21 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useSearchParams } from 'next/navigation'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerSettings } from '@/types/visualizer'
-import { DEFAULT_TRACK_URL, DEFAULT_TRACK_NAME } from '@/utils/defaultTrack'
+import { DEFAULT_TRACK_URL } from '@/utils/defaultTrack'
 import { createProjectFromTemplate, getStudioTemplate } from '@/utils/templates'
-import { createDefaultProject } from '@/utils/defaultProject'
+import { createEmptyProject } from '@/utils/defaultProject'
 import { mergeProjectSettings } from '@/utils/projectFile'
 import { mergeVisualizerSettingsPatch } from '@/utils/projectSettings'
 import { updateLayer } from '@/utils/layers'
 import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { LayersPanel } from '@/components/visualizer/LayersPanel'
 import { EditorHeader } from '@/components/editor/EditorHeader'
-import { EditorSidebar } from '@/components/editor/EditorSidebar'
+import { EditorSidebar, type EditorSidebarTab } from '@/components/editor/EditorSidebar'
 import { EditorExportPanel } from '@/components/editor/EditorExportPanel'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
 import { EditorCanvasTools, EditorCanvasRightTools } from '@/components/editor/EditorCanvasTools'
 import { EditorPlaybackChrome } from '@/components/editor/EditorPlaybackChrome'
+import { EditorProjectLoader } from '@/components/editor/EditorProjectLoader'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
 import { useVisualizerSettings, type VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
@@ -85,7 +86,7 @@ function DesktopEditor() {
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
 
   const starterProject = useMemo(
-    () => (activeTemplateId ? createProjectFromTemplate(activeTemplateId) : createDefaultProject()),
+    () => (activeTemplateId ? createProjectFromTemplate(activeTemplateId) : createEmptyProject()),
     [activeTemplateId],
   )
   const starterSettings = useMemo(() => mergeProjectSettings(starterProject), [starterProject])
@@ -119,9 +120,10 @@ function DesktopEditor() {
     setPreset(starterProject.preset)
   }, [setPreset, starterProject.preset])
 
-  const [hasAudio, setHasAudio] = useState(true)
+  const [hasAudio, setHasAudio] = useState(false)
+  const [sidebarTab, setSidebarTab] = useState<EditorSidebarTab>('layers')
   const [visualizerReady, setVisualizerReady] = useState(false)
-  const [audioFileName, setAudioFileName] = useState(DEFAULT_TRACK_NAME)
+  const [audioFileName, setAudioFileName] = useState('')
   const { visible: spectrumVisible, toggle: toggleSpectrumVisible } = useSpectrumPanelVisible()
   const { visible: thirdsGridVisible, toggle: toggleThirdsGridVisible } = useThirdsGridVisible()
   const { enabled: layerSnapEnabled, toggle: toggleLayerSnapEnabled } = useLayerSnapEnabled()
@@ -162,6 +164,7 @@ function DesktopEditor() {
     isDirty,
     saveAsMode,
     studioReady,
+    baselineSettings,
     isLoggedIn,
     authLoaded,
     saveAsTemplate,
@@ -250,7 +253,16 @@ function DesktopEditor() {
   const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
 
   return (
-    <div className="studio-editor studio-shell h-dvh max-h-dvh flex flex-col overflow-hidden text-foreground">
+    <div className="studio-editor studio-shell relative h-dvh max-h-dvh flex flex-col overflow-hidden text-foreground">
+      {!studioReady ? <EditorProjectLoader /> : null}
+
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col overflow-hidden',
+          !studioReady && 'invisible',
+        )}
+        aria-hidden={!studioReady}
+      >
       <EditorHeader
         projectBusy={projectBusy}
         studioReady={studioReady}
@@ -301,6 +313,8 @@ function DesktopEditor() {
 
       <main className="flex-1 min-h-0 flex overflow-hidden">
         <EditorSidebar
+          tab={sidebarTab}
+          onTabChange={setSidebarTab}
           audioPanel={
             <EditorAudioPanel
               hasAudio={hasAudio}
@@ -323,6 +337,7 @@ function DesktopEditor() {
             settings={settings}
             variant="studio"
             className="min-h-0"
+            baselineLayers={baselineSettings?.layers}
             onUpdateSettings={onSettingsPatch}
             onLayerImage={onLayerImage}
           />
@@ -376,6 +391,8 @@ function DesktopEditor() {
 
           <EditorPlaybackChrome
             visualizerRef={visualizerRef}
+            hasAudio={hasAudio}
+            onOpenAudioTab={() => setSidebarTab('audio')}
             getFrame={readFrequencyFrame}
             frequencyBands={settings.frequencyBands}
             onFrequencyBandsChange={onFrequencyBandsChange}
@@ -385,6 +402,7 @@ function DesktopEditor() {
           />
         </section>
       </main>
+      </div>
     </div>
   )
 }

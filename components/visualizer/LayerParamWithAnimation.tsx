@@ -21,6 +21,7 @@ export interface LayerParamWithAnimationProps {
   step: number
   format: (value: number) => string
   resetBtnClass: string
+  baselineLayer?: VisualizerLayer
   onValueChange: (value: number) => void
   onPatchModulations: (mod: LayerParamModulations) => void
 }
@@ -38,6 +39,7 @@ export function LayerParamWithAnimation({
   step,
   format,
   resetBtnClass,
+  baselineLayer,
   onValueChange,
   onPatchModulations,
 }: LayerParamWithAnimationProps) {
@@ -74,6 +76,7 @@ export function LayerParamWithAnimation({
         layerType={layerType}
         paramKey={paramKey}
         frequencyBands={frequencyBands}
+        baselineLayer={baselineLayer}
         onPatch={onPatchModulations}
       />
     </div>

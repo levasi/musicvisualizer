@@ -98,6 +98,7 @@ function formatOpacityValue(value: number) {
 
 interface CircularBarsLayerSettingsProps {
   layer: CircularBarsLayer
+  baselineLayer?: CircularBarsLayer
   frequencyBands: SpectrumFrequencyBand[]
   layerFieldResetBtnClass: string
   studio?: boolean
@@ -107,6 +108,7 @@ interface CircularBarsLayerSettingsProps {
 
 export function CircularBarsLayerSettings({
   layer,
+  baselineLayer,
   frequencyBands,
   layerFieldResetBtnClass,
   studio = false,
@@ -114,6 +116,8 @@ export function CircularBarsLayerSettings({
   onPatchModulations,
 }: CircularBarsLayerSettingsProps) {
   const defaults = CIRCULAR_BARS_LAYER_DEFAULTS
+  const resetValue = <T,>(read: (entry: CircularBarsLayer) => T, factoryDefault: T): T =>
+    baselineLayer ? read(baselineLayer) : factoryDefault
   const divideStack = layerOptionsDivideStackClassName(studio)
 
   return (
@@ -142,7 +146,7 @@ export function CircularBarsLayerSettings({
         <LayerColorField
           label={layer.style === 'glow' ? 'Start color' : 'Bar color'}
           value={layer.primaryColor}
-          defaultValue={defaults.primaryColor}
+          defaultValue={resetValue((entry) => entry.primaryColor, defaults.primaryColor)}
           resetBtnClass={layerFieldResetBtnClass}
           onChange={(primaryColor) => onPatch({ primaryColor })}
         />
@@ -150,7 +154,7 @@ export function CircularBarsLayerSettings({
           <LayerColorField
             label="End color"
             value={layer.secondaryColor}
-            defaultValue={defaults.secondaryColor}
+            defaultValue={resetValue((entry) => entry.secondaryColor, defaults.secondaryColor)}
             resetBtnClass={layerFieldResetBtnClass}
             onChange={(secondaryColor) => onPatch({ secondaryColor })}
           />
@@ -169,13 +173,16 @@ export function CircularBarsLayerSettings({
             className={layerFieldResetBtnClass}
             title="Reset to default"
             disabled={
-              layer.highPassHz === defaults.highPassHz
-              && layer.lowPassHz === defaults.lowPassHz
+              layer.highPassHz === resetValue((entry) => entry.highPassHz, defaults.highPassHz)
+              && layer.lowPassHz === resetValue((entry) => entry.lowPassHz, defaults.lowPassHz)
             }
             onClick={(e) => {
               e.stopPropagation()
               onPatch(
-                clampSpectrumBandPass(defaults.highPassHz, defaults.lowPassHz),
+                clampSpectrumBandPass(
+                  resetValue((entry) => entry.highPassHz, defaults.highPassHz),
+                  resetValue((entry) => entry.lowPassHz, defaults.lowPassHz),
+                ),
               )
             }}
           >
@@ -215,10 +222,10 @@ export function CircularBarsLayerSettings({
                 type="button"
                 className={layerFieldResetBtnClass}
                 title="Reset to default"
-                disabled={layer[key] === defaults[key]}
+                disabled={layer[key] === resetValue((entry) => entry[key], defaults[key])}
                 onClick={(e) => {
                   e.stopPropagation()
-                  onPatch({ [key]: defaults[key] })
+                  onPatch({ [key]: resetValue((entry) => entry[key], defaults[key]) })
                 }}
               >
                 ↺
@@ -242,10 +249,10 @@ export function CircularBarsLayerSettings({
               type="button"
               className={layerFieldResetBtnClass}
               title="Reset to default"
-              disabled={layer.ringCount === defaults.ringCount}
+              disabled={layer.ringCount === resetValue((entry) => entry.ringCount, defaults.ringCount)}
               onClick={(e) => {
                 e.stopPropagation()
-                onPatch({ ringCount: defaults.ringCount })
+                onPatch({ ringCount: resetValue((entry) => entry.ringCount, defaults.ringCount) })
               }}
             >
               ↺
@@ -272,12 +279,13 @@ export function CircularBarsLayerSettings({
           paramKey="scale"
           frequencyBands={frequencyBands}
           value={layer.scale}
-          defaultValue={defaults.scale}
+          defaultValue={resetValue((entry) => entry.scale, defaults.scale)}
           min={0.25}
           max={2}
           step={0.05}
           format={formatScaleValue}
           resetBtnClass={layerFieldResetBtnClass}
+          baselineLayer={baselineLayer}
           onValueChange={(scale) => onPatch({ scale })}
           onPatchModulations={onPatchModulations}
         />
@@ -291,12 +299,13 @@ export function CircularBarsLayerSettings({
             paramKey={paramKey}
             frequencyBands={frequencyBands}
             value={layer[paramKey]}
-            defaultValue={defaults[paramKey]}
+            defaultValue={resetValue((entry) => entry[paramKey], defaults[paramKey])}
             min={-1}
             max={1}
             step={0.01}
             format={formatOffsetValue}
             resetBtnClass={layerFieldResetBtnClass}
+            baselineLayer={baselineLayer}
             onValueChange={(value) => onPatch({ [paramKey]: value })}
             onPatchModulations={onPatchModulations}
           />
@@ -309,12 +318,13 @@ export function CircularBarsLayerSettings({
           paramKey="rotation"
           frequencyBands={frequencyBands}
           value={layer.rotation}
-          defaultValue={defaults.rotation}
+          defaultValue={resetValue((entry) => entry.rotation, defaults.rotation)}
           min={0}
           max={360}
           step={1}
           format={formatRotationValue}
           resetBtnClass={layerFieldResetBtnClass}
+          baselineLayer={baselineLayer}
           onValueChange={(rotation) => onPatch({ rotation })}
           onPatchModulations={onPatchModulations}
         />
@@ -326,12 +336,13 @@ export function CircularBarsLayerSettings({
           paramKey="opacity"
           frequencyBands={frequencyBands}
           value={layer.opacity}
-          defaultValue={defaults.opacity}
+          defaultValue={resetValue((entry) => entry.opacity, defaults.opacity)}
           min={0}
           max={1}
           step={0.01}
           format={formatOpacityValue}
           resetBtnClass={layerFieldResetBtnClass}
+          baselineLayer={baselineLayer}
           onValueChange={(opacity) => onPatch({ opacity })}
           onPatchModulations={onPatchModulations}
         />

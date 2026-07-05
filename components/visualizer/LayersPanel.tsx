@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toColorInputValue } from '@/utils/colorInput'
 import type { VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import type { VisualizerSettings } from '@/types/visualizer'
@@ -35,9 +35,13 @@ import type { LayerParamModulations } from '@/types/layerParamModulation'
 import { insertLayerAfter, moveLayerToIndex, removeLayer, updateLayer } from '@/utils/layers'
 import { registerImageBlobSource } from '@/utils/layerImageBlobStore'
 import {
-  layerParamModulationsAtDefaults,
   resetLayerParamModulations,
 } from '@/utils/layerParamModulation'
+import {
+  buildLayerBaselineMap,
+  isLayerAtResetBaseline,
+  layerResetValue,
+} from '@/utils/layerResetBaseline'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
@@ -94,6 +98,8 @@ export interface LayersPanelProps {
   onLayerImage: (payload: { layerId: string; url: string }) => void
   className?: string
   variant?: 'default' | 'studio'
+  /** Loaded project snapshot — reset icons compare against this instead of factory defaults. */
+  baselineLayers?: VisualizerLayer[]
 }
 
 function formatScaleValue(value: number) {
@@ -234,99 +240,16 @@ function LayerNameInput({
   )
 }
 
-function isLayerAtDefaults(layer: VisualizerLayer) {
-  if (layer.type === 'image') {
-    const img = asImage(layer)
-    return (
-      layer.visible === IMAGE_LAYER_DEFAULTS.visible
-      && layer.opacity === IMAGE_LAYER_DEFAULTS.opacity
-      && layer.locked === IMAGE_LAYER_DEFAULTS.locked
-      && imageLayerFit(img) === IMAGE_LAYER_DEFAULTS.fit
-      && img.scale === IMAGE_LAYER_DEFAULTS.scale
-      && img.offsetX === IMAGE_LAYER_DEFAULTS.offsetX
-      && img.offsetY === IMAGE_LAYER_DEFAULTS.offsetY
-      && img.rotation === IMAGE_LAYER_DEFAULTS.rotation
-      && img.flipH === IMAGE_LAYER_DEFAULTS.flipH
-      && img.flipV === IMAGE_LAYER_DEFAULTS.flipV
-      && img.tint === IMAGE_LAYER_DEFAULTS.tint
-      && img.filmGrain === IMAGE_LAYER_DEFAULTS.filmGrain
-      && img.glitch === IMAGE_LAYER_DEFAULTS.glitch
-      && layerParamModulationsAtDefaults(layer)
-    )
-  }
-  if (layer.type === 'text') {
-    const text = asText(layer)
-    return (
-      layer.visible === TEXT_LAYER_DEFAULTS.visible
-      && layer.opacity === TEXT_LAYER_DEFAULTS.opacity
-      && layer.locked === TEXT_LAYER_DEFAULTS.locked
-      && text.text === TEXT_LAYER_DEFAULTS.text
-      && text.color === TEXT_LAYER_DEFAULTS.color
-      && text.fontSize === TEXT_LAYER_DEFAULTS.fontSize
-      && text.fontFamily === TEXT_LAYER_DEFAULTS.fontFamily
-      && text.fontWeight === TEXT_LAYER_DEFAULTS.fontWeight
-      && text.textAlign === TEXT_LAYER_DEFAULTS.textAlign
-      && text.scale === TEXT_LAYER_DEFAULTS.scale
-      && text.offsetX === TEXT_LAYER_DEFAULTS.offsetX
-      && text.offsetY === TEXT_LAYER_DEFAULTS.offsetY
-      && text.rotation === TEXT_LAYER_DEFAULTS.rotation
-      && layerParamModulationsAtDefaults(layer)
-    )
-  }
-  if (layer.type === 'timer') {
-    const timer = asTimer(layer)
-    return (
-      layer.visible === TIMER_LAYER_DEFAULTS.visible
-      && layer.opacity === TIMER_LAYER_DEFAULTS.opacity
-      && layer.locked === TIMER_LAYER_DEFAULTS.locked
-      && timer.placeholder === TIMER_LAYER_DEFAULTS.placeholder
-      && timer.color === TIMER_LAYER_DEFAULTS.color
-      && timer.fontSize === TIMER_LAYER_DEFAULTS.fontSize
-      && timer.fontFamily === TIMER_LAYER_DEFAULTS.fontFamily
-      && timer.fontWeight === TIMER_LAYER_DEFAULTS.fontWeight
-      && timer.textAlign === TIMER_LAYER_DEFAULTS.textAlign
-      && timer.scale === TIMER_LAYER_DEFAULTS.scale
-      && timer.offsetX === TIMER_LAYER_DEFAULTS.offsetX
-      && timer.offsetY === TIMER_LAYER_DEFAULTS.offsetY
-      && timer.rotation === TIMER_LAYER_DEFAULTS.rotation
-      && layerParamModulationsAtDefaults(layer)
-    )
-  }
-  if (layer.type === 'circularBars') {
-    const bars = asCircularBars(layer)
-    return (
-      layer.visible === CIRCULAR_BARS_LAYER_DEFAULTS.visible
-      && layer.opacity === CIRCULAR_BARS_LAYER_DEFAULTS.opacity
-      && layer.locked === CIRCULAR_BARS_LAYER_DEFAULTS.locked
-      && bars.innerRadius === CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius
-      && bars.maxBarLength === CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength
-      && bars.barCount === CIRCULAR_BARS_LAYER_DEFAULTS.barCount
-      && bars.ringCount === CIRCULAR_BARS_LAYER_DEFAULTS.ringCount
-      && bars.barWidth === CIRCULAR_BARS_LAYER_DEFAULTS.barWidth
-      && bars.rotationSpeed === CIRCULAR_BARS_LAYER_DEFAULTS.rotationSpeed
-      && bars.style === CIRCULAR_BARS_LAYER_DEFAULTS.style
-      && bars.scale === CIRCULAR_BARS_LAYER_DEFAULTS.scale
-      && bars.offsetX === CIRCULAR_BARS_LAYER_DEFAULTS.offsetX
-      && bars.offsetY === CIRCULAR_BARS_LAYER_DEFAULTS.offsetY
-      && bars.rotation === CIRCULAR_BARS_LAYER_DEFAULTS.rotation
-      && bars.highPassHz === CIRCULAR_BARS_LAYER_DEFAULTS.highPassHz
-      && bars.lowPassHz === CIRCULAR_BARS_LAYER_DEFAULTS.lowPassHz
-      && bars.primaryColor === CIRCULAR_BARS_LAYER_DEFAULTS.primaryColor
-      && bars.secondaryColor === CIRCULAR_BARS_LAYER_DEFAULTS.secondaryColor
-      && layerParamModulationsAtDefaults(layer)
-    )
-  }
-  return true
-}
-
 function LayersPanelInner({
   settings,
   onUpdateSettings,
   onLayerImage,
   className,
   variant = 'default',
+  baselineLayers,
 }: LayersPanelProps) {
   const isStudio = variant === 'studio'
+  const baselineById = useMemo(() => buildLayerBaselineMap(baselineLayers), [baselineLayers])
   const imageInputRef = useRef<HTMLInputElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [isImageDragging, setIsImageDragging] = useState(false)
@@ -818,6 +741,9 @@ function LayersPanelInner({
           const specific = layer.type === 'specific' ? asSpecific(layer) : null
           const circularBars = layer.type === 'circularBars' ? asCircularBars(layer) : null
           const expanded = isExpanded(layer.id)
+          const layerBaseline = baselineById?.[layer.id]
+          const resetValue = <T,>(read: (entry: VisualizerLayer) => T, factoryDefault: T) =>
+            layerResetValue(layer, layerBaseline, read, factoryDefault)
 
           return (
             <section
@@ -959,7 +885,7 @@ function LayersPanelInner({
                     type="button"
                     className={cn(appBtn('layer-clear-settings'), layerFieldResetBtnClass)}
                     title="Clear all settings"
-                    disabled={isLayerAtDefaults(layer)}
+                    disabled={isLayerAtResetBaseline(layer, baselineById?.[layer.id])}
                     onClick={(e) => clearAllLayerSettings(layer, e)}
                   >
                     ↺
@@ -1085,10 +1011,10 @@ function LayersPanelInner({
                               type="button"
                               className={layerFieldResetBtnClass}
                               title="Reset to default"
-                              disabled={imageLayerFit(img) === IMAGE_LAYER_DEFAULTS.fit}
+                              disabled={imageLayerFit(img) === resetValue((entry) => imageLayerFit(asImage(entry)), IMAGE_LAYER_DEFAULTS.fit)}
                               onClick={(e) => {
                                 e.stopPropagation()
-                                patchLayer(layer.id, { fit: IMAGE_LAYER_DEFAULTS.fit })
+                                patchLayer(layer.id, { fit: resetValue((entry) => imageLayerFit(asImage(entry)), IMAGE_LAYER_DEFAULTS.fit) })
                               }}
                             >
                               ↺
@@ -1129,12 +1055,13 @@ function LayersPanelInner({
                           paramKey="scale"
                           frequencyBands={frequencyBands}
                           value={img.scale}
-                          defaultValue={IMAGE_LAYER_DEFAULTS.scale}
+                          defaultValue={resetValue((entry) => asImage(entry).scale, IMAGE_LAYER_DEFAULTS.scale)}
                           min={0.25}
                           max={2}
                           step={0.05}
                           format={formatScaleValue}
                           resetBtnClass={layerFieldResetBtnClass}
+                          baselineLayer={layerBaseline}
                           onValueChange={(scale) => patchLayer(layer.id, { scale })}
                           onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                         />
@@ -1148,12 +1075,13 @@ function LayersPanelInner({
                             paramKey={paramKey}
                             frequencyBands={frequencyBands}
                             value={img[paramKey]}
-                            defaultValue={IMAGE_LAYER_DEFAULTS[paramKey]}
+                            defaultValue={resetValue((entry) => asImage(entry)[paramKey], IMAGE_LAYER_DEFAULTS[paramKey])}
                             min={-1}
                             max={1}
                             step={0.01}
                             format={formatOffsetValue}
                             resetBtnClass={layerFieldResetBtnClass}
+                            baselineLayer={layerBaseline}
                             onValueChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
                             onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                           />
@@ -1166,12 +1094,13 @@ function LayersPanelInner({
                           paramKey="rotation"
                           frequencyBands={frequencyBands}
                           value={img.rotation}
-                          defaultValue={IMAGE_LAYER_DEFAULTS.rotation}
+                          defaultValue={resetValue((entry) => asImage(entry).rotation, IMAGE_LAYER_DEFAULTS.rotation)}
                           min={0}
                           max={360}
                           step={1}
                           format={formatRotationValue}
                           resetBtnClass={layerFieldResetBtnClass}
+                          baselineLayer={layerBaseline}
                           onValueChange={(rotation) => patchLayer(layer.id, { rotation })}
                           onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                         />
@@ -1196,10 +1125,15 @@ function LayersPanelInner({
                                 type="button"
                                 className={layerFieldResetBtnClass}
                                 title="Reset to default"
-                                disabled={!img[flipKey]}
+                                disabled={img[flipKey] === resetValue((entry) => asImage(entry)[flipKey], IMAGE_LAYER_DEFAULTS[flipKey])}
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  patchLayer(layer.id, { [flipKey]: IMAGE_LAYER_DEFAULTS[flipKey] })
+                                  patchLayer(layer.id, {
+                                    [flipKey]: resetValue(
+                                      (entry) => asImage(entry)[flipKey],
+                                      IMAGE_LAYER_DEFAULTS[flipKey],
+                                    ),
+                                  })
                                 }}
                               >
                                 ↺
@@ -1215,10 +1149,12 @@ function LayersPanelInner({
                               type="button"
                               className={layerFieldResetBtnClass}
                               title="Reset to default"
-                              disabled={img.tint === IMAGE_LAYER_DEFAULTS.tint}
+                              disabled={img.tint === resetValue((entry) => asImage(entry).tint, IMAGE_LAYER_DEFAULTS.tint)}
                               onClick={(e) => {
                                 e.stopPropagation()
-                                patchLayer(layer.id, { tint: IMAGE_LAYER_DEFAULTS.tint })
+                                patchLayer(layer.id, {
+                                  tint: resetValue((entry) => asImage(entry).tint, IMAGE_LAYER_DEFAULTS.tint),
+                                })
                               }}
                             >
                               ↺
@@ -1252,10 +1188,15 @@ function LayersPanelInner({
                                     type="button"
                                     className={layerFieldResetBtnClass}
                                     title="Reset to default"
-                                    disabled={img[effectKey] === IMAGE_LAYER_DEFAULTS[effectKey]}
+                                    disabled={img[effectKey] === resetValue((entry) => asImage(entry)[effectKey], IMAGE_LAYER_DEFAULTS[effectKey])}
                                     onClick={(e) => {
                                       e.stopPropagation()
-                                      patchLayer(layer.id, { [effectKey]: IMAGE_LAYER_DEFAULTS[effectKey] })
+                                      patchLayer(layer.id, {
+                                        [effectKey]: resetValue(
+                                          (entry) => asImage(entry)[effectKey],
+                                          IMAGE_LAYER_DEFAULTS[effectKey],
+                                        ),
+                                      })
                                     }}
                                   >
                                     ↺
@@ -1291,12 +1232,13 @@ function LayersPanelInner({
                       paramKey="opacity"
                       frequencyBands={frequencyBands}
                       value={layer.opacity}
-                      defaultValue={IMAGE_LAYER_DEFAULTS.opacity}
+                      defaultValue={resetValue((entry) => asImage(entry).opacity, IMAGE_LAYER_DEFAULTS.opacity)}
                       min={0}
                       max={1}
                       step={0.01}
                       format={formatOpacityValue}
                       resetBtnClass={layerFieldResetBtnClass}
+                      baselineLayer={layerBaseline}
                       onValueChange={(opacity) => patchLayer(layer.id, { opacity })}
                       onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                     />
@@ -1322,10 +1264,12 @@ function LayersPanelInner({
                           type="button"
                           className={layerFieldResetBtnClass}
                           title="Reset to default"
-                          disabled={text.text === TEXT_LAYER_DEFAULTS.text}
+                          disabled={text.text === resetValue((entry) => asText(entry).text, TEXT_LAYER_DEFAULTS.text)}
                           onClick={(e) => {
                             e.stopPropagation()
-                            patchLayer(layer.id, { text: TEXT_LAYER_DEFAULTS.text })
+                            patchLayer(layer.id, {
+                              text: resetValue((entry) => asText(entry).text, TEXT_LAYER_DEFAULTS.text),
+                            })
                           }}
                         >
                           ↺
@@ -1350,10 +1294,12 @@ function LayersPanelInner({
                           type="button"
                           className={layerFieldResetBtnClass}
                           title="Reset to default"
-                          disabled={text.color === TEXT_LAYER_DEFAULTS.color}
+                          disabled={text.color === resetValue((entry) => asText(entry).color, TEXT_LAYER_DEFAULTS.color)}
                           onClick={(e) => {
                             e.stopPropagation()
-                            patchLayer(layer.id, { color: TEXT_LAYER_DEFAULTS.color })
+                            patchLayer(layer.id, {
+                              color: resetValue((entry) => asText(entry).color, TEXT_LAYER_DEFAULTS.color),
+                            })
                           }}
                         >
                           ↺
@@ -1386,10 +1332,12 @@ function LayersPanelInner({
                           type="button"
                           className={layerFieldResetBtnClass}
                           title="Reset to default"
-                          disabled={text.textAlign === TEXT_LAYER_DEFAULTS.textAlign}
+                          disabled={text.textAlign === resetValue((entry) => asText(entry).textAlign, TEXT_LAYER_DEFAULTS.textAlign)}
                           onClick={(e) => {
                             e.stopPropagation()
-                            patchLayer(layer.id, { textAlign: TEXT_LAYER_DEFAULTS.textAlign })
+                            patchLayer(layer.id, {
+                              textAlign: resetValue((entry) => asText(entry).textAlign, TEXT_LAYER_DEFAULTS.textAlign),
+                            })
                           }}
                         >
                           ↺
@@ -1423,12 +1371,13 @@ function LayersPanelInner({
                       paramKey="fontSize"
                       frequencyBands={frequencyBands}
                       value={text.fontSize}
-                      defaultValue={TEXT_LAYER_DEFAULTS.fontSize}
+                      defaultValue={resetValue((entry) => asText(entry).fontSize, TEXT_LAYER_DEFAULTS.fontSize)}
                       min={12}
                       max={160}
                       step={1}
                       format={formatFontSizeValue}
                       resetBtnClass={layerFieldResetBtnClass}
+                      baselineLayer={layerBaseline}
                       onValueChange={(fontSize) => patchLayer(layer.id, { fontSize })}
                       onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                     />
@@ -1456,8 +1405,9 @@ function LayersPanelInner({
                           paramKey={paramKey}
                           frequencyBands={frequencyBands}
                           value={text[paramKey]}
-                          defaultValue={TEXT_LAYER_DEFAULTS[paramKey]}
+                          defaultValue={resetValue((entry) => asText(entry)[paramKey], TEXT_LAYER_DEFAULTS[paramKey])}
                           resetBtnClass={layerFieldResetBtnClass}
+                          baselineLayer={layerBaseline}
                           onValueChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
                           onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                           {...rangeProps}
@@ -1472,12 +1422,13 @@ function LayersPanelInner({
                       paramKey="opacity"
                       frequencyBands={frequencyBands}
                       value={layer.opacity}
-                      defaultValue={TEXT_LAYER_DEFAULTS.opacity}
+                      defaultValue={resetValue((entry) => asText(entry).opacity, TEXT_LAYER_DEFAULTS.opacity)}
                       min={0}
                       max={1}
                       step={0.01}
                       format={formatOpacityValue}
                       resetBtnClass={layerFieldResetBtnClass}
+                      baselineLayer={layerBaseline}
                       onValueChange={(opacity) => patchLayer(layer.id, { opacity })}
                       onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                     />
@@ -1567,12 +1518,13 @@ function LayersPanelInner({
                       paramKey="fontSize"
                       frequencyBands={frequencyBands}
                       value={timer.fontSize}
-                      defaultValue={TIMER_LAYER_DEFAULTS.fontSize}
+                      defaultValue={resetValue((entry) => asTimer(entry).fontSize, TIMER_LAYER_DEFAULTS.fontSize)}
                       min={12}
                       max={160}
                       step={1}
                       format={formatFontSizeValue}
                       resetBtnClass={layerFieldResetBtnClass}
+                      baselineLayer={layerBaseline}
                       onValueChange={(fontSize) => patchLayer(layer.id, { fontSize })}
                       onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                     />
@@ -1600,8 +1552,9 @@ function LayersPanelInner({
                           paramKey={paramKey}
                           frequencyBands={frequencyBands}
                           value={timer[paramKey]}
-                          defaultValue={TIMER_LAYER_DEFAULTS[paramKey]}
+                          defaultValue={resetValue((entry) => asTimer(entry)[paramKey], TIMER_LAYER_DEFAULTS[paramKey])}
                           resetBtnClass={layerFieldResetBtnClass}
+                          baselineLayer={layerBaseline}
                           onValueChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
                           onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                           {...rangeProps}
@@ -1616,12 +1569,13 @@ function LayersPanelInner({
                       paramKey="opacity"
                       frequencyBands={frequencyBands}
                       value={layer.opacity}
-                      defaultValue={TIMER_LAYER_DEFAULTS.opacity}
+                      defaultValue={resetValue((entry) => asTimer(entry).opacity, TIMER_LAYER_DEFAULTS.opacity)}
                       min={0}
                       max={1}
                       step={0.01}
                       format={formatOpacityValue}
                       resetBtnClass={layerFieldResetBtnClass}
+                      baselineLayer={layerBaseline}
                       onValueChange={(opacity) => patchLayer(layer.id, { opacity })}
                       onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                     />
@@ -1658,6 +1612,11 @@ function LayersPanelInner({
                 >
                   <CircularBarsLayerSettings
                     layer={circularBars}
+                    baselineLayer={
+                      layerBaseline?.type === 'circularBars'
+                        ? (layerBaseline as CircularBarsLayer)
+                        : undefined
+                    }
                     frequencyBands={frequencyBands}
                     layerFieldResetBtnClass={layerFieldResetBtnClass}
                     studio={isStudio}

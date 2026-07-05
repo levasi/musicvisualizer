@@ -15,6 +15,7 @@ import {
   type LayerParamModulations,
 } from '@/types/layerParamModulation'
 import {
+  paramModulationEquals,
   paramModulationIsDefault,
   resolveParamModulation,
   updateParamModulation,
@@ -41,6 +42,7 @@ export interface LayerParamModulationButtonProps {
   paramKey: LayerParamKey
   frequencyBands: SpectrumFrequencyBand[]
   onPatch: (paramModulations: LayerParamModulations) => void
+  baselineLayer?: VisualizerLayer
   /** Nested inside {@link LayerParamWithAnimation} — flatter chrome, no outer border. */
   grouped?: boolean
 }
@@ -113,12 +115,19 @@ export function LayerParamModulationButton({
   paramKey,
   frequencyBands,
   onPatch,
+  baselineLayer,
   grouped = false,
 }: LayerParamModulationButtonProps) {
   const [expanded, setExpanded] = useState(false)
 
   const resolved = useMemo(() => resolveParamModulation(layer, paramKey), [layer, paramKey])
-  const isActive = !paramModulationIsDefault(resolved)
+  const baselineResolved = useMemo(
+    () => (baselineLayer ? resolveParamModulation(baselineLayer, paramKey) : null),
+    [baselineLayer, paramKey],
+  )
+  const isActive = baselineResolved
+    ? !paramModulationEquals(resolved, baselineResolved)
+    : !paramModulationIsDefault(resolved)
 
   function emitMod(patch: Partial<LayerParamModulation>) {
     onPatch(updateParamModulation(layer, paramKey, patch))
@@ -174,6 +183,10 @@ export function LayerParamModulationButton({
   }
 
   function resetModulation() {
+    if (baselineResolved) {
+      emitMod(baselineResolved)
+      return
+    }
     emitMod({
       audio: { ...DEFAULT_PARAM_AUDIO, drives: [] },
       timeline: { ...DEFAULT_PARAM_TIMELINE },

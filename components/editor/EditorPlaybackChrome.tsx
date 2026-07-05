@@ -12,6 +12,8 @@ interface EditorPlaybackChromeProps {
   frequencyBands: SpectrumFrequencyBand[]
   spectrumBandHalfWidthLog: number
   spectrumVisible?: boolean
+  hasAudio?: boolean
+  onOpenAudioTab?: () => void
   onFrequencyBandsChange: (bands: SpectrumFrequencyBand[]) => void
   onSpectrumBandHalfWidthLogChange: (value: number) => void
   getFrame: () => {
@@ -27,6 +29,8 @@ export function EditorPlaybackChrome({
   frequencyBands,
   spectrumBandHalfWidthLog,
   spectrumVisible = true,
+  hasAudio = true,
+  onOpenAudioTab,
   onFrequencyBandsChange,
   onSpectrumBandHalfWidthLogChange,
   getFrame,
@@ -57,6 +61,8 @@ export function EditorPlaybackChrome({
         onSeek={(ratio) => visualizerRef.current?.seek?.(ratio)}
         onVolumeChange={(value) => visualizerRef.current?.setPlaybackVolume?.(value)}
         onToggleMute={() => visualizerRef.current?.togglePlaybackMute?.()}
+        hasAudio={hasAudio}
+        onUploadAudio={onOpenAudioTab}
       />
 
       {spectrumVisible ? (
