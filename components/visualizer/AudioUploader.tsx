@@ -2,9 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-
-const ACCEPTED = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp3', 'audio/x-wav']
-const ACCEPTED_EXT = '.mp3,.wav,.ogg'
+import { AUDIO_ACCEPTED_EXT, validateAudioFile } from '@/utils/audioUpload'
 
 interface AudioUploaderProps {
   compact?: boolean
@@ -16,27 +14,19 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  const validateFile = useCallback((file: File): boolean => {
-    const ext = file.name.split('.').pop()?.toLowerCase()
-    const validExt = ['mp3', 'wav', 'ogg'].includes(ext ?? '')
-    const validType = ACCEPTED.some(
-      (t) => file.type.includes(t.split('/')[1] ?? '') || file.type === t,
-    )
-    if (!validExt && !validType) {
-      setError('Please upload MP3, WAV, or OGG files only.')
-      return false
-    }
-    setError(null)
-    return true
-  }, [])
-
   const handleFiles = useCallback(
     (files: FileList | null) => {
       if (!files?.length) return
       const file = files[0]!
-      if (validateFile(file)) onSelect(file)
+      const validationError = validateAudioFile(file)
+      if (validationError) {
+        setError(validationError)
+        return
+      }
+      setError(null)
+      onSelect(file)
     },
-    [onSelect, validateFile],
+    [onSelect],
   )
 
   const onDrop = useCallback(
@@ -78,7 +68,7 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
       <input
         ref={fileInputRef}
         type="file"
-        accept={ACCEPTED_EXT}
+        accept={AUDIO_ACCEPTED_EXT}
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
       />

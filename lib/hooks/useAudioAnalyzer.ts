@@ -479,6 +479,32 @@ export function useAudioAnalyzer(options?: {
     return cached ? cachedAudioBlobRef.current : null
   }, [cacheAudioFromUrl])
 
+  const clearLoadedAudio = useCallback(() => {
+    pause()
+    const audio = audioRef.current
+    if (audio) {
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }
+    lastSourceFileRef.current = null
+    cachedAudioBlobRef.current = null
+    loadedUrlRef.current = null
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+    }
+    bandsRef.current = { volume: 0, bass: 0, mids: 0, treble: 0 }
+    smoothedBandsRef.current = { volume: 0, bass: 0, mids: 0, treble: 0 }
+    setState({
+      isPlaying: false,
+      isReady: false,
+      currentTime: 0,
+      duration: 0,
+      progress: 0,
+    })
+  }, [pause])
+
   const dispose = useCallback(() => {
     pause()
     if (playbackSyncRafRef.current != null) {
@@ -535,6 +561,7 @@ export function useAudioAnalyzer(options?: {
     seek,
     sampleFrame,
     getAudioBlob,
+    clearLoadedAudio,
     playbackVolume,
     playbackMuted,
     loopEnabled,

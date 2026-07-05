@@ -138,8 +138,14 @@ function DesktopEditor() {
       visualizerRef.current?.setPreset(project.preset)
       visualizerRef.current?.loadSettings(next)
       await visualizerRef.current?.applyProject(project)
-      setHasAudio(!!project.audio)
-      setAudioFileName(project.audio?.name ?? DEFAULT_TRACK_NAME)
+      if (project.audio) {
+        setHasAudio(true)
+        setAudioFileName(project.audio.name)
+      } else {
+        visualizerRef.current?.clearAudio()
+        setHasAudio(false)
+        setAudioFileName('')
+      }
     },
     [loadSettingsWithRef, setPreset],
   )
@@ -185,7 +191,8 @@ function DesktopEditor() {
     initialTemplateId: activeTemplateId,
     initialProjectId: projectId,
     onNewProject: () => {
-      setHasAudio(true)
+      setHasAudio(false)
+      setAudioFileName('')
     },
   })
 
@@ -194,6 +201,13 @@ function DesktopEditor() {
     setAudioFileName(file.name)
     markDirty()
     await visualizerRef.current?.loadFile(file)
+  }, [markDirty])
+
+  const onAudioRemove = useCallback(() => {
+    visualizerRef.current?.clearAudio()
+    setHasAudio(false)
+    setAudioFileName('')
+    markDirty()
   }, [markDirty])
 
   const onSettingsPatch = useCallback(
@@ -289,9 +303,11 @@ function DesktopEditor() {
         <EditorSidebar
           audioPanel={
             <EditorAudioPanel
+              hasAudio={hasAudio}
               audioFileName={audioFileName}
               projectBpm={settings.projectBpm}
               onAudioSelect={(file) => void onFileSelect(file)}
+              onAudioRemove={onAudioRemove}
               onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
             />
           }

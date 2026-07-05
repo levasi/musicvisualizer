@@ -49,6 +49,7 @@ const VisualizerPixi = dynamic(
 export interface MusicVisualizerHandle extends VisualizerAPI {
   loadSettings: (next: VisualizerSettings) => void
   loadFile: (file: File) => Promise<void>
+  clearAudio: () => void
   applyProject: (project: MusicVisualizerProject) => Promise<void>
   getAudioBlob: () => Promise<{ blob: Blob; name: string } | null>
   getBands: () => import('@/types/visualizer').FrequencyBands
@@ -248,6 +249,13 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       },
       [],
     )
+
+    const clearAudio = useCallback(() => {
+      analyzerRef.current.clearLoadedAudio()
+      setFileName('')
+      setAlbumArtUrl(null)
+      audioReactiveRef.current.reset()
+    }, [])
 
     const applyProject = useCallback(
       async (project: MusicVisualizerProject) => {
@@ -531,6 +539,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       () => ({
         ...api,
         loadFile: onFileSelect,
+        clearAudio,
         applyProject,
         getAudioBlob: () => analyzerRef.current.getAudioBlob(),
         getBands: () => ({ ...analyzerRef.current.smoothedBands }),
