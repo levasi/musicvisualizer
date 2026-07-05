@@ -220,7 +220,7 @@ export function normalizeVisualizerSettings(
     })(),
     selectedLayerId:
       merged.selectedLayerId
-      && (merged.layers ?? []).some(l => l.id === merged.selectedLayerId)
+        && (merged.layers ?? []).some(l => l.id === merged.selectedLayerId)
         ? merged.selectedLayerId
         : null,
   }

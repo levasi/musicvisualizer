@@ -70,8 +70,10 @@ export interface MusicVisualizerHandle extends VisualizerAPI {
   seek: (ratio: number) => void
   playbackVolume: number
   playbackMuted: boolean
+  playbackLoop: boolean
   setPlaybackVolume: (v: number) => void
   togglePlaybackMute: () => void
+  togglePlaybackLoop: () => void
   isFullscreen: boolean
   isFullscreenSupported: boolean
 }
@@ -541,6 +543,10 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         },
         setPlaybackVolume: (v: number) => analyzerRef.current.setPlaybackVolume(v),
         togglePlaybackMute: () => analyzerRef.current.togglePlaybackMute(),
+        get playbackLoop() {
+          return analyzerRef.current.loopEnabled
+        },
+        togglePlaybackLoop: () => analyzerRef.current.toggleLoop(),
         get isFullscreen() {
           return isFullscreen
         },
@@ -669,9 +675,10 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
                 fileName={fileName}
                 volume={analyzer.playbackVolume}
                 muted={analyzer.playbackMuted}
+                loopEnabled={analyzer.loopEnabled}
                 onPlay={() => void analyzer.play()}
                 onPause={() => analyzer.pause()}
-                onRestart={() => analyzer.restart()}
+                onToggleLoop={() => analyzer.toggleLoop()}
                 onSeek={seekWithReset}
                 onVolumeChange={(v) => analyzer.setPlaybackVolume(v)}
                 onToggleMute={() => analyzer.togglePlaybackMute()}

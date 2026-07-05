@@ -8,6 +8,7 @@ export interface VisualizerLiveState {
   fileName: string
   playbackVolume: number
   playbackMuted: boolean
+  playbackLoop: boolean
   exportStatus: MusicVisualizerHandle['exportStatus']
   exportProgress: number
   exportError: string | null
@@ -27,6 +28,7 @@ function readVisualizerLive(handle: MusicVisualizerHandle | null): VisualizerLiv
     fileName: handle.fileName ?? '',
     playbackVolume: handle.playbackVolume ?? 1,
     playbackMuted: handle.playbackMuted ?? false,
+    playbackLoop: handle.playbackLoop ?? false,
     exportStatus,
     exportProgress: handle.exportProgress ?? 0,
     exportError: handle.exportError ?? null,

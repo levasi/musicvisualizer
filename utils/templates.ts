@@ -4,7 +4,6 @@ import type { TemplateBadge, TemplateCategory } from '~/types/template'
 import { validateTemplateDefinition } from '~/utils/validateTemplate'
 
 import whiteSnow from '@/content/templates/white-snow.json'
-import concentricRipple from '@/content/templates/concentric-ripple.json'
 
 export type { TemplateBadge, TemplateCategory } from '~/types/template'
 
@@ -54,7 +53,7 @@ export const TEMPLATE_CATEGORIES: { id: TemplateCategory | 'all'; label: string 
 
 export const DEFAULT_TEMPLATE_ID = 'white-snow'
 
-const BUILTIN_RAW = [whiteSnow, concentricRipple] as const
+const BUILTIN_RAW = [whiteSnow] as const
 
 function definitionToStudioTemplate(
   definition: ReturnType<typeof validateTemplateDefinition>,

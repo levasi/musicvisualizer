@@ -26,6 +26,8 @@ import {
   type SpecificLayer,
   type VisualizerLayer,
   clampLayerName,
+  limitLayerNameLength,
+  LAYER_NAME_DISPLAY_MAX_LENGTH,
   LAYER_NAME_MAX_LENGTH,
 } from '@/types/layers'
 import { isSpecificLayer } from '@/types/specificLayer'
@@ -48,6 +50,7 @@ import {
   layerParamGroupClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -151,7 +154,7 @@ function layerHasContent(layer: VisualizerLayer) {
 }
 
 const layerNameInputClassName =
-  'inline-block w-auto max-w-[8ch] text-xs font-medium text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground'
+  'inline-block w-auto text-xs font-medium text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground'
 
 function LayerNameInput({
   layerId,
@@ -163,32 +166,41 @@ function LayerNameInput({
   onCommit: (name: string) => void
 }) {
   const [draft, setDraft] = useState(() => clampLayerName(value))
-  const focusedRef = useRef(false)
-  const inputWidthCh = Math.min(Math.max(draft.length || 1, 1), LAYER_NAME_MAX_LENGTH)
+  const [isFocused, setIsFocused] = useState(false)
+  const storedName = clampLayerName(value)
+  const fullName = storedName || draft.trim()
+  const showFullNameTooltip = fullName.length > LAYER_NAME_DISPLAY_MAX_LENGTH
+  const visibleChars = isFocused
+    ? Math.min(Math.max(draft.length || 1, 1), LAYER_NAME_MAX_LENGTH)
+    : Math.min(Math.max(draft.length || 1, 1), LAYER_NAME_DISPLAY_MAX_LENGTH)
+  const visibleMaxCh = isFocused ? LAYER_NAME_MAX_LENGTH : LAYER_NAME_DISPLAY_MAX_LENGTH
 
   useEffect(() => {
     setDraft(clampLayerName(value))
-    focusedRef.current = false
+    setIsFocused(false)
   }, [layerId])
 
   useEffect(() => {
-    if (!focusedRef.current) setDraft(clampLayerName(value))
-  }, [value])
+    if (!isFocused) setDraft(clampLayerName(value))
+  }, [isFocused, value])
 
-  return (
+  const input = (
     <Input
       type="text"
-      className={layerNameInputClassName}
-      style={{ width: `${inputWidthCh}ch` }}
+      className={cn(layerNameInputClassName, showFullNameTooltip && !isFocused && 'truncate')}
+      style={{
+        width: `${visibleChars}ch`,
+        maxWidth: `${visibleMaxCh}ch`,
+      }}
       value={draft}
       maxLength={LAYER_NAME_MAX_LENGTH}
-      title={draft}
       onClick={(e) => e.stopPropagation()}
       onFocus={() => {
-        focusedRef.current = true
+        setDraft(clampLayerName(value))
+        setIsFocused(true)
       }}
       onBlur={() => {
-        focusedRef.current = false
+        setIsFocused(false)
         const next = clampLayerName(draft)
         setDraft(next)
         if (next !== clampLayerName(value)) onCommit(next)
@@ -199,8 +211,26 @@ function LayerNameInput({
           e.currentTarget.blur()
         }
       }}
-      onChange={(e) => setDraft(clampLayerName(e.target.value))}
+      onChange={(e) => setDraft(limitLayerNameLength(e.target.value))}
     />
+  )
+
+  if (!showFullNameTooltip || isFocused) return input
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          className="inline-block min-w-0 truncate"
+          style={{ maxWidth: `${LAYER_NAME_DISPLAY_MAX_LENGTH}ch` }}
+        >
+          {input}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="text-xs max-w-xs">
+        {fullName}
+      </TooltipContent>
+    </Tooltip>
   )
 }
 

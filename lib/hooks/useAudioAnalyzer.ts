@@ -37,6 +37,7 @@ export function useAudioAnalyzer(options?: {
 
   const [playbackVolume, setPlaybackVolumeState] = useState(1)
   const [playbackMuted, setPlaybackMutedState] = useState(false)
+  const [loopEnabled, setLoopEnabledState] = useState(false)
   const volumeBeforeMuteRef = useRef(1)
 
   const frequencyDataRef = useRef(new Uint8Array(fftSize / 2))
@@ -193,6 +194,27 @@ export function useAudioAnalyzer(options?: {
     setPlaybackMuted(!playbackMuted)
   }, [playbackMuted, setPlaybackMuted])
 
+  const applyLoopToAudio = useCallback((enabled: boolean) => {
+    const audio = audioRef.current
+    if (audio) audio.loop = enabled
+  }, [])
+
+  const setLoopEnabled = useCallback(
+    (enabled: boolean) => {
+      setLoopEnabledState(enabled)
+      applyLoopToAudio(enabled)
+    },
+    [applyLoopToAudio],
+  )
+
+  const toggleLoop = useCallback(() => {
+    setLoopEnabledState((prev) => {
+      const next = !prev
+      applyLoopToAudio(next)
+      return next
+    })
+  }, [applyLoopToAudio])
+
   const listenersCleanupRef = useRef<(() => void) | null>(null)
 
   const attachAudioElement = useCallback((el: HTMLAudioElement) => {
@@ -200,6 +222,7 @@ export function useAudioAnalyzer(options?: {
 
     listenersCleanupRef.current?.()
     audioRef.current = el
+    el.loop = loopEnabled
 
     const onLoadedMetadata = () => {
       initAudioGraph(el)
@@ -250,7 +273,11 @@ export function useAudioAnalyzer(options?: {
     if (el.readyState >= HTMLMediaElement.HAVE_METADATA) {
       onLoadedMetadata()
     }
-  }, [initAudioGraph, schedulePlaybackStateSync])
+  }, [initAudioGraph, loopEnabled, schedulePlaybackStateSync])
+
+  useEffect(() => {
+    applyLoopToAudio(loopEnabled)
+  }, [applyLoopToAudio, loopEnabled])
 
   const waitForAudioElement = useCallback(async (timeoutMs = 5000) => {
     const deadline = Date.now() + timeoutMs
@@ -500,9 +527,12 @@ export function useAudioAnalyzer(options?: {
     getAudioBlob,
     playbackVolume,
     playbackMuted,
+    loopEnabled,
     setPlaybackVolume,
     setPlaybackMuted,
     togglePlaybackMute,
+    setLoopEnabled,
+    toggleLoop,
     dispose,
   }
 }

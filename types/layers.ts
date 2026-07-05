@@ -204,8 +204,15 @@ export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {
   cover: 'Cover canvas',
 }
 
-/** Max characters shown/stored for layer list titles. */
-export const LAYER_NAME_MAX_LENGTH = 8
+/** Max characters visible in the layer list title field. */
+export const LAYER_NAME_DISPLAY_MAX_LENGTH = 8
+
+/** Max characters stored for layer titles. */
+export const LAYER_NAME_MAX_LENGTH = 64
+
+export function limitLayerNameLength(name: string): string {
+  return name.slice(0, LAYER_NAME_MAX_LENGTH)
+}
 
 export function clampLayerName(name: string): string {
   return name.trim().slice(0, LAYER_NAME_MAX_LENGTH)

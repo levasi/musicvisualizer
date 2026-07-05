@@ -5,8 +5,6 @@ import {
   Pause,
   Play,
   Repeat,
-  SkipBack,
-  SkipForward,
   Volume2,
   VolumeX,
 } from 'lucide-react'
@@ -14,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Slider } from '@/components/ui/slider'
 import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
 
 interface AudioPlayerProps {
   className?: string
@@ -26,9 +25,10 @@ interface AudioPlayerProps {
   fileName?: string
   volume?: number
   muted?: boolean
+  loopEnabled?: boolean
   onPlay: () => void
   onPause: () => void
-  onRestart: () => void
+  onToggleLoop: () => void
   onSeek: (ratio: number) => void
   onVolumeChange: (value: number) => void
   onToggleMute: () => void
@@ -39,6 +39,131 @@ function formatTime(seconds: number) {
   const m = Math.floor(seconds / 60)
   const s = Math.floor(seconds % 60)
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+function loopToggleButtonClass(loopEnabled: boolean, variant: 'studio' | 'default') {
+  if (!loopEnabled) return undefined
+
+  if (variant === 'studio') {
+    return cn(
+      'bg-primary/25 text-primary shadow-sm',
+      'ring-1 ring-inset ring-primary/50',
+      'hover:bg-primary/30 hover:text-primary',
+    )
+  }
+
+  return cn(
+    'bg-primary/15 text-primary',
+    'ring-1 ring-inset ring-primary/35',
+    'hover:bg-primary/20 hover:text-primary',
+  )
+}
+
+interface VolumeExpandControlProps {
+  variant: 'studio' | 'default'
+  isReady: boolean
+  muted: boolean
+  displayVolume: number
+  volumeOpen: boolean
+  setVolumeOpen: React.Dispatch<React.SetStateAction<boolean>>
+  volumeRootRef: React.RefObject<HTMLDivElement | null>
+  onVolumeSliderChange: (values: number[]) => void
+  onToggleMute: () => void
+}
+
+function VolumeExpandControl({
+  variant,
+  isReady,
+  muted,
+  displayVolume,
+  volumeOpen,
+  setVolumeOpen,
+  volumeRootRef,
+  onVolumeSliderChange,
+  onToggleMute,
+}: VolumeExpandControlProps) {
+  const iconClass = variant === 'studio' ? 'size-4' : 'size-5'
+
+  return (
+    <div
+      ref={volumeRootRef}
+      className="relative h-9 w-9 shrink-0"
+      onMouseEnter={() => isReady && setVolumeOpen(true)}
+      onMouseLeave={() => setVolumeOpen(false)}
+    >
+      <button
+        type="button"
+        disabled={!isReady}
+        aria-expanded={volumeOpen}
+        aria-label="Volume"
+        title="Volume"
+        className={cn(
+          appBtn('audio-volume-toggle'),
+          'absolute bottom-0 right-0 flex flex-col-reverse items-end justify-end overflow-hidden rounded-lg disabled:pointer-events-none disabled:opacity-50',
+          volumeOpen
+            ? 'z-50 gap-2 bg-popover pt-2.5 pb-0 shadow-xl ring-1 ring-border'
+            : cn(
+              'size-9',
+              variant === 'studio'
+                ? 'text-white/70 hover:bg-white/5 hover:text-white'
+                : 'text-foreground hover:bg-muted',
+            ),
+        )}
+        onClick={(e) => {
+          e.stopPropagation()
+          if (isReady) setVolumeOpen((open) => !open)
+        }}
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center">
+          {muted || displayVolume === 0 ? (
+            <VolumeX className={iconClass} />
+          ) : (
+            <Volume2 className={iconClass} />
+          )}
+        </span>
+
+        <div
+          className={cn(
+            'flex w-full flex-col items-center gap-2 overflow-hidden',
+            volumeOpen && 'transition-all duration-200 ease-out',
+            volumeOpen
+              ? 'max-h-40 opacity-100 pointer-events-auto'
+              : 'max-h-0 opacity-0 pointer-events-none',
+          )}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Slider
+            orientation="vertical"
+            className={cn(
+              'h-24',
+              variant === 'studio' &&
+              '[&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary/80',
+            )}
+            min={0}
+            max={100}
+            step={1}
+            value={[displayVolume]}
+            disabled={!isReady}
+            aria-label="Volume"
+            onValueChange={onVolumeSliderChange}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            appButton="audio-mute-toggle"
+            title={muted ? 'Unmute' : 'Mute'}
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggleMute()
+            }}
+          >
+            {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
+          </Button>
+        </div>
+      </button>
+    </div>
+  )
 }
 
 export function AudioPlayer({
@@ -52,9 +177,10 @@ export function AudioPlayer({
   fileName,
   volume = 1,
   muted = false,
+  loopEnabled = false,
   onPlay,
   onPause,
-  onRestart,
+  onToggleLoop,
   onSeek,
   onVolumeChange,
   onToggleMute,
@@ -83,15 +209,6 @@ export function AudioPlayer({
     [onVolumeChange],
   )
 
-  const seekBy = useCallback(
-    (deltaSec: number) => {
-      if (!duration) return
-      const next = Math.max(0, Math.min(duration, currentTime + deltaSec))
-      onSeek(next / duration)
-    },
-    [currentTime, duration, onSeek],
-  )
-
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
       const root = volumeRootRef.current
@@ -106,11 +223,25 @@ export function AudioPlayer({
     return (
       <div
         className={cn(
-          'shrink-0 px-4 py-3 backdrop-blur-sm border-t border-border',
+          'shrink-0 overflow-visible px-4 py-3 backdrop-blur-sm border-t border-border',
           className,
         )}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <Button
+            type="button"
+            variant="onDark"
+            size="icon"
+            appButton="audio-play-pause"
+            disabled={!isReady}
+            className="size-9 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground shadow-sm shadow-primary/15"
+            title={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            onClick={isPlaying ? onPause : onPlay}
+          >
+            {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
+          </Button>
+
           <Slider
             className="flex-1 min-w-0 [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary [&_[data-slot=slider-thumb]]:size-3 [&_[data-slot=slider-thumb]]:border-primary/80"
             min={0}
@@ -120,84 +251,37 @@ export function AudioPlayer({
             disabled={!isReady}
             onValueChange={onSeekChange}
           />
+
           <span className="text-[11px] tabular-nums text-white/45 shrink-0">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
-        </div>
 
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center justify-center gap-1 flex-1">
-            <Button
-              type="button"
-              variant="onDark"
-              size="icon"
-              appButton="audio-restart"
-              disabled={!isReady}
-              title="Restart"
-              onClick={onRestart}
-            >
-              <Repeat className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="onDark"
-              size="icon"
-              appButton="audio-skip-back"
-              disabled={!isReady}
-              title="Skip back 5s"
-              onClick={() => seekBy(-5)}
-            >
-              <SkipBack className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="play"
-              size="play"
-              appButton="audio-play-pause"
-              disabled={!isReady}
-              onClick={isPlaying ? onPause : onPlay}
-            >
-              {isPlaying ? <Pause className="size-5" /> : <Play className="size-5 ml-0.5" />}
-            </Button>
-            <Button
-              type="button"
-              variant="onDark"
-              size="icon"
-              appButton="audio-skip-forward"
-              disabled={!isReady}
-              title="Skip forward 5s"
-              onClick={() => seekBy(5)}
-            >
-              <SkipForward className="size-4" />
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="onDark"
+            size="icon"
+            appButton="audio-loop-toggle"
+            disabled={!isReady}
+            title={loopEnabled ? 'Disable loop' : 'Enable loop'}
+            aria-pressed={loopEnabled}
+            aria-label={loopEnabled ? 'Loop enabled' : 'Loop disabled'}
+            className={loopToggleButtonClass(loopEnabled, 'studio')}
+            onClick={onToggleLoop}
+          >
+            <Repeat className={cn('size-4', loopEnabled && 'drop-shadow-[0_0_6px_color-mix(in_oklch,var(--primary)_55%,transparent)]')} />
+          </Button>
 
-          <div ref={volumeRootRef} className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="onDark"
-              size="icon"
-              appButton="audio-mute-toggle"
-              disabled={!isReady}
-              onClick={onToggleMute}
-            >
-              {muted || displayVolume === 0 ? (
-                <VolumeX className="size-4" />
-              ) : (
-                <Volume2 className="size-4" />
-              )}
-            </Button>
-            <Slider
-              className="w-20 hidden sm:flex [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-range]]:bg-primary/80"
-              min={0}
-              max={100}
-              step={1}
-              value={[displayVolume]}
-              disabled={!isReady}
-              aria-label="Volume"
-              onValueChange={onVolumeSliderChange}
-            />
-          </div>
+          <VolumeExpandControl
+            variant="studio"
+            isReady={isReady}
+            muted={muted}
+            displayVolume={displayVolume}
+            volumeOpen={volumeOpen}
+            setVolumeOpen={setVolumeOpen}
+            volumeRootRef={volumeRootRef}
+            onVolumeSliderChange={onVolumeSliderChange}
+            onToggleMute={onToggleMute}
+          />
         </div>
       </div>
     )
@@ -230,10 +314,13 @@ export function AudioPlayer({
           type="button"
           variant="ghost"
           size="icon"
-          appButton="audio-restart"
+          appButton="audio-loop-toggle"
           disabled={!isReady}
-          title="Restart"
-          onClick={onRestart}
+          title={loopEnabled ? 'Disable loop' : 'Enable loop'}
+          aria-pressed={loopEnabled}
+          aria-label={loopEnabled ? 'Loop enabled' : 'Loop disabled'}
+          className={loopToggleButtonClass(loopEnabled, 'default')}
+          onClick={onToggleLoop}
         >
           <Repeat className="size-5" />
         </Button>
@@ -241,69 +328,25 @@ export function AudioPlayer({
         <Button
           type="button"
           appButton="audio-play-pause"
-          className="flex items-center gap-2 px-6"
+          className="inline-flex h-8 min-w-[6rem] shrink-0 items-center justify-center gap-1.5 px-3 text-sm"
           disabled={!isReady}
           onClick={isPlaying ? onPause : onPlay}
         >
-          {isPlaying ? <Pause className="size-5" /> : <Play className="size-5" />}
-          {isPlaying ? 'Pause' : 'Play'}
+          {isPlaying ? <Pause className="size-4 shrink-0" /> : <Play className="size-4 shrink-0" />}
+          <span className="min-w-[2.5rem] text-center">{isPlaying ? 'Pause' : 'Play'}</span>
         </Button>
 
-        <div
-          ref={volumeRootRef}
-          className="relative shrink-0"
-          onMouseEnter={() => isReady && setVolumeOpen(true)}
-          onMouseLeave={() => setVolumeOpen(false)}
-        >
-          <div
-            className={cn(
-              'volume-popover absolute bottom-[calc(100%-2px)] left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 px-2.5 py-2.5 rounded-lg border bg-popover shadow-xl transition-all duration-150',
-              volumeOpen
-                ? 'opacity-100 visible pointer-events-auto translate-y-0'
-                : 'opacity-0 invisible pointer-events-none translate-y-1',
-            )}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              appButton="audio-mute-toggle"
-              title={muted ? 'Unmute' : 'Mute'}
-              onClick={(e) => {
-                e.stopPropagation()
-                onToggleMute()
-              }}
-            >
-              {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
-            </Button>
-            <Slider
-              orientation="vertical"
-              className="h-24"
-              min={0}
-              max={100}
-              step={1}
-              value={[displayVolume]}
-              disabled={!isReady}
-              aria-label="Volume"
-              onValueChange={onVolumeSliderChange}
-            />
-          </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            appButton="audio-volume-toggle"
-            disabled={!isReady}
-            onClick={(e) => {
-              e.stopPropagation()
-              if (isReady) setVolumeOpen((o) => !o)
-            }}
-          >
-            {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
-          </Button>
-        </div>
+        <VolumeExpandControl
+          variant="default"
+          isReady={isReady}
+          muted={muted}
+          displayVolume={displayVolume}
+          volumeOpen={volumeOpen}
+          setVolumeOpen={setVolumeOpen}
+          volumeRootRef={volumeRootRef}
+          onVolumeSliderChange={onVolumeSliderChange}
+          onToggleMute={onToggleMute}
+        />
       </div>
     </Card>
   )

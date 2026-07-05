@@ -39,7 +39,6 @@ export function HomeHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <AuthNav />
           <Button
             variant="cta"
             size="sm"
@@ -49,6 +48,7 @@ export function HomeHeader() {
           >
             <Link href="/editor">Get Started</Link>
           </Button>
+          <AuthNav />
         </div>
       </div>
     </header>

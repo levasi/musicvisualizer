@@ -72,12 +72,12 @@ export function EditorHeader({
   return (
     <header
       data-editor-chrome
-      className="relative z-50 shrink-0 border-b border-border bg-card/95 backdrop-blur-md px-4 lg:px-6"
+      className="relative z-50 shrink-0 border-b border-border backdrop-blur-md px-1 lg:px-1"
     >
       <div className="h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary shadow-lg shadow-primary/20">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-primary shadow-lg shadow-primary/20">
               <AudioWaveform className="size-4 text-primary-foreground" aria-hidden />
             </span>
             <span className="text-sm font-semibold text-foreground group-hover:text-foreground/90 transition-colors hidden sm:inline">

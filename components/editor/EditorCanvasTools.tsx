@@ -10,11 +10,11 @@ import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
 const CANVAS_TOOLBAR_RAIL_CLASS =
-  'shrink-0 flex flex-col gap-0.5 p-0.5 bg-muted/80'
+  'shrink-0 flex flex-col gap-1 p-1 bg-muted/80'
 
 function canvasToolBtnClass(active: boolean) {
   return cn(
-    'inline-flex items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+    'inline-flex items-center justify-center rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
     active
       ? 'bg-primary/35 text-primary-foreground shadow-sm'
       : 'text-muted-foreground hover:text-foreground hover:bg-accent',

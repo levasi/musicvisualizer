@@ -37,7 +37,7 @@ export function EditorPlaybackChrome({
   return (
     <div
       data-editor-chrome
-      className="studio-chrome-scroll shrink-0 flex w-full flex-col max-h-[min(34vh,360px)] overflow-y-auto"
+      className="relative z-40 shrink-0 flex w-full flex-col max-h-[min(34vh,360px)]"
     >
       <AudioPlayer
         variant="studio"
@@ -49,24 +49,27 @@ export function EditorPlaybackChrome({
         fileName={live.fileName}
         volume={live.playbackVolume}
         muted={live.playbackMuted}
+        loopEnabled={live.playbackLoop}
         onPlay={() => void visualizerRef.current?.play?.()
         }
         onPause={() => visualizerRef.current?.pause?.()}
-        onRestart={() => visualizerRef.current?.restart?.()}
+        onToggleLoop={() => visualizerRef.current?.togglePlaybackLoop?.()}
         onSeek={(ratio) => visualizerRef.current?.seek?.(ratio)}
         onVolumeChange={(value) => visualizerRef.current?.setPlaybackVolume?.(value)}
         onToggleMute={() => visualizerRef.current?.togglePlaybackMute?.()}
       />
 
       {spectrumVisible ? (
-        <AudioFrequencyGraph
-          theme="dark"
-          getFrame={getFrame}
-          frequencyBands={frequencyBands}
-          onFrequencyBandsChange={onFrequencyBandsChange}
-          spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
-          onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
-        />
+        <div className="studio-chrome-scroll min-h-0 flex-1 overflow-y-auto">
+          <AudioFrequencyGraph
+            theme="dark"
+            getFrame={getFrame}
+            frequencyBands={frequencyBands}
+            onFrequencyBandsChange={onFrequencyBandsChange}
+            spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
+            onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
+          />
+        </div>
       ) : null}
     </div>
   )
