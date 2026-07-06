@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { TemplateDefinition, CatalogTemplateMeta } from '@/types/template'
@@ -16,6 +17,12 @@ export async function readBuiltinTemplateFile(id: string): Promise<TemplateDefin
   return validateTemplateDefinition(JSON.parse(raw))
 }
 
+export function writeBuiltinTemplateFile(definition: TemplateDefinition): void {
+  if (process.env.VERCEL === '1') return
+  const data = definitionToTemplateJson(definition)
+  writeFileSync(builtinTemplatePath(definition.id), data, 'utf8')
+}
+
 export function readBuiltinTemplateOverride(id: string): TemplateDefinition | null {
   const row = getDatabase()
     .prepare(`SELECT data FROM builtin_template_overrides WHERE id = ?`)
@@ -26,8 +33,10 @@ export function readBuiltinTemplateOverride(id: string): TemplateDefinition | nu
 }
 
 export async function loadBuiltinTemplateDefinition(id: string): Promise<TemplateDefinition> {
-  const override = readBuiltinTemplateOverride(id)
-  if (override) return override
+  if (process.env.VERCEL !== '1') {
+    const override = readBuiltinTemplateOverride(id)
+    if (override) return override
+  }
   return readBuiltinTemplateFile(id)
 }
 
@@ -40,6 +49,7 @@ export function saveBuiltinTemplateOverride(definition: TemplateDefinition): voi
        ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
     )
     .run(definition.id, data, new Date().toISOString())
+  writeBuiltinTemplateFile(definition)
 }
 
 export async function listBuiltinTemplatesForGallery(): Promise<

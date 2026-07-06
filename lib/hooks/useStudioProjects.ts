@@ -536,7 +536,7 @@ export function useStudioProjects(options: {
         applySavedProjectState(stripped)
         syncEditorProjectUrl(null, galleryEditTarget.id, null, true)
         syncCleanSnapshot(stripped.preset, mergeProjectSettings(stripped))
-        setMessage(`Updated template “${name}”.`)
+        setMessage(`Updated template “${name}”. Commit content/templates/${galleryEditTarget.id}.json to deploy.`)
       }
     } catch (err) {
       setMessage(apiError(err, 'Could not save template'), true)
