@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AuthUser } from '@/types/auth'
 import { isAppAdmin } from '@/utils/admin'
@@ -19,6 +20,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [pending, setPending] = useState(false)
@@ -29,7 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const timeout = setTimeout(() => controller.abort(), 8000)
 
     try {
-      const res = await fetch('/api/auth/me', { signal: controller.signal })
+      const res = await fetch('/api/auth/me', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: controller.signal,
+      })
       const data = await res.json()
       setUser(data.user ?? null)
       setGoogleAuthConfigured(Boolean(data.googleAuthConfigured))
@@ -43,7 +49,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    fetchUser()
+    void fetchUser()
+  }, [fetchUser, pathname])
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void fetchUser()
+    }
+
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
   }, [fetchUser])
 
   const signInWithGoogle = useCallback((redirect = '/') => {

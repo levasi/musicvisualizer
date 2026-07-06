@@ -83,7 +83,18 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     .prepare(`${USER_SELECT} WHERE id = ?`)
     .get(payload.sub) as UserRow | undefined
 
-  if (!row || row.email.toLowerCase() !== payload.email.toLowerCase()) return null
+  if (!row) {
+    // Ephemeral SQLite on serverless may not have the user on this instance yet.
+    return {
+      id: payload.sub,
+      email: payload.email,
+      name: null,
+      picture: null,
+      createdAt: new Date().toISOString(),
+    }
+  }
+
+  if (row.email.toLowerCase() !== payload.email.toLowerCase()) return null
   return rowToAuthUser(row)
 }
 
