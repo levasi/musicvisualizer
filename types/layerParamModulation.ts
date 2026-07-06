@@ -154,12 +154,15 @@ export const CIRCULAR_BARS_LAYER_PARAM_KEYS: LayerParamKey[] = [
   'opacity',
 ]
 
+export const COLOR_LAYER_PARAM_KEYS: LayerParamKey[] = CIRCULAR_BARS_LAYER_PARAM_KEYS
+
 export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   image: IMAGE_LAYER_PARAM_KEYS,
   text: TEXT_LAYER_PARAM_KEYS,
   timer: TIMER_LAYER_PARAM_KEYS,
   specific: SPECIFIC_LAYER_PARAM_KEYS,
   circularBars: CIRCULAR_BARS_LAYER_PARAM_KEYS,
+  color: COLOR_LAYER_PARAM_KEYS,
 }
 
 export const DEFAULT_PARAM_AUDIO: LayerParamAudioBinding = {

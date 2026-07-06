@@ -3,11 +3,13 @@ import {
   createTextLayer,
   createTimerLayer,
   createCircularBarsLayer,
+  createColorLayer,
   type ImageLayer,
   type TextLayer,
   type TextLikeLayer,
   type TimerLayer,
   type CircularBarsLayer,
+  type ColorLayer,
   type VisualizerLayer,
 } from '~/types/layers'
 import { normalizeSpecificLayer } from '~/types/specificLayer'
@@ -89,6 +91,14 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
       paramModulations,
     }
   }
+  if (layer.type === 'color') {
+    const color = layer as ColorLayer
+    return {
+      ...createColorLayer(color),
+      id: color.id,
+      paramModulations,
+    }
+  }
   if (layer.type === 'specific') {
     return normalizeSpecificLayer({ ...layer, paramModulations })
   }
@@ -166,15 +176,15 @@ export function mergeLayerTransformsForSave(
   let changed = false
 
   const layers = (editor.layers ?? []).map((layer) => {
-    if (layer.type !== 'text' && layer.type !== 'timer' && layer.type !== 'circularBars') return layer
+    if (layer.type !== 'text' && layer.type !== 'timer' && layer.type !== 'circularBars' && layer.type !== 'color') return layer
 
     const snap = snapMap.get(layer.id)
-    if (!snap || (snap.type !== 'text' && snap.type !== 'timer' && snap.type !== 'circularBars')) {
+    if (!snap || (snap.type !== 'text' && snap.type !== 'timer' && snap.type !== 'circularBars' && snap.type !== 'color')) {
       return layer
     }
 
-    const fromEditor = layer as TextLikeLayer | CircularBarsLayer
-    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer
+    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | ColorLayer
+    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | ColorLayer
     const offsetX = fromSnapshot.offsetX ?? fromEditor.offsetX
     const offsetY = fromSnapshot.offsetY ?? fromEditor.offsetY
     const scale = fromSnapshot.scale ?? fromEditor.scale

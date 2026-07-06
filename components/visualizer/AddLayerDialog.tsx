@@ -1,6 +1,6 @@
 'use client'
 
-import { CircleDot, ImageIcon, Timer, Type } from 'lucide-react'
+import { CircleDot, ImageIcon, Palette, Timer, Type } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,6 +18,7 @@ interface AddLayerDialogProps {
   onSelectText: () => void
   onSelectTimer: () => void
   onSelectCircularBars: () => void
+  onSelectColor: () => void
 }
 
 const LAYER_TYPE_CARD_CLASS =
@@ -30,6 +31,7 @@ export function AddLayerDialog({
   onSelectText,
   onSelectTimer,
   onSelectCircularBars,
+  onSelectColor,
 }: AddLayerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -89,6 +91,19 @@ export function AddLayerDialog({
             <span className="font-medium">{LAYER_TYPE_LABELS.circularBars}</span>
             <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
               Animated radial frequency bars
+            </span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            appButton="add-layer-color"
+            className={LAYER_TYPE_CARD_CLASS}
+            onClick={onSelectColor}
+          >
+            <Palette className="size-5 text-primary" aria-hidden />
+            <span className="font-medium">{LAYER_TYPE_LABELS.color}</span>
+            <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
+              Solid fills, gradients, borders, and blur
             </span>
           </Button>
         </div>

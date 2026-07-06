@@ -1,5 +1,6 @@
 import type {
   CircularBarsLayer,
+  ColorLayer,
   ImageLayer,
   TextLayer,
   TimerLayer,
@@ -7,6 +8,7 @@ import type {
 } from '@/types/layers'
 import {
   CIRCULAR_BARS_LAYER_DEFAULTS,
+  COLOR_LAYER_DEFAULTS,
   IMAGE_LAYER_DEFAULTS,
   TEXT_LAYER_DEFAULTS,
   TIMER_LAYER_DEFAULTS,
@@ -138,6 +140,35 @@ export function isLayerAtFactoryDefaults(layer: VisualizerLayer): boolean {
       && layerParamModulationsAtDefaults(layer)
     )
   }
+  if (layer.type === 'color') {
+    const color = layer as ColorLayer
+    return (
+      layer.visible === COLOR_LAYER_DEFAULTS.visible
+      && layer.opacity === COLOR_LAYER_DEFAULTS.opacity
+      && layer.locked === COLOR_LAYER_DEFAULTS.locked
+      && color.fillType === COLOR_LAYER_DEFAULTS.fillType
+      && color.solidColor === COLOR_LAYER_DEFAULTS.solidColor
+      && color.gradientStartColor === COLOR_LAYER_DEFAULTS.gradientStartColor
+      && color.gradientEndColor === COLOR_LAYER_DEFAULTS.gradientEndColor
+      && color.gradientAngle === COLOR_LAYER_DEFAULTS.gradientAngle
+      && color.width === COLOR_LAYER_DEFAULTS.width
+      && color.height === COLOR_LAYER_DEFAULTS.height
+      && color.borderWidth === COLOR_LAYER_DEFAULTS.borderWidth
+      && color.borderColor === COLOR_LAYER_DEFAULTS.borderColor
+      && color.borderRadius === COLOR_LAYER_DEFAULTS.borderRadius
+      && color.blur === COLOR_LAYER_DEFAULTS.blur
+      && color.shadowEnabled === COLOR_LAYER_DEFAULTS.shadowEnabled
+      && color.shadowBlur === COLOR_LAYER_DEFAULTS.shadowBlur
+      && color.shadowColor === COLOR_LAYER_DEFAULTS.shadowColor
+      && color.shadowOffsetX === COLOR_LAYER_DEFAULTS.shadowOffsetX
+      && color.shadowOffsetY === COLOR_LAYER_DEFAULTS.shadowOffsetY
+      && color.scale === COLOR_LAYER_DEFAULTS.scale
+      && color.offsetX === COLOR_LAYER_DEFAULTS.offsetX
+      && color.offsetY === COLOR_LAYER_DEFAULTS.offsetY
+      && color.rotation === COLOR_LAYER_DEFAULTS.rotation
+      && layerParamModulationsAtDefaults(layer)
+    )
+  }
   return true
 }
 
@@ -222,6 +253,35 @@ function circularBarsLayersMatch(a: CircularBarsLayer, b: CircularBarsLayer): bo
   )
 }
 
+function colorLayersMatch(a: ColorLayer, b: ColorLayer): boolean {
+  return (
+    a.visible === b.visible
+    && a.opacity === b.opacity
+    && a.locked === b.locked
+    && a.fillType === b.fillType
+    && a.solidColor === b.solidColor
+    && a.gradientStartColor === b.gradientStartColor
+    && a.gradientEndColor === b.gradientEndColor
+    && a.gradientAngle === b.gradientAngle
+    && a.width === b.width
+    && a.height === b.height
+    && a.borderWidth === b.borderWidth
+    && a.borderColor === b.borderColor
+    && a.borderRadius === b.borderRadius
+    && a.blur === b.blur
+    && a.shadowEnabled === b.shadowEnabled
+    && a.shadowBlur === b.shadowBlur
+    && a.shadowColor === b.shadowColor
+    && a.shadowOffsetX === b.shadowOffsetX
+    && a.shadowOffsetY === b.shadowOffsetY
+    && a.scale === b.scale
+    && a.offsetX === b.offsetX
+    && a.offsetY === b.offsetY
+    && a.rotation === b.rotation
+    && paramModulationsMatchBaseline(a, b)
+  )
+}
+
 export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: VisualizerLayer): boolean {
   if (layer.type !== baseline.type) return false
   if (layer.type === 'image') return imageLayersMatch(layer as ImageLayer, baseline as ImageLayer)
@@ -229,6 +289,9 @@ export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: Visua
   if (layer.type === 'timer') return timerLayersMatch(layer as TimerLayer, baseline as TimerLayer)
   if (layer.type === 'circularBars') {
     return circularBarsLayersMatch(layer as CircularBarsLayer, baseline as CircularBarsLayer)
+  }
+  if (layer.type === 'color') {
+    return colorLayersMatch(layer as ColorLayer, baseline as ColorLayer)
   }
   return true
 }

@@ -9,7 +9,9 @@ import {
   createTextLayer,
   createTimerLayer,
   createCircularBarsLayer,
+  createColorLayer,
   CIRCULAR_BARS_LAYER_DEFAULTS,
+  COLOR_LAYER_DEFAULTS,
   IMAGE_FIT_LABELS,
   IMAGE_LAYER_DEFAULTS,
   imageLayerFit,
@@ -23,6 +25,7 @@ import {
   type TextLayer,
   type TimerLayer,
   type CircularBarsLayer,
+  type ColorLayer,
   type SpecificLayer,
   type VisualizerLayer,
   clampLayerName,
@@ -46,6 +49,7 @@ import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
 import { CircularBarsLayerSettings } from '@/components/visualizer/CircularBarsLayerSettings'
+import { ColorLayerSettings } from '@/components/visualizer/ColorLayerSettings'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import {
   LayerOptionsSeparator,
@@ -146,6 +150,10 @@ function asCircularBars(layer: VisualizerLayer): CircularBarsLayer {
   return layer as CircularBarsLayer
 }
 
+function asColor(layer: VisualizerLayer): ColorLayer {
+  return layer as ColorLayer
+}
+
 function layerLabel(layer: VisualizerLayer) {
   return LAYER_TYPE_LABELS[layer.type] ?? layer.type
 }
@@ -156,6 +164,7 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'timer') return true
   if (layer.type === 'specific') return true
   if (layer.type === 'circularBars') return true
+  if (layer.type === 'color') return true
   return false
 }
 
@@ -493,6 +502,36 @@ function LayersPanelInner({
           paramModulations: resetLayerParamModulations(layer),
           audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
+        return
+      }
+      if (layer.type === 'color') {
+        patchLayer(layer.id, {
+          visible: COLOR_LAYER_DEFAULTS.visible,
+          opacity: COLOR_LAYER_DEFAULTS.opacity,
+          locked: COLOR_LAYER_DEFAULTS.locked,
+          fillType: COLOR_LAYER_DEFAULTS.fillType,
+          solidColor: COLOR_LAYER_DEFAULTS.solidColor,
+          gradientStartColor: COLOR_LAYER_DEFAULTS.gradientStartColor,
+          gradientEndColor: COLOR_LAYER_DEFAULTS.gradientEndColor,
+          gradientAngle: COLOR_LAYER_DEFAULTS.gradientAngle,
+          width: COLOR_LAYER_DEFAULTS.width,
+          height: COLOR_LAYER_DEFAULTS.height,
+          borderWidth: COLOR_LAYER_DEFAULTS.borderWidth,
+          borderColor: COLOR_LAYER_DEFAULTS.borderColor,
+          borderRadius: COLOR_LAYER_DEFAULTS.borderRadius,
+          blur: COLOR_LAYER_DEFAULTS.blur,
+          shadowEnabled: COLOR_LAYER_DEFAULTS.shadowEnabled,
+          shadowBlur: COLOR_LAYER_DEFAULTS.shadowBlur,
+          shadowColor: COLOR_LAYER_DEFAULTS.shadowColor,
+          shadowOffsetX: COLOR_LAYER_DEFAULTS.shadowOffsetX,
+          shadowOffsetY: COLOR_LAYER_DEFAULTS.shadowOffsetY,
+          scale: COLOR_LAYER_DEFAULTS.scale,
+          offsetX: COLOR_LAYER_DEFAULTS.offsetX,
+          offsetY: COLOR_LAYER_DEFAULTS.offsetY,
+          rotation: COLOR_LAYER_DEFAULTS.rotation,
+          paramModulations: resetLayerParamModulations(layer),
+          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
+        })
       }
     },
     [patchLayer],
@@ -569,6 +608,18 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertColorLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createColorLayer({
+        name: clampLayerName(`Color ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const handleAddImageLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
     insertImageLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
@@ -588,6 +639,11 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertCircularBarsLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
   }, [addLayerAfterIndex, insertCircularBarsLayerAfter, resolveInsertAfterIndex])
+
+  const handleAddColorLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertColorLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
+  }, [addLayerAfterIndex, insertColorLayerAfter, resolveInsertAfterIndex])
 
   const triggerUpload = useCallback((layerId: string) => {
     setUploadTargetLayerId(layerId)
@@ -723,6 +779,7 @@ function LayersPanelInner({
         onSelectText={handleAddTextLayer}
         onSelectTimer={handleAddTimerLayer}
         onSelectCircularBars={handleAddCircularBarsLayer}
+        onSelectColor={handleAddColorLayer}
       />
 
       <input
@@ -740,6 +797,7 @@ function LayersPanelInner({
           const timer = layer.type === 'timer' ? asTimer(layer) : null
           const specific = layer.type === 'specific' ? asSpecific(layer) : null
           const circularBars = layer.type === 'circularBars' ? asCircularBars(layer) : null
+          const color = layer.type === 'color' ? asColor(layer) : null
           const expanded = isExpanded(layer.id)
           const layerBaseline = baselineById?.[layer.id]
           const resetValue = <T,>(read: (entry: VisualizerLayer) => T, factoryDefault: T) =>
@@ -854,6 +912,16 @@ function LayersPanelInner({
                     <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
                       <CircleDot className="size-4" aria-hidden />
                     </span>
+                  ) : layer.type === 'color' ? (
+                    <span
+                      className="w-7 h-7 rounded shrink-0 border border-border overflow-hidden"
+                      style={{
+                        background:
+                          color?.fillType === 'solid'
+                            ? color.solidColor
+                            : `linear-gradient(135deg, ${color?.gradientStartColor ?? '#6366f1'}, ${color?.gradientEndColor ?? '#ec4899'})`,
+                      }}
+                    />
                   ) : (
                     <span className="w-7 h-7 rounded shrink-0 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground/80">
                       ?
@@ -876,7 +944,9 @@ function LayersPanelInner({
                               ? 'Template controls'
                               : layer.type === 'circularBars'
                                 ? 'Radial spectrum'
-                                : 'No image'}
+                                : layer.type === 'color'
+                                  ? 'Color fill'
+                                  : 'No image'}
                     </span>
                   </span>
                 </span>
@@ -1615,6 +1685,31 @@ function LayersPanelInner({
                     baselineLayer={
                       layerBaseline?.type === 'circularBars'
                         ? (layerBaseline as CircularBarsLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'color' && color && (
+                <div
+                  className={cn(
+                    'p-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
+                >
+                  <ColorLayerSettings
+                    layer={color}
+                    baselineLayer={
+                      layerBaseline?.type === 'color'
+                        ? (layerBaseline as ColorLayer)
                         : undefined
                     }
                     frequencyBands={frequencyBands}

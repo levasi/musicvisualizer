@@ -5,7 +5,9 @@ import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
 
 export type { SpecificLayer } from '~/types/specificLayer'
 
-export type LayerType = 'image' | 'text' | 'timer' | 'specific' | 'circularBars'
+export type LayerType = 'image' | 'text' | 'timer' | 'specific' | 'circularBars' | 'color'
+
+export type ColorFillType = 'solid' | 'linearGradient' | 'radialGradient'
 
 /** Live audio signals that can drive layer motion. */
 export type LayerAudioDrive =
@@ -68,6 +70,7 @@ export const LAYER_AUDIO_DRIVES_BY_TYPE: Record<LayerType, LayerAudioDrive[]> = 
   timer: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   specific: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   circularBars: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+  color: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
 }
 
 /** No drives selected — user opts in per property. */
@@ -162,6 +165,36 @@ export interface TimerLayer extends BaseLayer, StyledTextLayerFields {
   placeholder: string
 }
 
+/** Solid color, gradient, or styled shape layer for backgrounds and overlays. */
+export interface ColorLayer extends BaseLayer {
+  type: 'color'
+  fillType: ColorFillType
+  solidColor: string
+  gradientStartColor: string
+  gradientEndColor: string
+  /** Linear gradient angle in degrees (0 = left to right). */
+  gradientAngle: number
+  /** Width as a fraction of the canvas (0.05–1). */
+  width: number
+  /** Height as a fraction of the canvas (0.05–1). */
+  height: number
+  borderWidth: number
+  borderColor: string
+  /** Corner radius in pixels. */
+  borderRadius: number
+  /** Gaussian blur radius in pixels (0 = off). */
+  blur: number
+  shadowEnabled: boolean
+  shadowBlur: number
+  shadowColor: string
+  shadowOffsetX: number
+  shadowOffsetY: number
+  scale: number
+  offsetX: number
+  offsetY: number
+  rotation: number
+}
+
 /** Radial FFT bars — White Snow–style neumorphic circular spectrum as a compositor layer. */
 export interface CircularBarsLayer extends BaseLayer {
   type: 'circularBars'
@@ -187,7 +220,13 @@ export interface CircularBarsLayer extends BaseLayer {
   secondaryColor: string
 }
 
-export type VisualizerLayer = ImageLayer | TextLayer | TimerLayer | SpecificLayer | CircularBarsLayer
+export type VisualizerLayer =
+  | ImageLayer
+  | TextLayer
+  | TimerLayer
+  | SpecificLayer
+  | CircularBarsLayer
+  | ColorLayer
 
 export type TextLikeLayer = TextLayer | TimerLayer
 
@@ -197,6 +236,7 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   timer: 'Timer',
   specific: 'Effect',
   circularBars: 'Circular bars',
+  color: 'Color',
 }
 
 export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {
@@ -286,6 +326,33 @@ export const TIMER_LAYER_DEFAULTS = {
   fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
   fontWeight: '500',
   textAlign: 'center' as TextAlign,
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  rotation: 0,
+} as const
+
+export const COLOR_LAYER_DEFAULTS = {
+  ...BASE_LAYER_DEFAULTS,
+  name: 'Color',
+  visible: true,
+  opacity: 1,
+  fillType: 'linearGradient' as ColorFillType,
+  solidColor: '#6366f1',
+  gradientStartColor: '#6366f1',
+  gradientEndColor: '#ec4899',
+  gradientAngle: 135,
+  width: 1,
+  height: 1,
+  borderWidth: 0,
+  borderColor: '#ffffff',
+  borderRadius: 0,
+  blur: 0,
+  shadowEnabled: false,
+  shadowBlur: 16,
+  shadowColor: '#00000066',
+  shadowOffsetX: 0,
+  shadowOffsetY: 8,
   scale: 1,
   offsetX: 0,
   offsetY: 0,
@@ -396,6 +463,44 @@ export function createTimerLayer(partial?: Partial<TimerLayer>): TimerLayer {
       position: [...TIMER_LAYER_ANIMATION_DEFAULTS.position],
       rotation: [...TIMER_LAYER_ANIMATION_DEFAULTS.rotation],
       opacity: [...TIMER_LAYER_ANIMATION_DEFAULTS.opacity],
+    },
+  }
+}
+
+export function createColorLayer(partial?: Partial<ColorLayer>): ColorLayer {
+  return {
+    id: partial?.id ?? crypto.randomUUID(),
+    name: clampLayerName(partial?.name ?? COLOR_LAYER_DEFAULTS.name),
+    type: 'color',
+    visible: partial?.visible ?? COLOR_LAYER_DEFAULTS.visible,
+    opacity: partial?.opacity ?? COLOR_LAYER_DEFAULTS.opacity,
+    locked: partial?.locked ?? COLOR_LAYER_DEFAULTS.locked,
+    fillType: partial?.fillType ?? COLOR_LAYER_DEFAULTS.fillType,
+    solidColor: partial?.solidColor ?? COLOR_LAYER_DEFAULTS.solidColor,
+    gradientStartColor: partial?.gradientStartColor ?? COLOR_LAYER_DEFAULTS.gradientStartColor,
+    gradientEndColor: partial?.gradientEndColor ?? COLOR_LAYER_DEFAULTS.gradientEndColor,
+    gradientAngle: partial?.gradientAngle ?? COLOR_LAYER_DEFAULTS.gradientAngle,
+    width: partial?.width ?? COLOR_LAYER_DEFAULTS.width,
+    height: partial?.height ?? COLOR_LAYER_DEFAULTS.height,
+    borderWidth: partial?.borderWidth ?? COLOR_LAYER_DEFAULTS.borderWidth,
+    borderColor: partial?.borderColor ?? COLOR_LAYER_DEFAULTS.borderColor,
+    borderRadius: partial?.borderRadius ?? COLOR_LAYER_DEFAULTS.borderRadius,
+    blur: partial?.blur ?? COLOR_LAYER_DEFAULTS.blur,
+    shadowEnabled: partial?.shadowEnabled ?? COLOR_LAYER_DEFAULTS.shadowEnabled,
+    shadowBlur: partial?.shadowBlur ?? COLOR_LAYER_DEFAULTS.shadowBlur,
+    shadowColor: partial?.shadowColor ?? COLOR_LAYER_DEFAULTS.shadowColor,
+    shadowOffsetX: partial?.shadowOffsetX ?? COLOR_LAYER_DEFAULTS.shadowOffsetX,
+    shadowOffsetY: partial?.shadowOffsetY ?? COLOR_LAYER_DEFAULTS.shadowOffsetY,
+    scale: partial?.scale ?? COLOR_LAYER_DEFAULTS.scale,
+    offsetX: partial?.offsetX ?? COLOR_LAYER_DEFAULTS.offsetX,
+    offsetY: partial?.offsetY ?? COLOR_LAYER_DEFAULTS.offsetY,
+    rotation: partial?.rotation ?? COLOR_LAYER_DEFAULTS.rotation,
+    paramModulations: partial?.paramModulations,
+    audioAnimation: partial?.audioAnimation ?? {
+      scale: [],
+      position: [],
+      rotation: [],
+      opacity: [],
     },
   }
 }

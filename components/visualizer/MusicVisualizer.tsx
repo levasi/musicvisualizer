@@ -308,6 +308,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           if (!l.visible) return false
           if (l.type === 'specific') return true
           if (l.type === 'circularBars') return true
+          if (l.type === 'color') return true
           if (l.type === 'image') return !!(l as ImageLayer).imageUrl
           if (l.type === 'text') return !!(l as import('@/types/layers').TextLayer).text.trim()
           if (l.type === 'timer') return true
