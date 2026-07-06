@@ -27,7 +27,7 @@ import {
   updateBuiltinTemplate,
   updateCatalogTemplate,
 } from '@/utils/catalogTemplates'
-import { createProjectFromTemplate, getStudioTemplate } from '@/utils/templates'
+import { getStudioTemplate } from '@/utils/templates'
 import { syncEditorProjectUrl } from '@/utils/editorUrl'
 import {
   duplicateProjectNameMessage,
@@ -676,9 +676,13 @@ export function useStudioProjects(options: {
 
   const applyDefaultProject = useCallback(async (templateId?: string | null) => {
     const resolvedTemplateId = templateId ?? null
-    const project = resolvedTemplateId
-      ? createProjectFromTemplate(resolvedTemplateId)
-      : createEmptyProject()
+    let project: MusicVisualizerProject
+    if (resolvedTemplateId) {
+      const { project: loaded } = await loadBuiltinTemplateForEdit(resolvedTemplateId)
+      project = loaded
+    } else {
+      project = createEmptyProject()
+    }
     setCurrentProjectId(null)
     loadedProjectIdRef.current = null
     setProjectName(project.name)

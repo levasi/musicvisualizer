@@ -9,7 +9,7 @@ import {
   getDefaultTrack,
   PRIMARY_DEFAULT_TRACK,
 } from '@/utils/defaultTracks'
-import { createProjectFromTemplate, getStudioTemplate } from '@/utils/templates'
+import { getStudioTemplate } from '@/utils/templates'
 import { createEmptyProject } from '@/utils/defaultProject'
 import { mergeProjectSettings } from '@/utils/projectFile'
 import { mergeVisualizerSettingsPatch } from '@/utils/projectSettings'
@@ -93,10 +93,7 @@ function DesktopEditor() {
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const { isAdmin } = useAuth()
 
-  const starterProject = useMemo(
-    () => (activeTemplateId ? createProjectFromTemplate(activeTemplateId) : createEmptyProject()),
-    [activeTemplateId],
-  )
+  const starterProject = useMemo(() => createEmptyProject(), [])
   const starterSettings = useMemo(() => mergeProjectSettings(starterProject), [starterProject])
 
   const visualizerRef = useRef<MusicVisualizerHandle | null>(null)

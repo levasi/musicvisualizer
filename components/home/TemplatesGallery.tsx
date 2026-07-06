@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TemplatePreviewPixi } from '@/components/templates/TemplatePreviewPixi'
 import { ListingAspectRatioToggle } from '@/components/home/ListingAspectRatioToggle'
+import { getListingDemoAudio } from '@/utils/listingDemoAudio'
 import {
   aspectRatioToCss,
   DEFAULT_LISTING_ASPECT_RATIO,
@@ -54,6 +55,7 @@ export function TemplatesGallery() {
   const [builtinTemplates, setBuiltinTemplates] = useState<BuiltinStudioTemplate[]>([])
   const [hiddenBuiltinIds, setHiddenBuiltinIds] = useState<string[]>([])
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [hoveredTemplateId, setHoveredTemplateId] = useState<string | null>(null)
 
   const refreshGallery = useCallback(() => {
     return Promise.all([listCatalogTemplates(), fetchBuiltinCatalog()])
@@ -185,10 +187,19 @@ export function TemplatesGallery() {
                 className="group relative min-w-0"
               >
                 <div
+                  data-template-card
                   className={cn(
                     'relative h-full overflow-hidden rounded-2xl border border-border bg-card/30 transition-all duration-300 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/10 hover:-translate-y-1',
                     showAdminControls && 'hover:border-primary/50',
                   )}
+                  onMouseEnter={() => {
+                    setHoveredTemplateId(template.id)
+                    getListingDemoAudio().play()
+                  }}
+                  onMouseLeave={() => {
+                    setHoveredTemplateId(null)
+                    getListingDemoAudio().pause()
+                  }}
                 >
                   <Link
                     href={getTemplateEditorHref(template)}
@@ -202,6 +213,7 @@ export function TemplatesGallery() {
                         key={`${template.id}-${template.savedAt}`}
                         settings={previewSettings}
                         aspectRatio={listingAspectRatio}
+                        animate={hoveredTemplateId === template.id}
                       />
                       <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
                       {template.badge ? (
@@ -224,9 +236,9 @@ export function TemplatesGallery() {
                           Studio
                         </Badge>
                       ) : null}
-                      <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                        <span className="flex size-12 items-center justify-center rounded-full bg-foreground/20 backdrop-blur-md border border-border">
-                          <Play className="size-5 text-foreground ml-0.5" fill="currentColor" aria-hidden />
+                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <span className="flex size-12 scale-90 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white opacity-0 transition-[opacity,transform] duration-200 ease-out group-hover:scale-100 group-hover:opacity-100">
+                          <Play className="size-5 ml-0.5" fill="currentColor" aria-hidden />
                         </span>
                       </span>
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-2.5 pt-8 pointer-events-none">

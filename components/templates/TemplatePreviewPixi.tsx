@@ -3,47 +3,36 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
 import type { AspectRatio, VisualizerSettings } from '@/types/visualizer'
+import { createEmptyReactive } from '@/utils/audioAnalysis'
+import { getListingDemoAudio } from '@/utils/listingDemoAudio'
 import { normalizeVisualizerSettings } from '@/utils/projectSettings'
+import { PREVIEW_FFT_SIZE, PREVIEW_SAMPLE_RATE } from '@/utils/syntheticPreviewAudio'
 import { cn } from '@/lib/utils'
 
 interface TemplatePreviewPixiProps {
   settings: VisualizerSettings
   aspectRatio?: AspectRatio
   className?: string
+  /** Play the demo track and drive the visualizer (e.g. on card hover). */
+  animate?: boolean
 }
 
-const EMPTY_AUDIO = {
-  volume: 0,
-  bass: 0,
-  mids: 0,
-  treble: 0,
-  kick: 0,
-  kickHit: false,
-  snare: 0,
-  snareHit: false,
-  hihat: 0,
-  vocals: 0,
-  beat: 0,
-  energy: 0,
-  mood: 0,
-  rms: 0,
-  beatPulse: 0,
-  intensity: 1,
-  transient: 0,
-  envelopes: { bass: 0, mids: 0, treble: 0, master: 0 },
-  time: 0,
-  bpmEstimate: 120,
-  barPhase: 0,
-} as const
+const EMPTY_AUDIO = createEmptyReactive()
+const SILENT_FREQUENCY_DATA = new Uint8Array(PREVIEW_FFT_SIZE / 2)
 
 /** Live Pixi preview of a template's layer stack. */
 export function TemplatePreviewPixi({
   settings,
   aspectRatio,
   className,
+  animate = false,
 }: TemplatePreviewPixiProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<PixiVisualEngine | null>(null)
+  const animateRef = useRef(animate)
+  const mountTimeRef = useRef(0)
+  animateRef.current = animate
+
   const previewSettings = useMemo(
     () =>
       normalizeVisualizerSettings({
@@ -53,36 +42,36 @@ export function TemplatePreviewPixi({
     [aspectRatio, settings],
   )
 
+  const previewSettingsRef = useRef(previewSettings)
+  previewSettingsRef.current = previewSettings
+
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
 
     let disposed = false
-    let resizeObserver: ResizeObserver | null = null
+    let rafId = 0
+    let engineReady = false
+    mountTimeRef.current = performance.now()
 
     const mountEngine = () => {
       if (disposed || engineRef.current) return
       const { width, height } = container.getBoundingClientRect()
       if (width < 2 || height < 2) return
 
-      const engine = new PixiVisualEngine({ container, settings: previewSettings })
+      const engine = new PixiVisualEngine({ container, settings: previewSettingsRef.current })
       engineRef.current = engine
 
       void engine.ready().then(() => {
-        if (disposed) {
-          engine.dispose()
-          engineRef.current = null
-          return
-        }
-        engine.setAudio({ ...EMPTY_AUDIO })
+        if (disposed || engineRef.current !== engine) return
         engine.resize()
-        engine.start()
+        engineReady = true
       })
     }
 
     mountEngine()
 
-    resizeObserver = new ResizeObserver(() => {
+    const resizeObserver = new ResizeObserver(() => {
       if (engineRef.current) {
         engineRef.current.resize()
         return
@@ -91,9 +80,54 @@ export function TemplatePreviewPixi({
     })
     resizeObserver.observe(container)
 
+    const renderLoop = (now: number) => {
+      if (disposed) {
+        return
+      }
+
+      if (!engineRef.current) {
+        mountEngine()
+      }
+
+      if (engineReady && engineRef.current) {
+        const engine = engineRef.current
+        const settingsSnapshot = previewSettingsRef.current
+        const isAnimating = animateRef.current
+        const demoAudio = getListingDemoAudio()
+        const elapsed = (now - mountTimeRef.current) / 1000
+
+        if (isAnimating) {
+          const sample = demoAudio.sample(settingsSnapshot)
+          if (sample) {
+            engine.renderFrameAtTime({
+              timeSec: sample.audio.time,
+              audio: sample.audio,
+              frequencyData: sample.frequencyData,
+              sampleRate: sample.sampleRate,
+              fftSize: sample.fftSize,
+            })
+          }
+        } else {
+          engine.renderFrameAtTime({
+            timeSec: elapsed,
+            audio: { ...EMPTY_AUDIO },
+            frequencyData: SILENT_FREQUENCY_DATA,
+            sampleRate: PREVIEW_SAMPLE_RATE,
+            fftSize: PREVIEW_FFT_SIZE,
+          })
+        }
+      }
+
+      rafId = requestAnimationFrame(renderLoop)
+    }
+
+    rafId = requestAnimationFrame(renderLoop)
+
     return () => {
       disposed = true
-      resizeObserver?.disconnect()
+      cancelAnimationFrame(rafId)
+      engineReady = false
+      resizeObserver.disconnect()
       engineRef.current?.dispose()
       engineRef.current = null
     }
