@@ -74,6 +74,8 @@ export interface MusicVisualizerHandle extends VisualizerAPI {
   state: import('@/lib/hooks/useAudioAnalyzer').AudioAnalyzerState
   fileName: string
   seek: (ratio: number) => void
+  beginScrub: () => void
+  endScrub: () => void
   playbackVolume: number
   playbackMuted: boolean
   playbackLoop: boolean
@@ -320,12 +322,21 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       (ratio: number) => {
         const prev = audioElRef.current?.currentTime ?? 0
         analyzerRef.current.seek(ratio)
-        if (audioElRef.current && audioElRef.current.currentTime < prev - 0.05) {
+        const next = audioElRef.current?.currentTime ?? ratio * (analyzerRef.current.state.duration || 0)
+        if (next < prev - 0.05) {
           audioReactiveRef.current.reset()
         }
       },
       [],
     )
+
+    const beginScrub = useCallback(() => {
+      analyzerRef.current.beginScrub()
+    }, [])
+
+    const endScrub = useCallback(() => {
+      analyzerRef.current.endScrub()
+    }, [])
 
     useEffect(() => {
       if (presetProp) setPreset(presetProp)
@@ -587,6 +598,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           return fileName
         },
         seek: seekWithReset,
+        beginScrub,
+        endScrub,
         get playbackVolume() {
           return analyzerRef.current.playbackVolume
         },
@@ -620,6 +633,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         isSupported,
         onFileSelect,
         seekWithReset,
+        beginScrub,
+        endScrub,
         stopExportEarly,
         useWebGL,
       ],
@@ -738,6 +753,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
                 onPause={() => analyzer.pause()}
                 onToggleLoop={() => analyzer.toggleLoop()}
                 onSeek={seekWithReset}
+                onSeekStart={beginScrub}
+                onSeekEnd={endScrub}
                 onVolumeChange={(v) => analyzer.setPlaybackVolume(v)}
                 onToggleMute={() => analyzer.togglePlaybackMute()}
               />

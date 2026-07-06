@@ -59,6 +59,8 @@ export function useAudioAnalyzer(options?: {
   const cachedAudioBlobRef = useRef<{ blob: Blob; name: string } | null>(null)
   const loadedUrlRef = useRef<string | null>(null)
   const playbackSyncRafRef = useRef<number | null>(null)
+  const resumeAfterScrubRef = useRef(false)
+  const scrubbingRef = useRef(false)
   const pendingPlaybackRef = useRef({
     currentTime: 0,
     duration: 0,
@@ -452,18 +454,38 @@ export function useAudioAnalyzer(options?: {
     void play()
   }, [play])
 
+  const beginScrub = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio || scrubbingRef.current) return
+    scrubbingRef.current = true
+    resumeAfterScrubRef.current = !audio.paused && !audio.ended
+    audio.pause()
+  }, [])
+
+  const endScrub = useCallback(() => {
+    if (!scrubbingRef.current) return
+    scrubbingRef.current = false
+    if (resumeAfterScrubRef.current) {
+      resumeAfterScrubRef.current = false
+      void play()
+    }
+  }, [play])
+
   const seek = useCallback((ratio: number) => {
     const audio = audioRef.current
     if (!audio || !state.duration) return
-    const prev = audio.currentTime
-    audio.currentTime = Math.max(0, Math.min(state.duration, ratio * state.duration))
-    if (audio.currentTime < prev - 0.05) {
-      setState((s) => ({
-        ...s,
-        currentTime: audio.currentTime,
-        progress: s.duration > 0 ? audio.currentTime / s.duration : 0,
-      }))
+    const nextTime = Math.max(0, Math.min(state.duration, ratio * state.duration))
+    audio.currentTime = nextTime
+    pendingPlaybackRef.current = {
+      currentTime: nextTime,
+      duration: state.duration,
+      progress: state.duration > 0 ? nextTime / state.duration : 0,
     }
+    setState((s) => ({
+      ...s,
+      currentTime: nextTime,
+      progress: s.duration > 0 ? nextTime / s.duration : 0,
+    }))
   }, [state.duration])
 
   const getAudioBlob = useCallback(async (): Promise<{ blob: Blob; name: string } | null> => {
@@ -559,6 +581,8 @@ export function useAudioAnalyzer(options?: {
     pause,
     restart,
     seek,
+    beginScrub,
+    endScrub,
     sampleFrame,
     getAudioBlob,
     clearLoadedAudio,

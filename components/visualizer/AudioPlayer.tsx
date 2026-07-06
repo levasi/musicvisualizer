@@ -24,6 +24,8 @@ interface AudioPlayerProps {
   onPause: () => void
   onToggleLoop: () => void
   onSeek: (ratio: number) => void
+  onSeekStart?: () => void
+  onSeekEnd?: () => void
   onVolumeChange: (value: number) => void
   onToggleMute: () => void
   hasAudio?: boolean
@@ -36,6 +38,72 @@ function formatTime(seconds: number) {
   const m = Math.floor(seconds / 60)
   const s = Math.floor(seconds % 60)
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+interface SeekScrubSliderProps {
+  className?: string
+  isReady: boolean
+  progress: number
+  onSeek: (ratio: number) => void
+  onSeekStart?: () => void
+  onSeekEnd?: () => void
+}
+
+function SeekScrubSlider({
+  className,
+  isReady,
+  progress,
+  onSeek,
+  onSeekStart,
+  onSeekEnd,
+}: SeekScrubSliderProps) {
+  const [dragProgress, setDragProgress] = useState<number | null>(null)
+  const isDraggingRef = useRef(false)
+  const sliderValue = dragProgress ?? progress * 100
+
+  useEffect(() => {
+    if (dragProgress === null || isDraggingRef.current) return
+    if (Math.abs(progress * 100 - dragProgress) < 0.15) {
+      setDragProgress(null)
+    }
+  }, [progress, dragProgress])
+
+  const handleSeekChange = useCallback(
+    (values: number[]) => {
+      const value = values[0] ?? 0
+      if (!isDraggingRef.current) {
+        isDraggingRef.current = true
+        onSeekStart?.()
+      }
+      setDragProgress(value)
+      onSeek(value / 100)
+    },
+    [onSeek, onSeekStart],
+  )
+
+  const handleSeekCommit = useCallback(
+    (values: number[]) => {
+      const value = values[0] ?? dragProgress ?? progress * 100
+      setDragProgress(value)
+      onSeek(value / 100)
+      isDraggingRef.current = false
+      onSeekEnd?.()
+    },
+    [onSeek, onSeekEnd, dragProgress, progress],
+  )
+
+  return (
+    <Slider
+      className={className}
+      min={0}
+      max={100}
+      step={0.1}
+      value={[sliderValue]}
+      disabled={!isReady}
+      onValueChange={handleSeekChange}
+      onValueCommit={handleSeekCommit}
+    />
+  )
 }
 
 function loopToggleButtonClass(loopEnabled: boolean, variant: 'studio' | 'default') {
@@ -186,6 +254,8 @@ export function AudioPlayer({
   onPause,
   onToggleLoop,
   onSeek,
+  onSeekStart,
+  onSeekEnd,
   onVolumeChange,
   onToggleMute,
   hasAudio = true,
@@ -196,14 +266,6 @@ export function AudioPlayer({
   const volumeRootRef = useRef<HTMLDivElement | null>(null)
 
   const displayVolume = muted ? 0 : volume * 100
-
-  const onSeekChange = useCallback(
-    (values: number[]) => {
-      const value = values[0] ?? 0
-      onSeek(value / 100)
-    },
-    [onSeek],
-  )
 
   const onVolumeSliderChange = useCallback(
     (values: number[]) => {
@@ -250,14 +312,13 @@ export function AudioPlayer({
 
           {hasAudio ? (
             <>
-              <Slider
+              <SeekScrubSlider
                 className="flex-1 min-w-0"
-                min={0}
-                max={100}
-                step={1}
-                value={[progress * 100]}
-                disabled={!isReady}
-                onValueChange={onSeekChange}
+                isReady={isReady}
+                progress={progress}
+                onSeek={onSeek}
+                onSeekStart={onSeekStart}
+                onSeekEnd={onSeekEnd}
               />
               {showUploadPrompt ? (
                 <Button
@@ -339,14 +400,13 @@ export function AudioPlayer({
             {fileName}
           </p>
         ) : null}
-        <Slider
+        <SeekScrubSlider
           className="flex-1 min-w-0"
-          min={0}
-          max={100}
-          step={1}
-          value={[progress * 100]}
-          disabled={!isReady}
-          onValueChange={onSeekChange}
+          isReady={isReady}
+          progress={progress}
+          onSeek={onSeek}
+          onSeekStart={onSeekStart}
+          onSeekEnd={onSeekEnd}
         />
       </div>
 

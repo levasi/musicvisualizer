@@ -61,6 +61,8 @@ export function EditorPlaybackChrome({
         onPause={() => visualizerRef.current?.pause?.()}
         onToggleLoop={() => visualizerRef.current?.togglePlaybackLoop?.()}
         onSeek={(ratio) => visualizerRef.current?.seek?.(ratio)}
+        onSeekStart={() => visualizerRef.current?.beginScrub?.()}
+        onSeekEnd={() => visualizerRef.current?.endScrub?.()}
         onVolumeChange={(value) => visualizerRef.current?.setPlaybackVolume?.(value)}
         onToggleMute={() => visualizerRef.current?.togglePlaybackMute?.()}
         hasAudio={hasAudio}
