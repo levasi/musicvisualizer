@@ -933,7 +933,7 @@ function LayersPanelInner({
                       value={layer.name}
                       onCommit={(name) => patchLayer(layer.id, { name })}
                     />
-                    <span className="block text-[10px] text-muted-foreground normal-case tracking-normal">
+                    <span className="block text-[10px] text-white/80 normal-case tracking-normal">
                       {layerHasContent(layer)
                         ? layerLabel(layer)
                         : layer.type === 'text'
