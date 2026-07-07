@@ -18,8 +18,8 @@
   "project": {
     "version": 1,
     "name": "White Snow",
-    "savedAt": "2026-07-06T04:54:34.875Z",
-    "preset": "dark-energy",
+    "savedAt": "2026-07-07T18:47:26.262Z",
+    "preset": "neon-pulse",
     "settings": {
       "primaryColor": "#6b7c93",
       "secondaryColor": "#9aa8ba",
@@ -27,31 +27,6 @@
       "backgroundImage": null,
       "artworkImage": null,
       "layers": [
-        {
-          "id": "white-snow-bg-layer",
-          "name": "Background",
-          "type": "image",
-          "visible": true,
-          "opacity": 1,
-          "locked": false,
-          "imageUrl": "asset://b15a9553-d120-4c78-9c9d-4ad26090daf7",
-          "fit": "cover",
-          "scale": 1,
-          "offsetX": 0,
-          "offsetY": 0,
-          "rotation": 0,
-          "flipH": false,
-          "flipV": false,
-          "tint": "#ffffff",
-          "filmGrain": 0,
-          "glitch": 0,
-          "audioAnimation": {
-            "scale": [],
-            "position": [],
-            "rotation": [],
-            "opacity": []
-          }
-        },
         {
           "id": "white-snow-bars",
           "name": "Bars",
@@ -70,6 +45,35 @@
           "offsetY": 0,
           "scale": 1,
           "rotation": 0,
+          "highPassHz": 1650,
+          "lowPassHz": 16000,
+          "primaryColor": "#ff2d95",
+          "secondaryColor": "#4d9fff",
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        },
+        {
+          "id": "76dfa510-5397-4f07-b6ea-ac2e27261ab5",
+          "name": "Bars 2",
+          "type": "circularBars",
+          "visible": true,
+          "opacity": 0.92,
+          "locked": false,
+          "innerRadius": 0.18,
+          "maxBarLength": 0.11,
+          "barCount": 80,
+          "ringCount": 1,
+          "barWidth": 2.8,
+          "rotationSpeed": 4,
+          "style": "glow",
+          "offsetX": -0.9519331323818898,
+          "offsetY": -0.98794603765324,
+          "scale": 1,
+          "rotation": 0,
           "highPassHz": 20,
           "lowPassHz": 16000,
           "primaryColor": "#ff2d95",
@@ -82,196 +86,14 @@
           }
         },
         {
-          "id": "white-snow-rings-outer",
-          "name": "Outer rings",
-          "type": "image",
-          "visible": true,
-          "opacity": 1,
-          "locked": false,
-          "imageUrl": "asset://4cb1844b-c397-412b-b2c6-9f4798d3f08a",
-          "fit": "contain",
-          "scale": 0.88,
-          "offsetX": 0,
-          "offsetY": 0,
-          "rotation": 0,
-          "flipH": false,
-          "flipV": false,
-          "tint": "#ffffff",
-          "filmGrain": 0,
-          "glitch": 0,
-          "paramModulations": {
-            "rotation": {
-              "audio": {
-                "enabled": false,
-                "drives": [],
-                "amount": 1,
-                "frequency": 1,
-                "reverse": false,
-                "easing": "easeOut",
-                "bezier": [
-                  0,
-                  0,
-                  0.58,
-                  1
-                ]
-              },
-              "timeline": {
-                "enabled": true,
-                "amount": 90,
-                "frequency": 1,
-                "reverse": false,
-                "duration": 55,
-                "delay": 0,
-                "easing": "linear",
-                "bezier": [
-                  0,
-                  0,
-                  1,
-                  1
-                ],
-                "loop": true,
-                "alternate": false
-              }
-            }
-          },
-          "audioAnimation": {
-            "scale": [],
-            "position": [],
-            "rotation": [],
-            "opacity": []
-          }
-        },
-        {
-          "id": "white-snow-rings-inner",
-          "name": "Inner rings",
-          "type": "image",
-          "visible": true,
-          "opacity": 1,
-          "locked": false,
-          "imageUrl": "asset://c8d64369-9acc-4c76-ae1a-4b6698a9f15c",
-          "fit": "contain",
-          "scale": 0.88,
-          "offsetX": 0,
-          "offsetY": 0,
-          "rotation": 0,
-          "flipH": false,
-          "flipV": false,
-          "tint": "#ffffff",
-          "filmGrain": 0,
-          "glitch": 0,
-          "paramModulations": {
-            "rotation": {
-              "audio": {
-                "enabled": false,
-                "drives": [],
-                "amount": 1,
-                "frequency": 1,
-                "reverse": false,
-                "easing": "easeOut",
-                "bezier": [
-                  0,
-                  0,
-                  0.58,
-                  1
-                ]
-              },
-              "timeline": {
-                "enabled": true,
-                "amount": 90,
-                "frequency": 1,
-                "reverse": true,
-                "duration": 38,
-                "delay": 0,
-                "easing": "linear",
-                "bezier": [
-                  0,
-                  0,
-                  1,
-                  1
-                ],
-                "loop": true,
-                "alternate": false
-              }
-            }
-          },
-          "audioAnimation": {
-            "scale": [],
-            "position": [],
-            "rotation": [],
-            "opacity": []
-          }
-        },
-        {
-          "id": "white-snow-center",
-          "name": "Center hub",
-          "type": "image",
-          "visible": true,
-          "opacity": 1,
-          "locked": false,
-          "imageUrl": "asset://31d85e32-3d93-46d3-8734-692a00e64e05",
-          "fit": "contain",
-          "scale": 0.88,
-          "offsetX": 0,
-          "offsetY": 0,
-          "rotation": 0,
-          "flipH": false,
-          "flipV": false,
-          "tint": "#ffffff",
-          "filmGrain": 0,
-          "glitch": 0,
-          "paramModulations": {
-            "scale": {
-              "audio": {
-                "enabled": true,
-                "drives": [
-                  "kick"
-                ],
-                "amount": 0.35,
-                "frequency": 1,
-                "reverse": false,
-                "easing": "easeOut",
-                "bezier": [
-                  0,
-                  0,
-                  0.58,
-                  1
-                ]
-              },
-              "timeline": {
-                "enabled": false,
-                "amount": 0,
-                "frequency": 1,
-                "reverse": false,
-                "duration": 1,
-                "delay": 0,
-                "easing": "linear",
-                "bezier": [
-                  0,
-                  0,
-                  1,
-                  1
-                ],
-                "loop": false,
-                "alternate": false
-              }
-            }
-          },
-          "audioAnimation": {
-            "scale": [],
-            "position": [],
-            "rotation": [],
-            "opacity": []
-          }
-        },
-        {
           "id": "white-snow-title",
           "name": "Title",
           "type": "text",
           "visible": true,
-          "opacity": 1,
+          "opacity": 0.61,
           "locked": false,
           "text": "FUTURE BASS DROP",
-          "color": "#2a3140",
+          "color": "#000000",
           "fontSize": 78,
           "fontFamily": "Inter, system-ui, sans-serif",
           "fontWeight": "600",
@@ -289,14 +111,14 @@
         },
         {
           "id": "white-snow-meta",
-          "name": "Meta",
+          "name": "Author",
           "type": "text",
           "visible": true,
-          "opacity": 0.55,
+          "opacity": 0.79,
           "locked": false,
           "text": "Alex Morgan",
-          "color": "#7a8494",
-          "fontSize": 60,
+          "color": "#300808",
+          "fontSize": 62,
           "fontFamily": "ui-monospace, SFMono-Regular, Menlo, monospace",
           "fontWeight": "500",
           "textAlign": "center",
@@ -304,6 +126,41 @@
           "offsetX": 0,
           "offsetY": 0.1,
           "rotation": 0,
+          "paramModulations": {
+            "scale": {
+              "audio": {
+                "enabled": false,
+                "drives": [],
+                "amount": 1,
+                "frequency": 1,
+                "reverse": false,
+                "easing": "easeOut",
+                "bezier": [
+                  0,
+                  0,
+                  0.58,
+                  1
+                ]
+              },
+              "timeline": {
+                "enabled": false,
+                "amount": 1,
+                "frequency": 1,
+                "reverse": false,
+                "duration": 2,
+                "delay": 0,
+                "easing": "easeInOut",
+                "bezier": [
+                  0.42,
+                  0,
+                  0.58,
+                  1
+                ],
+                "loop": true,
+                "alternate": false
+              }
+            }
+          },
           "audioAnimation": {
             "scale": [],
             "position": [],
@@ -319,7 +176,7 @@
           "opacity": 1,
           "locked": false,
           "placeholder": "0:00",
-          "color": "#adb3bf",
+          "color": "#243f0e",
           "fontSize": 40,
           "fontFamily": "ui-monospace, SFMono-Regular, Menlo, monospace",
           "fontWeight": "500",
@@ -371,7 +228,7 @@
           }
         }
       ],
-      "selectedLayerId": "f2ca7683-a483-45d6-aac9-529bbcf39603",
+      "selectedLayerId": "76dfa510-5397-4f07-b6ea-ac2e27261ab5",
       "sensitivity": 1.25,
       "smoothing": 0.68,
       "projectBpm": 0,
@@ -430,28 +287,7 @@
         "lowPassHz": 16000
       }
     },
-    "assets": {
-      "b15a9553-d120-4c78-9c9d-4ad26090daf7": {
-        "mime": "image/svg+xml",
-        "name": "Background.png",
-        "dataBase64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDEyMDAiIGZpbGw9Im5vbmUiPgogIDxkZWZzPgogICAgPHBhdHRlcm4gaWQ9ImRvdEdyaWQiIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxjaXJjbGUgY3g9IjEiIGN5PSIxIiByPSIxIiBmaWxsPSIjYjhjMGNjIiBmaWxsLW9wYWNpdHk9IjAuNTUiLz4KICAgIDwvcGF0dGVybj4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZWVmMWY2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTAlIiBzdG9wLWNvbG9yPSIjZTRlOWYwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2Q4ZGVlOCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iMTIwMCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSIxMjAwIiBmaWxsPSJ1cmwoI2RvdEdyaWQpIi8+CiAgPGcgc3Ryb2tlPSIjYzVjY2Q4IiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjAuNDUiPgogICAgPGxpbmUgeDE9IjYwMCIgeTE9IjAiIHgyPSI2MDAiIHkyPSIxMjAwIi8+CiAgICA8bGluZSB4MT0iMCIgeTE9IjYwMCIgeDI9IjEyMDAiIHkyPSI2MDAiLz4KICA8L2c+Cjwvc3ZnPgo="
-      },
-      "4cb1844b-c397-412b-b2c6-9f4798d3f08a": {
-        "mime": "image/svg+xml",
-        "name": "Outer rings.png",
-        "dataBase64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgODAwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxmaWx0ZXIgaWQ9InNvZnRTaGFkb3ciIHg9Ii0yMCUiIHk9Ii0yMCUiIHdpZHRoPSIxNDAlIiBoZWlnaHQ9IjE0MCUiPgogICAgICA8ZmVEcm9wU2hhZG93IGR4PSI0IiBkeT0iNiIgc3RkRGV2aWF0aW9uPSI4IiBmbG9vZC1jb2xvcj0iIzlhYTNiMiIgZmxvb2Qtb3BhY2l0eT0iMC4zNSIvPgogICAgICA8ZmVEcm9wU2hhZG93IGR4PSItMyIgZHk9Ii0zIiBzdGREZXZpYXRpb249IjYiIGZsb29kLWNvbG9yPSIjZmZmZmZmIiBmbG9vZC1vcGFjaXR5PSIwLjc1Ii8+CiAgICA8L2ZpbHRlcj4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icmluZyIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmM2Y2ZmEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZDVkY2U2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8ZyBmaWx0ZXI9InVybCgjc29mdFNoYWRvdykiIHN0cm9rZT0idXJsKCNyaW5nKSIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0gNDAwIDcwIEEgMzMwIDMzMCAwIDAgMSA2OTAgMjYwIi8+CiAgICA8cGF0aCBkPSJNIDY5MCA1NDAgQSAzMzAgMzMwIDAgMCAxIDQwMCA3MzAiLz4KICAgIDxwYXRoIGQ9Ik0gMTEwIDU0MCBBIDMzMCAzMzAgMCAwIDEgMTEwIDI2MCIvPgogICAgPGNpcmNsZSBjeD0iNDAwIiBjeT0iNDAwIiByPSIzMDAiIHN0cm9rZS13aWR0aD0iMTAiIG9wYWNpdHk9IjAuODUiLz4KICAgIDxjaXJjbGUgY3g9IjQwMCIgY3k9IjQwMCIgcj0iMjU1IiBzdHJva2Utd2lkdGg9IjgiIG9wYWNpdHk9IjAuNyIvPgogICAgPHBhdGggZD0iTSA0MDAgMTQ1IEEgMjU1IDI1NSAwIDAgMSA2MjAgMzIwIi8+CiAgICA8cGF0aCBkPSJNIDYyMCA0ODAgQSAyNTUgMjU1IDAgMCAxIDQwMCA2NTUiLz4KICAgIDxwYXRoIGQ9Ik0gMTgwIDQ4MCBBIDI1NSAyNTUgMCAwIDEgMTgwIDMyMCIvPgogIDwvZz4KPC9zdmc+Cg=="
-      },
-      "c8d64369-9acc-4c76-ae1a-4b6698a9f15c": {
-        "mime": "image/svg+xml",
-        "name": "Inner rings.png",
-        "dataBase64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgODAwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxmaWx0ZXIgaWQ9ImlubmVyU2hhZG93IiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj4KICAgICAgPGZlRHJvcFNoYWRvdyBkeD0iMyIgZHk9IjQiIHN0ZERldmlhdGlvbj0iNSIgZmxvb2QtY29sb3I9IiM4Zjk4YTgiIGZsb29kLW9wYWNpdHk9IjAuMjgiLz4KICAgICAgPGZlRHJvcFNoYWRvdyBkeD0iLTIiIGR5PSItMiIgc3RkRGV2aWF0aW9uPSI0IiBmbG9vZC1jb2xvcj0iI2ZmZmZmZiIgZmxvb2Qtb3BhY2l0eT0iMC42NSIvPgogICAgPC9maWx0ZXI+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImlubmVyUmluZyIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNlOGVkZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjYzlkMWRjIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8ZyBmaWx0ZXI9InVybCgjaW5uZXJTaGFkb3cpIiBzdHJva2U9InVybCgjaW5uZXJSaW5nKSIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxjaXJjbGUgY3g9IjQwMCIgY3k9IjQwMCIgcj0iMjA1IiBzdHJva2Utd2lkdGg9IjkiLz4KICAgIDxjaXJjbGUgY3g9IjQwMCIgY3k9IjQwMCIgcj0iMTY4IiBzdHJva2Utd2lkdGg9IjciIG9wYWNpdHk9IjAuOSIvPgogICAgPHBhdGggZD0iTSA0MDAgMjMyIEEgMTY4IDE2OCAwIDAgMSA1NDggMzQwIi8+CiAgICA8cGF0aCBkPSJNIDU0OCA0NjAgQSAxNjggMTY4IDAgMCAxIDQwMCA1NjgiLz4KICAgIDxwYXRoIGQ9Ik0gMjUyIDQ2MCBBIDE2OCAxNjggMCAwIDEgMjUyIDM0MCIvPgogICAgPGNpcmNsZSBjeD0iNDAwIiBjeT0iNDAwIiByPSIxMzIiIHN0cm9rZS13aWR0aD0iNiIgb3BhY2l0eT0iMC43NSIvPgogIDwvZz4KPC9zdmc+Cg=="
-      },
-      "31d85e32-3d93-46d3-8734-692a00e64e05": {
-        "mime": "image/svg+xml",
-        "name": "Center hub.png",
-        "dataBase64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgODAwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxmaWx0ZXIgaWQ9Imh1YlNoYWRvdyIgeD0iLTMwJSIgeT0iLTMwJSIgd2lkdGg9IjE2MCUiIGhlaWdodD0iMTYwJSI+CiAgICAgIDxmZURyb3BTaGFkb3cgZHg9IjUiIGR5PSI4IiBzdGREZXZpYXRpb249IjEwIiBmbG9vZC1jb2xvcj0iIzhhOTNhMyIgZmxvb2Qtb3BhY2l0eT0iMC4zNSIvPgogICAgICA8ZmVEcm9wU2hhZG93IGR4PSItNCIgZHk9Ii00IiBzdGREZXZpYXRpb249IjgiIGZsb29kLWNvbG9yPSIjZmZmZmZmIiBmbG9vZC1vcGFjaXR5PSIwLjg1Ii8+CiAgICA8L2ZpbHRlcj4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iaHViIiBjeD0iNDIlIiBjeT0iMzglIiByPSI2NSUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZjhmYWZjIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjZTNlOWYyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2M4ZDBkYyIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPGNpcmNsZSBjeD0iNDAwIiBjeT0iNDAwIiByPSIxMTgiIGZpbGw9InVybCgjaHViKSIgZmlsdGVyPSJ1cmwoI2h1YlNoYWRvdykiIHN0cm9rZT0iI2QwZDdlMiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPGNpcmNsZSBjeD0iNDAwIiBjeT0iNDAwIiByPSI5NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYmNjNWQyIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjAuNiIvPgo8L3N2Zz4K"
-      }
-    },
+    "assets": {},
     "audio": null
   }
 }

@@ -84,11 +84,11 @@ export function HomeHero() {
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
     >
-      <WavetableLevaControls
+      {/* <WavetableLevaControls
         initialParams={initialWavetableParams.current}
         onParamsChange={onWavetableParamsChange}
         onBackgroundModeChange={setBackgroundMode}
-      />
+      /> */}
 
       {backgroundMode === 'wavetable' ? (
         <WavetableBackground

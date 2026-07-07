@@ -24,11 +24,6 @@ export function HomePageContent() {
         <HomeHero />
         {/* <FeatureHighlights /> */}
         <TemplatesGallery />
-        <WhyCreators />
-        <CommunityCreations />
-        <HowItWorks />
-        <Testimonials />
-        <HomeFaq />
       </main>
       <HomeFooter />
     </div>
