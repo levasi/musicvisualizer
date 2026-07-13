@@ -8,8 +8,6 @@ export const TEXT_TEXTURE_RENDER_FONT_SIZE = 96
 /** Short side of standard export resolution (1080p baseline). */
 export const EXPORT_SHORT_SIDE = 1080
 
-const LINE_HEIGHT = 1.3
-
 export interface TextPlaneSizeOptions {
   /** Scale cap height with preview viewport height (Pixi preview). */
   relativeToViewport?: boolean
@@ -26,6 +24,12 @@ export function referenceViewportHeight(aspect: AspectRatio = '16:9'): number {
 /**
  * Map layer font size to plane size. With `relativeToViewport`, cap height scales
  * proportionally to the preview canvas (matches normalized layer positions).
+ *
+ * Derives a single world-units-per-render-pixel ratio from `fontSize` (calibrated
+ * against the fixed `TEXT_TEXTURE_RENDER_FONT_SIZE` the texture was drawn at) and
+ * applies it directly to the texture's actual pixel dimensions. This keeps
+ * multi-line textures (taller than one render row) sized correctly without the
+ * per-line glyph size shrinking as more lines are added.
  */
 export function computeTextPlaneSize(
   textureWidth: number,
@@ -40,17 +44,15 @@ export function computeTextPlaneSize(
     return { width: 1, height: 1 }
   }
 
-  const aspect = textureWidth / textureHeight
   const s = Math.max(0.25, scale)
 
-  if (options?.relativeToViewport) {
-    const refHeight = options.referenceViewportHeight ?? EXPORT_SHORT_SIDE
-    const capHeight =
-      fontSize * LINE_HEIGHT * s * (viewportHeightPx / Math.max(1, refHeight))
-    return { width: capHeight * aspect, height: capHeight }
-  }
+  const worldPerRenderPx = options?.relativeToViewport
+    ? (fontSize * s * (viewportHeightPx / Math.max(1, options.referenceViewportHeight ?? EXPORT_SHORT_SIDE))) /
+      TEXT_TEXTURE_RENDER_FONT_SIZE
+    : (fontSize * s * (view.height / viewportHeightPx)) / TEXT_TEXTURE_RENDER_FONT_SIZE
 
-  const worldPerPixel = view.height / viewportHeightPx
-  const capHeight = fontSize * LINE_HEIGHT * worldPerPixel * s
-  return { width: capHeight * aspect, height: capHeight }
+  return {
+    width: worldPerRenderPx * textureWidth,
+    height: worldPerRenderPx * textureHeight,
+  }
 }

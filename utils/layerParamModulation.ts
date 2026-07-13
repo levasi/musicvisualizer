@@ -24,6 +24,9 @@ export const PARAM_MOD_OFFSET_RANGE = 0.05
 export const PARAM_MOD_ROTATION_DEG = 4
 export const PARAM_MOD_OPACITY_FACTOR = 0.15
 export const PARAM_MOD_FONT_SIZE_FACTOR = 0.2
+export const PARAM_MOD_ROTATION_3D_DEG = 20
+export const PARAM_MOD_EXTRUDE_DEPTH_FACTOR = 0.3
+export const PARAM_MOD_EMISSIVE_FACTOR = 1
 
 function legacyAnimPropertyForParam(key: LayerParamKey): LayerAnimProperty | null {
   switch (key) {
@@ -299,6 +302,10 @@ export interface LayerModulationDeltas {
   rotationAddDeg: number
   opacityAdd: number
   fontSizeMul: number
+  rotationXAddDeg: number
+  rotationYAddDeg: number
+  extrudeDepthMul: number
+  emissiveIntensityAdd: number
 }
 
 export function computeLayerModulationDeltas(
@@ -319,6 +326,10 @@ export function computeLayerModulationDeltas(
     rotationAddDeg: 0,
     opacityAdd: 0,
     fontSizeMul: 1,
+    rotationXAddDeg: 0,
+    rotationYAddDeg: 0,
+    extrudeDepthMul: 1,
+    emissiveIntensityAdd: 0,
   }
 
   const wobbleSpeedX = 3.2
@@ -357,6 +368,18 @@ export function computeLayerModulationDeltas(
         break
       case 'fontSize':
         deltas.fontSizeMul += total * PARAM_MOD_FONT_SIZE_FACTOR
+        break
+      case 'rotationX':
+        deltas.rotationXAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * mix
+        break
+      case 'rotationY':
+        deltas.rotationYAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * mix
+        break
+      case 'extrudeDepth':
+        deltas.extrudeDepthMul += total * PARAM_MOD_EXTRUDE_DEPTH_FACTOR
+        break
+      case 'emissiveIntensity':
+        deltas.emissiveIntensityAdd += total * PARAM_MOD_EMISSIVE_FACTOR * mix
         break
       default:
         break

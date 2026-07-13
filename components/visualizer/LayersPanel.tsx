@@ -10,6 +10,8 @@ import {
   createTimerLayer,
   createCircularBarsLayer,
   createColorLayer,
+  createText3DLayer,
+  createShaderLayer,
   CIRCULAR_BARS_LAYER_DEFAULTS,
   COLOR_LAYER_DEFAULTS,
   IMAGE_FIT_LABELS,
@@ -17,15 +19,22 @@ import {
   imageLayerFit,
   LAYER_TYPE_LABELS,
   TEXT_LAYER_DEFAULTS,
+  TEXT_TRANSFORM_LABELS,
+  TEXT3D_LAYER_DEFAULTS,
   TIMER_LAYER_DEFAULTS,
+  SHADER_LAYER_DEFAULTS,
   type ImageFitMode,
   type ImageLayer,
   type LayerAudioAnimation,
   type TextAlign,
+  type TextFontStyle,
   type TextLayer,
+  type TextTransform,
   type TimerLayer,
   type CircularBarsLayer,
   type ColorLayer,
+  type Text3DLayer,
+  type ShaderLayer,
   type SpecificLayer,
   type VisualizerLayer,
   clampLayerName,
@@ -34,6 +43,14 @@ import {
   LAYER_NAME_MAX_LENGTH,
 } from '@/types/layers'
 import { isSpecificLayer } from '@/types/specificLayer'
+import type { ShaderPreset } from '@/types/shaderPreset'
+import { defaultShaderUniformValues } from '@/types/shaderPreset'
+import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
+import {
+  TEXT_LAYER_FONT_OPTIONS,
+  TEXT_LAYER_FONT_WEIGHT_OPTIONS,
+} from '@/utils/textLayerFonts'
+import { ensureGoogleFontLoaded, resolveFontSelectValue } from '@/utils/designFonts'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import { insertLayerAfter, moveLayerToIndex, removeLayer, updateLayer } from '@/utils/layers'
 import { registerImageBlobSource } from '@/utils/layerImageBlobStore'
@@ -50,6 +67,9 @@ import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
 import { CircularBarsLayerSettings } from '@/components/visualizer/CircularBarsLayerSettings'
 import { ColorLayerSettings } from '@/components/visualizer/ColorLayerSettings'
+import { Text3DLayerSettings } from '@/components/visualizer/Text3DLayerSettings'
+import { ShaderLayerSettings } from '@/components/visualizer/ShaderLayerSettings'
+import { ShaderPresetPickerDialog } from '@/components/visualizer/ShaderPresetPickerDialog'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import {
   LayerOptionsSeparator,
@@ -77,7 +97,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Plus, CircleDot, GripVertical, MoreVertical, Trash2, Lock, LockOpen } from 'lucide-react'
+import { Plus, CircleDot, Box, FlaskConical, GripVertical, MoreVertical, Trash2, Lock, LockOpen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
@@ -130,6 +150,180 @@ function formatFontSizeValue(value: number) {
   return String(Math.round(value))
 }
 
+function formatSignedValue(value: number) {
+  const rounded = Math.round(value)
+  return rounded > 0 ? `+${rounded}` : String(rounded)
+}
+
+function formatMultiplierValue(value: number) {
+  return value.toFixed(2)
+}
+
+function formatPxValue(value: number) {
+  return `${Math.round(value)}px`
+}
+
+/** Color swatch + hex input, matching the color field used elsewhere in this panel. */
+function TextStyleColorField({
+  label,
+  value,
+  defaultValue,
+  resetBtnClass,
+  onChange,
+}: {
+  label: string
+  value: string
+  defaultValue: string
+  resetBtnClass: string
+  onChange: (color: string) => void
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+      <span className="flex items-center justify-between gap-2 w-full">
+        <span>{label}</span>
+        <button
+          type="button"
+          className={resetBtnClass}
+          title="Reset to default"
+          disabled={value === defaultValue}
+          onClick={(e) => {
+            e.stopPropagation()
+            onChange(defaultValue)
+          }}
+        >
+          ↺
+        </button>
+      </span>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+          value={toColorInputValue(value, defaultValue)}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <Input
+          type="text"
+          className="flex-1 font-mono text-xs normal-case tracking-normal"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** Plain (non-audio-modulated) numeric slider with reset, for static style fields. */
+function TextStyleRangeField({
+  label,
+  value,
+  defaultValue,
+  min,
+  max,
+  step,
+  format,
+  resetBtnClass,
+  onChange,
+}: {
+  label: string
+  value: number
+  defaultValue: number
+  min: number
+  max: number
+  step: number
+  format: (value: number) => string
+  resetBtnClass: string
+  onChange: (value: number) => void
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+      <span className="flex items-center justify-between gap-2 w-full">
+        <span>{label}</span>
+        <button
+          type="button"
+          className={resetBtnClass}
+          title="Reset to default"
+          disabled={value === defaultValue}
+          onClick={(e) => {
+            e.stopPropagation()
+            onChange(defaultValue)
+          }}
+        >
+          ↺
+        </button>
+      </span>
+      <RangeWithTooltip value={value} min={min} max={max} step={step} format={format} onChange={onChange} />
+    </div>
+  )
+}
+
+/** Font family select (curated list + free-text fallback for custom CSS font stacks). */
+function TextStyleFontFamilyField({
+  label,
+  value,
+  defaultValue,
+  resetBtnClass,
+  onChange,
+}: {
+  label: string
+  value: string
+  defaultValue: string
+  resetBtnClass: string
+  onChange: (fontFamily: string) => void
+}) {
+  const selectValue = resolveFontSelectValue(TEXT_LAYER_FONT_OPTIONS, value)
+
+  return (
+    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+      <span className="flex items-center justify-between gap-2 w-full">
+        <span>{label}</span>
+        <button
+          type="button"
+          className={resetBtnClass}
+          title="Reset to default"
+          disabled={value === defaultValue}
+          onClick={(e) => {
+            e.stopPropagation()
+            onChange(defaultValue)
+          }}
+        >
+          ↺
+        </button>
+      </span>
+      <Select
+        value={selectValue}
+        onValueChange={(id) => {
+          if (id === 'custom') return
+          const option = TEXT_LAYER_FONT_OPTIONS.find((entry) => entry.id === id)
+          if (!option) return
+          ensureGoogleFontLoaded(option.googleFontsQuery)
+          onChange(option.family)
+        }}
+      >
+        <SelectTrigger className="w-full normal-case tracking-normal">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TEXT_LAYER_FONT_OPTIONS.map((option) => (
+            <SelectItem key={option.id} value={option.id}>
+              {option.label}
+            </SelectItem>
+          ))}
+          <SelectItem value="custom">Custom…</SelectItem>
+        </SelectContent>
+      </Select>
+      {selectValue === 'custom' && (
+        <Input
+          type="text"
+          className="normal-case tracking-normal font-mono text-xs"
+          placeholder="e.g. &quot;Bebas Neue&quot;, sans-serif"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </div>
+  )
+}
+
 function asImage(layer: VisualizerLayer): ImageLayer {
   return layer as ImageLayer
 }
@@ -154,6 +348,14 @@ function asColor(layer: VisualizerLayer): ColorLayer {
   return layer as ColorLayer
 }
 
+function asText3D(layer: VisualizerLayer): Text3DLayer {
+  return layer as Text3DLayer
+}
+
+function asShader(layer: VisualizerLayer): ShaderLayer {
+  return layer as ShaderLayer
+}
+
 function layerLabel(layer: VisualizerLayer) {
   return LAYER_TYPE_LABELS[layer.type] ?? layer.type
 }
@@ -165,6 +367,8 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'specific') return true
   if (layer.type === 'circularBars') return true
   if (layer.type === 'color') return true
+  if (layer.type === 'text3d') return !!asText3D(layer).text.trim()
+  if (layer.type === 'shader') return !!asShader(layer).presetId
   return false
 }
 
@@ -267,6 +471,8 @@ function LayersPanelInner({
   const [uploadTargetLayerId, setUploadTargetLayerId] = useState<string | null>(null)
   const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({})
   const [addLayerAfterIndex, setAddLayerAfterIndex] = useState<number | null>(null)
+  const [shaderPickerAfterIndex, setShaderPickerAfterIndex] = useState<number | null>(null)
+  const { presets: shaderPresets } = useShaderPresets()
   const prevSelectedLayerIdRef = useRef<string | null>(settings.selectedLayerId)
 
   const layers = settings.layers ?? []
@@ -532,9 +738,53 @@ function LayersPanelInner({
           paramModulations: resetLayerParamModulations(layer),
           audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
+        return
+      }
+      if (layer.type === 'text3d') {
+        patchLayer(layer.id, {
+          visible: TEXT3D_LAYER_DEFAULTS.visible,
+          opacity: TEXT3D_LAYER_DEFAULTS.opacity,
+          locked: TEXT3D_LAYER_DEFAULTS.locked,
+          fontId: TEXT3D_LAYER_DEFAULTS.fontId,
+          fontWeight: TEXT3D_LAYER_DEFAULTS.fontWeight,
+          extrudeDepth: TEXT3D_LAYER_DEFAULTS.extrudeDepth,
+          bevelEnabled: TEXT3D_LAYER_DEFAULTS.bevelEnabled,
+          bevelSize: TEXT3D_LAYER_DEFAULTS.bevelSize,
+          bevelSegments: TEXT3D_LAYER_DEFAULTS.bevelSegments,
+          curveSegments: TEXT3D_LAYER_DEFAULTS.curveSegments,
+          offsetX: TEXT3D_LAYER_DEFAULTS.offsetX,
+          offsetY: TEXT3D_LAYER_DEFAULTS.offsetY,
+          scale: TEXT3D_LAYER_DEFAULTS.scale,
+          rotationX: TEXT3D_LAYER_DEFAULTS.rotationX,
+          rotationY: TEXT3D_LAYER_DEFAULTS.rotationY,
+          rotationZ: TEXT3D_LAYER_DEFAULTS.rotationZ,
+          color: TEXT3D_LAYER_DEFAULTS.color,
+          shadingStyle: TEXT3D_LAYER_DEFAULTS.shadingStyle,
+          emissiveColor: TEXT3D_LAYER_DEFAULTS.emissiveColor,
+          emissiveIntensity: TEXT3D_LAYER_DEFAULTS.emissiveIntensity,
+          perspectiveStrength: TEXT3D_LAYER_DEFAULTS.perspectiveStrength,
+          paramModulations: resetLayerParamModulations(layer),
+          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
+        })
+      }
+      if (layer.type === 'shader') {
+        const preset = shaderPresets.find((p) => p.id === (layer as ShaderLayer).presetId)
+        patchLayer(layer.id, {
+          visible: SHADER_LAYER_DEFAULTS.visible,
+          opacity: SHADER_LAYER_DEFAULTS.opacity,
+          locked: SHADER_LAYER_DEFAULTS.locked,
+          scale: SHADER_LAYER_DEFAULTS.scale,
+          offsetX: SHADER_LAYER_DEFAULTS.offsetX,
+          offsetY: SHADER_LAYER_DEFAULTS.offsetY,
+          rotation: SHADER_LAYER_DEFAULTS.rotation,
+          uniformValues: preset ? defaultShaderUniformValues(preset.data.uniformDefs) : {},
+          uniformModulations: undefined,
+          paramModulations: resetLayerParamModulations(layer),
+          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
+        })
       }
     },
-    [patchLayer],
+    [patchLayer, shaderPresets],
   )
 
   const closeAddLayerDialog = useCallback(() => {
@@ -620,6 +870,32 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertText3DLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createText3DLayer({
+        name: clampLayerName(`3D Text ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
+  const insertShaderLayerAfter = useCallback(
+    (afterIndex: number, preset: ShaderPreset) => {
+      const layer = createShaderLayer({
+        name: clampLayerName(preset.name),
+        presetId: preset.id,
+        uniformValues: defaultShaderUniformValues(preset.data.uniformDefs),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      setShaderPickerAfterIndex(null)
+    },
+    [layers, setExpanded, setLayers],
+  )
+
   const handleAddImageLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
     insertImageLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
@@ -644,6 +920,29 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertColorLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
   }, [addLayerAfterIndex, insertColorLayerAfter, resolveInsertAfterIndex])
+
+  const handleAddText3DLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertText3DLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
+  }, [addLayerAfterIndex, insertText3DLayerAfter, resolveInsertAfterIndex])
+
+  const handleAddShaderLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    setShaderPickerAfterIndex(addLayerAfterIndex)
+    closeAddLayerDialog()
+  }, [addLayerAfterIndex, closeAddLayerDialog])
+
+  const closeShaderPresetPicker = useCallback(() => {
+    setShaderPickerAfterIndex(null)
+  }, [])
+
+  const handleSelectShaderPreset = useCallback(
+    (preset: ShaderPreset) => {
+      if (shaderPickerAfterIndex === null) return
+      insertShaderLayerAfter(resolveInsertAfterIndex(shaderPickerAfterIndex), preset)
+    },
+    [insertShaderLayerAfter, resolveInsertAfterIndex, shaderPickerAfterIndex],
+  )
 
   const triggerUpload = useCallback((layerId: string) => {
     setUploadTargetLayerId(layerId)
@@ -780,6 +1079,17 @@ function LayersPanelInner({
         onSelectTimer={handleAddTimerLayer}
         onSelectCircularBars={handleAddCircularBarsLayer}
         onSelectColor={handleAddColorLayer}
+        onSelectText3D={handleAddText3DLayer}
+        onSelectShader={handleAddShaderLayer}
+      />
+
+      <ShaderPresetPickerDialog
+        open={shaderPickerAfterIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) closeShaderPresetPicker()
+        }}
+        presets={shaderPresets}
+        onSelect={handleSelectShaderPreset}
       />
 
       <input
@@ -798,6 +1108,8 @@ function LayersPanelInner({
           const specific = layer.type === 'specific' ? asSpecific(layer) : null
           const circularBars = layer.type === 'circularBars' ? asCircularBars(layer) : null
           const color = layer.type === 'color' ? asColor(layer) : null
+          const text3d = layer.type === 'text3d' ? asText3D(layer) : null
+          const shader = layer.type === 'shader' ? asShader(layer) : null
           const expanded = isExpanded(layer.id)
           const layerBaseline = baselineById?.[layer.id]
           const resetValue = <T,>(read: (entry: VisualizerLayer) => T, factoryDefault: T) =>
@@ -922,6 +1234,14 @@ function LayersPanelInner({
                             : `linear-gradient(135deg, ${color?.gradientStartColor ?? '#6366f1'}, ${color?.gradientEndColor ?? '#ec4899'})`,
                       }}
                     />
+                  ) : layer.type === 'text3d' ? (
+                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
+                      <Box className="size-4" aria-hidden />
+                    </span>
+                  ) : layer.type === 'shader' ? (
+                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
+                      <FlaskConical className="size-4" aria-hidden />
+                    </span>
                   ) : (
                     <span className="w-7 h-7 rounded shrink-0 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground/80">
                       ?
@@ -946,7 +1266,9 @@ function LayersPanelInner({
                                 ? 'Radial spectrum'
                                 : layer.type === 'color'
                                   ? 'Color fill'
-                                  : 'No image'}
+                                  : layer.type === 'text3d'
+                                    ? 'Empty 3D text'
+                                    : 'No image'}
                     </span>
                   </span>
                 </span>
@@ -1433,6 +1755,224 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
+                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                    <TextStyleFontFamilyField
+                      label="Font family"
+                      value={text.fontFamily}
+                      defaultValue={resetValue((entry) => asText(entry).fontFamily, TEXT_LAYER_DEFAULTS.fontFamily)}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      onChange={(fontFamily) => patchLayer(layer.id, { fontFamily })}
+                    />
+
+                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <span className="flex items-center justify-between gap-2 w-full">
+                        <span>Weight</span>
+                        <button
+                          type="button"
+                          className={layerFieldResetBtnClass}
+                          title="Reset to default"
+                          disabled={text.fontWeight === resetValue((entry) => asText(entry).fontWeight, TEXT_LAYER_DEFAULTS.fontWeight)}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            patchLayer(layer.id, {
+                              fontWeight: resetValue((entry) => asText(entry).fontWeight, TEXT_LAYER_DEFAULTS.fontWeight),
+                            })
+                          }}
+                        >
+                          ↺
+                        </button>
+                      </span>
+                      <Select
+                        value={text.fontWeight}
+                        onValueChange={(fontWeight) => patchLayer(layer.id, { fontWeight })}
+                      >
+                        <SelectTrigger className="w-full normal-case tracking-normal">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {TEXT_LAYER_FONT_WEIGHT_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                      <Checkbox
+                        checked={text.fontStyle === 'italic'}
+                        onCheckedChange={(checked) =>
+                          patchLayer(layer.id, { fontStyle: (checked === true ? 'italic' : 'normal') as TextFontStyle })
+                        }
+                      />
+                      Italic
+                    </Label>
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                    <TextStyleRangeField
+                      label="Letter spacing"
+                      value={text.letterSpacing}
+                      defaultValue={resetValue((entry) => asText(entry).letterSpacing, TEXT_LAYER_DEFAULTS.letterSpacing)}
+                      min={-10}
+                      max={40}
+                      step={1}
+                      format={formatSignedValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      onChange={(letterSpacing) => patchLayer(layer.id, { letterSpacing })}
+                    />
+                    <TextStyleRangeField
+                      label="Line height"
+                      value={text.lineHeight}
+                      defaultValue={resetValue((entry) => asText(entry).lineHeight, TEXT_LAYER_DEFAULTS.lineHeight)}
+                      min={0.8}
+                      max={2.5}
+                      step={0.05}
+                      format={formatMultiplierValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      onChange={(lineHeight) => patchLayer(layer.id, { lineHeight })}
+                    />
+                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <span className="flex items-center justify-between gap-2 w-full">
+                        <span>Transform</span>
+                        <button
+                          type="button"
+                          className={layerFieldResetBtnClass}
+                          title="Reset to default"
+                          disabled={text.textTransform === resetValue((entry) => asText(entry).textTransform, TEXT_LAYER_DEFAULTS.textTransform)}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            patchLayer(layer.id, {
+                              textTransform: resetValue((entry) => asText(entry).textTransform, TEXT_LAYER_DEFAULTS.textTransform),
+                            })
+                          }}
+                        >
+                          ↺
+                        </button>
+                      </span>
+                      <Select
+                        value={text.textTransform}
+                        onValueChange={(textTransform) =>
+                          patchLayer(layer.id, { textTransform: textTransform as TextTransform })
+                        }
+                      >
+                        <SelectTrigger className="w-full normal-case tracking-normal">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(TEXT_TRANSFORM_LABELS).map(([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Outline</p>
+                    <TextStyleRangeField
+                      label="Outline width"
+                      value={text.strokeWidth}
+                      defaultValue={resetValue((entry) => asText(entry).strokeWidth, TEXT_LAYER_DEFAULTS.strokeWidth)}
+                      min={0}
+                      max={16}
+                      step={1}
+                      format={formatPxValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      onChange={(strokeWidth) => patchLayer(layer.id, { strokeWidth })}
+                    />
+                    {text.strokeWidth > 0 && (
+                      <TextStyleColorField
+                        label="Outline color"
+                        value={text.strokeColor}
+                        defaultValue={resetValue((entry) => asText(entry).strokeColor, TEXT_LAYER_DEFAULTS.strokeColor)}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        onChange={(strokeColor) => patchLayer(layer.id, { strokeColor })}
+                      />
+                    )}
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                        <Checkbox
+                          checked={text.shadowEnabled}
+                          onCheckedChange={(checked) => patchLayer(layer.id, { shadowEnabled: checked === true })}
+                        />
+                        Drop shadow
+                      </Label>
+                      <button
+                        type="button"
+                        className={layerFieldResetBtnClass}
+                        title="Reset to default"
+                        disabled={text.shadowEnabled === resetValue((entry) => asText(entry).shadowEnabled, TEXT_LAYER_DEFAULTS.shadowEnabled)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          patchLayer(layer.id, {
+                            shadowEnabled: resetValue((entry) => asText(entry).shadowEnabled, TEXT_LAYER_DEFAULTS.shadowEnabled),
+                          })
+                        }}
+                      >
+                        ↺
+                      </button>
+                    </div>
+                    {text.shadowEnabled && (
+                      <>
+                        <TextStyleRangeField
+                          label="Shadow blur"
+                          value={text.shadowBlur}
+                          defaultValue={resetValue((entry) => asText(entry).shadowBlur, TEXT_LAYER_DEFAULTS.shadowBlur)}
+                          min={0}
+                          max={48}
+                          step={1}
+                          format={formatPxValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onChange={(shadowBlur) => patchLayer(layer.id, { shadowBlur })}
+                        />
+                        <TextStyleColorField
+                          label="Shadow color"
+                          value={text.shadowColor}
+                          defaultValue={resetValue((entry) => asText(entry).shadowColor, TEXT_LAYER_DEFAULTS.shadowColor)}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onChange={(shadowColor) => patchLayer(layer.id, { shadowColor })}
+                        />
+                        <TextStyleRangeField
+                          label="Shadow offset X"
+                          value={text.shadowOffsetX}
+                          defaultValue={resetValue((entry) => asText(entry).shadowOffsetX, TEXT_LAYER_DEFAULTS.shadowOffsetX)}
+                          min={-48}
+                          max={48}
+                          step={1}
+                          format={formatPxValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onChange={(shadowOffsetX) => patchLayer(layer.id, { shadowOffsetX })}
+                        />
+                        <TextStyleRangeField
+                          label="Shadow offset Y"
+                          value={text.shadowOffsetY}
+                          defaultValue={resetValue((entry) => asText(entry).shadowOffsetY, TEXT_LAYER_DEFAULTS.shadowOffsetY)}
+                          min={-48}
+                          max={48}
+                          step={1}
+                          format={formatPxValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onChange={(shadowOffsetY) => patchLayer(layer.id, { shadowOffsetY })}
+                        />
+                      </>
+                    )}
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
                   <div className={layerOptionsDivideStackClassName(isStudio)}>
                     <LayerParamWithAnimation
                       label="Font size"
@@ -1580,6 +2120,224 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
+                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                    <TextStyleFontFamilyField
+                      label="Font family"
+                      value={timer.fontFamily}
+                      defaultValue={resetValue((entry) => asTimer(entry).fontFamily, TIMER_LAYER_DEFAULTS.fontFamily)}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      onChange={(fontFamily) => patchLayer(layer.id, { fontFamily })}
+                    />
+
+                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <span className="flex items-center justify-between gap-2 w-full">
+                        <span>Weight</span>
+                        <button
+                          type="button"
+                          className={layerFieldResetBtnClass}
+                          title="Reset to default"
+                          disabled={timer.fontWeight === resetValue((entry) => asTimer(entry).fontWeight, TIMER_LAYER_DEFAULTS.fontWeight)}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            patchLayer(layer.id, {
+                              fontWeight: resetValue((entry) => asTimer(entry).fontWeight, TIMER_LAYER_DEFAULTS.fontWeight),
+                            })
+                          }}
+                        >
+                          ↺
+                        </button>
+                      </span>
+                      <Select
+                        value={timer.fontWeight}
+                        onValueChange={(fontWeight) => patchLayer(layer.id, { fontWeight })}
+                      >
+                        <SelectTrigger className="w-full normal-case tracking-normal">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {TEXT_LAYER_FONT_WEIGHT_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                      <Checkbox
+                        checked={timer.fontStyle === 'italic'}
+                        onCheckedChange={(checked) =>
+                          patchLayer(layer.id, { fontStyle: (checked === true ? 'italic' : 'normal') as TextFontStyle })
+                        }
+                      />
+                      Italic
+                    </Label>
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                    <TextStyleRangeField
+                      label="Letter spacing"
+                      value={timer.letterSpacing}
+                      defaultValue={resetValue((entry) => asTimer(entry).letterSpacing, TIMER_LAYER_DEFAULTS.letterSpacing)}
+                      min={-10}
+                      max={40}
+                      step={1}
+                      format={formatSignedValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      onChange={(letterSpacing) => patchLayer(layer.id, { letterSpacing })}
+                    />
+                    <TextStyleRangeField
+                      label="Line height"
+                      value={timer.lineHeight}
+                      defaultValue={resetValue((entry) => asTimer(entry).lineHeight, TIMER_LAYER_DEFAULTS.lineHeight)}
+                      min={0.8}
+                      max={2.5}
+                      step={0.05}
+                      format={formatMultiplierValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      onChange={(lineHeight) => patchLayer(layer.id, { lineHeight })}
+                    />
+                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <span className="flex items-center justify-between gap-2 w-full">
+                        <span>Transform</span>
+                        <button
+                          type="button"
+                          className={layerFieldResetBtnClass}
+                          title="Reset to default"
+                          disabled={timer.textTransform === resetValue((entry) => asTimer(entry).textTransform, TIMER_LAYER_DEFAULTS.textTransform)}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            patchLayer(layer.id, {
+                              textTransform: resetValue((entry) => asTimer(entry).textTransform, TIMER_LAYER_DEFAULTS.textTransform),
+                            })
+                          }}
+                        >
+                          ↺
+                        </button>
+                      </span>
+                      <Select
+                        value={timer.textTransform}
+                        onValueChange={(textTransform) =>
+                          patchLayer(layer.id, { textTransform: textTransform as TextTransform })
+                        }
+                      >
+                        <SelectTrigger className="w-full normal-case tracking-normal">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(TEXT_TRANSFORM_LABELS).map(([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Outline</p>
+                    <TextStyleRangeField
+                      label="Outline width"
+                      value={timer.strokeWidth}
+                      defaultValue={resetValue((entry) => asTimer(entry).strokeWidth, TIMER_LAYER_DEFAULTS.strokeWidth)}
+                      min={0}
+                      max={16}
+                      step={1}
+                      format={formatPxValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      onChange={(strokeWidth) => patchLayer(layer.id, { strokeWidth })}
+                    />
+                    {timer.strokeWidth > 0 && (
+                      <TextStyleColorField
+                        label="Outline color"
+                        value={timer.strokeColor}
+                        defaultValue={resetValue((entry) => asTimer(entry).strokeColor, TIMER_LAYER_DEFAULTS.strokeColor)}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        onChange={(strokeColor) => patchLayer(layer.id, { strokeColor })}
+                      />
+                    )}
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                        <Checkbox
+                          checked={timer.shadowEnabled}
+                          onCheckedChange={(checked) => patchLayer(layer.id, { shadowEnabled: checked === true })}
+                        />
+                        Drop shadow
+                      </Label>
+                      <button
+                        type="button"
+                        className={layerFieldResetBtnClass}
+                        title="Reset to default"
+                        disabled={timer.shadowEnabled === resetValue((entry) => asTimer(entry).shadowEnabled, TIMER_LAYER_DEFAULTS.shadowEnabled)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          patchLayer(layer.id, {
+                            shadowEnabled: resetValue((entry) => asTimer(entry).shadowEnabled, TIMER_LAYER_DEFAULTS.shadowEnabled),
+                          })
+                        }}
+                      >
+                        ↺
+                      </button>
+                    </div>
+                    {timer.shadowEnabled && (
+                      <>
+                        <TextStyleRangeField
+                          label="Shadow blur"
+                          value={timer.shadowBlur}
+                          defaultValue={resetValue((entry) => asTimer(entry).shadowBlur, TIMER_LAYER_DEFAULTS.shadowBlur)}
+                          min={0}
+                          max={48}
+                          step={1}
+                          format={formatPxValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onChange={(shadowBlur) => patchLayer(layer.id, { shadowBlur })}
+                        />
+                        <TextStyleColorField
+                          label="Shadow color"
+                          value={timer.shadowColor}
+                          defaultValue={resetValue((entry) => asTimer(entry).shadowColor, TIMER_LAYER_DEFAULTS.shadowColor)}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onChange={(shadowColor) => patchLayer(layer.id, { shadowColor })}
+                        />
+                        <TextStyleRangeField
+                          label="Shadow offset X"
+                          value={timer.shadowOffsetX}
+                          defaultValue={resetValue((entry) => asTimer(entry).shadowOffsetX, TIMER_LAYER_DEFAULTS.shadowOffsetX)}
+                          min={-48}
+                          max={48}
+                          step={1}
+                          format={formatPxValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onChange={(shadowOffsetX) => patchLayer(layer.id, { shadowOffsetX })}
+                        />
+                        <TextStyleRangeField
+                          label="Shadow offset Y"
+                          value={timer.shadowOffsetY}
+                          defaultValue={resetValue((entry) => asTimer(entry).shadowOffsetY, TIMER_LAYER_DEFAULTS.shadowOffsetY)}
+                          min={-48}
+                          max={48}
+                          step={1}
+                          format={formatPxValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          onChange={(shadowOffsetY) => patchLayer(layer.id, { shadowOffsetY })}
+                        />
+                      </>
+                    )}
+                  </div>
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
                   <div className={layerOptionsDivideStackClassName(isStudio)}>
                     <LayerParamWithAnimation
                       label="Font size"
@@ -1712,6 +2470,57 @@ function LayersPanelInner({
                         ? (layerBaseline as ColorLayer)
                         : undefined
                     }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'text3d' && text3d && (
+                <div
+                  className={cn(
+                    'p-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
+                >
+                  <Text3DLayerSettings
+                    layer={text3d}
+                    baselineLayer={
+                      layerBaseline?.type === 'text3d'
+                        ? (layerBaseline as Text3DLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'shader' && shader && (
+                <div
+                  className={cn(
+                    'p-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
+                >
+                  <ShaderLayerSettings
+                    layer={shader}
+                    baselineLayer={
+                      layerBaseline?.type === 'shader'
+                        ? (layerBaseline as ShaderLayer)
+                        : undefined
+                    }
+                    presets={shaderPresets}
                     frequencyBands={frequencyBands}
                     layerFieldResetBtnClass={layerFieldResetBtnClass}
                     studio={isStudio}

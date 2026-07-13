@@ -312,6 +312,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           if (l.type === 'image') return !!(l as ImageLayer).imageUrl
           if (l.type === 'text') return !!(l as import('@/types/layers').TextLayer).text.trim()
           if (l.type === 'timer') return true
+          if (l.type === 'text3d') return !!(l as import('@/types/layers').Text3DLayer).text.trim()
           return false
         })
       },

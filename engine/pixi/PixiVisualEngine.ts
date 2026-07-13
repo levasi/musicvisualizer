@@ -2,6 +2,7 @@ import { Application, Container } from 'pixi.js'
 import { PixiLayerCompositor } from '~/engine/pixi/PixiLayerCompositor'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
+import type { ShaderPreset } from '~/types/shaderPreset'
 import { parsePixiBackground } from '~/utils/pixiColor'
 
 import type { TextLayerTransformPatch } from '~/engine/pixi/PixiTextLayerTransform'
@@ -82,6 +83,9 @@ export class PixiVisualEngine {
       autoDensity: !this.headless,
       autoStart: false,
       preserveDrawingBuffer: true,
+      // Forced to WebGL: shader layers compile admin-authored GLSL directly (GlProgram only,
+      // no WGSL/GpuProgram counterpart), which WebGPU cannot run.
+      preference: 'webgl',
     })
 
     if (this.disposed) {
@@ -266,6 +270,10 @@ export class PixiVisualEngine {
 
   setLayerSnapEnabled(enabled: boolean) {
     this.compositor.setLayerSnapEnabled(enabled)
+  }
+
+  setShaderPresets(presets: ShaderPreset[]) {
+    this.compositor.setShaderPresets(presets)
   }
 
   private wrapLayerTransform(

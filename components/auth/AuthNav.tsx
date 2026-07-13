@@ -1,11 +1,11 @@
 'use client'
 
+import Link from 'next/link'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useDesignSystem } from '@/lib/providers/design-system-provider'
-import { isDesignSystemAdmin } from '@/utils/designTokens'
 import { Button } from '@/components/ui/button'
-import { Palette, User } from 'lucide-react'
+import { FlaskConical, Palette, User } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,7 +69,7 @@ export function AuthNav({
   variant?: 'default' | 'text-link'
   loginRedirect?: string
 }) {
-  const { user, loaded, pending, isLoggedIn, logout } = useAuth()
+  const { user, loaded, pending, isLoggedIn, isAdmin, logout } = useAuth()
   const { openLogin } = useAuthUi()
   const { openDialog: openDesignSystem } = useDesignSystem()
 
@@ -115,13 +115,21 @@ export function AuthNav({
               </p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {isDesignSystemAdmin(user.email) ? (
+            {isAdmin ? (
               <DropdownMenuItem
                 className="cursor-pointer"
                 onClick={() => openDesignSystem()}
               >
                 <Palette className="size-4" aria-hidden />
                 Design system
+              </DropdownMenuItem>
+            ) : null}
+            {isAdmin ? (
+              <DropdownMenuItem className="cursor-pointer" asChild>
+                <Link href="/admin/shaders">
+                  <FlaskConical className="size-4" aria-hidden />
+                  Shaders
+                </Link>
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem

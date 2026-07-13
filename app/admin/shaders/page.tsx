@@ -1,0 +1,38 @@
+'use client'
+
+import { useAuth } from '@/lib/providers/auth-provider'
+import { ShaderStudio } from '@/components/admin/ShaderStudio'
+
+export default function AdminShadersPage() {
+  const { loaded, isAdmin } = useAuth()
+
+  if (!loaded) {
+    return (
+      <div className="flex h-dvh items-center justify-center text-sm text-muted-foreground">
+        Loading…
+      </div>
+    )
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="flex h-dvh items-center justify-center text-center">
+        <div className="space-y-2">
+          <h1 className="text-lg font-semibold">Not authorized</h1>
+          <p className="text-sm text-muted-foreground">This page is only available to admins.</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex h-dvh flex-col bg-background text-foreground">
+      <header className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+        <h1 className="text-sm font-semibold tracking-wide">Shader library</h1>
+      </header>
+      <div className="min-h-0 flex-1">
+        <ShaderStudio />
+      </div>
+    </div>
+  )
+}

@@ -31,6 +31,20 @@ function initSchema(database: Database.Database) {
   migrateProjectsSchema(database)
   migrateHiddenBuiltinSchema(database)
   migrateBuiltinOverridesSchema(database)
+  migrateShaderPresetsSchema(database)
+}
+
+function migrateShaderPresetsSchema(database: Database.Database) {
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS shader_presets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      data TEXT NOT NULL,
+      created_by TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `)
 }
 
 function migrateBuiltinOverridesSchema(database: Database.Database) {

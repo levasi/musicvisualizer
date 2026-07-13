@@ -11,6 +11,7 @@ import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
 import type { TextLayerTransformPatch } from '@/engine/pixi/PixiTextLayerTransform'
 import type { AudioReactiveState, VisualizerSettings } from '@/types/visualizer'
 import { usePreviewViewport } from '@/lib/hooks/usePreviewViewport'
+import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
 import { CanvasThirdsGrid } from '@/components/visualizer/CanvasThirdsGrid'
 
 export interface VisualizerPixiHandle {
@@ -64,15 +65,18 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     const { viewportRef, boxRef, boxStyle, boxSize, isReady, updateSize } = usePreviewViewport(
       settings.aspectRatio,
     )
+    const { presets: shaderPresets } = useShaderPresets()
     const engineRef = useRef<PixiVisualEngine | null>(null)
     const settingsRef = useRef(settings)
     const layerSnapEnabledRef = useRef(layerSnapEnabled)
     const onLayerSelectRef = useRef(onLayerSelect)
     const onLayerTransformRef = useRef(onLayerTransform)
+    const shaderPresetsRef = useRef(shaderPresets)
     settingsRef.current = settings
     layerSnapEnabledRef.current = layerSnapEnabled
     onLayerSelectRef.current = onLayerSelect
     onLayerTransformRef.current = onLayerTransform
+    shaderPresetsRef.current = shaderPresets
 
     const resize = useCallback(() => {
       updateSize()
@@ -118,6 +122,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
           return
         }
         engine.setAudio(audio, frequencyData ?? undefined, sampleRate, fftSize)
+        engine.setShaderPresets(shaderPresetsRef.current)
         engine.setLayerSelection(
           !!layerSelection,
           layerSelection ? (layerId) => onLayerSelectRef.current?.(layerId) : undefined,
@@ -171,6 +176,10 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     useEffect(() => {
       engineRef.current?.setSettings(settings)
     }, [settings])
+
+    useEffect(() => {
+      engineRef.current?.setShaderPresets(shaderPresets)
+    }, [shaderPresets])
 
     useEffect(() => {
       const url = settings.artworkImage || settings.backgroundImage

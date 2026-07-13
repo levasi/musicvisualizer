@@ -4,12 +4,14 @@ import {
   createTimerLayer,
   createCircularBarsLayer,
   createColorLayer,
+  createText3DLayer,
   type ImageLayer,
   type TextLayer,
   type TextLikeLayer,
   type TimerLayer,
   type CircularBarsLayer,
   type ColorLayer,
+  type Text3DLayer,
   type VisualizerLayer,
 } from '~/types/layers'
 import { normalizeSpecificLayer } from '~/types/specificLayer'
@@ -96,6 +98,14 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
     return {
       ...createColorLayer(color),
       id: color.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'text3d') {
+    const text3d = layer as Text3DLayer
+    return {
+      ...createText3DLayer(text3d),
+      id: text3d.id,
       paramModulations,
     }
   }

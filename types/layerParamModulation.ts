@@ -8,6 +8,10 @@ export type LayerParamKey =
   | 'offsetY'
   | 'rotation'
   | 'fontSize'
+  | 'rotationX'
+  | 'rotationY'
+  | 'extrudeDepth'
+  | 'emissiveIntensity'
 
 export type LayerEasingId =
   | 'linear'
@@ -74,6 +78,10 @@ export const LAYER_PARAM_LABELS: Record<LayerParamKey, string> = {
   offsetY: 'Position Y',
   rotation: 'Rotation',
   fontSize: 'Font size',
+  rotationX: 'Rotation X',
+  rotationY: 'Rotation Y',
+  extrudeDepth: 'Extrude depth',
+  emissiveIntensity: 'Glow intensity',
 }
 
 export const LAYER_EASING_LABELS: Record<LayerEasingId, string> = {
@@ -156,6 +164,20 @@ export const CIRCULAR_BARS_LAYER_PARAM_KEYS: LayerParamKey[] = [
 
 export const COLOR_LAYER_PARAM_KEYS: LayerParamKey[] = CIRCULAR_BARS_LAYER_PARAM_KEYS
 
+export const TEXT3D_LAYER_PARAM_KEYS: LayerParamKey[] = [
+  'scale',
+  'offsetX',
+  'offsetY',
+  'rotation',
+  'rotationX',
+  'rotationY',
+  'extrudeDepth',
+  'emissiveIntensity',
+  'opacity',
+]
+
+export const SHADER_LAYER_PARAM_KEYS: LayerParamKey[] = CIRCULAR_BARS_LAYER_PARAM_KEYS
+
 export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   image: IMAGE_LAYER_PARAM_KEYS,
   text: TEXT_LAYER_PARAM_KEYS,
@@ -163,6 +185,8 @@ export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   specific: SPECIFIC_LAYER_PARAM_KEYS,
   circularBars: CIRCULAR_BARS_LAYER_PARAM_KEYS,
   color: COLOR_LAYER_PARAM_KEYS,
+  text3d: TEXT3D_LAYER_PARAM_KEYS,
+  shader: SHADER_LAYER_PARAM_KEYS,
 }
 
 export const DEFAULT_PARAM_AUDIO: LayerParamAudioBinding = {

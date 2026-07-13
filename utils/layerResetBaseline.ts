@@ -2,6 +2,7 @@ import type {
   CircularBarsLayer,
   ColorLayer,
   ImageLayer,
+  Text3DLayer,
   TextLayer,
   TimerLayer,
   VisualizerLayer,
@@ -10,6 +11,7 @@ import {
   CIRCULAR_BARS_LAYER_DEFAULTS,
   COLOR_LAYER_DEFAULTS,
   IMAGE_LAYER_DEFAULTS,
+  TEXT3D_LAYER_DEFAULTS,
   TEXT_LAYER_DEFAULTS,
   TIMER_LAYER_DEFAULTS,
   imageLayerFit,
@@ -89,7 +91,18 @@ export function isLayerAtFactoryDefaults(layer: VisualizerLayer): boolean {
       && text.fontSize === TEXT_LAYER_DEFAULTS.fontSize
       && text.fontFamily === TEXT_LAYER_DEFAULTS.fontFamily
       && text.fontWeight === TEXT_LAYER_DEFAULTS.fontWeight
+      && text.fontStyle === TEXT_LAYER_DEFAULTS.fontStyle
+      && text.letterSpacing === TEXT_LAYER_DEFAULTS.letterSpacing
+      && text.lineHeight === TEXT_LAYER_DEFAULTS.lineHeight
+      && text.textTransform === TEXT_LAYER_DEFAULTS.textTransform
       && text.textAlign === TEXT_LAYER_DEFAULTS.textAlign
+      && text.strokeWidth === TEXT_LAYER_DEFAULTS.strokeWidth
+      && text.strokeColor === TEXT_LAYER_DEFAULTS.strokeColor
+      && text.shadowEnabled === TEXT_LAYER_DEFAULTS.shadowEnabled
+      && text.shadowBlur === TEXT_LAYER_DEFAULTS.shadowBlur
+      && text.shadowColor === TEXT_LAYER_DEFAULTS.shadowColor
+      && text.shadowOffsetX === TEXT_LAYER_DEFAULTS.shadowOffsetX
+      && text.shadowOffsetY === TEXT_LAYER_DEFAULTS.shadowOffsetY
       && text.scale === TEXT_LAYER_DEFAULTS.scale
       && text.offsetX === TEXT_LAYER_DEFAULTS.offsetX
       && text.offsetY === TEXT_LAYER_DEFAULTS.offsetY
@@ -108,7 +121,18 @@ export function isLayerAtFactoryDefaults(layer: VisualizerLayer): boolean {
       && timer.fontSize === TIMER_LAYER_DEFAULTS.fontSize
       && timer.fontFamily === TIMER_LAYER_DEFAULTS.fontFamily
       && timer.fontWeight === TIMER_LAYER_DEFAULTS.fontWeight
+      && timer.fontStyle === TIMER_LAYER_DEFAULTS.fontStyle
+      && timer.letterSpacing === TIMER_LAYER_DEFAULTS.letterSpacing
+      && timer.lineHeight === TIMER_LAYER_DEFAULTS.lineHeight
+      && timer.textTransform === TIMER_LAYER_DEFAULTS.textTransform
       && timer.textAlign === TIMER_LAYER_DEFAULTS.textAlign
+      && timer.strokeWidth === TIMER_LAYER_DEFAULTS.strokeWidth
+      && timer.strokeColor === TIMER_LAYER_DEFAULTS.strokeColor
+      && timer.shadowEnabled === TIMER_LAYER_DEFAULTS.shadowEnabled
+      && timer.shadowBlur === TIMER_LAYER_DEFAULTS.shadowBlur
+      && timer.shadowColor === TIMER_LAYER_DEFAULTS.shadowColor
+      && timer.shadowOffsetX === TIMER_LAYER_DEFAULTS.shadowOffsetX
+      && timer.shadowOffsetY === TIMER_LAYER_DEFAULTS.shadowOffsetY
       && timer.scale === TIMER_LAYER_DEFAULTS.scale
       && timer.offsetX === TIMER_LAYER_DEFAULTS.offsetX
       && timer.offsetY === TIMER_LAYER_DEFAULTS.offsetY
@@ -169,6 +193,34 @@ export function isLayerAtFactoryDefaults(layer: VisualizerLayer): boolean {
       && layerParamModulationsAtDefaults(layer)
     )
   }
+  if (layer.type === 'text3d') {
+    const text3d = layer as Text3DLayer
+    return (
+      layer.visible === TEXT3D_LAYER_DEFAULTS.visible
+      && layer.opacity === TEXT3D_LAYER_DEFAULTS.opacity
+      && layer.locked === TEXT3D_LAYER_DEFAULTS.locked
+      && text3d.text === TEXT3D_LAYER_DEFAULTS.text
+      && text3d.fontId === TEXT3D_LAYER_DEFAULTS.fontId
+      && text3d.fontWeight === TEXT3D_LAYER_DEFAULTS.fontWeight
+      && text3d.extrudeDepth === TEXT3D_LAYER_DEFAULTS.extrudeDepth
+      && text3d.bevelEnabled === TEXT3D_LAYER_DEFAULTS.bevelEnabled
+      && text3d.bevelSize === TEXT3D_LAYER_DEFAULTS.bevelSize
+      && text3d.bevelSegments === TEXT3D_LAYER_DEFAULTS.bevelSegments
+      && text3d.curveSegments === TEXT3D_LAYER_DEFAULTS.curveSegments
+      && text3d.offsetX === TEXT3D_LAYER_DEFAULTS.offsetX
+      && text3d.offsetY === TEXT3D_LAYER_DEFAULTS.offsetY
+      && text3d.scale === TEXT3D_LAYER_DEFAULTS.scale
+      && text3d.rotationX === TEXT3D_LAYER_DEFAULTS.rotationX
+      && text3d.rotationY === TEXT3D_LAYER_DEFAULTS.rotationY
+      && text3d.rotationZ === TEXT3D_LAYER_DEFAULTS.rotationZ
+      && text3d.color === TEXT3D_LAYER_DEFAULTS.color
+      && text3d.shadingStyle === TEXT3D_LAYER_DEFAULTS.shadingStyle
+      && text3d.emissiveColor === TEXT3D_LAYER_DEFAULTS.emissiveColor
+      && text3d.emissiveIntensity === TEXT3D_LAYER_DEFAULTS.emissiveIntensity
+      && text3d.perspectiveStrength === TEXT3D_LAYER_DEFAULTS.perspectiveStrength
+      && layerParamModulationsAtDefaults(layer)
+    )
+  }
   return true
 }
 
@@ -201,7 +253,18 @@ function textLayersMatch(a: TextLayer, b: TextLayer): boolean {
     && a.fontSize === b.fontSize
     && a.fontFamily === b.fontFamily
     && a.fontWeight === b.fontWeight
+    && a.fontStyle === b.fontStyle
+    && a.letterSpacing === b.letterSpacing
+    && a.lineHeight === b.lineHeight
+    && a.textTransform === b.textTransform
     && a.textAlign === b.textAlign
+    && a.strokeWidth === b.strokeWidth
+    && a.strokeColor === b.strokeColor
+    && a.shadowEnabled === b.shadowEnabled
+    && a.shadowBlur === b.shadowBlur
+    && a.shadowColor === b.shadowColor
+    && a.shadowOffsetX === b.shadowOffsetX
+    && a.shadowOffsetY === b.shadowOffsetY
     && a.scale === b.scale
     && a.offsetX === b.offsetX
     && a.offsetY === b.offsetY
@@ -220,7 +283,18 @@ function timerLayersMatch(a: TimerLayer, b: TimerLayer): boolean {
     && a.fontSize === b.fontSize
     && a.fontFamily === b.fontFamily
     && a.fontWeight === b.fontWeight
+    && a.fontStyle === b.fontStyle
+    && a.letterSpacing === b.letterSpacing
+    && a.lineHeight === b.lineHeight
+    && a.textTransform === b.textTransform
     && a.textAlign === b.textAlign
+    && a.strokeWidth === b.strokeWidth
+    && a.strokeColor === b.strokeColor
+    && a.shadowEnabled === b.shadowEnabled
+    && a.shadowBlur === b.shadowBlur
+    && a.shadowColor === b.shadowColor
+    && a.shadowOffsetX === b.shadowOffsetX
+    && a.shadowOffsetY === b.shadowOffsetY
     && a.scale === b.scale
     && a.offsetX === b.offsetX
     && a.offsetY === b.offsetY
@@ -282,6 +356,34 @@ function colorLayersMatch(a: ColorLayer, b: ColorLayer): boolean {
   )
 }
 
+function text3dLayersMatch(a: Text3DLayer, b: Text3DLayer): boolean {
+  return (
+    a.visible === b.visible
+    && a.opacity === b.opacity
+    && a.locked === b.locked
+    && a.text === b.text
+    && a.fontId === b.fontId
+    && a.fontWeight === b.fontWeight
+    && a.extrudeDepth === b.extrudeDepth
+    && a.bevelEnabled === b.bevelEnabled
+    && a.bevelSize === b.bevelSize
+    && a.bevelSegments === b.bevelSegments
+    && a.curveSegments === b.curveSegments
+    && a.offsetX === b.offsetX
+    && a.offsetY === b.offsetY
+    && a.scale === b.scale
+    && a.rotationX === b.rotationX
+    && a.rotationY === b.rotationY
+    && a.rotationZ === b.rotationZ
+    && a.color === b.color
+    && a.shadingStyle === b.shadingStyle
+    && a.emissiveColor === b.emissiveColor
+    && a.emissiveIntensity === b.emissiveIntensity
+    && a.perspectiveStrength === b.perspectiveStrength
+    && paramModulationsMatchBaseline(a, b)
+  )
+}
+
 export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: VisualizerLayer): boolean {
   if (layer.type !== baseline.type) return false
   if (layer.type === 'image') return imageLayersMatch(layer as ImageLayer, baseline as ImageLayer)
@@ -292,6 +394,9 @@ export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: Visua
   }
   if (layer.type === 'color') {
     return colorLayersMatch(layer as ColorLayer, baseline as ColorLayer)
+  }
+  if (layer.type === 'text3d') {
+    return text3dLayersMatch(layer as Text3DLayer, baseline as Text3DLayer)
   }
   return true
 }

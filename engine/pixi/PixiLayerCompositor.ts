@@ -1,6 +1,7 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { CircularBarsLayer, ColorLayer, ImageLayer, TextLayer, TimerLayer, TextLikeLayer, VisualizerLayer } from '~/types/layers'
+import type { CircularBarsLayer, ColorLayer, ImageLayer, ShaderLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VisualizerLayer } from '~/types/layers'
 import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey } from '~/types/layers'
+import type { ShaderPreset } from '~/types/shaderPreset'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
@@ -24,6 +25,8 @@ import {
   type SelectionBounds,
 } from '~/engine/pixi/PixiTextLayerTransform'
 import { PixiCircularSpectrum } from '~/engine/pixi/PixiCircularSpectrum'
+import { PixiText3DRenderer } from '~/engine/pixi/PixiText3DRenderer'
+import { PixiShaderLayerRenderer } from '~/engine/pixi/PixiShaderLayerRenderer'
 import {
   createImageLayerFilterBundle,
   destroyImageLayerFilterBundle,
@@ -71,6 +74,9 @@ export class PixiLayerCompositor {
   private readonly bandHitStore = new SpectrumBandHitTrackerStore()
   private readonly legacyCircularSpectrum: PixiCircularSpectrum
   private readonly circularBarsLayers = new Map<string, PixiCircularSpectrum>()
+  private readonly text3dLayers = new Map<string, PixiText3DRenderer>()
+  private readonly shaderLayers = new Map<string, PixiShaderLayerRenderer>()
+  private shaderPresets = new Map<string, ShaderPreset>()
   private layerSelectionEnabled = false
   private onLayerSelect?: (layerId: string | null) => void
   private disposed = false
@@ -103,6 +109,22 @@ export class PixiLayerCompositor {
             y: bounds.y + bounds.height / 2,
           }
         }
+        const text3d = this.text3dLayers.get(layerId)
+        if (text3d) {
+          const bounds = text3d.getBoundsRect()
+          return {
+            x: bounds.x + bounds.width / 2,
+            y: bounds.y + bounds.height / 2,
+          }
+        }
+        const shader = this.shaderLayers.get(layerId)
+        if (shader) {
+          const bounds = shader.getBoundsRect()
+          return {
+            x: bounds.x + bounds.width / 2,
+            y: bounds.y + bounds.height / 2,
+          }
+        }
         return null
       },
       getSelectionBounds: (layerId) => this.getLayerSelectionBounds(layerId),
@@ -113,6 +135,10 @@ export class PixiLayerCompositor {
 
   setLayerSnapEnabled(enabled: boolean) {
     this.textTransform.setSnapEnabled(enabled)
+  }
+
+  setShaderPresets(presets: ShaderPreset[]) {
+    this.shaderPresets = new Map(presets.map((preset) => [preset.id, preset]))
   }
 
   private getLayerSelectionBounds(layerId: string): SelectionBounds | null {
@@ -127,6 +153,20 @@ export class PixiLayerCompositor {
     const renderer = this.circularBarsLayers.get(layerId)
     if (renderer) {
       const bounds = renderer.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) return null
+      return bounds
+    }
+
+    const text3d = this.text3dLayers.get(layerId)
+    if (text3d) {
+      const bounds = text3d.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) return null
+      return bounds
+    }
+
+    const shader = this.shaderLayers.get(layerId)
+    if (shader) {
+      const bounds = shader.getBoundsRect()
       if (bounds.width <= 0 || bounds.height <= 0) return null
       return bounds
     }
@@ -157,6 +197,12 @@ export class PixiLayerCompositor {
     for (const [layerId, renderer] of this.circularBarsLayers) {
       this.applyCircularBarsInteractivity(layerId, renderer)
     }
+    for (const [layerId, renderer] of this.text3dLayers) {
+      this.applyText3DInteractivity(layerId, renderer)
+    }
+    for (const [layerId, renderer] of this.shaderLayers) {
+      this.applyShaderLayerInteractivity(layerId, renderer)
+    }
   }
 
   /** Clear selection immediately in the compositor and notify React. */
@@ -175,6 +221,12 @@ export class PixiLayerCompositor {
     }
     for (const [layerId, renderer] of this.circularBarsLayers) {
       this.applyCircularBarsInteractivity(layerId, renderer)
+    }
+    for (const [layerId, renderer] of this.text3dLayers) {
+      this.applyText3DInteractivity(layerId, renderer)
+    }
+    for (const [layerId, renderer] of this.shaderLayers) {
+      this.applyShaderLayerInteractivity(layerId, renderer)
     }
 
     this.updateSelectionOverlay(this.lastCtx)
@@ -200,6 +252,12 @@ export class PixiLayerCompositor {
       for (const renderer of this.circularBarsLayers.values()) {
         if (renderer.containsTarget(current)) return true
       }
+      for (const renderer of this.text3dLayers.values()) {
+        if (renderer.containsTarget(current)) return true
+      }
+      for (const renderer of this.shaderLayers.values()) {
+        if (renderer.containsTarget(current)) return true
+      }
       if (this.textTransform.isInteractiveTarget(current)) return true
       current = current.parent
     }
@@ -219,6 +277,8 @@ export class PixiLayerCompositor {
       || layer.type === 'image'
       || layer.type === 'circularBars'
       || layer.type === 'color'
+      || layer.type === 'text3d'
+      || layer.type === 'shader'
     ) {
       return layer
     }
@@ -328,6 +388,34 @@ export class PixiLayerCompositor {
     }, locked)
   }
 
+  private applyText3DInteractivity(layerId: string, renderer: PixiText3DRenderer) {
+    const selectedId = this.lastCtx?.settings.selectedLayerId
+    const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
+    const locked = layer?.locked === true
+    if (!this.layerSelectionEnabled) {
+      renderer.setSelectionInteractivity(false, false)
+      return
+    }
+
+    renderer.setSelectionInteractivity(true, selectedId === layerId, (event) => {
+      this.textTransform.onLayerPointerDown(layerId, event)
+    }, locked)
+  }
+
+  private applyShaderLayerInteractivity(layerId: string, renderer: PixiShaderLayerRenderer) {
+    const selectedId = this.lastCtx?.settings.selectedLayerId
+    const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
+    const locked = layer?.locked === true
+    if (!this.layerSelectionEnabled) {
+      renderer.setSelectionInteractivity(false, false)
+      return
+    }
+
+    renderer.setSelectionInteractivity(true, selectedId === layerId, (event) => {
+      this.textTransform.onLayerPointerDown(layerId, event)
+    }, locked)
+  }
+
   private updateSelectionOverlay(ctx: PixiCompositorContext) {
     if (!this.layerSelectionEnabled) {
       this.textTransform.updateOverlay(null)
@@ -371,6 +459,38 @@ export class PixiLayerCompositor {
       return
     }
 
+    if (layer?.type === 'text3d' && layer.visible) {
+      const renderer = this.text3dLayers.get(selectedId)
+      if (!renderer) {
+        this.textTransform.updateOverlay(null)
+        return
+      }
+      this.applyText3DInteractivity(selectedId, renderer)
+      const bounds = renderer.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) {
+        this.textTransform.updateOverlay(null)
+        return
+      }
+      this.textTransform.updateOverlay(bounds)
+      return
+    }
+
+    if (layer?.type === 'shader' && layer.visible) {
+      const renderer = this.shaderLayers.get(selectedId)
+      if (!renderer) {
+        this.textTransform.updateOverlay(null)
+        return
+      }
+      this.applyShaderLayerInteractivity(selectedId, renderer)
+      const bounds = renderer.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) {
+        this.textTransform.updateOverlay(null)
+        return
+      }
+      this.textTransform.updateOverlay(bounds)
+      return
+    }
+
     this.textTransform.updateOverlay(null)
   }
 
@@ -382,6 +502,8 @@ export class PixiLayerCompositor {
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
     if (layer.type === 'timer') return true
     if (layer.type === 'color') return true
+    if (layer.type === 'text3d') return !!(layer as Text3DLayer).text.trim()
+    if (layer.type === 'shader') return !!(layer as ShaderLayer).presetId
     return false
   }
 
@@ -429,6 +551,48 @@ export class PixiLayerCompositor {
     }
   }
 
+  private reconcileShaderLayers(layers: VisualizerLayer[]) {
+    const wanted = new Set<string>()
+    for (const layer of layers) {
+      if (layer.type !== 'shader' || !this.layerIsRenderable(layer)) continue
+      wanted.add(layer.id)
+      if (!this.shaderLayers.has(layer.id)) {
+        const renderer = new PixiShaderLayerRenderer(this.root)
+        this.shaderLayers.set(layer.id, renderer)
+        if (this.layerSelectionEnabled) {
+          this.applyShaderLayerInteractivity(layer.id, renderer)
+        }
+      }
+    }
+    for (const id of [...this.shaderLayers.keys()]) {
+      if (!wanted.has(id)) {
+        this.shaderLayers.get(id)?.dispose()
+        this.shaderLayers.delete(id)
+      }
+    }
+  }
+
+  private reconcileText3DLayers(layers: VisualizerLayer[]) {
+    const wanted = new Set<string>()
+    for (const layer of layers) {
+      if (layer.type !== 'text3d' || !this.layerIsRenderable(layer)) continue
+      wanted.add(layer.id)
+      if (!this.text3dLayers.has(layer.id)) {
+        const renderer = new PixiText3DRenderer(this.root)
+        this.text3dLayers.set(layer.id, renderer)
+        if (this.layerSelectionEnabled) {
+          this.applyText3DInteractivity(layer.id, renderer)
+        }
+      }
+    }
+    for (const id of [...this.text3dLayers.keys()]) {
+      if (!wanted.has(id)) {
+        this.text3dLayers.get(id)?.dispose()
+        this.text3dLayers.delete(id)
+      }
+    }
+  }
+
   private stackIndexForLayer(layers: VisualizerLayer[], layerId: string): number {
     let index = 0
     for (const layer of layers) {
@@ -446,6 +610,14 @@ export class PixiLayerCompositor {
     for (const layer of layers) {
       if (layer.type === 'circularBars') {
         if (layer.visible) stackIndex += 1
+        continue
+      }
+      if (layer.type === 'text3d') {
+        if (this.layerIsRenderable(layer)) stackIndex += 1
+        continue
+      }
+      if (layer.type === 'shader') {
+        if (this.layerIsRenderable(layer)) stackIndex += 1
         continue
       }
       if (!this.layerIsRenderable(layer)) continue
@@ -499,6 +671,8 @@ export class PixiLayerCompositor {
     }
 
     this.reconcileCircularBarsLayers(layers)
+    this.reconcileText3DLayers(layers)
+    this.reconcileShaderLayers(layers)
   }
 
   private applyTransform(
@@ -783,7 +957,18 @@ export class PixiLayerCompositor {
       color: layer.color,
       fontFamily: layer.fontFamily,
       fontWeight: layer.fontWeight,
+      fontStyle: layer.fontStyle,
       textAlign: layer.textAlign,
+      letterSpacing: layer.letterSpacing,
+      lineHeight: layer.lineHeight,
+      textTransform: layer.textTransform,
+      strokeWidth: layer.strokeWidth,
+      strokeColor: layer.strokeColor,
+      shadowEnabled: layer.shadowEnabled,
+      shadowBlur: layer.shadowBlur,
+      shadowColor: layer.shadowColor,
+      shadowOffsetX: layer.shadowOffsetX,
+      shadowOffsetY: layer.shadowOffsetY,
     })
 
     const texture = Texture.from(canvas)
@@ -811,7 +996,18 @@ export class PixiLayerCompositor {
       color: layer.color,
       fontFamily: layer.fontFamily,
       fontWeight: layer.fontWeight,
+      fontStyle: layer.fontStyle,
       textAlign: layer.textAlign,
+      letterSpacing: layer.letterSpacing,
+      lineHeight: layer.lineHeight,
+      textTransform: layer.textTransform,
+      strokeWidth: layer.strokeWidth,
+      strokeColor: layer.strokeColor,
+      shadowEnabled: layer.shadowEnabled,
+      shadowBlur: layer.shadowBlur,
+      shadowColor: layer.shadowColor,
+      shadowOffsetX: layer.shadowOffsetX,
+      shadowOffsetY: layer.shadowOffsetY,
     })
 
     const texture = Texture.from(canvas)
@@ -1008,6 +1204,140 @@ export class PixiLayerCompositor {
     }
   }
 
+  private updateText3DLayers(ctx: PixiCompositorContext) {
+    const { settings, audio, elapsed, size } = ctx
+    const layers = settings.layers ?? []
+    const mix = settings.intensity * audio.intensity
+    const view = pixelView(size)
+
+    for (const layer of layers) {
+      if (layer.type !== 'text3d') continue
+      const text3d = layer as Text3DLayer
+      const renderer = this.text3dLayers.get(text3d.id)
+      if (!renderer) continue
+
+      const deltas = computeLayerModulationDeltas(
+        text3d,
+        audio,
+        elapsed,
+        mix,
+        view.width,
+        view.height,
+        settings.frequencyBands ?? [],
+        this.bandHitStore,
+      )
+
+      const preview = this.layerSelectionEnabled
+        ? this.textTransform.getDragPreview(text3d.id)
+        : null
+      const effectiveOffsetX = preview?.offsetX ?? text3d.offsetX
+      const effectiveOffsetY = preview?.offsetY ?? text3d.offsetY
+      const effectiveScale = preview?.scale ?? text3d.scale
+
+      const halfW = Math.max(1, view.width * 0.5)
+      const halfH = Math.max(1, view.height * 0.5)
+
+      renderer.updateConfig(text3d, size, {
+        offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
+        offsetY: effectiveOffsetY - deltas.offsetYAdd / halfH,
+        scale: effectiveScale * deltas.scaleMul,
+        rotationZDeg: text3d.rotationZ + deltas.rotationAddDeg,
+        rotationXDeg: text3d.rotationX + deltas.rotationXAddDeg,
+        rotationYDeg: text3d.rotationY + deltas.rotationYAddDeg,
+        extrudeDepthMul: deltas.extrudeDepthMul,
+        emissiveIntensity: text3d.emissiveIntensity + deltas.emissiveIntensityAdd,
+        opacity: Math.min(1, text3d.opacity + deltas.opacityAdd),
+        zIndex: this.stackIndexForLayer(layers, text3d.id),
+      })
+
+      if (this.layerSelectionEnabled) {
+        this.applyText3DInteractivity(text3d.id, renderer)
+      }
+    }
+  }
+
+  private updateShaderLayers(ctx: PixiCompositorContext) {
+    const { settings, audio, elapsed, size } = ctx
+    const layers = settings.layers ?? []
+    const mix = settings.intensity * audio.intensity
+    const view = pixelView(size)
+
+    for (const layer of layers) {
+      if (layer.type !== 'shader') continue
+      const shaderLayer = layer as ShaderLayer
+      const renderer = this.shaderLayers.get(shaderLayer.id)
+      if (!renderer) continue
+
+      const deltas = computeLayerModulationDeltas(
+        shaderLayer,
+        audio,
+        elapsed,
+        mix,
+        view.width,
+        view.height,
+        settings.frequencyBands ?? [],
+        this.bandHitStore,
+      )
+
+      const preview = this.layerSelectionEnabled
+        ? this.textTransform.getDragPreview(shaderLayer.id)
+        : null
+      const effectiveOffsetX = preview?.offsetX ?? shaderLayer.offsetX
+      const effectiveOffsetY = preview?.offsetY ?? shaderLayer.offsetY
+      const effectiveScale = preview?.scale ?? shaderLayer.scale
+
+      const halfW = Math.max(1, view.width * 0.5)
+      const halfH = Math.max(1, view.height * 0.5)
+      const preset = this.shaderPresets.get(shaderLayer.presetId) ?? null
+
+      const effectiveLayer: ShaderLayer = {
+        ...shaderLayer,
+        offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
+        offsetY: effectiveOffsetY - deltas.offsetYAdd / halfH,
+        scale: effectiveScale * deltas.scaleMul,
+        rotation: shaderLayer.rotation + deltas.rotationAddDeg,
+        opacity: Math.min(1, shaderLayer.opacity + deltas.opacityAdd),
+        uniformValues: this.resolveShaderUniformValues(shaderLayer, preset, audio, mix),
+      }
+
+      renderer.update(effectiveLayer, preset, size, elapsed, this.stackIndexForLayer(layers, shaderLayer.id))
+
+      if (this.layerSelectionEnabled) {
+        this.applyShaderLayerInteractivity(shaderLayer.id, renderer)
+      }
+    }
+  }
+
+  /** Applies per-uniform audio drives (float uniforms only) on top of the layer's base uniform values. */
+  private resolveShaderUniformValues(
+    layer: ShaderLayer,
+    preset: ShaderPreset | null,
+    audio: AudioReactiveState,
+    mix: number,
+  ): Record<string, number | string> {
+    if (!preset || !layer.uniformModulations) return layer.uniformValues
+
+    const resolved: Record<string, number | string> = { ...layer.uniformValues }
+    for (const def of preset.data.uniformDefs) {
+      if (def.uniformType !== 'float') continue
+      const drives = layer.uniformModulations[def.name]
+      if (!drives?.length) continue
+
+      const base = typeof resolved[def.name] === 'number'
+        ? (resolved[def.name] as number)
+        : (typeof def.defaultValue === 'number' ? def.defaultValue : 0)
+
+      let value = base
+      for (const { drive, amount } of drives) {
+        value += (audio[drive] as number) * mix * amount
+      }
+      if (typeof def.min === 'number') value = Math.max(def.min, value)
+      if (typeof def.max === 'number') value = Math.min(def.max, value)
+      resolved[def.name] = value
+    }
+    return resolved
+  }
+
   update(ctx: PixiCompositorContext, dt: number) {
     if (this.disposed) return
     this.lastCtx = ctx
@@ -1029,6 +1359,8 @@ export class PixiLayerCompositor {
 
     this.applyLayerModulations(ctx)
     this.updateCircularBarsLayers(ctx, dt)
+    this.updateText3DLayers(ctx)
+    this.updateShaderLayers(ctx)
     try {
       if (ctx.settings.circularSpectrum?.enabled) {
         this.legacyCircularSpectrum.update(
@@ -1072,6 +1404,13 @@ export class PixiLayerCompositor {
         }
         if (l.type === 'color') {
           return `${l.id}:color:${l.visible}`
+        }
+        if (l.type === 'text3d') {
+          return `${l.id}:text3d:${l.visible}`
+        }
+        if (l.type === 'shader') {
+          const shader = l as ShaderLayer
+          return `${l.id}:shader:${l.visible}:${shader.presetId}`
         }
         return `${l.id}:text:${l.visible}`
       })
@@ -1130,6 +1469,14 @@ export class PixiLayerCompositor {
       entry.dispose()
     }
     this.circularBarsLayers.clear()
+    for (const entry of this.text3dLayers.values()) {
+      entry.dispose()
+    }
+    this.text3dLayers.clear()
+    for (const entry of this.shaderLayers.values()) {
+      entry.dispose()
+    }
+    this.shaderLayers.clear()
     this.legacyCircularSpectrum.dispose()
     try {
       this.textTransform.dispose()
