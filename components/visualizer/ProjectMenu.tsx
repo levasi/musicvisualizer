@@ -25,6 +25,7 @@ export interface ProjectMenuProps {
   onSetDraftName: (name: string) => void
   onDelete: (payload: { id: string; name: string }) => void
   onLogin: () => void
+  onCreateNew?: () => void
   triggerClassName?: string
   isForkedBuiltinTemplate?: boolean
   forkTemplateName?: string | null
@@ -46,7 +47,8 @@ function isConfirmDialogTarget(target: EventTarget | null) {
   return (
     target instanceof Element &&
     (!!target.closest('[data-confirm-dialog]') ||
-      !!target.closest('[data-duplicate-project-dialog]'))
+      !!target.closest('[data-duplicate-project-dialog]') ||
+      !!target.closest('[data-name-prompt-dialog]'))
   )
 }
 
@@ -69,6 +71,7 @@ export function ProjectMenu({
   onSetDraftName,
   onDelete,
   onLogin,
+  onCreateNew,
   triggerClassName,
   isForkedBuiltinTemplate,
   forkTemplateName,
@@ -215,7 +218,7 @@ export function ProjectMenu({
         )}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Project settings"
+        title="Project"
         onClick={(e) => {
           e.stopPropagation()
           onToggle()
@@ -224,7 +227,7 @@ export function ProjectMenu({
         {isDirty && (
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
         )}
-        <span>Project settings</span>
+        <span>Project</span>
         <svg
           className={['w-3 h-3 shrink-0 text-muted-foreground transition-transform', open ? 'rotate-180' : ''].join(' ')}
           viewBox="0 0 20 20"
@@ -246,7 +249,7 @@ export function ProjectMenu({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-3 py-2 border-b border-border">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Project settings</p>
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Project</p>
             {!authLoaded && (
               <p className="text-[10px] text-muted-foreground mt-1">Checking account…</p>
             )}
@@ -300,6 +303,22 @@ export function ProjectMenu({
           </div>
 
           <div className="p-1.5 flex flex-col gap-0.5 border-b border-border">
+            {onCreateNew ? (
+              <Button
+                type="button"
+                variant="ghost"
+                role="menuitem"
+                appButton="project-create-new"
+                className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
+                disabled={busy}
+                onClick={() => {
+                  onCreateNew()
+                  closeMenu()
+                }}
+              >
+                Create new
+              </Button>
+            ) : null}
             {isLoggedIn ? (
               <Button
                 type="button"

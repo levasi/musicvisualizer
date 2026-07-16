@@ -174,6 +174,10 @@ export class PixiTextLayerTransform {
     }
   }
 
+  isDragging() {
+    return this.activeDrag !== null
+  }
+
   isDraggingLayer(layerId: string) {
     return this.activeDrag?.layerId === layerId
   }
@@ -504,9 +508,13 @@ export class PixiTextLayerTransform {
   }
 
   private updateDragAt(globalX: number, globalY: number) {
-    if (!this.activeDrag || !this.callbacks || !this.getViewport) return
+    if (!this.activeDrag || !this.getViewport) return
     const viewport = this.getViewport()
 
+    // Preview-only during drag — do not call onTransform here. Pushing React
+    // settings on every pointermove re-renders the editor, which can re-enter
+    // this handler and hit "Maximum update depth exceeded". Visuals read
+    // dragPreview each frame; commitActiveDrag persists on pointer up.
     if (this.activeDrag.kind === 'move') {
       let centerX = globalX - this.activeDrag.grabOffsetX
       let centerY = globalY - this.activeDrag.grabOffsetY
@@ -522,7 +530,6 @@ export class PixiTextLayerTransform {
         this.clearSnapGuides()
       }
       const { offsetX, offsetY } = this.offsetsFromCenter(centerX, centerY, viewport)
-      this.callbacks.onTransform(this.activeDrag.layerId, { offsetX, offsetY })
       this.dragPreview = { layerId: this.activeDrag.layerId, offsetX, offsetY }
       return
     }
@@ -537,7 +544,6 @@ export class PixiTextLayerTransform {
       MIN_SCALE,
       MAX_SCALE,
     )
-    this.callbacks.onTransform(this.activeDrag.layerId, { scale })
     this.dragPreview = { layerId: this.activeDrag.layerId, scale }
   }
 

@@ -235,6 +235,10 @@ export class PixiVisualEngine {
     this.compositor.onSettingsChange(settings, this.compositorContext())
   }
 
+  isLayerDragging() {
+    return this.compositor.isDragging()
+  }
+
   patchLayer(layerId: string, patch: TextLayerTransformPatch) {
     const layers = this.settings.layers ?? []
     this.settings = {

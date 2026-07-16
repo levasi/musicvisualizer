@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
 import type { AspectRatio, VisualizerSettings } from '@/types/visualizer'
+import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
 import { createEmptyReactive } from '@/utils/audioAnalysis'
 import { getListingDemoAudio } from '@/utils/listingDemoAudio'
 import { normalizeVisualizerSettings } from '@/utils/projectSettings'
@@ -31,7 +32,10 @@ export function TemplatePreviewPixi({
   const engineRef = useRef<PixiVisualEngine | null>(null)
   const animateRef = useRef(animate)
   const mountTimeRef = useRef(0)
+  const { presets: shaderPresets } = useShaderPresets()
+  const shaderPresetsRef = useRef(shaderPresets)
   animateRef.current = animate
+  shaderPresetsRef.current = shaderPresets
 
   const previewSettings = useMemo(
     () =>
@@ -44,6 +48,10 @@ export function TemplatePreviewPixi({
 
   const previewSettingsRef = useRef(previewSettings)
   previewSettingsRef.current = previewSettings
+
+  useEffect(() => {
+    engineRef.current?.setShaderPresets(shaderPresets)
+  }, [shaderPresets])
 
   useEffect(() => {
     const container = containerRef.current
@@ -64,6 +72,7 @@ export function TemplatePreviewPixi({
 
       void engine.ready().then(() => {
         if (disposed || engineRef.current !== engine) return
+        engine.setShaderPresets(shaderPresetsRef.current)
         engine.resize()
         engineReady = true
       })

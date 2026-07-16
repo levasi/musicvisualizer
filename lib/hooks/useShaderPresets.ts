@@ -2,20 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { ShaderPreset } from '@/types/shaderPreset'
-import { useAuth } from '@/lib/providers/auth-provider'
 
-/** Shader presets are readable by any signed-in user (only admins can create/edit them). */
+/** Shader presets are publicly readable so template listings and embeds can preview them. */
 export function useShaderPresets(): { presets: ShaderPreset[]; loaded: boolean; reload: () => Promise<void> } {
-  const { isLoggedIn } = useAuth()
   const [presets, setPresets] = useState<ShaderPreset[]>([])
   const [loaded, setLoaded] = useState(false)
 
   const reload = useCallback(async () => {
-    if (!isLoggedIn) {
-      setPresets([])
-      setLoaded(true)
-      return
-    }
     try {
       const res = await fetch('/api/shader-presets', { cache: 'no-store' })
       if (!res.ok) throw new Error('Failed to load shader presets')
@@ -26,7 +19,7 @@ export function useShaderPresets(): { presets: ShaderPreset[]; loaded: boolean; 
     } finally {
       setLoaded(true)
     }
-  }, [isLoggedIn])
+  }, [])
 
   useEffect(() => {
     void reload()

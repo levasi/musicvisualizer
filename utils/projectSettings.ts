@@ -5,12 +5,14 @@ import {
   createCircularBarsLayer,
   createColorLayer,
   createText3DLayer,
+  createShaderLayer,
   type ImageLayer,
   type TextLayer,
   type TextLikeLayer,
   type TimerLayer,
   type CircularBarsLayer,
   type ColorLayer,
+  type ShaderLayer,
   type Text3DLayer,
   type VisualizerLayer,
 } from '~/types/layers'
@@ -112,7 +114,12 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
   if (layer.type === 'specific') {
     return normalizeSpecificLayer({ ...layer, paramModulations })
   }
-  return layer
+  const shader = layer as ShaderLayer
+  return {
+    ...createShaderLayer(shader),
+    id: shader.id,
+    paramModulations,
+  }
 }
 
 /** Ensure every studio parameter and layer field is present before save/load. */

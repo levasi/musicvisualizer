@@ -174,6 +174,10 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     }, [layerSnapEnabled])
 
     useEffect(() => {
+      // Avoid pushing React settings into the engine mid-drag — the transform
+      // layer already previews via dragPreview, and a settings sync can fight
+      // the pointer path and amplify update loops.
+      if (engineRef.current?.isLayerDragging()) return
       engineRef.current?.setSettings(settings)
     }, [settings])
 

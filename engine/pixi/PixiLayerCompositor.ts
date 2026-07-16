@@ -16,6 +16,7 @@ import { computeTextPlaneSize, referenceViewportHeight } from '~/utils/textLayer
 import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
+import { resolveShaderUniformValues } from '~/utils/shaderUniformModulation'
 import { hexToPixiTint } from '~/utils/pixiColor'
 import { SpectrumBandHitTrackerStore, type SpectrumDriveSnapshot } from '~/utils/spectrumBandHits'
 import {
@@ -135,6 +136,10 @@ export class PixiLayerCompositor {
 
   setLayerSnapEnabled(enabled: boolean) {
     this.textTransform.setSnapEnabled(enabled)
+  }
+
+  isDragging() {
+    return this.textTransform.isDragging()
   }
 
   setShaderPresets(presets: ShaderPreset[]) {
@@ -1297,45 +1302,31 @@ export class PixiLayerCompositor {
         scale: effectiveScale * deltas.scaleMul,
         rotation: shaderLayer.rotation + deltas.rotationAddDeg,
         opacity: Math.min(1, shaderLayer.opacity + deltas.opacityAdd),
-        uniformValues: this.resolveShaderUniformValues(shaderLayer, preset, audio, mix),
+        uniformValues: resolveShaderUniformValues(
+          shaderLayer,
+          preset,
+          audio,
+          mix,
+          settings.frequencyBands ?? [],
+          this.bandHitStore,
+          deltas.intensityAdd,
+        ),
       }
 
-      renderer.update(effectiveLayer, preset, size, elapsed, this.stackIndexForLayer(layers, shaderLayer.id))
+      renderer.update(
+        effectiveLayer,
+        preset,
+        size,
+        elapsed,
+        this.stackIndexForLayer(layers, shaderLayer.id),
+        audio,
+        mix,
+      )
 
       if (this.layerSelectionEnabled) {
         this.applyShaderLayerInteractivity(shaderLayer.id, renderer)
       }
     }
-  }
-
-  /** Applies per-uniform audio drives (float uniforms only) on top of the layer's base uniform values. */
-  private resolveShaderUniformValues(
-    layer: ShaderLayer,
-    preset: ShaderPreset | null,
-    audio: AudioReactiveState,
-    mix: number,
-  ): Record<string, number | string> {
-    if (!preset || !layer.uniformModulations) return layer.uniformValues
-
-    const resolved: Record<string, number | string> = { ...layer.uniformValues }
-    for (const def of preset.data.uniformDefs) {
-      if (def.uniformType !== 'float') continue
-      const drives = layer.uniformModulations[def.name]
-      if (!drives?.length) continue
-
-      const base = typeof resolved[def.name] === 'number'
-        ? (resolved[def.name] as number)
-        : (typeof def.defaultValue === 'number' ? def.defaultValue : 0)
-
-      let value = base
-      for (const { drive, amount } of drives) {
-        value += (audio[drive] as number) * mix * amount
-      }
-      if (typeof def.min === 'number') value = Math.max(def.min, value)
-      if (typeof def.max === 'number') value = Math.min(def.max, value)
-      resolved[def.name] = value
-    }
-    return resolved
   }
 
   update(ctx: PixiCompositorContext, dt: number) {

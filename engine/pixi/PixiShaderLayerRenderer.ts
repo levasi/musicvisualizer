@@ -1,6 +1,7 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
 import type { ShaderLayer } from '~/types/layers'
 import type { ShaderPreset } from '~/types/shaderPreset'
+import type { AudioReactiveState } from '~/types/visualizer'
 import type { EngineSize } from '~/engine/types'
 import { ShaderLayerFilter } from '~/engine/pixi/ShaderLayerFilter'
 
@@ -35,7 +36,15 @@ export class PixiShaderLayerRenderer {
     return this.compileError
   }
 
-  update(layer: ShaderLayer, preset: ShaderPreset | null, size: EngineSize, elapsed: number, zIndex: number) {
+  update(
+    layer: ShaderLayer,
+    preset: ShaderPreset | null,
+    size: EngineSize,
+    elapsed: number,
+    zIndex: number,
+    audio: AudioReactiveState | null = null,
+    audioMix = 1,
+  ) {
     if (this.disposed) return
     this.container.visible = layer.visible
     this.container.zIndex = zIndex
@@ -70,18 +79,20 @@ export class PixiShaderLayerRenderer {
     if (!this.filter) return
 
     this.filter.time = elapsed
+    if (audio) this.filter.setAudio(audio, audioMix)
+    this.filter.setLayerOffset(layer.offsetX, layer.offsetY)
     for (const def of preset.data.uniformDefs) {
       this.filter.setUniformValue(def.name, layer.uniformValues[def.name] ?? def.defaultValue)
     }
 
-    const width = Math.max(1, size.width * Math.max(0.01, layer.scale))
-    const height = Math.max(1, size.height * Math.max(0.01, layer.scale))
+    // Keep the quad centered — Position X/Y is exposed to GLSL as uOffsetX/uOffsetY so
+    // effects (e.g. black hole) can move inside the frame without cropping the layer.
+    const clampedScale = Math.min(1, Math.max(0.01, layer.scale))
+    const width = Math.max(1, size.width * clampedScale)
+    const height = Math.max(1, size.height * clampedScale)
     this.sprite.width = width
     this.sprite.height = height
-    this.sprite.position.set(
-      size.width / 2 + layer.offsetX * size.width * 0.5,
-      size.height / 2 - layer.offsetY * size.height * 0.5,
-    )
+    this.sprite.position.set(size.width / 2, size.height / 2)
     this.sprite.rotation = -(layer.rotation * Math.PI) / 180
     this.sprite.alpha = layer.opacity
 

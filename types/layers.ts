@@ -283,7 +283,8 @@ export interface Text3DLayer extends BaseLayer {
 }
 
 export interface ShaderUniformDrive {
-  drive: LayerAudioDrive
+  /** Spectrum band id from the frequency graph, or a legacy `LayerAudioDrive` id. */
+  drive: string
   /** Added to the uniform's base value each frame, scaled by this amount and by (settings.intensity * audio.intensity). Same units as the uniform itself. */
   amount: number
 }

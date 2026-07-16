@@ -5,13 +5,8 @@ const FOOTER_LINKS = {
   Product: [
     { href: '#templates', label: 'Templates' },
     { href: '/editor', label: 'Editor' },
-    { href: '#features', label: 'Features' },
   ],
-  Resources: [
-    { href: '#how-it-works', label: 'How it works' },
-    { href: '#faq', label: 'FAQ' },
-    { href: '/embed-demo', label: 'Embed demo' },
-  ],
+  Resources: [{ href: '/embed-demo', label: 'Embed demo' }],
   Account: [{ href: '/login', label: 'Sign in' }],
 } as const
 

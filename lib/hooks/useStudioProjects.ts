@@ -7,6 +7,7 @@ import { DEFAULT_PROJECT_NAME, createEmptyProject } from '@/utils/defaultProject
 import {
   deleteProjectFromAccount,
   listAccountProjects,
+  listAccountTemplates,
   loadProjectFromAccount,
   loadAccountEntry,
   renameProjectInAccount,
@@ -22,6 +23,7 @@ import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateE
 import type { TemplateCategory, PublishTemplateCatalog } from '@/types/template'
 import {
   catalogMetaToPublishCatalog,
+  listCatalogTemplates,
   loadBuiltinTemplateForEdit,
   loadCatalogTemplate,
   updateBuiltinTemplate,
@@ -38,6 +40,7 @@ import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
 import { useDuplicateProjectNameDialog } from '@/lib/providers/duplicate-project-name-provider'
+import { useNamePromptDialog } from '@/lib/providers/name-prompt-provider'
 
 const LAST_PROJECT_KEY = 'mv-last-project-id'
 
@@ -88,6 +91,7 @@ export function useStudioProjects(options: {
   const { openLogin } = useAuthUi()
   const { confirm } = useConfirmDialog()
   const { ask: askDuplicateProjectName } = useDuplicateProjectNameDialog()
+  const { ask: askName } = useNamePromptDialog()
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [projects, setProjects] = useState<StoredProjectMeta[]>([])
@@ -268,6 +272,35 @@ export function useStudioProjects(options: {
     }
     return knownProjects
   }, [projects])
+
+  const loadKnownTemplates = useCallback(async (): Promise<StoredProjectMeta[]> => {
+    const byId = new Map<string, StoredProjectMeta>()
+    try {
+      const catalog = await listCatalogTemplates()
+      for (const entry of catalog) {
+        byId.set(entry.id, {
+          id: entry.id,
+          name: entry.name,
+          savedAt: entry.savedAt,
+          kind: 'template',
+        })
+      }
+    } catch {
+      // Fall through to account templates.
+    }
+    try {
+      const accountTemplates = await listAccountTemplates()
+      for (const entry of accountTemplates) {
+        byId.set(entry.id, {
+          ...entry,
+          kind: 'template',
+        })
+      }
+    } catch {
+      // Duplicate checks still work with whatever we loaded.
+    }
+    return [...byId.values()]
+  }, [])
 
   const persistProject = useCallback(
     async (
@@ -453,14 +486,64 @@ export function useStudioProjects(options: {
       return
     }
 
-    const name = projectName.trim() || 'Untitled template'
+    const namePrompt = await askName({
+      title: 'Save as template',
+      description: 'Choose a name for the homepage catalog template.',
+      label: 'Template name',
+      confirmLabel: 'Save template',
+      defaultValue: projectName.trim() || 'Untitled template',
+      placeholder: 'Untitled template',
+    })
+    if (namePrompt.action === 'cancel') return
+
+    let name = namePrompt.name
+    const catalogDefaults: PublishTemplateCatalog = {
+      description: `Template based on ${name}`,
+      category: 'minimal',
+      tags: ['Custom'],
+      gradientClass: 'bg-gradient-to-br from-violet-900/80 via-indigo-950 to-[#050508]',
+      badge: 'new',
+    }
+
     setBusy(true)
     setMessage(null)
     try {
+      const knownTemplates = await loadKnownTemplates()
+      let overwriteId: string | undefined
+
+      while (true) {
+        const duplicate = findDuplicateProjectName(knownTemplates, name, { kind: 'template' })
+        if (!duplicate) break
+
+        const resolution = await askDuplicateProjectName({
+          proposedName: name,
+          existingName: duplicate.name,
+          suggestedName: suggestUniqueProjectName(knownTemplates, name, { kind: 'template' }),
+          entity: 'template',
+        })
+
+        if (resolution.action === 'cancel') return
+        if (resolution.action === 'overwrite') {
+          overwriteId = duplicate.id
+          break
+        }
+        name = resolution.name
+        catalogDefaults.description = `Template based on ${name}`
+      }
+
       const project = await buildCurrentProject(name)
       if (!project) return
       const stripped = { ...project, audio: null }
-      const meta = await saveTemplateToAccount(stripped, { sourceTemplateId })
+
+      const meta = overwriteId
+        ? (
+            await updateCatalogTemplate(overwriteId, stripped, catalogDefaults)
+          ).template
+        : await saveTemplateToAccount(stripped, {
+            sourceTemplateId,
+            catalog: catalogDefaults,
+          })
+
       setCurrentProjectId(meta.id)
       setProjectName(meta.name)
       setSavedProjectName(meta.name)
@@ -468,7 +551,11 @@ export function useStudioProjects(options: {
       applySavedProjectState(stripped)
       setSaveAsMode(false)
       rememberProject(meta.id)
-      setMessage(`Saved template “${meta.name}”.`)
+      setMessage(
+        overwriteId
+          ? `Updated catalog template “${meta.name}”.`
+          : `Published “${meta.name}” to the homepage catalog.`,
+      )
       if (menuOpen) await refreshProjects()
     } catch (err) {
       setMessage(apiError(err, 'Could not save template'), true)
@@ -478,7 +565,10 @@ export function useStudioProjects(options: {
   }, [
     requireAuth,
     options.visualizerRef,
+    askName,
     projectName,
+    loadKnownTemplates,
+    askDuplicateProjectName,
     buildCurrentProject,
     sourceTemplateId,
     applySavedProjectState,

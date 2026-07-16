@@ -301,24 +301,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       }
     }, [analyzer.audioContext, analyzer.analyser])
 
-    const hasLayerContent = useMemo(
-      () => {
-        if (settings.circularSpectrum?.enabled) return true
-        return (settings.layers ?? []).some((l) => {
-          if (!l.visible) return false
-          if (l.type === 'specific') return true
-          if (l.type === 'circularBars') return true
-          if (l.type === 'color') return true
-          if (l.type === 'image') return !!(l as ImageLayer).imageUrl
-          if (l.type === 'text') return !!(l as import('@/types/layers').TextLayer).text.trim()
-          if (l.type === 'timer') return true
-          if (l.type === 'text3d') return !!(l as import('@/types/layers').Text3DLayer).text.trim()
-          return false
-        })
-      },
-      [settings.layers, settings.circularSpectrum?.enabled],
-    )
-    const canvasIsBlank = useWebGL && !hasLayerContent
+    const canvasIsBlank = useWebGL && (settings.layers ?? []).length === 0
 
     const seekWithReset = useCallback(
       (ratio: number) => {

@@ -23,6 +23,7 @@ export const PARAM_MOD_SCALE_FACTOR = 0.14
 export const PARAM_MOD_OFFSET_RANGE = 0.05
 export const PARAM_MOD_ROTATION_DEG = 4
 export const PARAM_MOD_OPACITY_FACTOR = 0.15
+export const PARAM_MOD_INTENSITY_FACTOR = 0.5
 export const PARAM_MOD_FONT_SIZE_FACTOR = 0.2
 export const PARAM_MOD_ROTATION_3D_DEG = 20
 export const PARAM_MOD_EXTRUDE_DEPTH_FACTOR = 0.3
@@ -301,6 +302,7 @@ export interface LayerModulationDeltas {
   offsetYAdd: number
   rotationAddDeg: number
   opacityAdd: number
+  intensityAdd: number
   fontSizeMul: number
   rotationXAddDeg: number
   rotationYAddDeg: number
@@ -325,6 +327,7 @@ export function computeLayerModulationDeltas(
     offsetYAdd: 0,
     rotationAddDeg: 0,
     opacityAdd: 0,
+    intensityAdd: 0,
     fontSizeMul: 1,
     rotationXAddDeg: 0,
     rotationYAddDeg: 0,
@@ -365,6 +368,9 @@ export function computeLayerModulationDeltas(
         break
       case 'opacity':
         deltas.opacityAdd += total * PARAM_MOD_OPACITY_FACTOR * mix
+        break
+      case 'intensity':
+        deltas.intensityAdd += total * PARAM_MOD_INTENSITY_FACTOR * mix
         break
       case 'fontSize':
         deltas.fontSizeMul += total * PARAM_MOD_FONT_SIZE_FACTOR

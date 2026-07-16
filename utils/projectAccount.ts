@@ -1,5 +1,5 @@
 import type { MusicVisualizerProject } from '~/types/project'
-import type { ProjectKind } from '~/types/template'
+import type { ProjectKind, PublishTemplateCatalog } from '~/types/template'
 import type { StoredProjectMeta } from '~/utils/projectStore'
 
 export interface SaveAccountOptions {
@@ -94,15 +94,22 @@ export async function loadAccountEntry(id: string): Promise<{
 
 export async function saveTemplateToAccount(
   project: MusicVisualizerProject,
-  options: { sourceTemplateId?: string | null } = {},
+  options: {
+    sourceTemplateId?: string | null
+    /** When set, publish the template to the public homepage catalog (admin only). */
+    catalog?: PublishTemplateCatalog
+  } = {},
 ): Promise<StoredProjectMeta> {
   const stripped = { ...project, audio: null }
+  const publish = Boolean(options.catalog)
   const res = await fetch('/api/templates', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       project: stripped,
       sourceTemplateId: options.sourceTemplateId ?? null,
+      publish,
+      ...(options.catalog ? { catalog: options.catalog } : {}),
     }),
   })
   if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Save failed')

@@ -94,17 +94,6 @@ export function EditorHeader({
               Music Visualizer
             </span>
           </Link>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            appButton="editor-create-project"
-            disabled={projectBusy}
-            className="text-muted-foreground hover:text-foreground hover:bg-accent hidden md:inline-flex"
-            onClick={onCreateNew}
-          >
-            Create New Project
-          </Button>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
@@ -131,6 +120,7 @@ export function EditorHeader({
             onOpenProject={onOpenProject}
             onDelete={onDelete}
             onLogin={onLogin}
+            onCreateNew={onCreateNew}
             onToggle={onToggleMenu}
             isForkedBuiltinTemplate={isForkedBuiltinTemplate}
             forkTemplateName={forkTemplateName}

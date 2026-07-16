@@ -33,6 +33,10 @@ export function DuplicateProjectNameDialog() {
 
   if (!request) return null
 
+  const entity = request.entity ?? 'project'
+  const entityLabel = entity === 'template' ? 'template' : 'project'
+  const entityTitle = entity === 'template' ? 'Template' : 'Project'
+
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => { if (!open) cancel() }}>
       <AlertDialogContent
@@ -41,16 +45,16 @@ export function DuplicateProjectNameDialog() {
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <AlertDialogHeader className="text-left">
-          <AlertDialogTitle>Project name already in use</AlertDialogTitle>
+          <AlertDialogTitle>{entityTitle} name already in use</AlertDialogTitle>
           <AlertDialogDescription className="text-left">
-            A project named “{request.existingName}” already exists. Overwrite that project or
-            save under a different name.
+            A {entityLabel} named “{request.existingName}” already exists. Overwrite that{' '}
+            {entityLabel} or save under a different name.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="space-y-2">
           <Label htmlFor="duplicate-project-name" className="text-xs text-muted-foreground">
-            Project name
+            {entityTitle} name
           </Label>
           <Input
             id="duplicate-project-name"
@@ -70,7 +74,7 @@ export function DuplicateProjectNameDialog() {
 
         <AlertDialogFooter className="flex-col gap-2 sm:flex-col sm:items-stretch">
           <Button type="button" variant="destructive" onClick={overwrite}>
-            Overwrite existing project
+            Overwrite existing {entityLabel}
           </Button>
           <Button type="button" onClick={saveWithNewName}>
             Save with new name

@@ -97,7 +97,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Plus, CircleDot, Box, FlaskConical, GripVertical, MoreVertical, Trash2, Lock, LockOpen } from 'lucide-react'
+import { CircleDot, Box, FlaskConical, GripVertical, MoreVertical, Trash2, Lock, LockOpen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
@@ -106,7 +106,7 @@ const layerFieldResetBtnClass = cn(
   'shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-primary hover:text-primary hover:bg-primary/15 transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:text-muted-foreground disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
 )
 
-const HEADER_ADD_MENU_INDEX = -1
+const BEFORE_FIRST_LAYER_INDEX = -1
 const LAYER_REORDER_MIME = 'application/x-mv-layer-id'
 
 const EMPTY_LAYER_AUDIO_ANIMATION: LayerAudioAnimation = {
@@ -795,16 +795,6 @@ function LayersPanelInner({
     setAddLayerAfterIndex(afterIndex)
   }, [])
 
-  const resolveInsertAfterIndex = useCallback(
-    (afterIndex: number) => {
-      if (afterIndex === HEADER_ADD_MENU_INDEX && layers.length > 0) {
-        return layers.length - 1
-      }
-      return afterIndex
-    },
-    [layers.length],
-  )
-
   const toggleAddMenu = useCallback((afterIndex: number, e: React.MouseEvent) => {
     e.stopPropagation()
     openAddLayerDialog(afterIndex)
@@ -898,33 +888,33 @@ function LayersPanelInner({
 
   const handleAddImageLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
-    insertImageLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
-  }, [addLayerAfterIndex, insertImageLayerAfter, resolveInsertAfterIndex])
+    insertImageLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertImageLayerAfter])
 
   const handleAddTextLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
-    insertTextLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
-  }, [addLayerAfterIndex, insertTextLayerAfter, resolveInsertAfterIndex])
+    insertTextLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertTextLayerAfter])
 
   const handleAddTimerLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
-    insertTimerLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
-  }, [addLayerAfterIndex, insertTimerLayerAfter, resolveInsertAfterIndex])
+    insertTimerLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertTimerLayerAfter])
 
   const handleAddCircularBarsLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
-    insertCircularBarsLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
-  }, [addLayerAfterIndex, insertCircularBarsLayerAfter, resolveInsertAfterIndex])
+    insertCircularBarsLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertCircularBarsLayerAfter])
 
   const handleAddColorLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
-    insertColorLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
-  }, [addLayerAfterIndex, insertColorLayerAfter, resolveInsertAfterIndex])
+    insertColorLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertColorLayerAfter])
 
   const handleAddText3DLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
-    insertText3DLayerAfter(resolveInsertAfterIndex(addLayerAfterIndex))
-  }, [addLayerAfterIndex, insertText3DLayerAfter, resolveInsertAfterIndex])
+    insertText3DLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertText3DLayerAfter])
 
   const handleAddShaderLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
@@ -939,9 +929,9 @@ function LayersPanelInner({
   const handleSelectShaderPreset = useCallback(
     (preset: ShaderPreset) => {
       if (shaderPickerAfterIndex === null) return
-      insertShaderLayerAfter(resolveInsertAfterIndex(shaderPickerAfterIndex), preset)
+      insertShaderLayerAfter(shaderPickerAfterIndex, preset)
     },
-    [insertShaderLayerAfter, resolveInsertAfterIndex, shaderPickerAfterIndex],
+    [insertShaderLayerAfter, shaderPickerAfterIndex],
   )
 
   const triggerUpload = useCallback((layerId: string) => {
@@ -997,18 +987,13 @@ function LayersPanelInner({
     prevSelectedLayerIdRef.current = id
   }, [settings.selectedLayerId])
 
-  useEffect(() => {
-    if (layers.length === 0) {
-      const layer = createImageLayer()
-      setLayers([layer], layer.id)
-      setExpanded(layer.id, true)
-    }
-  }, [layers.length, setExpanded, setLayers])
-
   const layerIdSignature = layers.map((l) => l.id).join('|')
 
   useEffect(() => {
-    if (layers.length === 0) return
+    if (layers.length === 0) {
+      setExpandedLayers((prev) => (Object.keys(prev).length === 0 ? prev : {}))
+      return
+    }
 
     const ids = new Set(layerIdSignature.split('|').filter(Boolean))
     setExpandedLayers((prev) => {
@@ -1049,24 +1034,26 @@ function LayersPanelInner({
     >
       <CardHeader
         className={cn(
-          'px-4 py-3 shrink-0 flex flex-row items-center justify-between space-y-0',
+          'relative z-20 px-4 py-3 shrink-0 flex flex-row items-center justify-between space-y-0',
           isStudio ? 'border-b border-white/[0.08]' : 'border-b border-border',
         )}
       >
         <CardTitle className={cn('text-sm font-semibold tracking-wide', isStudio && 'text-white')}>
           Layers
         </CardTitle>
-        <Button
-          type="button"
-          variant={isStudio ? 'onDark' : 'ghost'}
-          size="icon-xs"
-          appButton="layers-add"
-          className={cn(isStudio && 'hover:bg-white/10', !isStudio && 'text-muted-foreground')}
-          title="Add layer"
-          onClick={(e) => toggleAddMenu(HEADER_ADD_MENU_INDEX, e)}
-        >
-          <Plus className="size-3.5" />
-        </Button>
+        <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 justify-center pointer-events-none">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            appButton="layers-add"
+            className="pointer-events-auto bg-popover w-6 h-6 rounded-full text-sm leading-none text-muted-foreground border hover:text-foreground hover:border-primary/50 hover:bg-accent"
+            title="Add layer"
+            onClick={(e) => toggleAddMenu(BEFORE_FIRST_LAYER_INDEX, e)}
+          >
+            +
+          </Button>
+        </div>
       </CardHeader>
 
       <AddLayerDialog
@@ -1300,17 +1287,18 @@ function LayersPanelInner({
                         <MoreVertical className="size-4" aria-hidden />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-[10rem]">
+                    <DropdownMenuContent align="end" className="min-w-0">
                       <DropdownMenuItem
                         variant="destructive"
-                        className="cursor-pointer"
+                        className="cursor-pointer justify-center px-2"
+                        title="Delete layer"
+                        aria-label="Delete layer"
                         onClick={(e) => {
                           e.stopPropagation()
                           deleteLayer(layer.id)
                         }}
                       >
                         <Trash2 aria-hidden />
-                        Delete layer
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

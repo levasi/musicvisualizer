@@ -4,13 +4,9 @@ import Link from 'next/link'
 import { AudioWaveform } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 
 const NAV_LINKS = [
-  { href: '#templates', label: 'Templates' },
-  { href: '#features', label: 'Features' },
-  { href: '#how-it-works', label: 'How it works' },
-  { href: '#faq', label: 'FAQ' },
+  { href: '/#templates', label: 'Templates' },
 ] as const
 
 export function HomeHeader() {

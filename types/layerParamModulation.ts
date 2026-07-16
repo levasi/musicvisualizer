@@ -7,6 +7,7 @@ export type LayerParamKey =
   | 'offsetX'
   | 'offsetY'
   | 'rotation'
+  | 'intensity'
   | 'fontSize'
   | 'rotationX'
   | 'rotationY'
@@ -77,6 +78,7 @@ export const LAYER_PARAM_LABELS: Record<LayerParamKey, string> = {
   offsetX: 'Position X',
   offsetY: 'Position Y',
   rotation: 'Rotation',
+  intensity: 'Intensity',
   fontSize: 'Font size',
   rotationX: 'Rotation X',
   rotationY: 'Rotation Y',
@@ -176,7 +178,14 @@ export const TEXT3D_LAYER_PARAM_KEYS: LayerParamKey[] = [
   'opacity',
 ]
 
-export const SHADER_LAYER_PARAM_KEYS: LayerParamKey[] = CIRCULAR_BARS_LAYER_PARAM_KEYS
+export const SHADER_LAYER_PARAM_KEYS: LayerParamKey[] = [
+  'scale',
+  'offsetX',
+  'offsetY',
+  'rotation',
+  'opacity',
+  'intensity',
+]
 
 export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   image: IMAGE_LAYER_PARAM_KEYS,

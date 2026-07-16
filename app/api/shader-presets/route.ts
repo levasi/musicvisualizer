@@ -7,7 +7,7 @@ import { requireUser } from '@/lib/server/session'
 
 export async function GET() {
   try {
-    await requireUser()
+    // Public read — templates on the homepage need shader presets to preview.
     return NextResponse.json({ presets: listShaderPresets() })
   } catch (err) {
     return handleApiError(err)

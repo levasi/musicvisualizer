@@ -14,6 +14,8 @@ export type DuplicateProjectNameRequest = {
   proposedName: string
   existingName: string
   suggestedName: string
+  /** Defaults to project copy in the dialog. */
+  entity?: 'project' | 'template'
 }
 
 export type DuplicateProjectNameResolution =
@@ -66,11 +68,17 @@ export function DuplicateProjectNameProvider({ children }: { children: ReactNode
   const saveWithNewName = useCallback(() => {
     const trimmed = draftName.trim()
     if (!trimmed) {
-      setValidationError('Enter a project name.')
+      setValidationError(
+        pending?.entity === 'template' ? 'Enter a template name.' : 'Enter a project name.',
+      )
       return
     }
     if (pending && trimmed.toLowerCase() === pending.existingName.trim().toLowerCase()) {
-      setValidationError('Choose a different name, or overwrite the existing project.')
+      setValidationError(
+        pending.entity === 'template'
+          ? 'Choose a different name, or overwrite the existing template.'
+          : 'Choose a different name, or overwrite the existing project.',
+      )
       return
     }
     close({ action: 'rename', name: trimmed })
@@ -89,6 +97,7 @@ export function DuplicateProjectNameProvider({ children }: { children: ReactNode
             proposedName: pending.proposedName,
             existingName: pending.existingName,
             suggestedName: pending.suggestedName,
+            entity: pending.entity ?? 'project',
           }
         : null,
       draftName,

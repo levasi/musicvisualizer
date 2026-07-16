@@ -1,26 +1,3 @@
-export const FEATURE_HIGHLIGHTS = [
-  {
-    title: 'Audio Reactive',
-    description: 'React to every beat and frequency.',
-    icon: 'waveform' as const,
-  },
-  {
-    title: 'Easy to Customize',
-    description: 'Drag, drop and make it your own.',
-    icon: 'sliders' as const,
-  },
-  {
-    title: 'High Quality Export',
-    description: 'Export in 4K, MP4 or GIF formats.',
-    icon: 'download' as const,
-  },
-  {
-    title: 'Works Everywhere',
-    description: 'Web based. No downloads required.',
-    icon: 'globe' as const,
-  },
-] as const
-
 export const WHY_CREATORS = [
   {
     title: 'Built for creators',
@@ -36,29 +13,6 @@ export const WHY_CREATORS = [
     title: 'Embed anywhere',
     description:
       'Publish interactive players or export WebM videos ready for YouTube, TikTok, and streaming overlays.',
-  },
-] as const
-
-export const HOW_IT_WORKS = [
-  {
-    step: 1,
-    title: 'Upload your music',
-    description: 'Drag & drop your audio file or pick a demo track to start visualizing immediately.',
-  },
-  {
-    step: 2,
-    title: 'Choose a template',
-    description: 'Pick a cinematic preset or start from a blank canvas with full layer control.',
-  },
-  {
-    step: 3,
-    title: 'Customize & animate',
-    description: 'Edit colors, shapes, text layers, and sync motion to kick, snare, and frequency bands.',
-  },
-  {
-    step: 4,
-    title: 'Export & share',
-    description: 'Export in high quality and share your creation—or embed the live player anywhere.',
   },
 ] as const
 
@@ -80,29 +34,6 @@ export const TESTIMONIALS = [
       'Our label uses it for release teasers. Export quality is crisp and the embed player just works.',
     author: 'Studio North',
     role: 'Independent label',
-  },
-] as const
-
-export const FAQ_ITEMS = [
-  {
-    question: 'What audio formats are supported?',
-    answer:
-      'Upload MP3, WAV, FLAC, or OGG. The editor analyzes your track in the browser using the Web Audio API—nothing leaves your machine unless you save to the cloud.',
-  },
-  {
-    question: 'Can I export videos for social media?',
-    answer:
-      'Yes. Export synced WebM video from the editor. Presets are tuned for 16:9 and vertical-friendly aspect ratios.',
-  },
-  {
-    question: 'Do I need to install anything?',
-    answer:
-      'No. Music Visualizer runs entirely in your browser. Create an account to sync projects across devices.',
-  },
-  {
-    question: 'Can I use my own images and logos?',
-    answer:
-      'Absolutely. Add image layers, text layers, and tune each layer’s response to bass, mids, treble, and more.',
   },
 ] as const
 
