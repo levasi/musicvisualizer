@@ -10,7 +10,6 @@ import {
   createTimerLayer,
   createCircularBarsLayer,
   createColorLayer,
-  createText3DLayer,
   createShaderLayer,
   CIRCULAR_BARS_LAYER_DEFAULTS,
   COLOR_LAYER_DEFAULTS,
@@ -20,9 +19,9 @@ import {
   LAYER_TYPE_LABELS,
   TEXT_LAYER_DEFAULTS,
   TEXT_TRANSFORM_LABELS,
-  TEXT3D_LAYER_DEFAULTS,
   TIMER_LAYER_DEFAULTS,
   SHADER_LAYER_DEFAULTS,
+  OBJECT3D_LAYER_DEFAULTS,
   type ImageFitMode,
   type ImageLayer,
   type LayerAudioAnimation,
@@ -33,6 +32,7 @@ import {
   type TimerLayer,
   type CircularBarsLayer,
   type ColorLayer,
+  type Object3DLayer,
   type Text3DLayer,
   type ShaderLayer,
   type SpecificLayer,
@@ -46,6 +46,9 @@ import { isSpecificLayer } from '@/types/specificLayer'
 import type { ShaderPreset } from '@/types/shaderPreset'
 import { defaultShaderUniformValues } from '@/types/shaderPreset'
 import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
+import { useObject3DTemplates } from '@/lib/hooks/useObject3DTemplates'
+import type { Object3DTemplate } from '@/types/object3dTemplate'
+import { createObject3DLayerFromTemplate, migrateText3DLayerToObject3D } from '@/utils/object3dResolve'
 import {
   TEXT_LAYER_FONT_OPTIONS,
   TEXT_LAYER_FONT_WEIGHT_OPTIONS,
@@ -67,9 +70,10 @@ import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
 import { CircularBarsLayerSettings } from '@/components/visualizer/CircularBarsLayerSettings'
 import { ColorLayerSettings } from '@/components/visualizer/ColorLayerSettings'
-import { Text3DLayerSettings } from '@/components/visualizer/Text3DLayerSettings'
+import { Object3DLayerSettings } from '@/components/visualizer/Object3DLayerSettings'
 import { ShaderLayerSettings } from '@/components/visualizer/ShaderLayerSettings'
 import { ShaderPresetPickerDialog } from '@/components/visualizer/ShaderPresetPickerDialog'
+import { Object3DPresetPickerDialog } from '@/components/visualizer/Object3DPresetPickerDialog'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import {
   LayerOptionsSeparator,
@@ -352,6 +356,11 @@ function asText3D(layer: VisualizerLayer): Text3DLayer {
   return layer as Text3DLayer
 }
 
+function asObject3D(layer: VisualizerLayer): Object3DLayer {
+  if (layer.type === 'object3d') return layer as Object3DLayer
+  return migrateText3DLayerToObject3D(layer as Text3DLayer)
+}
+
 function asShader(layer: VisualizerLayer): ShaderLayer {
   return layer as ShaderLayer
 }
@@ -368,6 +377,7 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'circularBars') return true
   if (layer.type === 'color') return true
   if (layer.type === 'text3d') return !!asText3D(layer).text.trim()
+  if (layer.type === 'object3d') return true
   if (layer.type === 'shader') return !!asShader(layer).presetId
   return false
 }
@@ -472,7 +482,9 @@ function LayersPanelInner({
   const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({})
   const [addLayerAfterIndex, setAddLayerAfterIndex] = useState<number | null>(null)
   const [shaderPickerAfterIndex, setShaderPickerAfterIndex] = useState<number | null>(null)
+  const [object3dPickerAfterIndex, setObject3dPickerAfterIndex] = useState<number | null>(null)
   const { presets: shaderPresets } = useShaderPresets()
+  const { templates: object3dTemplates } = useObject3DTemplates()
   const prevSelectedLayerIdRef = useRef<string | null>(settings.selectedLayerId)
 
   const layers = settings.layers ?? []
@@ -740,32 +752,29 @@ function LayersPanelInner({
         })
         return
       }
-      if (layer.type === 'text3d') {
+      if (layer.type === 'text3d' || layer.type === 'object3d') {
+        const object3d = asObject3D(layer)
+        const template = object3dTemplates.find((t) => t.id === object3d.templateId)
         patchLayer(layer.id, {
-          visible: TEXT3D_LAYER_DEFAULTS.visible,
-          opacity: TEXT3D_LAYER_DEFAULTS.opacity,
-          locked: TEXT3D_LAYER_DEFAULTS.locked,
-          fontId: TEXT3D_LAYER_DEFAULTS.fontId,
-          fontWeight: TEXT3D_LAYER_DEFAULTS.fontWeight,
-          extrudeDepth: TEXT3D_LAYER_DEFAULTS.extrudeDepth,
-          bevelEnabled: TEXT3D_LAYER_DEFAULTS.bevelEnabled,
-          bevelSize: TEXT3D_LAYER_DEFAULTS.bevelSize,
-          bevelSegments: TEXT3D_LAYER_DEFAULTS.bevelSegments,
-          curveSegments: TEXT3D_LAYER_DEFAULTS.curveSegments,
-          offsetX: TEXT3D_LAYER_DEFAULTS.offsetX,
-          offsetY: TEXT3D_LAYER_DEFAULTS.offsetY,
-          scale: TEXT3D_LAYER_DEFAULTS.scale,
-          rotationX: TEXT3D_LAYER_DEFAULTS.rotationX,
-          rotationY: TEXT3D_LAYER_DEFAULTS.rotationY,
-          rotationZ: TEXT3D_LAYER_DEFAULTS.rotationZ,
-          color: TEXT3D_LAYER_DEFAULTS.color,
-          shadingStyle: TEXT3D_LAYER_DEFAULTS.shadingStyle,
-          emissiveColor: TEXT3D_LAYER_DEFAULTS.emissiveColor,
-          emissiveIntensity: TEXT3D_LAYER_DEFAULTS.emissiveIntensity,
-          perspectiveStrength: TEXT3D_LAYER_DEFAULTS.perspectiveStrength,
+          type: 'object3d',
+          templateId: object3d.templateId,
+          visible: OBJECT3D_LAYER_DEFAULTS.visible,
+          opacity: OBJECT3D_LAYER_DEFAULTS.opacity,
+          locked: OBJECT3D_LAYER_DEFAULTS.locked,
+          optionValues: template
+            ? { ...template.data.defaultOptionValues }
+            : { ...object3d.optionValues },
+          text: template?.data.previewText ?? object3d.text,
+          offsetX: template?.data.defaultTransform?.offsetX ?? OBJECT3D_LAYER_DEFAULTS.offsetX,
+          offsetY: template?.data.defaultTransform?.offsetY ?? OBJECT3D_LAYER_DEFAULTS.offsetY,
+          scale: template?.data.defaultTransform?.scale ?? OBJECT3D_LAYER_DEFAULTS.scale,
+          rotationX: template?.data.defaultTransform?.rotationX ?? OBJECT3D_LAYER_DEFAULTS.rotationX,
+          rotationY: template?.data.defaultTransform?.rotationY ?? OBJECT3D_LAYER_DEFAULTS.rotationY,
+          rotationZ: template?.data.defaultTransform?.rotationZ ?? OBJECT3D_LAYER_DEFAULTS.rotationZ,
           paramModulations: resetLayerParamModulations(layer),
           audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
-        })
+        } as Partial<VisualizerLayer>)
+        return
       }
       if (layer.type === 'shader') {
         const preset = shaderPresets.find((p) => p.id === (layer as ShaderLayer).presetId)
@@ -784,7 +793,7 @@ function LayersPanelInner({
         })
       }
     },
-    [patchLayer, shaderPresets],
+    [patchLayer, shaderPresets, object3dTemplates],
   )
 
   const closeAddLayerDialog = useCallback(() => {
@@ -860,16 +869,16 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
-  const insertText3DLayerAfter = useCallback(
-    (afterIndex: number) => {
-      const layer = createText3DLayer({
-        name: clampLayerName(`3D Text ${layers.length + 1}`),
+  const insertObject3DLayerAfter = useCallback(
+    (afterIndex: number, template: Object3DTemplate) => {
+      const layer = createObject3DLayerFromTemplate(template, {
+        name: clampLayerName(template.name),
       })
       setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
       setExpanded(layer.id, true)
-      closeAddLayerDialog()
+      setObject3dPickerAfterIndex(null)
     },
-    [closeAddLayerDialog, layers, setExpanded, setLayers],
+    [layers, setExpanded, setLayers],
   )
 
   const insertShaderLayerAfter = useCallback(
@@ -913,8 +922,9 @@ function LayersPanelInner({
 
   const handleAddText3DLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
-    insertText3DLayerAfter(addLayerAfterIndex)
-  }, [addLayerAfterIndex, insertText3DLayerAfter])
+    setObject3dPickerAfterIndex(addLayerAfterIndex)
+    closeAddLayerDialog()
+  }, [addLayerAfterIndex, closeAddLayerDialog])
 
   const handleAddShaderLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
@@ -932,6 +942,18 @@ function LayersPanelInner({
       insertShaderLayerAfter(shaderPickerAfterIndex, preset)
     },
     [insertShaderLayerAfter, shaderPickerAfterIndex],
+  )
+
+  const closeObject3DPresetPicker = useCallback(() => {
+    setObject3dPickerAfterIndex(null)
+  }, [])
+
+  const handleSelectObject3DTemplate = useCallback(
+    (template: Object3DTemplate) => {
+      if (object3dPickerAfterIndex === null) return
+      insertObject3DLayerAfter(object3dPickerAfterIndex, template)
+    },
+    [insertObject3DLayerAfter, object3dPickerAfterIndex],
   )
 
   const triggerUpload = useCallback((layerId: string) => {
@@ -1078,6 +1100,14 @@ function LayersPanelInner({
         presets={shaderPresets}
         onSelect={handleSelectShaderPreset}
       />
+      <Object3DPresetPickerDialog
+        open={object3dPickerAfterIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) closeObject3DPresetPicker()
+        }}
+        templates={object3dTemplates}
+        onSelect={handleSelectObject3DTemplate}
+      />
 
       <input
         ref={imageInputRef}
@@ -1096,6 +1126,8 @@ function LayersPanelInner({
           const circularBars = layer.type === 'circularBars' ? asCircularBars(layer) : null
           const color = layer.type === 'color' ? asColor(layer) : null
           const text3d = layer.type === 'text3d' ? asText3D(layer) : null
+          const object3d =
+            layer.type === 'object3d' || layer.type === 'text3d' ? asObject3D(layer) : null
           const shader = layer.type === 'shader' ? asShader(layer) : null
           const expanded = isExpanded(layer.id)
           const layerBaseline = baselineById?.[layer.id]
@@ -1221,7 +1253,7 @@ function LayersPanelInner({
                             : `linear-gradient(135deg, ${color?.gradientStartColor ?? '#6366f1'}, ${color?.gradientEndColor ?? '#ec4899'})`,
                       }}
                     />
-                  ) : layer.type === 'text3d' ? (
+                  ) : layer.type === 'text3d' || layer.type === 'object3d' ? (
                     <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
                       <Box className="size-4" aria-hidden />
                     </span>
@@ -1253,7 +1285,7 @@ function LayersPanelInner({
                                 ? 'Radial spectrum'
                                 : layer.type === 'color'
                                   ? 'Color fill'
-                                  : layer.type === 'text3d'
+                                  : layer.type === 'text3d' || layer.type === 'object3d'
                                     ? 'Empty 3D text'
                                     : 'No image'}
                     </span>
@@ -2467,7 +2499,7 @@ function LayersPanelInner({
                 </div>
               )}
 
-              {expanded && layer.type === 'text3d' && text3d && (
+              {expanded && object3d && (layer.type === 'object3d' || layer.type === 'text3d') && (
                 <div
                   className={cn(
                     'p-3 border-t',
@@ -2476,17 +2508,30 @@ function LayersPanelInner({
                       : 'bg-muted/50 border-border',
                   )}
                 >
-                  <Text3DLayerSettings
-                    layer={text3d}
+                  <Object3DLayerSettings
+                    layer={object3d}
                     baselineLayer={
-                      layerBaseline?.type === 'text3d'
-                        ? (layerBaseline as Text3DLayer)
-                        : undefined
+                      layerBaseline?.type === 'object3d'
+                        ? (layerBaseline as Object3DLayer)
+                        : layerBaseline?.type === 'text3d'
+                          ? migrateText3DLayerToObject3D(layerBaseline as Text3DLayer)
+                          : undefined
                     }
+                    templates={object3dTemplates}
                     frequencyBands={frequencyBands}
                     layerFieldResetBtnClass={layerFieldResetBtnClass}
                     studio={isStudio}
-                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatch={(partial) => {
+                      if (layer.type === 'text3d') {
+                        patchLayer(layer.id, {
+                          ...asObject3D(layer),
+                          ...partial,
+                          type: 'object3d',
+                        })
+                        return
+                      }
+                      patchLayer(layer.id, partial)
+                    }}
                     onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                   />
                 </div>

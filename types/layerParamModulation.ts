@@ -195,6 +195,7 @@ export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   circularBars: CIRCULAR_BARS_LAYER_PARAM_KEYS,
   color: COLOR_LAYER_PARAM_KEYS,
   text3d: TEXT3D_LAYER_PARAM_KEYS,
+  object3d: TEXT3D_LAYER_PARAM_KEYS,
   shader: SHADER_LAYER_PARAM_KEYS,
 }
 

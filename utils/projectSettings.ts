@@ -6,6 +6,7 @@ import {
   createColorLayer,
   createText3DLayer,
   createShaderLayer,
+  createObject3DLayer,
   type ImageLayer,
   type TextLayer,
   type TextLikeLayer,
@@ -14,6 +15,7 @@ import {
   type ColorLayer,
   type ShaderLayer,
   type Text3DLayer,
+  type Object3DLayer,
   type VisualizerLayer,
 } from '~/types/layers'
 import { normalizeSpecificLayer } from '~/types/specificLayer'
@@ -25,6 +27,7 @@ import {
   type VisualizerSettings,
 } from '~/types/visualizer'
 import { normalizeLayerParamModulations } from '~/utils/layerParamModulation'
+import { migrateText3DLayerToObject3D } from '~/utils/object3dResolve'
 import {
   clampSpectrumBandPass,
   DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
@@ -105,9 +108,18 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
   }
   if (layer.type === 'text3d') {
     const text3d = layer as Text3DLayer
+    const migrated = migrateText3DLayerToObject3D(createText3DLayer(text3d))
     return {
-      ...createText3DLayer(text3d),
+      ...createObject3DLayer({ ...migrated, templateId: migrated.templateId }),
       id: text3d.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'object3d') {
+    const object3d = layer as Object3DLayer
+    return {
+      ...createObject3DLayer({ ...object3d, templateId: object3d.templateId }),
+      id: object3d.id,
       paramModulations,
     }
   }

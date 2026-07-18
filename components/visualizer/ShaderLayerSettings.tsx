@@ -208,8 +208,8 @@ export function ShaderLayerSettings({
                     defaultValue={
                       baselineLayer
                         ? (typeof baselineLayer.uniformValues[def.name] === 'number'
-                            ? baselineLayer.uniformValues[def.name]
-                            : Number(def.defaultValue) || 0)
+                          ? (baselineLayer.uniformValues[def.name] as number)
+                          : Number(def.defaultValue) || 0)
                         : (typeof def.defaultValue === 'number' ? def.defaultValue : 0)
                     }
                     min={min}

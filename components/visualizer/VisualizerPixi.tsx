@@ -12,6 +12,7 @@ import type { TextLayerTransformPatch } from '@/engine/pixi/PixiTextLayerTransfo
 import type { AudioReactiveState, VisualizerSettings } from '@/types/visualizer'
 import { usePreviewViewport } from '@/lib/hooks/usePreviewViewport'
 import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
+import { useObject3DTemplates } from '@/lib/hooks/useObject3DTemplates'
 import { CanvasThirdsGrid } from '@/components/visualizer/CanvasThirdsGrid'
 
 export interface VisualizerPixiHandle {
@@ -66,17 +67,20 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
       settings.aspectRatio,
     )
     const { presets: shaderPresets } = useShaderPresets()
+    const { templates: object3dTemplates } = useObject3DTemplates()
     const engineRef = useRef<PixiVisualEngine | null>(null)
     const settingsRef = useRef(settings)
     const layerSnapEnabledRef = useRef(layerSnapEnabled)
     const onLayerSelectRef = useRef(onLayerSelect)
     const onLayerTransformRef = useRef(onLayerTransform)
     const shaderPresetsRef = useRef(shaderPresets)
+    const object3dTemplatesRef = useRef(object3dTemplates)
     settingsRef.current = settings
     layerSnapEnabledRef.current = layerSnapEnabled
     onLayerSelectRef.current = onLayerSelect
     onLayerTransformRef.current = onLayerTransform
     shaderPresetsRef.current = shaderPresets
+    object3dTemplatesRef.current = object3dTemplates
 
     const resize = useCallback(() => {
       updateSize()
@@ -123,6 +127,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         }
         engine.setAudio(audio, frequencyData ?? undefined, sampleRate, fftSize)
         engine.setShaderPresets(shaderPresetsRef.current)
+        engine.setObject3DTemplates(object3dTemplatesRef.current)
         engine.setLayerSelection(
           !!layerSelection,
           layerSelection ? (layerId) => onLayerSelectRef.current?.(layerId) : undefined,
@@ -184,6 +189,10 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     useEffect(() => {
       engineRef.current?.setShaderPresets(shaderPresets)
     }, [shaderPresets])
+
+    useEffect(() => {
+      engineRef.current?.setObject3DTemplates(object3dTemplates)
+    }, [object3dTemplates])
 
     useEffect(() => {
       const url = settings.artworkImage || settings.backgroundImage

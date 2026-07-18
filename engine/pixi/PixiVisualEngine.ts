@@ -3,6 +3,7 @@ import { PixiLayerCompositor } from '~/engine/pixi/PixiLayerCompositor'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
 import type { ShaderPreset } from '~/types/shaderPreset'
+import type { Object3DTemplate } from '~/types/object3dTemplate'
 import { parsePixiBackground } from '~/utils/pixiColor'
 
 import type { TextLayerTransformPatch } from '~/engine/pixi/PixiTextLayerTransform'
@@ -278,6 +279,10 @@ export class PixiVisualEngine {
 
   setShaderPresets(presets: ShaderPreset[]) {
     this.compositor.setShaderPresets(presets)
+  }
+
+  setObject3DTemplates(templates: Object3DTemplate[]) {
+    this.compositor.setObject3DTemplates(templates)
   }
 
   private wrapLayerTransform(

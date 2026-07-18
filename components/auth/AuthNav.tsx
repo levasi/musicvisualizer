@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useDesignSystem } from '@/lib/providers/design-system-provider'
 import { Button } from '@/components/ui/button'
-import { FlaskConical, Palette, User } from 'lucide-react'
+import { Box, FlaskConical, Palette, User } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -128,7 +128,15 @@ export function AuthNav({
               <DropdownMenuItem className="cursor-pointer" asChild>
                 <Link href="/admin/shaders">
                   <FlaskConical className="size-4" aria-hidden />
-                  Shaders
+                  Shaders studio
+                </Link>
+              </DropdownMenuItem>
+            ) : null}
+            {isAdmin ? (
+              <DropdownMenuItem className="cursor-pointer" asChild>
+                <Link href="/admin/3d">
+                  <Box className="size-4" aria-hidden />
+                  3D Studio
                 </Link>
               </DropdownMenuItem>
             ) : null}

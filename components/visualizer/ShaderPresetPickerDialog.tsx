@@ -33,7 +33,7 @@ export function ShaderPresetPickerDialog({
         </DialogHeader>
         {presets.length === 0 ? (
           <p className="py-4 text-sm text-muted-foreground">
-            No shader presets yet. An admin can create one from the account menu&apos;s Shaders page.
+            No shader presets yet. An admin can create one from the account menu&apos;s Shaders studio page.
           </p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2 max-h-[60vh] overflow-y-auto">

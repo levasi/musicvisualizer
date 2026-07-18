@@ -2,6 +2,7 @@ import type {
   CircularBarsLayer,
   ColorLayer,
   ImageLayer,
+  Object3DLayer,
   Text3DLayer,
   TextLayer,
   TimerLayer,
@@ -11,6 +12,7 @@ import {
   CIRCULAR_BARS_LAYER_DEFAULTS,
   COLOR_LAYER_DEFAULTS,
   IMAGE_LAYER_DEFAULTS,
+  OBJECT3D_LAYER_DEFAULTS,
   TEXT3D_LAYER_DEFAULTS,
   TEXT_LAYER_DEFAULTS,
   TIMER_LAYER_DEFAULTS,
@@ -221,6 +223,21 @@ export function isLayerAtFactoryDefaults(layer: VisualizerLayer): boolean {
       && layerParamModulationsAtDefaults(layer)
     )
   }
+  if (layer.type === 'object3d') {
+    const object3d = layer as Object3DLayer
+    return (
+      layer.visible === OBJECT3D_LAYER_DEFAULTS.visible
+      && layer.opacity === OBJECT3D_LAYER_DEFAULTS.opacity
+      && layer.locked === OBJECT3D_LAYER_DEFAULTS.locked
+      && object3d.offsetX === OBJECT3D_LAYER_DEFAULTS.offsetX
+      && object3d.offsetY === OBJECT3D_LAYER_DEFAULTS.offsetY
+      && object3d.scale === OBJECT3D_LAYER_DEFAULTS.scale
+      && object3d.rotationX === OBJECT3D_LAYER_DEFAULTS.rotationX
+      && object3d.rotationY === OBJECT3D_LAYER_DEFAULTS.rotationY
+      && object3d.rotationZ === OBJECT3D_LAYER_DEFAULTS.rotationZ
+      && layerParamModulationsAtDefaults(layer)
+    )
+  }
   return true
 }
 
@@ -384,6 +401,24 @@ function text3dLayersMatch(a: Text3DLayer, b: Text3DLayer): boolean {
   )
 }
 
+function object3dLayersMatch(a: Object3DLayer, b: Object3DLayer): boolean {
+  return (
+    a.visible === b.visible
+    && a.opacity === b.opacity
+    && a.locked === b.locked
+    && a.templateId === b.templateId
+    && a.text === b.text
+    && a.offsetX === b.offsetX
+    && a.offsetY === b.offsetY
+    && a.scale === b.scale
+    && a.rotationX === b.rotationX
+    && a.rotationY === b.rotationY
+    && a.rotationZ === b.rotationZ
+    && JSON.stringify(a.optionValues) === JSON.stringify(b.optionValues)
+    && paramModulationsMatchBaseline(a, b)
+  )
+}
+
 export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: VisualizerLayer): boolean {
   if (layer.type !== baseline.type) return false
   if (layer.type === 'image') return imageLayersMatch(layer as ImageLayer, baseline as ImageLayer)
@@ -397,6 +432,9 @@ export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: Visua
   }
   if (layer.type === 'text3d') {
     return text3dLayersMatch(layer as Text3DLayer, baseline as Text3DLayer)
+  }
+  if (layer.type === 'object3d') {
+    return object3dLayersMatch(layer as Object3DLayer, baseline as Object3DLayer)
   }
   return true
 }

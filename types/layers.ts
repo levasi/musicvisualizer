@@ -5,7 +5,16 @@ import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
 
 export type { SpecificLayer } from '~/types/specificLayer'
 
-export type LayerType = 'image' | 'text' | 'timer' | 'specific' | 'circularBars' | 'color' | 'text3d' | 'shader'
+export type LayerType =
+  | 'image'
+  | 'text'
+  | 'timer'
+  | 'specific'
+  | 'circularBars'
+  | 'color'
+  | 'text3d'
+  | 'object3d'
+  | 'shader'
 
 export type ColorFillType = 'solid' | 'linearGradient' | 'radialGradient'
 
@@ -72,6 +81,7 @@ export const LAYER_AUDIO_DRIVES_BY_TYPE: Record<LayerType, LayerAudioDrive[]> = 
   circularBars: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   color: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   text3d: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+  object3d: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   shader: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
 }
 
@@ -250,7 +260,7 @@ export interface CircularBarsLayer extends BaseLayer {
 export type Text3DShadingStyle = 'flat' | 'soft' | 'glossy'
 export type Text3DFontWeight = 'regular' | 'bold'
 
-/** Extruded, lit 3D text rendered with Three.js and composited as a layer. */
+/** Extruded, lit 3D text rendered with Three.js and composited as a layer. @deprecated Prefer `Object3DLayer`. */
 export interface Text3DLayer extends BaseLayer {
   type: 'text3d'
   text: string
@@ -280,6 +290,23 @@ export interface Text3DLayer extends BaseLayer {
 
   /** 0–1, controls camera field of view / how dramatic depth and rotation look. */
   perspectiveStrength: number
+}
+
+/** Unified Three.js layer backed by an admin 3D Studio template. */
+export interface Object3DLayer extends BaseLayer {
+  type: 'object3d'
+  /** Id of the `Object3DTemplate` this layer renders. */
+  templateId: string
+  /** Current option values keyed by option def name. */
+  optionValues: Record<string, number | string | boolean>
+  /** Instance text when the template source is `text`. */
+  text?: string
+  offsetX: number
+  offsetY: number
+  scale: number
+  rotationX: number
+  rotationY: number
+  rotationZ: number
 }
 
 export interface ShaderUniformDrive {
@@ -312,6 +339,7 @@ export type VisualizerLayer =
   | CircularBarsLayer
   | ColorLayer
   | Text3DLayer
+  | Object3DLayer
   | ShaderLayer
 
 export type TextLikeLayer = TextLayer | TimerLayer
@@ -324,6 +352,7 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   circularBars: 'Circular bars',
   color: 'Color',
   text3d: '3D Text',
+  object3d: '3D',
   shader: 'Shader',
 }
 
@@ -531,6 +560,20 @@ export const SHADER_LAYER_DEFAULTS = {
   offsetY: 0,
   scale: 1,
   rotation: 0,
+} as const
+
+/** Defaults for newly inserted object3d layers — templateId/optionValues are supplied by the caller. */
+export const OBJECT3D_LAYER_DEFAULTS = {
+  ...BASE_LAYER_DEFAULTS,
+  name: '3D',
+  visible: true,
+  opacity: 1,
+  offsetX: 0,
+  offsetY: 0,
+  scale: 1,
+  rotationX: 0,
+  rotationY: 25,
+  rotationZ: 0,
 } as const
 
 export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
@@ -764,6 +807,31 @@ export function createShaderLayer(partial: Partial<ShaderLayer> & { presetId: st
     offsetY: partial.offsetY ?? SHADER_LAYER_DEFAULTS.offsetY,
     scale: partial.scale ?? SHADER_LAYER_DEFAULTS.scale,
     rotation: partial.rotation ?? SHADER_LAYER_DEFAULTS.rotation,
+    paramModulations: partial.paramModulations,
+    audioAnimation: partial.audioAnimation ?? { scale: [], position: [], rotation: [], opacity: [] },
+  }
+}
+
+/** `templateId` (and normally `optionValues`, seeded from the template) must be supplied by the caller. */
+export function createObject3DLayer(
+  partial: Partial<Object3DLayer> & { templateId: string },
+): Object3DLayer {
+  return {
+    id: partial.id ?? crypto.randomUUID(),
+    name: clampLayerName(partial.name ?? OBJECT3D_LAYER_DEFAULTS.name),
+    type: 'object3d',
+    visible: partial.visible ?? OBJECT3D_LAYER_DEFAULTS.visible,
+    opacity: partial.opacity ?? OBJECT3D_LAYER_DEFAULTS.opacity,
+    locked: partial.locked ?? OBJECT3D_LAYER_DEFAULTS.locked,
+    templateId: partial.templateId,
+    optionValues: partial.optionValues ?? {},
+    text: partial.text,
+    offsetX: partial.offsetX ?? OBJECT3D_LAYER_DEFAULTS.offsetX,
+    offsetY: partial.offsetY ?? OBJECT3D_LAYER_DEFAULTS.offsetY,
+    scale: partial.scale ?? OBJECT3D_LAYER_DEFAULTS.scale,
+    rotationX: partial.rotationX ?? OBJECT3D_LAYER_DEFAULTS.rotationX,
+    rotationY: partial.rotationY ?? OBJECT3D_LAYER_DEFAULTS.rotationY,
+    rotationZ: partial.rotationZ ?? OBJECT3D_LAYER_DEFAULTS.rotationZ,
     paramModulations: partial.paramModulations,
     audioAnimation: partial.audioAnimation ?? { scale: [], position: [], rotation: [], opacity: [] },
   }

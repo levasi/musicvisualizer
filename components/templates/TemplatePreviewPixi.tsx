@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
 import type { AspectRatio, VisualizerSettings } from '@/types/visualizer'
 import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
+import { useObject3DTemplates } from '@/lib/hooks/useObject3DTemplates'
 import { createEmptyReactive } from '@/utils/audioAnalysis'
 import { getListingDemoAudio } from '@/utils/listingDemoAudio'
 import { normalizeVisualizerSettings } from '@/utils/projectSettings'
@@ -33,9 +34,12 @@ export function TemplatePreviewPixi({
   const animateRef = useRef(animate)
   const mountTimeRef = useRef(0)
   const { presets: shaderPresets } = useShaderPresets()
+  const { templates: object3dTemplates } = useObject3DTemplates()
   const shaderPresetsRef = useRef(shaderPresets)
+  const object3dTemplatesRef = useRef(object3dTemplates)
   animateRef.current = animate
   shaderPresetsRef.current = shaderPresets
+  object3dTemplatesRef.current = object3dTemplates
 
   const previewSettings = useMemo(
     () =>
@@ -52,6 +56,10 @@ export function TemplatePreviewPixi({
   useEffect(() => {
     engineRef.current?.setShaderPresets(shaderPresets)
   }, [shaderPresets])
+
+  useEffect(() => {
+    engineRef.current?.setObject3DTemplates(object3dTemplates)
+  }, [object3dTemplates])
 
   useEffect(() => {
     const container = containerRef.current
@@ -73,6 +81,7 @@ export function TemplatePreviewPixi({
       void engine.ready().then(() => {
         if (disposed || engineRef.current !== engine) return
         engine.setShaderPresets(shaderPresetsRef.current)
+        engine.setObject3DTemplates(object3dTemplatesRef.current)
         engine.resize()
         engineReady = true
       })

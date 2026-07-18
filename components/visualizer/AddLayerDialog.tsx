@@ -142,9 +142,9 @@ export function AddLayerDialog({
       {
         id: 'text3d',
         category: '3d',
-        label: LAYER_TYPE_LABELS.text3d,
-        description: 'Extruded, lit 3D text',
-        keywords: ['extrude', 'dimensional', 'title', '3d'],
+        label: LAYER_TYPE_LABELS.object3d,
+        description: 'Text, model, or code from 3D Studio',
+        keywords: ['extrude', 'dimensional', 'title', '3d', 'model', 'gltf'],
         icon: Box,
         appButton: 'add-layer-text3d',
         onSelect: onSelectText3D,

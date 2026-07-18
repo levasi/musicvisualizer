@@ -17,8 +17,9 @@ npm-debug.log*
 .env.*
 !.env.example
 
-# Local SQLite database
-/data/
+# Local model uploads (dev fallback when Blob token is unset)
+/public/uploads/
+
 
 # OS
 .DS_Store
