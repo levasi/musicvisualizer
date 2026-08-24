@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import {
   Box,
   CircleDot,
+  Film,
   FlaskConical,
   ImageIcon,
   LayoutGrid,
@@ -32,6 +33,7 @@ interface AddLayerDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSelectImage: () => void
+  onSelectVideo: () => void
   onSelectText: () => void
   onSelectTimer: () => void
   onSelectCircularBars: () => void
@@ -81,6 +83,7 @@ export function AddLayerDialog({
   open,
   onOpenChange,
   onSelectImage,
+  onSelectVideo,
   onSelectText,
   onSelectTimer,
   onSelectCircularBars,
@@ -108,6 +111,16 @@ export function AddLayerDialog({
         icon: ImageIcon,
         appButton: 'add-layer-image',
         onSelect: onSelectImage,
+      },
+      {
+        id: 'video',
+        category: 'media',
+        label: LAYER_TYPE_LABELS.video,
+        description: 'Upload a video clip for the canvas',
+        keywords: ['clip', 'movie', 'mp4', 'media', 'footage'],
+        icon: Film,
+        appButton: 'add-layer-video',
+        onSelect: onSelectVideo,
       },
       {
         id: 'color',
@@ -178,6 +191,7 @@ export function AddLayerDialog({
       onSelectText,
       onSelectText3D,
       onSelectTimer,
+      onSelectVideo,
     ],
   )
 

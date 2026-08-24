@@ -4,6 +4,11 @@ out
 
 # Build artifacts
 dist
+tsconfig.tsbuildinfo
+
+# Local SQLite (dev database — do not commit)
+data/*.sqlite
+data/*.sqlite-*
 
 # Dependencies
 node_modules

@@ -143,6 +143,8 @@ export const IMAGE_LAYER_PARAM_KEYS: LayerParamKey[] = [
   'opacity',
 ]
 
+export const VIDEO_LAYER_PARAM_KEYS = IMAGE_LAYER_PARAM_KEYS
+
 export const TEXT_LAYER_PARAM_KEYS: LayerParamKey[] = [
   'fontSize',
   'scale',
@@ -189,6 +191,7 @@ export const SHADER_LAYER_PARAM_KEYS: LayerParamKey[] = [
 
 export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   image: IMAGE_LAYER_PARAM_KEYS,
+  video: VIDEO_LAYER_PARAM_KEYS,
   text: TEXT_LAYER_PARAM_KEYS,
   timer: TIMER_LAYER_PARAM_KEYS,
   specific: SPECIFIC_LAYER_PARAM_KEYS,

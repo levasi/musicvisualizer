@@ -1,6 +1,5 @@
 import type { Filter, Sprite } from 'pixi.js'
 import { OldFilmFilter } from 'pixi-filters/old-film'
-import type { ImageLayer } from '~/types/layers'
 import type { AudioReactiveState } from '~/types/visualizer'
 import { ImageGlitchFilter } from '~/engine/pixi/ImageGlitchFilter'
 import {
@@ -14,11 +13,16 @@ export interface ImageLayerFilterBundle {
   activeMask: number
 }
 
+type MediaFilterLayer = {
+  filmGrain?: number
+  glitch?: number
+}
+
 const GRAIN_BIT = 1
 const GLITCH_BIT = 2
 
 function resolveGlitchAmount(
-  layer: ImageLayer,
+  layer: MediaFilterLayer,
   audio?: AudioReactiveState,
   projectIntensity = 1,
 ): number {
@@ -56,7 +60,7 @@ export function destroyImageLayerFilterBundle(bundle: ImageLayerFilterBundle | u
 /** Apply per-layer film grain + glitch filters to a sprite. */
 export function syncImageLayerSpriteFilters(
   sprite: Sprite,
-  layer: ImageLayer,
+  layer: MediaFilterLayer,
   bundle: ImageLayerFilterBundle | undefined,
   time: number,
   audio?: AudioReactiveState,

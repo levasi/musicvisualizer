@@ -43,6 +43,7 @@ export function EditorPlaybackChrome({
   return (
     <div
       data-editor-chrome
+      data-tour="playback"
       className="relative z-40 shrink-0 flex w-full flex-col max-h-[min(34vh,360px)]"
     >
       <AudioPlayer

@@ -7,6 +7,7 @@ export type { SpecificLayer } from '~/types/specificLayer'
 
 export type LayerType =
   | 'image'
+  | 'video'
   | 'text'
   | 'timer'
   | 'specific'
@@ -75,6 +76,7 @@ export const LAYER_ANIM_PROPERTY_LABELS: Record<LayerAnimProperty, string> = {
 /** Drives offered in the panel per layer type. */
 export const LAYER_AUDIO_DRIVES_BY_TYPE: Record<LayerType, LayerAudioDrive[]> = {
   image: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+  video: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   text: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   timer: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   specific: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
@@ -99,6 +101,8 @@ export const IMAGE_LAYER_ANIMATION_DEFAULTS = {
   rotation: [...EMPTY_LAYER_ANIMATION_DEFAULTS.rotation],
   opacity: [...EMPTY_LAYER_ANIMATION_DEFAULTS.opacity],
 }
+
+export const VIDEO_LAYER_ANIMATION_DEFAULTS = IMAGE_LAYER_ANIMATION_DEFAULTS
 
 export const TEXT_LAYER_ANIMATION_DEFAULTS = {
   scale: [...EMPTY_LAYER_ANIMATION_DEFAULTS.scale],
@@ -189,6 +193,35 @@ export interface ImageLayer extends BaseLayer {
   filmGrain: number
   /** Glitch / RGB-split intensity (0 = off, 0.01 = 1%). */
   glitch: number
+}
+
+export interface VideoLayer extends BaseLayer {
+  type: 'video'
+  videoUrl: string | null
+  /** How the video fills the canvas. */
+  fit: ImageFitMode
+  /** Size multiplier when fit is contain; zoom when fit is cover. */
+  scale: number
+  /** Horizontal offset from center (-1 … 1). */
+  offsetX: number
+  /** Vertical offset from center (-1 … 1). */
+  offsetY: number
+  /** Rotation in degrees. */
+  rotation: number
+  flipH: boolean
+  flipV: boolean
+  /** Multiply tint (#ffffff = no tint). */
+  tint: string
+  /** Film grain intensity (0 = off, 0.01–0.20 = 1%–20%). */
+  filmGrain: number
+  /** Glitch / RGB-split intensity (0 = off, 0.01 = 1%). */
+  glitch: number
+  /** Mute video audio (recommended — track audio is separate). */
+  muted: boolean
+  /** Loop when the clip ends. */
+  loop: boolean
+  /** Seek / play in sync with the loaded track time. */
+  syncToAudio: boolean
 }
 
 export interface TextLayer extends BaseLayer, StyledTextLayerFields {
@@ -333,6 +366,7 @@ export interface ShaderLayer extends BaseLayer {
 
 export type VisualizerLayer =
   | ImageLayer
+  | VideoLayer
   | TextLayer
   | TimerLayer
   | SpecificLayer
@@ -346,6 +380,7 @@ export type TextLikeLayer = TextLayer | TimerLayer
 
 export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   image: 'Image',
+  video: 'Video',
   text: 'Text',
   timer: 'Timer',
   specific: 'Effect',
@@ -393,6 +428,27 @@ export const IMAGE_LAYER_DEFAULTS = {
   glitch: 0,
 } as const
 
+/** Default values for video layer controls (reset targets). */
+export const VIDEO_LAYER_DEFAULTS = {
+  ...BASE_LAYER_DEFAULTS,
+  name: 'Video',
+  visible: true,
+  opacity: 1,
+  fit: 'contain' as ImageFitMode,
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  rotation: 0,
+  flipH: false,
+  flipV: false,
+  tint: '#ffffff',
+  filmGrain: 0,
+  glitch: 0,
+  muted: true,
+  loop: true,
+  syncToAudio: true,
+} as const
+
 export const TEXT_LAYER_DEFAULTS = {
   ...BASE_LAYER_DEFAULTS,
   name: 'Text',
@@ -421,7 +477,7 @@ export const TEXT_LAYER_DEFAULTS = {
   rotation: 0,
 } as const
 
-function resolveFit(partial?: Partial<ImageLayer>): ImageFitMode {
+function resolveFit(partial?: Partial<ImageLayer> | Partial<VideoLayer>): ImageFitMode {
   if (partial?.fit) return partial.fit
   if (partial && 'fullScreen' in partial && (partial as { fullScreen?: boolean }).fullScreen) {
     return 'cover'
@@ -601,6 +657,38 @@ export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
       position: [...IMAGE_LAYER_ANIMATION_DEFAULTS.position],
       rotation: [...IMAGE_LAYER_ANIMATION_DEFAULTS.rotation],
       opacity: [...IMAGE_LAYER_ANIMATION_DEFAULTS.opacity],
+    },
+  }
+}
+
+export function createVideoLayer(partial?: Partial<VideoLayer>): VideoLayer {
+  return {
+    id: partial?.id ?? crypto.randomUUID(),
+    name: clampLayerName(partial?.name ?? VIDEO_LAYER_DEFAULTS.name),
+    type: 'video',
+    visible: partial?.visible ?? VIDEO_LAYER_DEFAULTS.visible,
+    opacity: partial?.opacity ?? VIDEO_LAYER_DEFAULTS.opacity,
+    locked: partial?.locked ?? VIDEO_LAYER_DEFAULTS.locked,
+    videoUrl: partial?.videoUrl ?? null,
+    fit: resolveFit(partial),
+    scale: partial?.scale ?? VIDEO_LAYER_DEFAULTS.scale,
+    offsetX: partial?.offsetX ?? VIDEO_LAYER_DEFAULTS.offsetX,
+    offsetY: partial?.offsetY ?? VIDEO_LAYER_DEFAULTS.offsetY,
+    rotation: partial?.rotation ?? VIDEO_LAYER_DEFAULTS.rotation,
+    flipH: partial?.flipH ?? VIDEO_LAYER_DEFAULTS.flipH,
+    flipV: partial?.flipV ?? VIDEO_LAYER_DEFAULTS.flipV,
+    tint: partial?.tint ?? VIDEO_LAYER_DEFAULTS.tint,
+    filmGrain: normalizeFilmGrain(partial?.filmGrain, VIDEO_LAYER_DEFAULTS.filmGrain),
+    glitch: Math.min(0.01, Math.max(0, partial?.glitch ?? VIDEO_LAYER_DEFAULTS.glitch)),
+    muted: partial?.muted ?? VIDEO_LAYER_DEFAULTS.muted,
+    loop: partial?.loop ?? VIDEO_LAYER_DEFAULTS.loop,
+    syncToAudio: partial?.syncToAudio ?? VIDEO_LAYER_DEFAULTS.syncToAudio,
+    paramModulations: partial?.paramModulations,
+    audioAnimation: partial?.audioAnimation ?? {
+      scale: [...VIDEO_LAYER_ANIMATION_DEFAULTS.scale],
+      position: [...VIDEO_LAYER_ANIMATION_DEFAULTS.position],
+      rotation: [...VIDEO_LAYER_ANIMATION_DEFAULTS.rotation],
+      opacity: [...VIDEO_LAYER_ANIMATION_DEFAULTS.opacity],
     },
   }
 }
@@ -856,6 +944,11 @@ export function imageLayerFit(layer: ImageLayer): ImageFitMode {
   if (layer.fit) return layer.fit
   const legacy = layer as ImageLayer & { fullScreen?: boolean }
   return legacy.fullScreen ? 'cover' : 'contain'
+}
+
+export function videoLayerFit(layer: VideoLayer): ImageFitMode {
+  if (layer.fit) return layer.fit
+  return 'contain'
 }
 
 export function textLayerContentKey(layer: TextLayer): string {

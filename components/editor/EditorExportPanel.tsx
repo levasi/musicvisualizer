@@ -83,7 +83,10 @@ export function EditorExportPanel({
   const settingsDisabled = isBusy || !canExport
 
   return (
-    <Card className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none">
+    <Card
+      data-tour="export-panel"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none"
+    >
       <CardHeader className="shrink-0 space-y-0 border-b border-white/[0.08] px-4 py-3">
         <CardTitle className="text-sm font-semibold tracking-wide text-white">Export</CardTitle>
       </CardHeader>

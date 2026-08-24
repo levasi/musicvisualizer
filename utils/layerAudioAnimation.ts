@@ -12,7 +12,7 @@ import {
 } from '~/types/layers'
 
 export function resolveLayerAudioAnimation(layer: VisualizerLayer): Record<LayerAnimProperty, LayerAudioDrive[]> {
-  const defaults = layer.type === 'image'
+  const defaults = layer.type === 'image' || layer.type === 'video'
     ? IMAGE_LAYER_ANIMATION_DEFAULTS
     : TEXT_LAYER_ANIMATION_DEFAULTS
   const custom = layer.audioAnimation ?? {}
@@ -26,7 +26,7 @@ export function resolveLayerAudioAnimation(layer: VisualizerLayer): Record<Layer
 
 export function layerAudioAnimationAtDefaults(layer: VisualizerLayer): boolean {
   const a = resolveLayerAudioAnimation(layer)
-  const d = layer.type === 'image'
+  const d = layer.type === 'image' || layer.type === 'video'
     ? IMAGE_LAYER_ANIMATION_DEFAULTS
     : TEXT_LAYER_ANIMATION_DEFAULTS
   return LAYER_ANIM_PROPERTIES.every(
@@ -89,7 +89,7 @@ export function toggleLayerAnimDrive(
 }
 
 export function resetLayerAudioAnimation(layer: VisualizerLayer): LayerAudioAnimation {
-  const defaults = layer.type === 'image'
+  const defaults = layer.type === 'image' || layer.type === 'video'
     ? IMAGE_LAYER_ANIMATION_DEFAULTS
     : TEXT_LAYER_ANIMATION_DEFAULTS
   return {

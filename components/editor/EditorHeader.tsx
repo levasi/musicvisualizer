@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { AudioWaveform } from 'lucide-react'
+import { AudioWaveform, HelpCircle } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { ProjectMenu } from '@/components/visualizer/ProjectMenu'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 
@@ -38,6 +39,7 @@ interface EditorHeaderProps {
   isEditingGalleryTemplate?: boolean
   onSaveAsTemplate?: () => void
   onExportTemplateJson?: () => void
+  onStartTour?: () => void
 }
 
 export function EditorHeader({
@@ -70,6 +72,7 @@ export function EditorHeader({
   isEditingGalleryTemplate = false,
   onSaveAsTemplate,
   onExportTemplateJson,
+  onStartTour,
 }: EditorHeaderProps) {
   const showSaved =
     authLoaded &&
@@ -102,56 +105,77 @@ export function EditorHeader({
               {statusMessage}
             </span>
           ) : null}
-          <ProjectMenu
-            open={menuOpen}
-            onOpenChange={onOpenChange}
-            projectName={projectName}
-            projects={projects}
-            projectsLoading={projectsLoading}
-            busy={projectBusy}
-            currentProjectId={currentProjectId}
-            isDirty={isDirty}
-            saveAsMode={saveAsMode}
-            isLoggedIn={isLoggedIn}
-            authLoaded={authLoaded}
-            onRenameProject={onRenameProject}
-            onSetDraftName={onSetDraftName}
-            onSaveAs={onSaveAs}
-            onOpenProject={onOpenProject}
-            onDelete={onDelete}
-            onLogin={onLogin}
-            onCreateNew={onCreateNew}
-            onToggle={onToggleMenu}
-            isForkedBuiltinTemplate={isForkedBuiltinTemplate}
-            forkTemplateName={forkTemplateName}
-            onSaveAsTemplate={isAdmin ? onSaveAsTemplate : undefined}
-            onExportTemplateJson={isAdmin ? onExportTemplateJson : undefined}
-            triggerClassName="border-border bg-muted/30 text-foreground/80 hover:bg-accent hover:text-foreground"
-          />
+          <div data-tour="project-save" className="flex items-center gap-2 sm:gap-3">
+            <ProjectMenu
+              open={menuOpen}
+              onOpenChange={onOpenChange}
+              projectName={projectName}
+              projects={projects}
+              projectsLoading={projectsLoading}
+              busy={projectBusy}
+              currentProjectId={currentProjectId}
+              isDirty={isDirty}
+              saveAsMode={saveAsMode}
+              isLoggedIn={isLoggedIn}
+              authLoaded={authLoaded}
+              onRenameProject={onRenameProject}
+              onSetDraftName={onSetDraftName}
+              onSaveAs={onSaveAs}
+              onOpenProject={onOpenProject}
+              onDelete={onDelete}
+              onLogin={onLogin}
+              onCreateNew={onCreateNew}
+              onToggle={onToggleMenu}
+              isForkedBuiltinTemplate={isForkedBuiltinTemplate}
+              forkTemplateName={forkTemplateName}
+              onSaveAsTemplate={isAdmin ? onSaveAsTemplate : undefined}
+              onExportTemplateJson={isAdmin ? onExportTemplateJson : undefined}
+              triggerClassName="border-border bg-muted/30 text-foreground/80 hover:bg-accent hover:text-foreground"
+            />
 
-          {showSaved ? (
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-emerald-400/90 px-2">
-              <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
-              Saved
-            </span>
-          ) : isLoggedIn ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              appButton="editor-save"
-              className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-accent gap-1.5"
-              disabled={projectBusy || !studioReady}
-              onClick={onSave}
-            >
-              {isDirty && !projectBusy && studioReady && (
-                <span className="size-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden />
-              )}
-              {projectBusy ? 'Saving…' : !studioReady ? 'Loading…' : saveLabel}
-            </Button>
-          ) : null}
+            {showSaved ? (
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-emerald-400/90 px-2">
+                <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
+                Saved
+              </span>
+            ) : isLoggedIn ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                appButton="editor-save"
+                className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-accent gap-1.5"
+                disabled={projectBusy || !studioReady}
+                onClick={onSave}
+              >
+                {isDirty && !projectBusy && studioReady && (
+                  <span className="size-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden />
+                )}
+                {projectBusy ? 'Saving…' : !studioReady ? 'Loading…' : saveLabel}
+              </Button>
+            ) : null}
+          </div>
 
           <div className="hidden sm:flex items-center gap-2 pl-1">
+            {onStartTour ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    appButton="editor-tour-help"
+                    className="text-muted-foreground hover:text-foreground hover:bg-accent"
+                    aria-label="Take a tour"
+                    disabled={!studioReady}
+                    onClick={onStartTour}
+                  >
+                    <HelpCircle className="size-4" aria-hidden />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Take a tour</TooltipContent>
+              </Tooltip>
+            ) : null}
             <AuthNav
               variant="text-link"
               loginRedirect="/editor"

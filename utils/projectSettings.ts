@@ -1,5 +1,6 @@
 import {
   createImageLayer,
+  createVideoLayer,
   createTextLayer,
   createTimerLayer,
   createCircularBarsLayer,
@@ -8,6 +9,7 @@ import {
   createShaderLayer,
   createObject3DLayer,
   type ImageLayer,
+  type VideoLayer,
   type TextLayer,
   type TextLikeLayer,
   type TimerLayer,
@@ -71,6 +73,15 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
       ...createImageLayer(img),
       id: img.id,
       imageUrl: img.imageUrl ?? null,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'video') {
+    const video = layer as VideoLayer
+    return {
+      ...createVideoLayer(video),
+      id: video.id,
+      videoUrl: video.videoUrl ?? null,
       paramModulations,
     }
   }

@@ -6,6 +6,7 @@ import type {
   Text3DLayer,
   TextLayer,
   TimerLayer,
+  VideoLayer,
   VisualizerLayer,
 } from '@/types/layers'
 import {
@@ -16,7 +17,9 @@ import {
   TEXT3D_LAYER_DEFAULTS,
   TEXT_LAYER_DEFAULTS,
   TIMER_LAYER_DEFAULTS,
+  VIDEO_LAYER_DEFAULTS,
   imageLayerFit,
+  videoLayerFit,
 } from '@/types/layers'
 import {
   layerParamModulationsAtDefaults,
@@ -79,6 +82,28 @@ export function isLayerAtFactoryDefaults(layer: VisualizerLayer): boolean {
       && img.tint === IMAGE_LAYER_DEFAULTS.tint
       && img.filmGrain === IMAGE_LAYER_DEFAULTS.filmGrain
       && img.glitch === IMAGE_LAYER_DEFAULTS.glitch
+      && layerParamModulationsAtDefaults(layer)
+    )
+  }
+  if (layer.type === 'video') {
+    const video = layer as VideoLayer
+    return (
+      layer.visible === VIDEO_LAYER_DEFAULTS.visible
+      && layer.opacity === VIDEO_LAYER_DEFAULTS.opacity
+      && layer.locked === VIDEO_LAYER_DEFAULTS.locked
+      && videoLayerFit(video) === VIDEO_LAYER_DEFAULTS.fit
+      && video.scale === VIDEO_LAYER_DEFAULTS.scale
+      && video.offsetX === VIDEO_LAYER_DEFAULTS.offsetX
+      && video.offsetY === VIDEO_LAYER_DEFAULTS.offsetY
+      && video.rotation === VIDEO_LAYER_DEFAULTS.rotation
+      && video.flipH === VIDEO_LAYER_DEFAULTS.flipH
+      && video.flipV === VIDEO_LAYER_DEFAULTS.flipV
+      && video.tint === VIDEO_LAYER_DEFAULTS.tint
+      && video.filmGrain === VIDEO_LAYER_DEFAULTS.filmGrain
+      && video.glitch === VIDEO_LAYER_DEFAULTS.glitch
+      && video.muted === VIDEO_LAYER_DEFAULTS.muted
+      && video.loop === VIDEO_LAYER_DEFAULTS.loop
+      && video.syncToAudio === VIDEO_LAYER_DEFAULTS.syncToAudio
       && layerParamModulationsAtDefaults(layer)
     )
   }
@@ -260,6 +285,28 @@ function imageLayersMatch(a: ImageLayer, b: ImageLayer): boolean {
   )
 }
 
+function videoLayersMatch(a: VideoLayer, b: VideoLayer): boolean {
+  return (
+    a.visible === b.visible
+    && a.opacity === b.opacity
+    && a.locked === b.locked
+    && videoLayerFit(a) === videoLayerFit(b)
+    && a.scale === b.scale
+    && a.offsetX === b.offsetX
+    && a.offsetY === b.offsetY
+    && a.rotation === b.rotation
+    && a.flipH === b.flipH
+    && a.flipV === b.flipV
+    && a.tint === b.tint
+    && a.filmGrain === b.filmGrain
+    && a.glitch === b.glitch
+    && a.muted === b.muted
+    && a.loop === b.loop
+    && a.syncToAudio === b.syncToAudio
+    && paramModulationsMatchBaseline(a, b)
+  )
+}
+
 function textLayersMatch(a: TextLayer, b: TextLayer): boolean {
   return (
     a.visible === b.visible
@@ -422,6 +469,7 @@ function object3dLayersMatch(a: Object3DLayer, b: Object3DLayer): boolean {
 export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: VisualizerLayer): boolean {
   if (layer.type !== baseline.type) return false
   if (layer.type === 'image') return imageLayersMatch(layer as ImageLayer, baseline as ImageLayer)
+  if (layer.type === 'video') return videoLayersMatch(layer as VideoLayer, baseline as VideoLayer)
   if (layer.type === 'text') return textLayersMatch(layer as TextLayer, baseline as TextLayer)
   if (layer.type === 'timer') return timerLayersMatch(layer as TimerLayer, baseline as TimerLayer)
   if (layer.type === 'circularBars') {

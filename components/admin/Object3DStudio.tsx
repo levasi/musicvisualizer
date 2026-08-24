@@ -38,8 +38,8 @@ function blankTemplateData(source: Object3DSourceKind): Object3DTemplateData {
   const optionDefs =
     source === 'code'
       ? [
-          { name: 'color', optionType: 'color' as const, label: 'Color', defaultValue: '#66ccff' },
-        ]
+        { name: 'color', optionType: 'color' as const, label: 'Color', defaultValue: '#66ccff' },
+      ]
       : [...DEFAULT_OBJECT3D_OPTION_DEFS]
   return {
     source,
@@ -238,7 +238,7 @@ export function Object3DStudio() {
                         'flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted',
                         (selectedId === template.id ||
                           (!selectedId && template.builtin && name.startsWith(template.name))) &&
-                          'bg-muted',
+                        'bg-muted',
                       )}
                       onClick={() => loadTemplate(template)}
                     >

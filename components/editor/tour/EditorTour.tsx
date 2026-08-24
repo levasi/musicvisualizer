@@ -1,0 +1,281 @@
+'use client'
+
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import type { EditorSidebarTab } from '@/components/editor/EditorSidebar'
+import {
+  EDITOR_TOUR_STEPS,
+  type EditorTourPlacement,
+} from '@/components/editor/tour/editorTourSteps'
+
+const HIGHLIGHT_PAD = 8
+const CARD_GAP = 12
+const VIEW_PAD = 16
+
+interface TargetRect {
+  top: number
+  left: number
+  width: number
+  height: number
+}
+
+interface EditorTourProps {
+  open: boolean
+  sidebarTab: EditorSidebarTab
+  onSidebarTabChange: (tab: EditorSidebarTab) => void
+  onFinish: () => void
+}
+
+function clampCardPosition(left: number, top: number, cardW: number, cardH: number) {
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  return {
+    left: Math.min(Math.max(VIEW_PAD, left), Math.max(VIEW_PAD, vw - cardW - VIEW_PAD)),
+    top: Math.min(Math.max(VIEW_PAD, top), Math.max(VIEW_PAD, vh - cardH - VIEW_PAD)),
+  }
+}
+
+function fitsViewport(left: number, top: number, cardW: number, cardH: number) {
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  return (
+    left >= VIEW_PAD &&
+    top >= VIEW_PAD &&
+    left + cardW <= vw - VIEW_PAD &&
+    top + cardH <= vh - VIEW_PAD
+  )
+}
+
+function computeCardPosition(
+  placement: EditorTourPlacement,
+  target: TargetRect | null,
+  cardW: number,
+  cardH: number,
+): { top: number; left: number } {
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+
+  if (!target || placement === 'center') {
+    return clampCardPosition((vw - cardW) / 2, (vh - cardH) / 2, cardW, cardH)
+  }
+
+  const right = { left: target.left + target.width + CARD_GAP, top: target.top }
+  const left = { left: target.left - CARD_GAP - cardW, top: target.top }
+  const top = { left: target.left, top: target.top - CARD_GAP - cardH }
+  const bottom = { left: target.left, top: target.top + target.height + CARD_GAP }
+
+  const order =
+    placement === 'right'
+      ? [right, left, bottom, top]
+      : placement === 'left'
+        ? [left, right, bottom, top]
+        : placement === 'top'
+          ? [top, bottom, right, left]
+          : [bottom, top, right, left]
+
+  for (const pos of order) {
+    if (fitsViewport(pos.left, pos.top, cardW, cardH)) return pos
+  }
+
+  return clampCardPosition(order[0]!.left, order[0]!.top, cardW, cardH)
+}
+
+export function EditorTour({
+  open,
+  sidebarTab,
+  onSidebarTabChange,
+  onFinish,
+}: EditorTourProps) {
+  const [stepIndex, setStepIndex] = useState(0)
+  const [targetRect, setTargetRect] = useState<TargetRect | null>(null)
+  const [cardPos, setCardPos] = useState<{ top: number; left: number } | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const descId = useId()
+
+  const step = EDITOR_TOUR_STEPS[stepIndex]
+  const total = EDITOR_TOUR_STEPS.length
+  const isLast = stepIndex === total - 1
+
+  useEffect(() => {
+    if (open) setStepIndex(0)
+  }, [open])
+
+  const measureTarget = useCallback(() => {
+    if (!step?.selector) {
+      setTargetRect(null)
+      return
+    }
+    const el = document.querySelector(step.selector)
+    if (!(el instanceof HTMLElement)) {
+      setTargetRect(null)
+      return
+    }
+    const r = el.getBoundingClientRect()
+    setTargetRect({
+      top: r.top - HIGHLIGHT_PAD,
+      left: r.left - HIGHLIGHT_PAD,
+      width: r.width + HIGHLIGHT_PAD * 2,
+      height: r.height + HIGHLIGHT_PAD * 2,
+    })
+  }, [step])
+
+  useLayoutEffect(() => {
+    if (!open || !step) return
+    if (sidebarTab !== step.sidebarTab) {
+      onSidebarTabChange(step.sidebarTab)
+      return
+    }
+    measureTarget()
+  }, [open, step, sidebarTab, onSidebarTabChange, measureTarget])
+
+  useEffect(() => {
+    if (!open) return
+    const onResize = () => measureTarget()
+    window.addEventListener('resize', onResize)
+    document.addEventListener('scroll', onResize, true)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      document.removeEventListener('scroll', onResize, true)
+    }
+  }, [open, measureTarget])
+
+  useLayoutEffect(() => {
+    if (!open || !step) return
+    const card = cardRef.current
+    if (!card) return
+    const { width, height } = card.getBoundingClientRect()
+    setCardPos(computeCardPosition(step.placement, targetRect, width, height))
+  }, [open, step, targetRect, stepIndex])
+
+  useEffect(() => {
+    if (!open) return
+    cardRef.current?.focus()
+  }, [open, stepIndex])
+
+  const goNext = useCallback(() => {
+    if (stepIndex >= total - 1) {
+      onFinish()
+      return
+    }
+    setStepIndex((i) => i + 1)
+    setCardPos(null)
+  }, [onFinish, stepIndex, total])
+
+  const goBack = useCallback(() => {
+    setStepIndex((i) => Math.max(0, i - 1))
+    setCardPos(null)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onFinish()
+        return
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        goNext()
+        return
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        goBack()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, goNext, goBack, onFinish])
+
+  if (!open || !step) return null
+
+  const cardStyle: CSSProperties = {
+    top: cardPos?.top ?? 0,
+    left: cardPos?.left ?? 0,
+    visibility: cardPos ? 'visible' : 'hidden',
+  }
+
+  return (
+    <div className="fixed inset-0 z-[60] overflow-hidden" role="presentation">
+      <div className="absolute inset-0" aria-hidden />
+
+      {targetRect ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute rounded-lg ring-2 ring-primary/70"
+          style={{
+            top: targetRect.top,
+            left: targetRect.left,
+            width: targetRect.width,
+            height: targetRect.height,
+            boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.65)',
+          }}
+        />
+      ) : (
+        <div className="absolute inset-0 bg-black/65" aria-hidden />
+      )}
+
+      <div
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        tabIndex={-1}
+        className="absolute outline-none"
+        style={cardStyle}
+      >
+        <Card className="w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border bg-card shadow-xl">
+          <CardHeader className="gap-1 pb-2 pt-4">
+            <p className="text-xs text-muted-foreground">
+              {stepIndex + 1} / {total}
+            </p>
+            <CardTitle id={titleId} className="text-base">
+              {step.title}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p id={descId} className="text-sm leading-relaxed text-muted-foreground">
+              {step.body}
+            </p>
+          </CardContent>
+          <CardFooter className="justify-between gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              appButton="editor-tour-skip"
+              onClick={onFinish}
+            >
+              Skip
+            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                appButton="editor-tour-back"
+                disabled={stepIndex === 0}
+                onClick={goBack}
+              >
+                Back
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                appButton="editor-tour-next"
+                onClick={goNext}
+              >
+                {isLast ? 'Done' : 'Next'}
+              </Button>
+            </div>
+          </CardFooter>
+        </Card>
+      </div>
+    </div>
+  )
+}

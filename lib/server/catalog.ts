@@ -8,6 +8,7 @@ import type {
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
 import { ApiError } from '@/lib/server/api-error'
 import { deserializeProject, type ProjectRow } from '@/lib/server/projects'
+import { inlineSettingsAssets } from '@/utils/projectAssets'
 
 const DEFAULT_CATALOG_GRADIENT =
   'bg-gradient-to-br from-violet-900/80 via-indigo-950 to-[#050508]'
@@ -97,7 +98,7 @@ export function catalogMetaWithSettings(
   return {
     ...meta,
     preset: project.preset,
-    settings: project.settings,
+    settings: inlineSettingsAssets(project.settings, project.assets ?? {}),
   }
 }
 

@@ -6,6 +6,7 @@ import type { VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import type { VisualizerSettings } from '@/types/visualizer'
 import {
   createImageLayer,
+  createVideoLayer,
   createTextLayer,
   createTimerLayer,
   createCircularBarsLayer,
@@ -15,7 +16,9 @@ import {
   COLOR_LAYER_DEFAULTS,
   IMAGE_FIT_LABELS,
   IMAGE_LAYER_DEFAULTS,
+  VIDEO_LAYER_DEFAULTS,
   imageLayerFit,
+  videoLayerFit,
   LAYER_TYPE_LABELS,
   TEXT_LAYER_DEFAULTS,
   TEXT_TRANSFORM_LABELS,
@@ -24,6 +27,7 @@ import {
   OBJECT3D_LAYER_DEFAULTS,
   type ImageFitMode,
   type ImageLayer,
+  type VideoLayer,
   type LayerAudioAnimation,
   type TextAlign,
   type TextFontStyle,
@@ -101,7 +105,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { CircleDot, Box, FlaskConical, GripVertical, MoreVertical, Trash2, Lock, LockOpen } from 'lucide-react'
+import { CircleDot, Box, Film, FlaskConical, GripVertical, MoreVertical, Trash2, Lock, LockOpen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
@@ -332,6 +336,10 @@ function asImage(layer: VisualizerLayer): ImageLayer {
   return layer as ImageLayer
 }
 
+function asVideo(layer: VisualizerLayer): VideoLayer {
+  return layer as VideoLayer
+}
+
 function asText(layer: VisualizerLayer): TextLayer {
   return layer as TextLayer
 }
@@ -371,6 +379,7 @@ function layerLabel(layer: VisualizerLayer) {
 
 function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'image') return !!asImage(layer).imageUrl
+  if (layer.type === 'video') return !!asVideo(layer).videoUrl
   if (layer.type === 'text') return !!asText(layer).text.trim()
   if (layer.type === 'timer') return true
   if (layer.type === 'specific') return true
@@ -474,11 +483,14 @@ function LayersPanelInner({
   const isStudio = variant === 'studio'
   const baselineById = useMemo(() => buildLayerBaselineMap(baselineLayers), [baselineLayers])
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const videoInputRef = useRef<HTMLInputElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [isImageDragging, setIsImageDragging] = useState(false)
+  const [isVideoDragging, setIsVideoDragging] = useState(false)
   const [reorderDragId, setReorderDragId] = useState<string | null>(null)
   const [reorderDropIndex, setReorderDropIndex] = useState<number | null>(null)
   const [uploadTargetLayerId, setUploadTargetLayerId] = useState<string | null>(null)
+  const [videoUploadTargetLayerId, setVideoUploadTargetLayerId] = useState<string | null>(null)
   const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({})
   const [addLayerAfterIndex, setAddLayerAfterIndex] = useState<number | null>(null)
   const [shaderPickerAfterIndex, setShaderPickerAfterIndex] = useState<number | null>(null)
@@ -551,6 +563,29 @@ function LayersPanelInner({
         }
         return {
           layers: updateLayer(currentLayers, layerId, imagePatch) as VisualizerLayer[],
+          selectedLayerId: layerId,
+        }
+      })
+      onLayerImage({ layerId, url })
+    },
+    [onLayerImage, onUpdateSettings],
+  )
+
+  const applyVideoToLayer = useCallback(
+    (layerId: string, file: File) => {
+      const url = URL.createObjectURL(file)
+      registerImageBlobSource(url, file)
+      onUpdateSettings((prev) => {
+        const currentLayers = prev.layers ?? []
+        const existing = currentLayers.find((l) => l.id === layerId)
+        const videoPatch: Partial<VideoLayer> = { videoUrl: url }
+        if (existing?.type === 'video' && !layerHasContent(existing)) {
+          videoPatch.name = clampLayerName(file.name.replace(/\.[^.]+$/, '') || existing.name)
+          videoPatch.fit = VIDEO_LAYER_DEFAULTS.fit
+          videoPatch.scale = VIDEO_LAYER_DEFAULTS.scale
+        }
+        return {
+          layers: updateLayer(currentLayers, layerId, videoPatch) as VisualizerLayer[],
           selectedLayerId: layerId,
         }
       })
@@ -652,6 +687,29 @@ function LayersPanelInner({
           tint: IMAGE_LAYER_DEFAULTS.tint,
           filmGrain: IMAGE_LAYER_DEFAULTS.filmGrain,
           glitch: IMAGE_LAYER_DEFAULTS.glitch,
+          paramModulations: resetLayerParamModulations(layer),
+          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
+        })
+        return
+      }
+      if (layer.type === 'video') {
+        patchLayer(layer.id, {
+          visible: VIDEO_LAYER_DEFAULTS.visible,
+          opacity: VIDEO_LAYER_DEFAULTS.opacity,
+          locked: VIDEO_LAYER_DEFAULTS.locked,
+          fit: VIDEO_LAYER_DEFAULTS.fit,
+          scale: VIDEO_LAYER_DEFAULTS.scale,
+          offsetX: VIDEO_LAYER_DEFAULTS.offsetX,
+          offsetY: VIDEO_LAYER_DEFAULTS.offsetY,
+          rotation: VIDEO_LAYER_DEFAULTS.rotation,
+          flipH: VIDEO_LAYER_DEFAULTS.flipH,
+          flipV: VIDEO_LAYER_DEFAULTS.flipV,
+          tint: VIDEO_LAYER_DEFAULTS.tint,
+          filmGrain: VIDEO_LAYER_DEFAULTS.filmGrain,
+          glitch: VIDEO_LAYER_DEFAULTS.glitch,
+          muted: VIDEO_LAYER_DEFAULTS.muted,
+          loop: VIDEO_LAYER_DEFAULTS.loop,
+          syncToAudio: VIDEO_LAYER_DEFAULTS.syncToAudio,
           paramModulations: resetLayerParamModulations(layer),
           audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
@@ -821,6 +879,18 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertVideoLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createVideoLayer({
+        name: clampLayerName(`Video ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const insertTextLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createTextLayer({
@@ -900,6 +970,11 @@ function LayersPanelInner({
     insertImageLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertImageLayerAfter])
 
+  const handleAddVideoLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertVideoLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertVideoLayerAfter])
+
   const handleAddTextLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
     insertTextLayerAfter(addLayerAfterIndex)
@@ -961,6 +1036,11 @@ function LayersPanelInner({
     imageInputRef.current?.click()
   }, [])
 
+  const triggerVideoUpload = useCallback((layerId: string) => {
+    setVideoUploadTargetLayerId(layerId)
+    videoInputRef.current?.click()
+  }, [])
+
   const onImageSelect = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0]
@@ -973,21 +1053,55 @@ function LayersPanelInner({
     [applyImageToLayer, uploadTargetLayerId],
   )
 
+  const onVideoSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0]
+      e.target.value = ''
+      const layerId = videoUploadTargetLayerId
+      if (!file || !layerId) return
+      applyVideoToLayer(layerId, file)
+      setVideoUploadTargetLayerId(null)
+    },
+    [applyVideoToLayer, videoUploadTargetLayerId],
+  )
+
   const onDrop = useCallback(
     (e: React.DragEvent, layerId?: string) => {
       e.preventDefault()
       setIsImageDragging(false)
+      setIsVideoDragging(false)
       const file = e.dataTransfer?.files?.[0]
-      if (!file || !file.type.startsWith('image/')) return
+      if (!file) return
 
-      const targetId = layerId ?? uploadTargetLayerId ?? selectedId
+      const targetId = layerId ?? uploadTargetLayerId ?? videoUploadTargetLayerId ?? selectedId
       if (!targetId) return
+
+      const targetLayer = layers.find((l) => l.id === targetId)
+      if (file.type.startsWith('video/')) {
+        if (targetLayer && targetLayer.type !== 'video') return
+        patch({ selectedLayerId: targetId })
+        if (!isExpanded(targetId)) setExpanded(targetId, true)
+        applyVideoToLayer(targetId, file)
+        return
+      }
+      if (!file.type.startsWith('image/')) return
+      if (targetLayer && targetLayer.type !== 'image') return
 
       patch({ selectedLayerId: targetId })
       if (!isExpanded(targetId)) setExpanded(targetId, true)
       applyImageToLayer(targetId, file)
     },
-    [applyImageToLayer, isExpanded, patch, selectedId, setExpanded, uploadTargetLayerId],
+    [
+      applyImageToLayer,
+      applyVideoToLayer,
+      isExpanded,
+      layers,
+      patch,
+      selectedId,
+      setExpanded,
+      uploadTargetLayerId,
+      videoUploadTargetLayerId,
+    ],
   )
 
   useEffect(() => {
@@ -1046,6 +1160,7 @@ function LayersPanelInner({
 
   return (
     <Card
+      data-tour={isStudio ? 'layers-panel' : undefined}
       className={cn(
         'studio-panel flex flex-col gap-0 py-0 min-h-0',
         isStudio
@@ -1084,6 +1199,7 @@ function LayersPanelInner({
           if (!open) closeAddLayerDialog()
         }}
         onSelectImage={handleAddImageLayer}
+        onSelectVideo={handleAddVideoLayer}
         onSelectText={handleAddTextLayer}
         onSelectTimer={handleAddTimerLayer}
         onSelectCircularBars={handleAddCircularBarsLayer}
@@ -1116,10 +1232,18 @@ function LayersPanelInner({
         className="hidden"
         onChange={onImageSelect}
       />
+      <input
+        ref={videoInputRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={onVideoSelect}
+      />
 
       <div ref={scrollContainerRef} className="studio-sidebar-scroll min-h-0 flex-1 overflow-y-auto">
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
+          const video = layer.type === 'video' ? asVideo(layer) : null
           const text = layer.type === 'text' ? asText(layer) : null
           const timer = layer.type === 'timer' ? asTimer(layer) : null
           const specific = layer.type === 'specific' ? asSpecific(layer) : null
@@ -1227,6 +1351,23 @@ function LayersPanelInner({
                     <span className="w-7 h-7 rounded overflow-hidden shrink-0 border border-border bg-muted">
                       <img src={img.imageUrl} alt="" className="w-full h-full object-cover" />
                     </span>
+                  ) : layer.type === 'video' && video?.videoUrl ? (
+                    <span className="w-7 h-7 rounded overflow-hidden shrink-0 border border-border bg-muted relative">
+                      <video
+                        src={video.videoUrl}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                        <Film className="size-3 text-white" aria-hidden />
+                      </span>
+                    </span>
+                  ) : layer.type === 'video' ? (
+                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
+                      <Film className="size-3.5 opacity-70" aria-hidden />
+                    </span>
                   ) : layer.type === 'text' ? (
                     <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-semibold text-foreground">
                       Aa
@@ -1287,7 +1428,9 @@ function LayersPanelInner({
                                   ? 'Color fill'
                                   : layer.type === 'text3d' || layer.type === 'object3d'
                                     ? 'Empty 3D text'
-                                    : 'No image'}
+                                    : layer.type === 'video'
+                                      ? 'No video'
+                                      : 'No image'}
                     </span>
                   </span>
                 </span>
@@ -1341,7 +1484,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'image' && img && (
                 <div
                   className={cn(
-                    'p-3 border-t',
+                    'px-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -1659,10 +1802,331 @@ function LayersPanelInner({
                 </div>
               )}
 
+              {expanded && layer.type === 'video' && video && (
+                <div
+                  className={cn(
+                    'px-3 border-t',
+                    isStudio
+                      ? 'bg-[#141418]/80 border-white/[0.06]'
+                      : 'bg-muted/50 border-border',
+                  )}
+                  onDragOver={(e) => {
+                    if (!e.dataTransfer.types.includes('Files')) return
+                    e.preventDefault()
+                    setIsVideoDragging(true)
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.dataTransfer.types.includes('Files')) return
+                    e.preventDefault()
+                    setIsVideoDragging(false)
+                  }}
+                  onDrop={(e) => onDrop(e, layer.id)}
+                >
+                  <div className={layerOptionsSectionClassName}>
+                    <p className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                      Video
+                    </p>
+                    <div
+                      className={[
+                        'rounded-lg border border-dashed transition-colors overflow-hidden',
+                        isVideoDragging
+                          ? 'border-primary/50 bg-primary/5'
+                          : 'border-border bg-muted/30',
+                      ].join(' ')}
+                    >
+                      {video.videoUrl ? (
+                        <div className="relative max-h-36 bg-muted">
+                          <video
+                            src={video.videoUrl}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="w-full max-h-36 object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center gap-2 p-4 min-h-[5rem]">
+                          <p className="text-sm text-muted-foreground text-center">
+                            Upload a video to show it on the canvas
+                          </p>
+                        </div>
+                      )}
+                      <div className={cn('p-2 border-t flex gap-2', isStudio ? 'border-white/[0.06]' : 'border-border')}>
+                        <Button
+                          type="button"
+                          variant={isStudio ? 'cta' : 'default'}
+                          appButton="layer-video-upload"
+                          className="flex-1 text-sm"
+                          onClick={() => triggerVideoUpload(layer.id)}
+                        >
+                          {video.videoUrl ? 'Replace video' : 'Upload video'}
+                        </Button>
+                        {video.videoUrl && (
+                          <Button
+                            type="button"
+                            variant={isStudio ? 'onDark' : 'ghost'}
+                            size="sm"
+                            appButton="layer-video-remove"
+                            className="px-3"
+                            onClick={() => patchLayer(layer.id, { videoUrl: null })}
+                          >
+                            Remove
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {video.videoUrl && (
+                    <>
+                      <LayerOptionsSeparator studio={isStudio} />
+
+                      <div className={layerOptionsSectionClassName}>
+                        <div className="space-y-2">
+                          {([
+                            ['muted', 'Mute video audio'] as const,
+                            ['loop', 'Loop'] as const,
+                            ['syncToAudio', 'Sync to track time'] as const,
+                          ]).map(([key, label]) => (
+                            <div key={key} className="flex items-center justify-between gap-2 w-full">
+                              <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                                <Checkbox
+                                  checked={video[key]}
+                                  onCheckedChange={(checked) =>
+                                    patchLayer(layer.id, { [key]: checked === true })
+                                  }
+                                />
+                                {label}
+                              </Label>
+                              <button
+                                type="button"
+                                className={layerFieldResetBtnClass}
+                                title="Reset to default"
+                                disabled={video[key] === resetValue((entry) => asVideo(entry)[key], VIDEO_LAYER_DEFAULTS[key])}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  patchLayer(layer.id, {
+                                    [key]: resetValue(
+                                      (entry) => asVideo(entry)[key],
+                                      VIDEO_LAYER_DEFAULTS[key],
+                                    ),
+                                  })
+                                }}
+                              >
+                                ↺
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <LayerOptionsSeparator studio={isStudio} />
+
+                      <div className={layerOptionsSectionClassName}>
+                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                          <span className="flex items-center justify-between gap-2 w-full">
+                            <span>Fit</span>
+                            <button
+                              type="button"
+                              className={layerFieldResetBtnClass}
+                              title="Reset to default"
+                              disabled={videoLayerFit(video) === resetValue((entry) => videoLayerFit(asVideo(entry)), VIDEO_LAYER_DEFAULTS.fit)}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                patchLayer(layer.id, { fit: resetValue((entry) => videoLayerFit(asVideo(entry)), VIDEO_LAYER_DEFAULTS.fit) })
+                              }}
+                            >
+                              ↺
+                            </button>
+                          </span>
+                          <Select
+                            value={videoLayerFit(video)}
+                            onValueChange={(fit) =>
+                              patchLayer(layer.id, { fit: fit as ImageFitMode })
+                            }
+                          >
+                            <SelectTrigger className="w-full normal-case tracking-normal">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {Object.entries(IMAGE_FIT_LABELS).map(([mode, label]) => (
+                                <SelectItem key={mode} value={mode}>
+                                  {label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground -mt-2">
+                          {videoLayerFit(video) === 'cover'
+                            ? 'Fills the preview edge to edge (may crop edges)'
+                            : 'Shows the full video with correct aspect ratio'}
+                        </p>
+                      </div>
+
+                      <LayerOptionsSeparator studio={isStudio} />
+
+                      <div className={layerOptionsDivideStackClassName(isStudio)}>
+                        <LayerParamWithAnimation
+                          label={videoLayerFit(video) === 'cover' ? 'Zoom' : 'Scale'}
+                          layer={layer}
+                          layerType="video"
+                          paramKey="scale"
+                          frequencyBands={frequencyBands}
+                          value={video.scale}
+                          defaultValue={resetValue((entry) => asVideo(entry).scale, VIDEO_LAYER_DEFAULTS.scale)}
+                          min={0.25}
+                          max={2}
+                          step={0.05}
+                          format={formatScaleValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          baselineLayer={layerBaseline}
+                          onValueChange={(scale) => patchLayer(layer.id, { scale })}
+                          onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                        />
+
+                        {(['offsetX', 'offsetY'] as const).map((paramKey) => (
+                          <LayerParamWithAnimation
+                            key={paramKey}
+                            label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
+                            layer={layer}
+                            layerType="video"
+                            paramKey={paramKey}
+                            frequencyBands={frequencyBands}
+                            value={video[paramKey]}
+                            defaultValue={resetValue((entry) => asVideo(entry)[paramKey], VIDEO_LAYER_DEFAULTS[paramKey])}
+                            min={-1}
+                            max={1}
+                            step={0.01}
+                            format={formatOffsetValue}
+                            resetBtnClass={layerFieldResetBtnClass}
+                            baselineLayer={layerBaseline}
+                            onValueChange={(value) => patchLayer(layer.id, { [paramKey]: value })}
+                            onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                          />
+                        ))}
+
+                        <LayerParamWithAnimation
+                          label="Rotation"
+                          layer={layer}
+                          layerType="video"
+                          paramKey="rotation"
+                          frequencyBands={frequencyBands}
+                          value={video.rotation}
+                          defaultValue={resetValue((entry) => asVideo(entry).rotation, VIDEO_LAYER_DEFAULTS.rotation)}
+                          min={0}
+                          max={360}
+                          step={1}
+                          format={formatRotationValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          baselineLayer={layerBaseline}
+                          onValueChange={(rotation) => patchLayer(layer.id, { rotation })}
+                          onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                        />
+                      </div>
+
+                      <LayerOptionsSeparator studio={isStudio} />
+
+                      <div className={layerOptionsSectionClassName}>
+                        <div className="space-y-2">
+                          {(['flipH', 'flipV'] as const).map((flipKey) => (
+                            <div key={flipKey} className="flex items-center justify-between gap-2 w-full">
+                              <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                                <Checkbox
+                                  checked={video[flipKey]}
+                                  onCheckedChange={(checked) =>
+                                    patchLayer(layer.id, { [flipKey]: checked === true })
+                                  }
+                                />
+                                {flipKey === 'flipH' ? 'Flip horizontal' : 'Flip vertical'}
+                              </Label>
+                              <button
+                                type="button"
+                                className={layerFieldResetBtnClass}
+                                title="Reset to default"
+                                disabled={video[flipKey] === resetValue((entry) => asVideo(entry)[flipKey], VIDEO_LAYER_DEFAULTS[flipKey])}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  patchLayer(layer.id, {
+                                    [flipKey]: resetValue(
+                                      (entry) => asVideo(entry)[flipKey],
+                                      VIDEO_LAYER_DEFAULTS[flipKey],
+                                    ),
+                                  })
+                                }}
+                              >
+                                ↺
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                          <span className="flex items-center justify-between gap-2 w-full">
+                            <span>Tint</span>
+                            <button
+                              type="button"
+                              className={layerFieldResetBtnClass}
+                              title="Reset to default"
+                              disabled={video.tint === resetValue((entry) => asVideo(entry).tint, VIDEO_LAYER_DEFAULTS.tint)}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                patchLayer(layer.id, {
+                                  tint: resetValue((entry) => asVideo(entry).tint, VIDEO_LAYER_DEFAULTS.tint),
+                                })
+                              }}
+                            >
+                              ↺
+                            </button>
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+                              value={toColorInputValue(video.tint, '#ffffff')}
+                              onChange={(e) => patchLayer(layer.id, { tint: e.target.value })}
+                            />
+                            <Input
+                              type="text"
+                              className="flex-1 font-mono text-xs normal-case tracking-normal"
+                              value={video.tint}
+                              onChange={(e) => patchLayer(layer.id, { tint: e.target.value })}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <LayerOptionsSeparator studio={isStudio} />
+
+                  <div className={layerOptionsSectionClassName}>
+                    <LayerParamWithAnimation
+                      label="Opacity"
+                      layer={layer}
+                      layerType="video"
+                      paramKey="opacity"
+                      frequencyBands={frequencyBands}
+                      value={layer.opacity}
+                      defaultValue={resetValue((entry) => asVideo(entry).opacity, VIDEO_LAYER_DEFAULTS.opacity)}
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      format={formatOpacityValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      baselineLayer={layerBaseline}
+                      onValueChange={(opacity) => patchLayer(layer.id, { opacity })}
+                      onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                    />
+                  </div>
+
+                </div>
+              )}
+
               {expanded && layer.type === 'text' && text && (
                 <div
                   className={cn(
-                    'p-3 border-t',
+                    'px-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -2070,7 +2534,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'timer' && timer && (
                 <div
                   className={cn(
-                    'p-3 border-t',
+                    'px-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -2435,7 +2899,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'specific' && specific && (
                 <div
                   className={cn(
-                    'p-3 border-t',
+                    'px-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -2452,7 +2916,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'circularBars' && circularBars && (
                 <div
                   className={cn(
-                    'p-3 border-t',
+                    'px-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -2477,7 +2941,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'color' && color && (
                 <div
                   className={cn(
-                    'p-3 border-t',
+                    'px-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -2502,7 +2966,7 @@ function LayersPanelInner({
               {expanded && object3d && (layer.type === 'object3d' || layer.type === 'text3d') && (
                 <div
                   className={cn(
-                    'p-3 border-t',
+                    'px-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',
@@ -2540,7 +3004,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'shader' && shader && (
                 <div
                   className={cn(
-                    'p-3 border-t',
+                    'px-3 border-t',
                     isStudio
                       ? 'bg-[#141418]/80 border-white/[0.06]'
                       : 'bg-muted/50 border-border',

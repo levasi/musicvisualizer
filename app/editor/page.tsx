@@ -24,12 +24,14 @@ import { EditorCanvasTools, EditorCanvasRightTools } from '@/components/editor/E
 import { EditorPlaybackChrome } from '@/components/editor/EditorPlaybackChrome'
 import { EditorProjectLoader } from '@/components/editor/EditorProjectLoader'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
+import { EditorTour } from '@/components/editor/tour/EditorTour'
 import { useVisualizerSettings, type VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
 import { useMobileDetection } from '@/lib/hooks/useMobileDetection'
 import { useSpectrumPanelVisible } from '@/lib/hooks/useSpectrumPanelVisible'
 import { useThirdsGridVisible } from '@/lib/hooks/useThirdsGridVisible'
 import { useLayerSnapEnabled } from '@/lib/hooks/useLayerSnapEnabled'
+import { useEditorTourSeen } from '@/lib/hooks/useEditorTourSeen'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { cn } from '@/lib/utils'
 
@@ -221,6 +223,32 @@ function DesktopEditor() {
     },
   })
 
+  const { seen: hasSeenTour, markSeen: markTourSeen } = useEditorTourSeen()
+  const [tourOpen, setTourOpen] = useState(false)
+  const [tourSession, setTourSession] = useState(0)
+  const autoStartedTourRef = useRef(false)
+
+  useEffect(() => {
+    if (!studioReady || hasSeenTour || autoStartedTourRef.current) return
+    const timeoutId = window.setTimeout(() => {
+      autoStartedTourRef.current = true
+      setTourOpen(true)
+    }, 400)
+    return () => window.clearTimeout(timeoutId)
+  }, [studioReady, hasSeenTour])
+
+  const startTour = useCallback(() => {
+    autoStartedTourRef.current = true
+    setTourSession((n) => n + 1)
+    setTourOpen(true)
+  }, [])
+
+  const finishTour = useCallback(() => {
+    setTourOpen(false)
+    markTourSeen()
+    setSidebarTab('layers')
+  }, [markTourSeen])
+
   const onFileSelect = useCallback(async (file: File) => {
     setHasAudio(true)
     setIsDefaultAudio(false)
@@ -333,6 +361,7 @@ function DesktopEditor() {
           onOpenProject={(id) => void openProject(id)}
           onDelete={(event) => void removeProject(event.id, event.name)}
           onLogin={goToLogin}
+          onStartTour={startTour}
         />
 
         <ExportTemplateDialog
@@ -383,7 +412,10 @@ function DesktopEditor() {
           </EditorSidebar>
 
           <section className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
-            <div className="studio-canvas-frame flex-[1.4] min-h-0 flex flex-col overflow-hidden">
+            <div
+              data-tour="canvas"
+              className="studio-canvas-frame flex-[1.4] min-h-0 flex flex-col overflow-hidden"
+            >
               <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
                 <EditorCanvasTools
                   value={settings.aspectRatio}
@@ -436,6 +468,14 @@ function DesktopEditor() {
           </section>
         </main>
       </div>
+
+      <EditorTour
+        key={tourSession}
+        open={tourOpen}
+        sidebarTab={sidebarTab}
+        onSidebarTabChange={setSidebarTab}
+        onFinish={finishTour}
+      />
     </div>
   )
 }

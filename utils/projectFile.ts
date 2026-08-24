@@ -4,7 +4,7 @@ import {
   type ProjectAudio,
 } from '~/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
-import type { ImageLayer } from '~/types/layers'
+import type { ImageLayer, VideoLayer } from '~/types/layers'
 import {
   base64ToBlob,
   blobToBase64,
@@ -17,22 +17,37 @@ import { normalizeVisualizerSettings } from '~/utils/projectSettings'
 
 const MAX_AUDIO_BYTES = 80 * 1024 * 1024
 
-function assertLayerImagesEmbedded(
+function assertLayerMediaEmbedded(
   settings: VisualizerSettings,
   assets: Record<string, import('~/types/project').ProjectAsset>,
 ) {
   for (const layer of settings.layers ?? []) {
-    if (layer.type !== 'image') continue
-    const img = layer as ImageLayer
-    if (!img.imageUrl) continue
-    if (!isProjectAssetRef(img.imageUrl)) {
-      throw new Error(
-        `Image layer “${layer.name}” was not embedded. Re-upload the image and save again.`,
-      )
+    if (layer.type === 'image') {
+      const img = layer as ImageLayer
+      if (!img.imageUrl) continue
+      if (!isProjectAssetRef(img.imageUrl)) {
+        throw new Error(
+          `Image layer “${layer.name}” was not embedded. Re-upload the image and save again.`,
+        )
+      }
+      const assetId = img.imageUrl.slice('asset://'.length)
+      if (!assets[assetId]?.dataBase64) {
+        throw new Error(`Image layer “${layer.name}” is missing embedded data.`)
+      }
+      continue
     }
-    const assetId = img.imageUrl.slice('asset://'.length)
-    if (!assets[assetId]?.dataBase64) {
-      throw new Error(`Image layer “${layer.name}” is missing embedded data.`)
+    if (layer.type === 'video') {
+      const video = layer as VideoLayer
+      if (!video.videoUrl) continue
+      if (!isProjectAssetRef(video.videoUrl)) {
+        throw new Error(
+          `Video layer “${layer.name}” was not embedded. Re-upload the video and save again.`,
+        )
+      }
+      const assetId = video.videoUrl.slice('asset://'.length)
+      if (!assets[assetId]?.dataBase64) {
+        throw new Error(`Video layer “${layer.name}” is missing embedded data.`)
+      }
     }
   }
 }
@@ -46,7 +61,7 @@ export async function buildProjectFile(params: {
 }): Promise<MusicVisualizerProject> {
   const normalized = normalizeVisualizerSettings(params.settings)
   const { settings, assets } = await serializeSettingsAssets(normalized)
-  assertLayerImagesEmbedded(settings, assets)
+  assertLayerMediaEmbedded(settings, assets)
 
   let audio: ProjectAudio | null = null
   if (params.audioBlob && params.audioBlob.size > 0) {

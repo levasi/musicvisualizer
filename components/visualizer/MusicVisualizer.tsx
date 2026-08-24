@@ -21,7 +21,7 @@ import type {
   VisualizerSettings,
 } from '@/types/visualizer'
 import { isCinematicPreset } from '@/types/visualizer'
-import type { ImageLayer } from '@/types/layers'
+import type { ImageLayer, VideoLayer } from '@/types/layers'
 import { updateLayer } from '@/utils/layers'
 import { createEmptyReactive } from '@/utils/audioAnalysis'
 import type { MusicVisualizerProject } from '@/types/project'
@@ -222,9 +222,15 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         pixiRef.current?.loadImage(settings.backgroundImage)
       }
       for (const layer of settings.layers ?? []) {
-        if (layer.type !== 'image') continue
-        const url = (layer as ImageLayer).imageUrl
-        if (url) pixiRef.current?.loadImage(url, layer.id)
+        if (layer.type === 'image') {
+          const url = (layer as ImageLayer).imageUrl
+          if (url) pixiRef.current?.loadImage(url, layer.id)
+          continue
+        }
+        if (layer.type === 'video') {
+          const url = (layer as VideoLayer).videoUrl
+          if (url) pixiRef.current?.loadImage(url, layer.id)
+        }
       }
     }, [settings.backgroundImage, settings.layers, useWebGL])
 

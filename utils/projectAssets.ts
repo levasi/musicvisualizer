@@ -1,5 +1,5 @@
 import type { ProjectAsset } from '~/types/project'
-import type { ImageLayer, VisualizerLayer } from '~/types/layers'
+import type { ImageLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
 import type { VisualizerSettings } from '~/types/visualizer'
 import { getImageBlobSource, registerImageBlobSource } from '~/utils/layerImageBlobStore'
 import { cloneVisualizerSettings } from '~/utils/settingsClone'
@@ -42,6 +42,40 @@ export function base64ToBlob(asset: ProjectAsset): Blob {
 
 export function assetToObjectUrl(asset: ProjectAsset): string {
   return URL.createObjectURL(base64ToBlob(asset))
+}
+
+export function assetToDataUrl(asset: ProjectAsset): string {
+  const mime = asset.mime?.trim() || 'application/octet-stream'
+  return `data:${mime};base64,${asset.dataBase64}`
+}
+
+function mapSettingsUrls(
+  settings: VisualizerSettings,
+  resolve: (url: string | null) => string | null,
+): VisualizerSettings {
+  const next = cloneVisualizerSettings(settings)
+  next.backgroundImage = resolve(next.backgroundImage)
+  next.artworkImage = resolve(next.artworkImage)
+  next.layers = (next.layers ?? []).map((layer): VisualizerLayer => {
+    if (layer.type === 'image') {
+      return { ...layer, imageUrl: resolve(layer.imageUrl) }
+    }
+    if (layer.type === 'video') {
+      return { ...layer, videoUrl: resolve(layer.videoUrl) }
+    }
+    return layer
+  })
+  return next
+}
+
+function resolveAssetUrl(
+  url: string | null,
+  assets: Record<string, ProjectAsset>,
+  toUrl: (asset: ProjectAsset) => string,
+): string | null {
+  if (!url || !isProjectAssetRef(url)) return url
+  const asset = assets[url.slice(PROJECT_ASSET_PREFIX.length)]
+  return asset ? toUrl(asset) : null
 }
 
 export async function fetchUrlAsBlob(url: string): Promise<Blob> {
@@ -127,12 +161,21 @@ export async function serializeSettingsAssets(
 
   next.layers = await Promise.all(
     (next.layers ?? []).map(async (layer) => {
-      if (layer.type !== 'image') return layer
-      const img = layer as ImageLayer
-      return {
-        ...img,
-        imageUrl: await embedUrl(img.imageUrl, assets, `${layer.name || 'layer'}.png`),
+      if (layer.type === 'image') {
+        const img = layer as ImageLayer
+        return {
+          ...img,
+          imageUrl: await embedUrl(img.imageUrl, assets, `${layer.name || 'layer'}.png`),
+        }
       }
+      if (layer.type === 'video') {
+        const video = layer as VideoLayer
+        return {
+          ...video,
+          videoUrl: await embedUrl(video.videoUrl, assets, `${layer.name || 'layer'}.mp4`),
+        }
+      }
+      return layer
     }),
   )
 
@@ -143,22 +186,19 @@ export function resolveSettingsAssets(
   settings: VisualizerSettings,
   assets: Record<string, ProjectAsset>,
 ): VisualizerSettings {
-  const resolve = (url: string | null): string | null => {
-    if (!url || !isProjectAssetRef(url)) return url
-    const id = url.slice(PROJECT_ASSET_PREFIX.length)
-    const asset = assets[id]
-    if (!asset) return null
-    const blobUrl = assetToObjectUrl(asset)
-    registerImageBlobSource(blobUrl, base64ToBlob(asset))
-    return blobUrl
-  }
+  return mapSettingsUrls(settings, (url) =>
+    resolveAssetUrl(url, assets, (asset) => {
+      const blobUrl = assetToObjectUrl(asset)
+      registerImageBlobSource(blobUrl, base64ToBlob(asset))
+      return blobUrl
+    }),
+  )
+}
 
-  const next = cloneVisualizerSettings(settings)
-  next.backgroundImage = resolve(next.backgroundImage)
-  next.artworkImage = resolve(next.artworkImage)
-  next.layers = (next.layers ?? []).map((layer): VisualizerLayer => {
-    if (layer.type !== 'image') return layer
-    return { ...layer, imageUrl: resolve(layer.imageUrl) }
-  })
-  return next
+/** JSON-safe hydration for listing previews (no blob: URLs). */
+export function inlineSettingsAssets(
+  settings: VisualizerSettings,
+  assets: Record<string, ProjectAsset>,
+): VisualizerSettings {
+  return mapSettingsUrls(settings, (url) => resolveAssetUrl(url, assets, assetToDataUrl))
 }

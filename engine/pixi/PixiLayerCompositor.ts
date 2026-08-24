@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VisualizerLayer } from '~/types/layers'
-import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey } from '~/types/layers'
+import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
+import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey, videoLayerFit } from '~/types/layers'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import type { ShaderPreset } from '~/types/shaderPreset'
 import { migrateText3DLayerToObject3D } from '~/utils/object3dResolve'
@@ -17,6 +17,7 @@ import {
 import { computeTextPlaneSize, referenceViewportHeight } from '~/utils/textLayerFit'
 import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
+import { loadPixiVideoSource } from '~/utils/loadPixiVideoSource'
 import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
 import { resolveShaderUniformValues } from '~/utils/shaderUniformModulation'
 import { hexToPixiTint } from '~/utils/pixiColor'
@@ -47,7 +48,7 @@ export interface PixiCompositorContext {
 interface LayerSpriteEntry {
   sprite: Sprite
   layerId: string
-  kind: 'image' | 'text' | 'timer' | 'color'
+  kind: 'image' | 'video' | 'text' | 'timer' | 'color'
   contentKey: string | null
   texture: Texture | null
   assetKey: string | null
@@ -55,6 +56,7 @@ interface LayerSpriteEntry {
   sourceHeight: number
   fitWidth: number
   fitHeight: number
+  video?: HTMLVideoElement | null
   imageFilters?: ImageLayerFilterBundle
   pointerDownHandler?: (event: FederatedPointerEvent) => void
 }
@@ -95,6 +97,8 @@ export class PixiLayerCompositor {
   private layerSelectionEnabled = false
   private onLayerSelect?: (layerId: string | null) => void
   private disposed = false
+  private lastAudioTime = 0
+  private audioSeemsPlaying = false
 
   constructor(root: Container) {
     this.root = root
@@ -298,6 +302,7 @@ export class PixiLayerCompositor {
       layer.type === 'text'
       || layer.type === 'timer'
       || layer.type === 'image'
+      || layer.type === 'video'
       || layer.type === 'circularBars'
       || layer.type === 'color'
       || layer.type === 'text3d'
@@ -336,6 +341,12 @@ export class PixiLayerCompositor {
   /** Detach sprite texture without destroying Assets-managed sources. */
   private releaseEntryTexture(entry: LayerSpriteEntry) {
     entry.sprite.texture = Texture.EMPTY
+    if (entry.video) {
+      entry.video.pause()
+      entry.video.removeAttribute('src')
+      entry.video.load()
+      entry.video = null
+    }
     if (entry.assetKey) {
       entry.texture = null
       entry.assetKey = null
@@ -346,9 +357,9 @@ export class PixiLayerCompositor {
   }
 
   private createSpriteEntry(
-    layer: ImageLayer | TextLikeLayer | ColorLayer,
+    layer: ImageLayer | VideoLayer | TextLikeLayer | ColorLayer,
     stackIndex: number,
-    kind: 'image' | 'text' | 'timer' | 'color',
+    kind: 'image' | 'video' | 'text' | 'timer' | 'color',
   ): LayerSpriteEntry {
     const sprite = new Sprite()
     sprite.anchor.set(0.5)
@@ -366,7 +377,8 @@ export class PixiLayerCompositor {
       sourceHeight: 1,
       fitWidth: 1,
       fitHeight: 1,
-      imageFilters: kind === 'image' ? createImageLayerFilterBundle() : undefined,
+      video: null,
+      imageFilters: kind === 'image' || kind === 'video' ? createImageLayerFilterBundle() : undefined,
     }
     this.layerSprites.set(layer.id, entry)
     if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
@@ -523,6 +535,7 @@ export class PixiLayerCompositor {
     if (layer.type === 'specific') return false
     if (layer.type === 'circularBars') return true
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
+    if (layer.type === 'video') return !!(layer as VideoLayer).videoUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
     if (layer.type === 'timer') return true
     if (layer.type === 'color') return true
@@ -665,6 +678,14 @@ export class PixiLayerCompositor {
         } else if (entry.contentKey !== img.imageUrl) {
           void this.loadImageTexture(layer.id, img.imageUrl!, ctx)
         }
+      } else if (layer.type === 'video') {
+        const video = layer as VideoLayer
+        if (!entry) {
+          entry = this.createSpriteEntry(video, stackIndex, 'video')
+          void this.loadVideoTexture(layer.id, video, ctx)
+        } else if (entry.contentKey !== video.videoUrl) {
+          void this.loadVideoTexture(layer.id, video, ctx)
+        }
       } else if (layer.type === 'text') {
         const text = layer as TextLayer
         const key = textLayerContentKey(text)
@@ -709,7 +730,7 @@ export class PixiLayerCompositor {
 
   private applyTransform(
     entry: LayerSpriteEntry,
-    layer: ImageLayer | TextLikeLayer | ColorLayer,
+    layer: ImageLayer | VideoLayer | TextLikeLayer | ColorLayer,
     ctx: PixiCompositorContext,
     flipH = false,
     flipV = false,
@@ -735,7 +756,7 @@ export class PixiLayerCompositor {
     const sy = (entry.fitHeight / texH) * scaleMul * (flipV ? -1 : 1)
     entry.sprite.scale.set(sx, sy)
 
-    if (layer.type === 'image') {
+    if (layer.type === 'image' || layer.type === 'video') {
       entry.sprite.tint = hexToPixiTint(tint)
     } else {
       entry.sprite.tint = 0xffffff
@@ -819,9 +840,15 @@ export class PixiLayerCompositor {
       height = maxY - minY
     }
 
-    if (entry.kind === 'image') {
+    if (entry.kind === 'image' || entry.kind === 'video') {
       const layer = ctx.settings.layers?.find((l) => l.id === entry.layerId)
-      if (layer?.type === 'image' && imageLayerFit(layer) === 'cover') {
+      const fit =
+        layer?.type === 'image'
+          ? imageLayerFit(layer)
+          : layer?.type === 'video'
+            ? videoLayerFit(layer)
+            : null
+      if (fit === 'cover') {
         const viewW = ctx.size.width
         const viewH = ctx.size.height
         const overflows =
@@ -848,6 +875,43 @@ export class PixiLayerCompositor {
 
     const view = pixelView(ctx.size)
     const fit = imageLayerFit(layer)
+
+    if (fit === 'cover') {
+      const cover = computeCoverPlaneSize(
+        entry.sourceWidth,
+        entry.sourceHeight,
+        view,
+        layer.scale ?? 1,
+      )
+      entry.fitWidth = cover.width
+      entry.fitHeight = cover.height
+    } else {
+      const contain = computeContainPlaneSize(
+        entry.sourceWidth,
+        entry.sourceHeight,
+        view,
+        layer.scale ?? 1,
+      )
+      entry.fitWidth = contain.width
+      entry.fitHeight = contain.height
+    }
+
+    entry.sprite.alpha = layer.opacity
+    this.applyTransform(
+      entry,
+      layer,
+      ctx,
+      layer.flipH,
+      layer.flipV,
+      layer.tint || '#ffffff',
+    )
+  }
+
+  private fitVideoLayer(entry: LayerSpriteEntry, layer: VideoLayer, ctx: PixiCompositorContext) {
+    if (!entry.texture) return
+
+    const view = pixelView(ctx.size)
+    const fit = videoLayerFit(layer)
 
     if (fit === 'cover') {
       const cover = computeCoverPlaneSize(
@@ -974,6 +1038,88 @@ export class PixiLayerCompositor {
     }
   }
 
+  private async loadVideoTexture(layerId: string, layer: VideoLayer, ctx: PixiCompositorContext) {
+    const entry = this.layerSprites.get(layerId)
+    const url = layer.videoUrl
+    if (!entry || !url || entry.contentKey === url) return
+
+    entry.contentKey = url
+
+    try {
+      const { texture, width, height, video } = await loadPixiVideoSource(url, {
+        muted: layer.muted,
+        loop: layer.loop,
+      })
+      if (entry.contentKey !== url) {
+        video.pause()
+        video.removeAttribute('src')
+        video.load()
+        texture.destroy(true)
+        return
+      }
+
+      if (entry.texture) this.releaseEntryTexture(entry)
+
+      entry.texture = texture
+      entry.assetKey = null
+      entry.video = video
+      entry.sprite.texture = texture
+      entry.sourceWidth = width
+      entry.sourceHeight = height
+
+      const ctxNow = this.lastCtx ?? ctx
+      const live = ctxNow.settings.layers?.find((l) => l.id === layerId) as VideoLayer | undefined
+      if (live) {
+        if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
+        this.fitVideoLayer(entry, live, ctxNow)
+        this.syncVideoPlayback(entry, live, ctxNow.audio.time)
+      }
+    } catch {
+      if (entry.contentKey === url) entry.contentKey = null
+    }
+  }
+
+  private syncVideoPlayback(entry: LayerSpriteEntry, layer: VideoLayer, audioTime: number) {
+    const video = entry.video
+    if (!video) return
+
+    video.muted = layer.muted
+    video.defaultMuted = layer.muted
+    video.loop = layer.loop
+
+    const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0
+    let targetTime = Math.max(0, audioTime)
+    if (duration > 0) {
+      if (layer.loop) {
+        targetTime = targetTime % duration
+      } else {
+        targetTime = Math.min(targetTime, duration)
+      }
+    }
+
+    if (layer.syncToAudio) {
+      if (Math.abs(video.currentTime - targetTime) > 0.25) {
+        try {
+          video.currentTime = targetTime
+        } catch {
+          /* seek may fail before metadata */
+        }
+      }
+      if (this.audioSeemsPlaying && layer.visible) {
+        if (video.paused) void video.play().catch(() => {})
+      } else if (!video.paused) {
+        video.pause()
+      }
+      return
+    }
+
+    if (layer.visible) {
+      if (video.paused) void video.play().catch(() => {})
+    } else if (!video.paused) {
+      video.pause()
+    }
+  }
+
   private applyTextTexture(layerId: string, layer: TextLayer, ctx: PixiCompositorContext) {
     const entry = this.layerSprites.get(layerId)
     if (!entry) return
@@ -1056,6 +1202,8 @@ export class PixiLayerCompositor {
       if (!layer || !entry.texture) continue
       if (layer.type === 'image') {
         this.fitImageLayer(entry, layer as ImageLayer, ctx)
+      } else if (layer.type === 'video') {
+        this.fitVideoLayer(entry, layer as VideoLayer, ctx)
       } else if (layer.type === 'text') {
         this.fitTextLayer(entry, layer as TextLayer, ctx)
       } else if (layer.type === 'timer') {
@@ -1090,6 +1238,24 @@ export class PixiLayerCompositor {
           ctx.audio,
           ctx.settings.intensity,
         )
+      } else if (layer.type === 'video') {
+        const video = layer as VideoLayer
+        const preview = this.textTransform.getDragPreview(layer.id)
+        const effective = preview ? { ...video, ...preview } : video
+        if (entry.texture) {
+          this.fitVideoLayer(entry, effective, ctx)
+        } else {
+          this.applyTransform(entry, effective, ctx, effective.flipH, effective.flipV, effective.tint || '#ffffff')
+        }
+        syncImageLayerSpriteFilters(
+          entry.sprite,
+          effective,
+          entry.imageFilters,
+          ctx.audio.time,
+          ctx.audio,
+          ctx.settings.intensity,
+        )
+        this.syncVideoPlayback(entry, effective, ctx.audio.time)
       } else if (layer.type === 'text') {
         const text = layer as TextLayer
         const preview = this.textTransform.getDragPreview(layer.id)
@@ -1137,7 +1303,7 @@ export class PixiLayerCompositor {
       const entry = this.layerSprites.get(layer.id)
       if (!entry) continue
 
-      let transformLayer = layer as ImageLayer | TextLikeLayer | ColorLayer
+      let transformLayer = layer as ImageLayer | VideoLayer | TextLikeLayer | ColorLayer
       if (this.layerSelectionEnabled) {
         const preview = this.textTransform.getDragPreview(layer.id)
         if (preview) {
@@ -1156,10 +1322,19 @@ export class PixiLayerCompositor {
         this.bandHitStore,
       )
 
-      const flipH = layer.type === 'image' ? (layer as ImageLayer).flipH : false
-      const flipV = layer.type === 'image' ? (layer as ImageLayer).flipV : false
+      const flipH =
+        layer.type === 'image' || layer.type === 'video'
+          ? (layer as ImageLayer | VideoLayer).flipH
+          : false
+      const flipV =
+        layer.type === 'image' || layer.type === 'video'
+          ? (layer as ImageLayer | VideoLayer).flipV
+          : false
       const scaleMul = deltas.scaleMul * deltas.fontSizeMul
-      const tint = layer.type === 'image' ? (layer as ImageLayer).tint || '#ffffff' : '#ffffff'
+      const tint =
+        layer.type === 'image' || layer.type === 'video'
+          ? (layer as ImageLayer | VideoLayer).tint || '#ffffff'
+          : '#ffffff'
 
       this.applyTransform(
         entry,
@@ -1381,6 +1556,10 @@ export class PixiLayerCompositor {
   update(ctx: PixiCompositorContext, dt: number) {
     if (this.disposed) return
     this.lastCtx = ctx
+    const audioTime = ctx.audio.time
+    this.audioSeemsPlaying = Math.abs(audioTime - this.lastAudioTime) > 0.0005
+    this.lastAudioTime = audioTime
+
     const layers = ctx.settings.layers ?? []
     const structSig = this.layerStructureSignatureOf(layers)
     const vpKey = `${ctx.size.width}x${ctx.size.height}`
@@ -1432,6 +1611,10 @@ export class PixiLayerCompositor {
         if (l.type === 'image') {
           const img = l as ImageLayer
           return `${l.id}:image:${l.visible}:${img.imageUrl ?? ''}`
+        }
+        if (l.type === 'video') {
+          const video = l as VideoLayer
+          return `${l.id}:video:${l.visible}:${video.videoUrl ?? ''}`
         }
         if (l.type === 'timer') {
           return `${l.id}:timer:${l.visible}`
