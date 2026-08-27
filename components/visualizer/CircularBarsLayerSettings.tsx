@@ -46,7 +46,7 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex items-center justify-between gap-2 w-full">
         <span>{label}</span>
         <button
@@ -123,7 +123,7 @@ export function CircularBarsLayerSettings({
   return (
     <div>
       <div className={layerOptionsSectionClassName}>
-        <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Style</Label>
+        <Label className="studio-section-label">Style</Label>
         <Select
           value={layer.style === 'concentric' ? 'glow' : layer.style}
           onValueChange={(value) => {
@@ -164,8 +164,8 @@ export function CircularBarsLayerSettings({
       <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerParamGroupClassName, 'py-3')}>
-        <span className="flex items-center justify-between gap-2 w-full text-[10px] uppercase tracking-wider text-muted-foreground">
-          <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">
+        <span className="flex items-center justify-between gap-2 w-full studio-section-label">
+          <Label className="studio-section-label">
             Frequency range
           </Label>
           <button
@@ -215,7 +215,7 @@ export function CircularBarsLayerSettings({
             ['rotationSpeed', 'Spin speed', -20, 20, 0.5, (v: number) => `${v.toFixed(1)}°/s`],
           ] as const
         ).map(([key, label, min, max, step, format]) => (
-          <div key={key} className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+          <div key={key} className="flex flex-col gap-1 studio-section-label">
             <span className="flex items-center justify-between gap-2 w-full">
               <span>{label}</span>
               <button
@@ -242,7 +242,7 @@ export function CircularBarsLayerSettings({
           </div>
         ))}
 
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-1 studio-section-label">
           <span className="flex items-center justify-between gap-2 w-full">
             <span>Bar rings</span>
             <button

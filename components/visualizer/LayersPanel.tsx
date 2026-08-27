@@ -84,6 +84,7 @@ import {
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
   layerParamGroupClassName,
+  studioLayerOptionsSurfaceClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -111,7 +112,7 @@ import { appBtn } from '@/utils/appButton'
 
 const layerFieldResetBtnClass = cn(
   appBtn('layer-field-reset'),
-  'shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-primary hover:text-primary hover:bg-primary/15 transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:text-muted-foreground disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
+  'shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-primary hover:text-primary hover:bg-primary/15 transition-colors disabled:opacity-40 disabled:pointer-events-none disabled:text-muted-foreground disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
 )
 
 const BEFORE_FIRST_LAYER_INDEX = -1
@@ -186,7 +187,7 @@ function TextStyleColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex items-center justify-between gap-2 w-full">
         <span>{label}</span>
         <button
@@ -243,7 +244,7 @@ function TextStyleRangeField({
   onChange: (value: number) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex items-center justify-between gap-2 w-full">
         <span>{label}</span>
         <button
@@ -281,7 +282,7 @@ function TextStyleFontFamilyField({
   const selectValue = resolveFontSelectValue(TEXT_LAYER_FONT_OPTIONS, value)
 
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex items-center justify-between gap-2 w-full">
         <span>{label}</span>
         <button
@@ -1152,10 +1153,7 @@ function LayersPanelInner({
   }, [layerIdSignature, layers.length])
 
   const sectionHeaderClass = cn(
-    'w-full flex items-center justify-between p-4 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer gap-2',
-    isStudio
-      ? 'text-white/45 hover:bg-white/[0.04]'
-      : 'text-muted-foreground hover:bg-accent',
+    'w-full flex items-center justify-between p-4 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer gap-2 text-muted-foreground hover:bg-accent',
   )
 
   return (
@@ -1164,18 +1162,17 @@ function LayersPanelInner({
       className={cn(
         'studio-panel flex flex-col gap-0 py-0 min-h-0',
         isStudio
-          ? 'min-h-0 flex-1 overflow-hidden bg-transparent border-0 shadow-none rounded-none text-white'
+          ? 'min-h-0 flex-1 overflow-hidden bg-transparent border-0 shadow-none rounded-none text-foreground'
           : 'min-h-0 flex-1 bg-card border-border',
         className,
       )}
     >
       <CardHeader
         className={cn(
-          'relative z-20 px-4 py-3 shrink-0 flex flex-row items-center justify-between space-y-0',
-          isStudio ? 'border-b border-white/[0.08]' : 'border-b border-border',
+          'relative z-20 px-4 py-3 shrink-0 flex flex-row items-center justify-between space-y-0 border-b border-border',
         )}
       >
-        <CardTitle className={cn('text-sm font-semibold tracking-wide', isStudio && 'text-white')}>
+        <CardTitle className="text-sm font-semibold tracking-wide text-foreground">
           Layers
         </CardTitle>
         <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 justify-center pointer-events-none">
@@ -1263,8 +1260,7 @@ function LayersPanelInner({
               key={layer.id}
               data-layer-id={layer.id}
               className={cn(
-                'relative overflow-visible transition-opacity',
-                isStudio ? 'border-b border-white/[0.06]' : 'border-b border-border',
+                'relative overflow-visible transition-opacity border-b border-border',
                 selectedId === layer.id && 'layer-accordion--active',
                 reorderDragId === layer.id && 'opacity-45',
                 reorderDropIndex === index &&
@@ -1284,11 +1280,7 @@ function LayersPanelInner({
                 tabIndex={0}
                 className={cn(
                   sectionHeaderClass,
-                  selectedId === layer.id
-                    ? isStudio
-                      ? 'bg-primary/15 text-white'
-                      : 'bg-primary/10 text-foreground'
-                    : '',
+                  selectedId === layer.id ? 'bg-primary/10 text-foreground' : '',
                 )}
                 onClick={() => toggleAccordion(layer.id)}
                 onKeyDown={(e) => {
@@ -1413,7 +1405,7 @@ function LayersPanelInner({
                       value={layer.name}
                       onCommit={(name) => patchLayer(layer.id, { name })}
                     />
-                    <span className="block text-[10px] text-white/80 normal-case tracking-normal">
+                    <span className="block text-xs text-muted-foreground normal-case tracking-normal font-medium">
                       {layerHasContent(layer)
                         ? layerLabel(layer)
                         : layer.type === 'text'
@@ -1448,13 +1440,10 @@ function LayersPanelInner({
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        variant={isStudio ? 'onDark' : 'ghost'}
+                        variant="ghost"
                         size="icon-sm"
                         appButton="layer-actions-menu"
-                        className={cn(
-                          'shrink-0 text-muted-foreground hover:text-foreground',
-                          isStudio && 'hover:bg-white/10',
-                        )}
+                        className="shrink-0 text-muted-foreground hover:text-foreground"
                         title="Layer actions"
                         aria-label="Layer actions"
                         onClick={(e) => e.stopPropagation()}
@@ -1485,9 +1474,7 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                   onDragOver={(e) => {
                     if (!e.dataTransfer.types.includes('Files')) return
@@ -1502,7 +1489,7 @@ function LayersPanelInner({
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
                   <div className={layerOptionsSectionClassName}>
-                    <p className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <p className="flex flex-col gap-1 studio-section-label">
                       Image
                     </p>
                     <div
@@ -1528,7 +1515,7 @@ function LayersPanelInner({
                           </p>
                         </div>
                       )}
-                      <div className={cn('p-2 border-t flex gap-2', isStudio ? 'border-white/[0.06]' : 'border-border')}>
+                      <div className="p-2 border-t flex gap-2 border-border">
                         <Button
                           type="button"
                           variant={isStudio ? 'cta' : 'default'}
@@ -1541,7 +1528,7 @@ function LayersPanelInner({
                         {img.imageUrl && (
                           <Button
                             type="button"
-                            variant={isStudio ? 'onDark' : 'ghost'}
+                            variant="ghost"
                             size="sm"
                             appButton="layer-image-remove"
                             className="px-3"
@@ -1559,7 +1546,7 @@ function LayersPanelInner({
                       <LayerOptionsSeparator studio={isStudio} />
 
                       <div className={layerOptionsSectionClassName}>
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <div className="flex flex-col gap-1 studio-section-label">
                           <span className="flex items-center justify-between gap-2 w-full">
                             <span>Fit</span>
                             <button
@@ -1593,7 +1580,7 @@ function LayersPanelInner({
                             </SelectContent>
                           </Select>
                         </div>
-                        <p className="text-[10px] text-muted-foreground -mt-2">
+                        <p className="text-xs text-muted-foreground -mt-2">
                           {imageLayerFit(img) === 'cover'
                             ? 'Fills the preview edge to edge (may crop edges)'
                             : 'Shows the full image with correct aspect ratio'}
@@ -1697,7 +1684,7 @@ function LayersPanelInner({
                           ))}
                         </div>
 
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <div className="flex flex-col gap-1 studio-section-label">
                           <span className="flex items-center justify-between gap-2 w-full">
                             <span>Tint</span>
                             <button
@@ -1736,7 +1723,7 @@ function LayersPanelInner({
                         <div className={layerOptionsDivideStackClassName(isStudio)}>
                           {(['filmGrain', 'glitch'] as const).map((effectKey) => (
                             <div key={effectKey} className={layerParamGroupClassName}>
-                              <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                              <div className="flex flex-col gap-1 studio-section-label">
                                 <span className="flex items-center justify-between gap-2 w-full">
                                   <span>{effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}</span>
                                   <button
@@ -1806,9 +1793,7 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                   onDragOver={(e) => {
                     if (!e.dataTransfer.types.includes('Files')) return
@@ -1823,7 +1808,7 @@ function LayersPanelInner({
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
                   <div className={layerOptionsSectionClassName}>
-                    <p className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <p className="flex flex-col gap-1 studio-section-label">
                       Video
                     </p>
                     <div
@@ -1851,7 +1836,7 @@ function LayersPanelInner({
                           </p>
                         </div>
                       )}
-                      <div className={cn('p-2 border-t flex gap-2', isStudio ? 'border-white/[0.06]' : 'border-border')}>
+                      <div className="p-2 border-t flex gap-2 border-border">
                         <Button
                           type="button"
                           variant={isStudio ? 'cta' : 'default'}
@@ -1864,7 +1849,7 @@ function LayersPanelInner({
                         {video.videoUrl && (
                           <Button
                             type="button"
-                            variant={isStudio ? 'onDark' : 'ghost'}
+                            variant="ghost"
                             size="sm"
                             appButton="layer-video-remove"
                             className="px-3"
@@ -1923,7 +1908,7 @@ function LayersPanelInner({
                       <LayerOptionsSeparator studio={isStudio} />
 
                       <div className={layerOptionsSectionClassName}>
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <div className="flex flex-col gap-1 studio-section-label">
                           <span className="flex items-center justify-between gap-2 w-full">
                             <span>Fit</span>
                             <button
@@ -1957,7 +1942,7 @@ function LayersPanelInner({
                             </SelectContent>
                           </Select>
                         </div>
-                        <p className="text-[10px] text-muted-foreground -mt-2">
+                        <p className="text-xs text-muted-foreground -mt-2">
                           {videoLayerFit(video) === 'cover'
                             ? 'Fills the preview edge to edge (may crop edges)'
                             : 'Shows the full video with correct aspect ratio'}
@@ -2061,7 +2046,7 @@ function LayersPanelInner({
                           ))}
                         </div>
 
-                        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <div className="flex flex-col gap-1 studio-section-label">
                           <span className="flex items-center justify-between gap-2 w-full">
                             <span>Tint</span>
                             <button
@@ -2127,13 +2112,11 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Text</span>
                         <button
@@ -2163,7 +2146,7 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Color</span>
                         <button
@@ -2201,7 +2184,7 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Align</span>
                         <button
@@ -2248,7 +2231,7 @@ function LayersPanelInner({
                       onChange={(fontFamily) => patchLayer(layer.id, { fontFamily })}
                     />
 
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Weight</span>
                         <button
@@ -2319,7 +2302,7 @@ function LayersPanelInner({
                       resetBtnClass={layerFieldResetBtnClass}
                       onChange={(lineHeight) => patchLayer(layer.id, { lineHeight })}
                     />
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Transform</span>
                         <button
@@ -2360,7 +2343,7 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Outline</p>
+                    <p className="studio-section-label">Outline</p>
                     <TextStyleRangeField
                       label="Outline width"
                       value={text.strokeWidth}
@@ -2535,9 +2518,7 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <div className={layerOptionsSectionClassName}>
@@ -2545,7 +2526,7 @@ function LayersPanelInner({
                       Displays live track time as minutes:seconds while audio plays.
                     </p>
 
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span>Idle placeholder</span>
                       <Input
                         type="text"
@@ -2560,7 +2541,7 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span>Color</span>
                       <div className="flex items-center gap-2">
                         <input
@@ -2582,7 +2563,7 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span>Align</span>
                       <Select
                         value={timer.textAlign}
@@ -2613,7 +2594,7 @@ function LayersPanelInner({
                       onChange={(fontFamily) => patchLayer(layer.id, { fontFamily })}
                     />
 
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Weight</span>
                         <button
@@ -2684,7 +2665,7 @@ function LayersPanelInner({
                       resetBtnClass={layerFieldResetBtnClass}
                       onChange={(lineHeight) => patchLayer(layer.id, { lineHeight })}
                     />
-                    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-col gap-1 studio-section-label">
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span>Transform</span>
                         <button
@@ -2725,7 +2706,7 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Outline</p>
+                    <p className="studio-section-label">Outline</p>
                     <TextStyleRangeField
                       label="Outline width"
                       value={timer.strokeWidth}
@@ -2900,9 +2881,7 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <SpecificLayerSettings
@@ -2917,9 +2896,7 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <CircularBarsLayerSettings
@@ -2942,9 +2919,7 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <ColorLayerSettings
@@ -2967,9 +2942,7 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <Object3DLayerSettings
@@ -3005,9 +2978,7 @@ function LayersPanelInner({
                 <div
                   className={cn(
                     'px-3 border-t',
-                    isStudio
-                      ? 'bg-[#141418]/80 border-white/[0.06]'
-                      : 'bg-muted/50 border-border',
+                    studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <ShaderLayerSettings

@@ -40,7 +40,7 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex items-center justify-between gap-2 w-full">
         <span>{label}</span>
         <button
@@ -125,7 +125,7 @@ export function Text3DLayerSettings({
   return (
     <div>
       <div className={layerOptionsSectionClassName}>
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-1 studio-section-label">
           <span className="flex items-center justify-between gap-2 w-full">
             <span>Text</span>
             <button
@@ -153,7 +153,7 @@ export function Text3DLayerSettings({
       <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-1 studio-section-label">
           <span>Font</span>
           <Select
             value={layer.fontId}
@@ -169,7 +169,7 @@ export function Text3DLayerSettings({
             </SelectContent>
           </Select>
         </div>
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-1 studio-section-label">
           <span>Weight</span>
           <Select
             value={layer.fontWeight}
@@ -196,7 +196,7 @@ export function Text3DLayerSettings({
           resetBtnClass={layerFieldResetBtnClass}
           onChange={(color) => onPatch({ color })}
         />
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-1 studio-section-label">
           <span>Shading</span>
           <Select
             value={layer.shadingStyle}
@@ -253,7 +253,7 @@ export function Text3DLayerSettings({
             ['curveSegments', 'Curve smoothness', 2, 24, 1, (v: number) => String(Math.round(v))],
           ] as const
         ).map(([key, label, min, max, step, format]) => (
-          <div key={key} className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+          <div key={key} className="flex flex-col gap-1 studio-section-label">
             <span className="flex items-center justify-between gap-2 w-full">
               <span>{label}</span>
               <button
@@ -284,7 +284,7 @@ export function Text3DLayerSettings({
       <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-        <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-1 studio-section-label">
           <span className="flex items-center justify-between gap-2 w-full">
             <span>Perspective</span>
             <button

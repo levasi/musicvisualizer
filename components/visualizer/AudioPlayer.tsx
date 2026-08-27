@@ -394,7 +394,7 @@ export function AudioPlayer({
       <div className="flex items-center gap-3 min-w-0">
         {fileName ? (
           <p
-            className="text-[10px] uppercase tracking-wider text-muted-foreground truncate shrink-0 max-w-[32%] sm:max-w-[40%]"
+            className="studio-section-label truncate shrink-0 max-w-[32%] sm:max-w-[40%]"
             title={fileName}
           >
             {fileName}

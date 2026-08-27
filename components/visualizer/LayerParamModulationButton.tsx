@@ -66,7 +66,7 @@ function formatModFrequency(value: number) {
 }
 
 const modFieldClassName =
-  'flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground'
+  'flex flex-col gap-1 studio-section-label'
 
 const modSectionClassName = 'flex flex-col gap-3'
 
@@ -234,7 +234,7 @@ export function LayerParamModulationButton({
                 clipRule="evenodd"
               />
             </svg>
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground truncate">
+            <span className="studio-section-label truncate">
               {LAYER_PARAM_LABELS[paramKey]} animation
             </span>
             {isActive && (
@@ -246,7 +246,7 @@ export function LayerParamModulationButton({
             variant="ghost"
             size="icon-sm"
             appButton="layer-param-mod-reset"
-            className="shrink-0 text-primary hover:text-primary hover:bg-primary/15 disabled:opacity-25 disabled:text-muted-foreground disabled:hover:bg-transparent"
+            className="shrink-0 text-primary hover:text-primary hover:bg-primary/15 disabled:opacity-40 disabled:text-muted-foreground disabled:hover:bg-transparent"
             title="Reset animation"
             disabled={!isActive}
             onClick={(e) => {
@@ -277,9 +277,9 @@ export function LayerParamModulationButton({
               </Label>
 
               <div className="flex flex-col gap-1.5">
-                <p className="text-[10px] text-muted-foreground/80">Audio triggers</p>
+                <p className="text-xs text-muted-foreground">Audio triggers</p>
                 {frequencyBands.length === 0 ? (
-                  <p className="text-[10px] text-muted-foreground leading-snug">
+                  <p className="text-xs text-muted-foreground leading-snug">
                     Add bands on the frequency spectrum graph first.
                   </p>
                 ) : (
@@ -376,7 +376,7 @@ export function LayerParamModulationButton({
                 />
                 Timed animation (no audio)
               </Label>
-              <p className="text-[10px] text-muted-foreground/80 leading-snug -mt-1">
+              <p className="text-xs text-muted-foreground leading-snug -mt-1">
                 Loops over time — useful for motion without music or alongside audio.
               </p>
 

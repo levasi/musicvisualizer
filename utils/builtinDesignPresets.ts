@@ -31,7 +31,7 @@ export const BUILTIN_DESIGN_PRESETS: DesignTokenPreset[] = [
     secondary: '#1a1428',
     'secondary-foreground': '#f5e8ff',
     muted: '#141020',
-    'muted-foreground': '#a78bb8',
+    'muted-foreground': '#d4c0e8',
     accent: '#221a32',
     'accent-foreground': '#fce7f3',
     ring: '#00f5ff',

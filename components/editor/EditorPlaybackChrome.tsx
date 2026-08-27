@@ -6,6 +6,7 @@ import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisuali
 import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
 import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
+import { useTheme } from '@/lib/providers/theme-provider'
 
 interface EditorPlaybackChromeProps {
   visualizerRef: RefObject<MusicVisualizerHandle | null>
@@ -38,6 +39,7 @@ export function EditorPlaybackChrome({
   getFrame,
 }: EditorPlaybackChromeProps) {
   const live = useVisualizerPoll(visualizerRef)
+  const { appearance } = useTheme()
   if (!live) return null
 
   return (
@@ -74,7 +76,7 @@ export function EditorPlaybackChrome({
       {spectrumVisible ? (
         <div className="studio-chrome-scroll min-h-0 flex-1 overflow-y-auto">
           <AudioFrequencyGraph
-            theme="dark"
+            theme={appearance}
             getFrame={getFrame}
             frequencyBands={frequencyBands}
             onFrequencyBandsChange={onFrequencyBandsChange}

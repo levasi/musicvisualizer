@@ -6,6 +6,7 @@ import { AuthNav } from '@/components/auth/AuthNav'
 import { ProjectMenu } from '@/components/visualizer/ProjectMenu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { EditorThemeDropdown } from '@/components/editor/EditorThemeDropdown'
 import { cn } from '@/lib/utils'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 
@@ -157,6 +158,7 @@ export function EditorHeader({
           </div>
 
           <div className="hidden sm:flex items-center gap-2 pl-1">
+            <EditorThemeDropdown />
             {onStartTour ? (
               <Tooltip>
                 <TooltipTrigger asChild>

@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { SignJWT, jwtVerify } from 'jose'
 import type { NextResponse } from 'next/server'
 import type { AuthUser } from '@/types/auth'
+import { parseAccountThemeId } from '@/utils/accountThemes'
 import { getAuthSecret } from './api-error'
 import { getDatabase, USER_SELECT, type UserRow } from './database'
 
@@ -68,6 +69,7 @@ export function rowToAuthUser(row: UserRow): AuthUser {
     name: row.name,
     picture: row.picture,
     createdAt: row.created_at,
+    theme: parseAccountThemeId(row.theme),
   }
 }
 
@@ -91,6 +93,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       name: null,
       picture: null,
       createdAt: new Date().toISOString(),
+      theme: null,
     }
   }
 

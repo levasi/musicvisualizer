@@ -109,7 +109,7 @@ export const DEFAULT_DARK_TOKENS: DesignTokens = {
   secondary: '#1f1f26',
   'secondary-foreground': '#f4f4f5',
   muted: '#1a1a20',
-  'muted-foreground': '#a1a1aa',
+  'muted-foreground': '#c4c4cc',
   accent: '#25252d',
   'accent-foreground': '#f4f4f5',
   destructive: 'oklch(0.704 0.191 22.216)',

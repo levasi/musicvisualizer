@@ -44,7 +44,7 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex items-center justify-between gap-2 w-full">
         <span>{label}</span>
         <button
@@ -124,7 +124,7 @@ function ColorRangeField({
   onChange: (value: number) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex items-center justify-between gap-2 w-full">
         <span>{label}</span>
         <button
@@ -179,7 +179,7 @@ export function ColorLayerSettings({
   return (
     <div>
       <div className={layerOptionsSectionClassName}>
-        <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Fill</Label>
+        <Label className="studio-section-label">Fill</Label>
         <Select
           value={layer.fillType}
           onValueChange={(value) => onPatch({ fillType: value as ColorFillType })}
@@ -342,7 +342,7 @@ export function ColorLayerSettings({
       <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Border</p>
+        <p className="studio-section-label">Border</p>
         <ColorRangeField
           label="Border width"
           value={layer.borderWidth}
@@ -379,7 +379,7 @@ export function ColorLayerSettings({
       <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Effects</p>
+        <p className="studio-section-label">Effects</p>
         <ColorRangeField
           label="Blur"
           value={layer.blur}

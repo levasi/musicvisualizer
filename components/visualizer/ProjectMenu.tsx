@@ -249,7 +249,7 @@ export function ProjectMenu({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-3 py-2 border-b border-border">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Project</p>
+            <p className="studio-section-label">Project</p>
             {!authLoaded && (
               <p className="text-[10px] text-muted-foreground mt-1">Checking account…</p>
             )}
@@ -270,7 +270,7 @@ export function ProjectMenu({
           </div>
 
           <div className="px-3 py-2.5 border-b border-border">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Name</p>
+            <p className="studio-section-label mb-2">Name</p>
             {isEditingDraft || editingKey === currentProjectId ? (
               <div className="flex items-center gap-1.5">
                 {renderEditControls('text-sm w-48 max-w-full', 'w-4 h-4')}
@@ -367,7 +367,7 @@ export function ProjectMenu({
 
           {isLoggedIn && (
             <div className="px-3 py-2">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Your projects</p>
+              <p className="studio-section-label mb-2">Your projects</p>
               {projectsLoading && <p className="text-xs text-muted-foreground py-2">Loading…</p>}
               {!projectsLoading && projects.length === 0 && (
                 <p className="text-xs text-muted-foreground py-2">No saved projects yet.</p>

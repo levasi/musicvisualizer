@@ -124,6 +124,9 @@ function migrateUsersSchema(database: Database.Database) {
   if (!names.has('picture')) {
     database.exec('ALTER TABLE users ADD COLUMN picture TEXT')
   }
+  if (!names.has('theme')) {
+    database.exec('ALTER TABLE users ADD COLUMN theme TEXT')
+  }
 }
 
 export function getDatabasePath(): string {
@@ -154,8 +157,9 @@ export interface UserRow {
   google_id: string | null
   name: string | null
   picture: string | null
+  theme: string | null
   created_at: string
 }
 
 export const USER_SELECT =
-  'SELECT id, email, password_hash, google_id, name, picture, created_at FROM users'
+  'SELECT id, email, password_hash, google_id, name, picture, theme, created_at FROM users'

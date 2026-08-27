@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { AuthProvider } from '@/lib/providers/auth-provider'
-import { AuthUiProvider } from '@/lib/providers/auth-ui-provider'
+import { ThemeProvider } from '@/lib/providers/theme-provider'
 import { DesignSystemProvider } from '@/lib/providers/design-system-provider'
+import { AuthUiProvider } from '@/lib/providers/auth-ui-provider'
 import { ConfirmDialogProvider } from '@/lib/providers/confirm-dialog-provider'
 import { DuplicateProjectNameProvider } from '@/lib/providers/duplicate-project-name-provider'
 import { NamePromptProvider } from '@/lib/providers/name-prompt-provider'
@@ -25,24 +26,35 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn('dark font-sans', geist.variable, geistMono.variable)}>
+    <html
+      lang="en"
+      className={cn('dark font-sans', geist.variable, geistMono.variable)}
+      suppressHydrationWarning
+    >
       <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=location.pathname;if(p!=='/editor'&&p.indexOf('/editor/')!==0)return;if(localStorage.getItem('musicvisualizer:theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}})()`,
+          }}
+        />
         <TooltipProvider>
           <AuthProvider>
-            <DesignSystemProvider>
-              <AuthUiProvider>
-                <ConfirmDialogProvider>
-                  <NamePromptProvider>
-                    <DuplicateProjectNameProvider>
-                      {children}
-                      <ConfirmDialog />
-                      <NamePromptDialog />
-                      <DuplicateProjectNameDialog />
-                    </DuplicateProjectNameProvider>
-                  </NamePromptProvider>
-                </ConfirmDialogProvider>
-              </AuthUiProvider>
-            </DesignSystemProvider>
+            <ThemeProvider>
+              <DesignSystemProvider>
+                <AuthUiProvider>
+                  <ConfirmDialogProvider>
+                    <NamePromptProvider>
+                      <DuplicateProjectNameProvider>
+                        {children}
+                        <ConfirmDialog />
+                        <NamePromptDialog />
+                        <DuplicateProjectNameDialog />
+                      </DuplicateProjectNameProvider>
+                    </NamePromptProvider>
+                  </ConfirmDialogProvider>
+                </AuthUiProvider>
+              </DesignSystemProvider>
+            </ThemeProvider>
           </AuthProvider>
         </TooltipProvider>
       </body>

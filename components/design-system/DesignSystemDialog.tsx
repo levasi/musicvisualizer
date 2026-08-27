@@ -61,7 +61,7 @@ interface DesignSystemDialogProps {
 function TokenPreview() {
   return (
     <div className="rounded-xl border border-border bg-background p-4 space-y-3">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Live preview</p>
+      <p className="studio-section-label">Live preview</p>
       <div className="space-y-1">
         <p className="font-heading text-base font-medium text-foreground">Heading font sample</p>
         <p className="text-sm text-foreground">Sans body text for buttons, labels, and UI copy.</p>
@@ -291,7 +291,7 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
         <div className="grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(0,1fr)]">
           <aside className="border-b lg:border-b-0 lg:border-r border-border bg-muted/20 p-4 space-y-4 min-h-0 overflow-y-auto">
             <div className="space-y-2">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Built-in</p>
+              <p className="studio-section-label">Built-in</p>
               <ul className="space-y-1">
                 {BUILTIN_DESIGN_PRESETS.map((preset) => (
                   <li key={preset.id}>
@@ -314,7 +314,7 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
             </div>
 
             <div className="space-y-2">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Your presets</p>
+              <p className="studio-section-label">Your presets</p>
               <div className="flex gap-2">
                 <Input
                   value={presetName}
@@ -381,7 +381,7 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
 
             {DESIGN_TOKEN_GROUPS.map((group) => (
               <section key={group.label} className="space-y-2">
-                <h3 className="text-[10px] uppercase tracking-wider text-muted-foreground">{group.label}</h3>
+                <h3 className="studio-section-label">{group.label}</h3>
                 <div className="rounded-xl border border-border bg-card/40 p-3 space-y-2">
                   {group.label === 'Typography'
                     ? group.tokens.map((tokenKey) => (

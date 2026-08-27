@@ -41,7 +41,7 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex items-center justify-between gap-2 w-full">
         <span>{label}</span>
         <button
@@ -135,7 +135,7 @@ export function ShaderLayerSettings({
     <div>
       {!hidePresetSelect ? (
         <div className={layerOptionsSectionClassName}>
-          <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Shader</Label>
+          <Label className="studio-section-label">Shader</Label>
           <Select
             value={layer.presetId}
             onValueChange={(presetId) => {
@@ -232,7 +232,7 @@ export function ShaderLayerSettings({
 
               return (
                 <div key={def.name} className="flex flex-col gap-1.5">
-                  <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <div className="flex flex-col gap-1 studio-section-label">
                     <span className="flex items-center justify-between gap-2 w-full">
                       <span>{def.label}</span>
                     </span>

@@ -9,17 +9,16 @@ export const layerParamGroupClassName = 'space-y-2.5'
 /** Spacing for non-grouped option blocks (fit, color, upload meta). */
 export const layerOptionsSectionClassName = 'space-y-2 py-3'
 
-function layerOptionsSeparatorClassName(studio = false) {
-  return studio ? 'bg-white/[0.06]' : 'bg-border/60'
+function layerOptionsSeparatorClassName(_studio = false) {
+  return 'bg-border'
 }
 
+/** Expanded layer inspector surface — follows the active account theme. */
+export const studioLayerOptionsSurfaceClassName = 'bg-muted/50 border-border'
+
 /** Stack parameter groups with a single hairline between each — no double borders. */
-export function layerOptionsDivideStackClassName(studio = false) {
-  return cn(
-    'flex flex-col divide-y',
-    studio ? 'divide-white/[0.06]' : 'divide-border/60',
-    '[&>*]:py-3',
-  )
+export function layerOptionsDivideStackClassName(_studio = false) {
+  return cn('flex flex-col divide-y divide-border', '[&>*]:py-3')
 }
 
 /** Full-bleed rule between layer option sections (counteracts panel `p-3`). */

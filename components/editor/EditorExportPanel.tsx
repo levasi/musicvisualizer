@@ -87,8 +87,8 @@ export function EditorExportPanel({
       data-tour="export-panel"
       className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none"
     >
-      <CardHeader className="shrink-0 space-y-0 border-b border-white/[0.08] px-4 py-3">
-        <CardTitle className="text-sm font-semibold tracking-wide text-white">Export</CardTitle>
+      <CardHeader className="shrink-0 space-y-0 border-b border-border px-4 py-3">
+        <CardTitle className="text-sm font-semibold tracking-wide text-foreground">Export</CardTitle>
       </CardHeader>
 
       <CardContent className="studio-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-4">
@@ -198,7 +198,7 @@ export function EditorExportPanel({
               type="button"
               className={cn(
                 appBtn('export-trim-reset'),
-                'shrink-0 flex size-6 items-center justify-center rounded text-sm leading-none text-primary transition-colors hover:bg-primary/15 hover:text-primary disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
+                'shrink-0 flex size-6 items-center justify-center rounded text-sm leading-none text-primary transition-colors hover:bg-primary/15 hover:text-primary disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
               )}
               title="Reset trim"
               disabled={settingsDisabled || form.isTrimDefault}
@@ -272,7 +272,7 @@ export function EditorExportPanel({
           {form.destination === 'picker' ? (
             form.hasPickerLocation ? (
               <div className="rounded-md border border-border/80 bg-background/40 px-2.5 py-2">
-                <p className="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                <p className="mb-1 studio-section-label">
                   Selected location
                 </p>
                 <p
@@ -390,7 +390,7 @@ export function EditorExportPanel({
           <p className={cn('text-xs leading-relaxed text-rose-400')}>{exportError}</p>
         ) : null}
 
-        <div className="space-y-2 border-t border-white/[0.08] pt-3">
+        <div className="space-y-2 border-t border-border pt-3">
           <button
             type="button"
             className="flex w-full items-center gap-2 text-xs text-muted-foreground hover:text-foreground"

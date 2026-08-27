@@ -41,7 +41,7 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 studio-section-label">
       <span className="flex w-full items-center justify-between gap-2">
         <span>{label}</span>
         <button
@@ -154,7 +154,7 @@ export function Object3DLayerSettings({
       return (
         <label
           key={def.name}
-          className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-muted-foreground"
+          className="flex items-center justify-between gap-2 studio-section-label"
         >
           <span>{def.label}</span>
           <input
@@ -169,7 +169,7 @@ export function Object3DLayerSettings({
     if (def.optionType === 'string') {
       return (
         <div key={def.name} className="space-y-1">
-          <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          <Label className="studio-section-label">
             {def.label}
           </Label>
           <Input
@@ -183,7 +183,7 @@ export function Object3DLayerSettings({
     const num = typeof value === 'number' ? value : Number(def.defaultValue) || 0
     return (
       <div key={def.name} className="space-y-1">
-        <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 studio-section-label">
           <span>{def.label}</span>
           <button
             type="button"
@@ -214,7 +214,7 @@ export function Object3DLayerSettings({
     <div className={cn(layerOptionsDivideStackClassName, studio && 'studio')}>
       {!hideTemplateSelect ? (
         <div className={layerOptionsSectionClassName}>
-          <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          <Label className="studio-section-label">
             Template
           </Label>
           <Select
@@ -246,7 +246,7 @@ export function Object3DLayerSettings({
 
       {isTextSource ? (
         <div className={layerOptionsSectionClassName}>
-          <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Text</Label>
+          <Label className="studio-section-label">Text</Label>
           <Input
             value={layer.text ?? ''}
             onChange={(e) => onPatch({ text: e.target.value })}
