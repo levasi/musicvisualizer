@@ -6,7 +6,10 @@ const FOOTER_LINKS = {
     { href: '#templates', label: 'Templates' },
     { href: '/editor', label: 'Editor' },
   ],
-  Resources: [{ href: '/embed-demo', label: 'Embed demo' }],
+  Resources: [
+    { href: '/docs', label: 'Docs' },
+    { href: '/embed-demo', label: 'Embed demo' },
+  ],
   Account: [{ href: '/login', label: 'Sign in' }],
 } as const
 

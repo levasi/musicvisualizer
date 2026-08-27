@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { AudioWaveform } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { Button } from '@/components/ui/button'
+import { DEFAULT_EDITOR_HREF } from '@/utils/templates'
 
 const NAV_LINKS = [
   { href: '/#templates', label: 'Templates' },
+  { href: '/docs', label: 'Docs' },
 ] as const
 
 export function HomeHeader() {
@@ -42,7 +44,7 @@ export function HomeHeader() {
             className="hidden sm:inline-flex"
             asChild
           >
-            <Link href="/editor">Get Started</Link>
+            <Link href={DEFAULT_EDITOR_HREF}>Get Started</Link>
           </Button>
           <AuthNav />
         </div>

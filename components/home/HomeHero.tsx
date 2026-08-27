@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Plus, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DEFAULT_EDITOR_HREF } from '@/utils/templates'
 import {
   WavetableLevaControls,
   type HeroBackgroundMode,
@@ -157,7 +158,7 @@ export function HomeHero() {
               appButton="home-hero-start-creating"
               asChild
             >
-              <Link href="/editor">
+              <Link href={DEFAULT_EDITOR_HREF}>
                 <Plus className="size-4 mr-1.5" aria-hidden />
                 Start Creating
               </Link>

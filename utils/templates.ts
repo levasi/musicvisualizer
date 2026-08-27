@@ -84,6 +84,9 @@ export const TEMPLATE_CATEGORIES: { id: TemplateCategory | 'all'; label: string 
 
 export const DEFAULT_TEMPLATE_ID = 'white-snow'
 
+/** Homepage Start Creating / Get Started — forks White Snow instead of a blank canvas. */
+export const DEFAULT_EDITOR_HREF = `/editor?template=${DEFAULT_TEMPLATE_ID}`
+
 const BUILTIN_RAW = [whiteSnow] as const
 
 function definitionToStudioTemplate(
