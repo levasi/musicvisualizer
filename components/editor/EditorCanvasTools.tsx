@@ -1,9 +1,10 @@
 'use client'
 
-import type { RefObject } from 'react'
+import type { ReactElement, RefObject } from 'react'
 import { Activity, Grid3x3, Magnet } from 'lucide-react'
 import type { AspectRatio } from '@/types/visualizer'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { cn } from '@/lib/utils'
@@ -66,6 +67,28 @@ function FullscreenIcon({ exit }: { exit: boolean }) {
         d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"
       />
     </svg>
+  )
+}
+
+function CanvasToolTooltip({
+  label,
+  description,
+  side = 'left',
+  children,
+}: {
+  label: string
+  description: string
+  side?: 'left' | 'right'
+  children: ReactElement
+}) {
+  return (
+    <Tooltip delayDuration={200}>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side={side} sideOffset={8} className="flex flex-col items-start gap-0.5 px-2.5 py-1.5">
+        <span className="font-medium">{label}</span>
+        <span className="font-normal opacity-80">{description}</span>
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -164,36 +187,58 @@ export function EditorCanvasRightTools({
       role="toolbar"
       aria-label="Canvas helpers"
     >
-      <button
-        type="button"
-        title={layerSnapEnabled ? 'Disable layer snap' : 'Enable layer snap to canvas edges and center'}
-        aria-label={layerSnapEnabled ? 'Disable layer snap' : 'Enable layer snap'}
-        aria-pressed={layerSnapEnabled}
-        onClick={onToggleLayerSnap}
-        className={cn(appBtn('editor-layer-snap-toggle'), canvasToolBtnClass(layerSnapEnabled))}
+      <CanvasToolTooltip
+        label="Layer snap"
+        description={
+          layerSnapEnabled
+            ? 'On — snap to canvas edges and center'
+            : 'Snap layers to canvas edges and center'
+        }
       >
-        <Magnet className="size-4" aria-hidden />
-      </button>
-      <button
-        type="button"
-        title={thirdsGridVisible ? 'Hide rule-of-thirds grid' : 'Show rule-of-thirds grid'}
-        aria-label={thirdsGridVisible ? 'Hide rule-of-thirds grid' : 'Show rule-of-thirds grid'}
-        aria-pressed={thirdsGridVisible}
-        onClick={onToggleThirdsGrid}
-        className={cn(appBtn('editor-thirds-grid-toggle'), canvasToolBtnClass(thirdsGridVisible))}
+        <button
+          type="button"
+          aria-label={layerSnapEnabled ? 'Disable layer snap' : 'Enable layer snap'}
+          aria-pressed={layerSnapEnabled}
+          onClick={onToggleLayerSnap}
+          className={cn(appBtn('editor-layer-snap-toggle'), canvasToolBtnClass(layerSnapEnabled))}
+        >
+          <Magnet className="size-4" aria-hidden />
+        </button>
+      </CanvasToolTooltip>
+      <CanvasToolTooltip
+        label="Rule of thirds"
+        description={
+          thirdsGridVisible ? 'On — click to hide the composition grid' : 'Show a composition grid on the canvas'
+        }
       >
-        <Grid3x3 className="size-4" aria-hidden />
-      </button>
-      <button
-        type="button"
-        title={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
-        aria-label={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
-        aria-pressed={spectrumVisible}
-        onClick={onToggleSpectrum}
-        className={cn(appBtn('editor-spectrum-panel-toggle'), canvasToolBtnClass(spectrumVisible))}
+        <button
+          type="button"
+          aria-label={thirdsGridVisible ? 'Hide rule-of-thirds grid' : 'Show rule-of-thirds grid'}
+          aria-pressed={thirdsGridVisible}
+          onClick={onToggleThirdsGrid}
+          className={cn(appBtn('editor-thirds-grid-toggle'), canvasToolBtnClass(thirdsGridVisible))}
+        >
+          <Grid3x3 className="size-4" aria-hidden />
+        </button>
+      </CanvasToolTooltip>
+      <CanvasToolTooltip
+        label="Frequency spectrum"
+        description={
+          spectrumVisible
+            ? 'On — click to hide the audio spectrum'
+            : 'Show the audio spectrum under the player'
+        }
       >
-        <Activity className="size-4" aria-hidden />
-      </button>
+        <button
+          type="button"
+          aria-label={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
+          aria-pressed={spectrumVisible}
+          onClick={onToggleSpectrum}
+          className={cn(appBtn('editor-spectrum-panel-toggle'), canvasToolBtnClass(spectrumVisible))}
+        >
+          <Activity className="size-4" aria-hidden />
+        </button>
+      </CanvasToolTooltip>
     </div>
   )
 }
