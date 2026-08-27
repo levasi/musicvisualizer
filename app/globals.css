@@ -272,10 +272,27 @@
 
 .studio-editor .studio-canvas-frame .preview-stage {
   box-shadow: none;
+  background-color: var(--card);
+  background-image:
+    radial-gradient(circle at 1px 1px, color-mix(in oklch, var(--foreground) 10%, transparent) 1px, transparent 0);
 }
 
 .studio-editor .studio-canvas-frame .preview-viewport {
   padding: clamp(0.75rem, 2.5vmin, 1.5rem);
+}
+
+html:not(.dark) .studio-editor {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(1100px 520px at -8% -10%, color-mix(in oklch, var(--primary) 22%, transparent), transparent 62%),
+    radial-gradient(900px 480px at 108% 112%, color-mix(in oklch, var(--ring) 16%, transparent), transparent 58%);
+}
+
+html:not(.dark) .studio-editor .preview-canvas-box {
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent),
+    0 18px 48px color-mix(in oklch, var(--primary) 14%, transparent),
+    0 4px 16px color-mix(in oklch, var(--foreground) 6%, transparent);
 }
 
 .hero-leva-panel .leva-c-kWgxhW,

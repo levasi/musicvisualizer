@@ -192,9 +192,7 @@ function VolumeExpandControl({
             ? 'z-50 gap-2 bg-popover pt-2.5 pb-0 shadow-xl ring-1 ring-border'
             : cn(
               'size-9',
-              variant === 'studio'
-                ? 'text-white/70 hover:bg-white/5 hover:text-white'
-                : 'text-foreground hover:bg-muted',
+              'text-foreground hover:bg-accent hover:text-foreground',
             ),
         )}
         onClick={(e) => {
@@ -339,7 +337,7 @@ export function AudioPlayer({
               className="flex flex-1 min-w-0 items-center justify-center gap-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2"
               role="status"
             >
-              <p className="text-xs text-amber-100/90">Upload an audio track to start the visualizer</p>
+              <p className="text-xs text-amber-800 dark:text-amber-100/90">Upload an audio track to start the visualizer</p>
               <Button
                 type="button"
                 variant="cta"
@@ -354,20 +352,20 @@ export function AudioPlayer({
             </div>
           )}
 
-          <span className="text-[11px] tabular-nums text-white/45 shrink-0">
+          <span className="text-[11px] tabular-nums text-foreground shrink-0">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
 
           <Button
             type="button"
-            variant="onDark"
+            variant="ghost"
             size="icon"
             appButton="audio-loop-toggle"
             disabled={controlsDisabled}
             title={loopEnabled ? 'Disable loop' : 'Enable loop'}
             aria-pressed={loopEnabled}
             aria-label={loopEnabled ? 'Loop enabled' : 'Loop disabled'}
-            className={loopToggleButtonClass(loopEnabled, 'studio')}
+            className={cn('text-foreground', loopToggleButtonClass(loopEnabled, 'studio'))}
             onClick={onToggleLoop}
           >
             <Repeat className={cn('size-4', loopEnabled && 'drop-shadow-[0_0_6px_color-mix(in_oklch,var(--primary)_55%,transparent)]')} />

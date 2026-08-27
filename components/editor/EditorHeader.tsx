@@ -86,7 +86,7 @@ export function EditorHeader({
   return (
     <header
       data-editor-chrome
-      className="relative z-50 shrink-0 border-b border-border backdrop-blur-md px-1 lg:px-1"
+      className="relative z-50 shrink-0 border-b border-border bg-card px-1 lg:px-1"
     >
       <div className="h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
