@@ -120,11 +120,12 @@ function resolveBandOverlayStyle(
   bandId: string,
   primary: string,
   dark: boolean,
+  cardBg = '',
 ): BandOverlayStyle {
   const isHit = level >= 0.95
   const isSelected = selectedBandId === bandId
   const isActive = level > 0.12
-  const plotBg = dark ? '#0e0e14' : '#fafafa'
+  const plotBg = dark ? '#0e0e14' : (cardBg || '#fffaf0')
 
   let borderColor = colorWithAlpha(primary, dark ? 0.38 : 0.32)
   if (isHit || isSelected) {
@@ -261,8 +262,12 @@ export function AudioFrequencyGraph({
   bandHitLevelsRef.current = bandHitLevels
 
   const primaryColorRef = useRef('')
+  const cardColorRef = useRef('')
+  const ringColorRef = useRef('')
   useEffect(() => {
     primaryColorRef.current = readThemeColor('--primary', wrapRef.current)
+    cardColorRef.current = readThemeColor('--card', wrapRef.current)
+    ringColorRef.current = readThemeColor('--ring', wrapRef.current)
   }, [theme, canvasLayoutTick])
 
   useEffect(() => {
@@ -420,6 +425,7 @@ export function AudioFrequencyGraph({
       bandId,
       primaryColorRef.current,
       dark,
+      cardColorRef.current,
     )
   }, [])
 
@@ -826,15 +832,18 @@ export function AudioFrequencyGraph({
     const maxBarH = plotH
 
     const dark = themeRef.current === 'dark'
+    const cardBg = cardColorRef.current || (dark ? '#0e0e14' : '#fffaf0')
+    const primary = primaryColorRef.current || (dark ? '#8dba13' : '#4f8f0e')
+    const ring = ringColorRef.current || (dark ? '#6ef65c' : '#7ab81f')
 
     ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = dark ? '#0e0e14' : '#fafafa'
+    ctx.fillStyle = dark ? '#0e0e14' : cardBg
     ctx.fillRect(0, 0, w, h)
 
     const frame = getFrame?.()
     if (!frame?.data?.length || !frame.isActive) {
-      ctx.fillStyle = dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)'
-      ctx.font = `${Math.floor(h * 0.12)}px Inter, system-ui, sans-serif`
+      ctx.fillStyle = dark ? 'rgba(255,255,255,0.35)' : 'rgba(28,36,18,0.45)'
+      ctx.font = `${Math.floor(h * 0.12)}px Manrope, Inter, system-ui, sans-serif`
       ctx.textAlign = 'center'
       ctx.fillText('Load audio to see spectrum', w / 2, h / 2)
       return
@@ -842,7 +851,7 @@ export function AudioFrequencyGraph({
 
     for (const hz of SPECTRUM_HZ_LABELS) {
       const x = hzToLogX(hz, w, MIN_HZ, MAX_HZ)
-      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(79,143,14,0.16)'
       ctx.beginPath()
       ctx.moveTo(x, plotTop)
       ctx.lineTo(x, plotBottom)
@@ -866,19 +875,29 @@ export function AudioFrequencyGraph({
       const barH = barHeights[i] ?? 2
       const x = i * barW + gap / 2
       const y = plotBottom - barH
+      const t = i / Math.max(1, barHeights.length - 1)
 
       const grad = ctx.createLinearGradient(0, y, 0, plotBottom)
       if (dark) {
-        const t = i / Math.max(1, barHeights.length - 1)
         grad.addColorStop(0, t < 0.5 ? '#a855f7' : '#38bdf8')
         grad.addColorStop(1, t < 0.5 ? '#7c3aed' : '#2563eb')
       } else {
-        grad.addColorStop(0, '#525252')
-        grad.addColorStop(0.5, '#737373')
-        grad.addColorStop(1, '#a3a3a3')
+        if (t < 0.42) {
+          grad.addColorStop(0, '#c8ef5a')
+          grad.addColorStop(0.45, ring)
+          grad.addColorStop(1, '#2f5c0a')
+        } else if (t < 0.72) {
+          grad.addColorStop(0, '#9ad42a')
+          grad.addColorStop(0.5, primary)
+          grad.addColorStop(1, '#3d7a0c')
+        } else {
+          grad.addColorStop(0, '#f0c14a')
+          grad.addColorStop(0.5, '#d4921a')
+          grad.addColorStop(1, '#a65a10')
+        }
       }
       ctx.fillStyle = grad
-      ctx.globalAlpha = dark ? 0.45 + Math.min(1, v) * 0.55 : 0.3 + Math.min(1, v) * 0.55
+      ctx.globalAlpha = dark ? 0.45 + Math.min(1, v) * 0.55 : 0.58 + Math.min(1, v) * 0.42
       ctx.fillRect(x, y, barW - gap, barH)
     }
     ctx.globalAlpha = 1
@@ -897,8 +916,8 @@ export function AudioFrequencyGraph({
       )
     }
 
-    ctx.fillStyle = dark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    ctx.font = `${Math.max(9, Math.floor(h * 0.1))}px Inter, system-ui, sans-serif`
+    ctx.fillStyle = dark ? 'rgba(255,255,255,0.45)' : 'rgba(28,36,18,0.62)'
+    ctx.font = `${Math.max(9, Math.floor(h * 0.1))}px Manrope, Inter, system-ui, sans-serif`
     ctx.textAlign = 'center'
     for (const hz of SPECTRUM_HZ_LABELS) {
       const label = hz >= 1000 ? `${hz / 1000}k` : String(hz)
@@ -908,7 +927,7 @@ export function AudioFrequencyGraph({
 
     const hx = hoverCanvasXRef.current
     if (hx != null) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)'
+      ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.4)' : 'rgba(79, 143, 14, 0.55)'
       ctx.lineWidth = Math.max(1, dprLine())
       ctx.beginPath()
       ctx.moveTo(hx, plotTop)
@@ -1077,7 +1096,7 @@ export function AudioFrequencyGraph({
           ref={wrapRef}
           className={cn(
             'freq-graph-canvas-wrap relative rounded-lg border overflow-hidden touch-none select-none',
-            isDark ? 'dark border-white/[0.08]' : 'border-border bg-muted',
+            isDark ? 'dark border-white/[0.08]' : 'border-border bg-card',
           )}
           onPointerDown={onWrapPointerDown}
           onDoubleClick={onWrapDoubleClick}
@@ -1323,7 +1342,7 @@ export function AudioFrequencyGraph({
         <p
           className={cn(
             'text-[9px] mt-2 pb-0.5 leading-snug',
-            isDark ? 'text-white/35' : 'text-muted-foreground/80',
+            isDark ? 'text-white/35' : 'text-muted-foreground',
           )}
         >
           Log scale · hover for frequency · double-click empty area to add band · click band to select · drag
