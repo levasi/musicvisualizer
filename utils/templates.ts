@@ -131,6 +131,12 @@ export function isValidTemplateId(id: string): boolean {
   return templateById.has(id)
 }
 
+/** Template used when the editor opens with no project, catalog, or last-saved file. */
+export function resolveDefaultEditorTemplateId(templateId?: string | null): string {
+  if (templateId && isValidTemplateId(templateId)) return templateId
+  return DEFAULT_TEMPLATE_ID
+}
+
 const USER_TEMPLATE_PREVIEW =
   'bg-gradient-to-br from-violet-900/80 via-indigo-950 to-[#050508]'
 

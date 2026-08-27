@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
-import { DEFAULT_PROJECT_NAME, createEmptyProject } from '@/utils/defaultProject'
+import { DEFAULT_PROJECT_NAME, createEmptyProject, isBlankStudioProject } from '@/utils/defaultProject'
 import {
   deleteProjectFromAccount,
   listAccountProjects,
@@ -29,8 +29,8 @@ import {
   updateBuiltinTemplate,
   updateCatalogTemplate,
 } from '@/utils/catalogTemplates'
-import { getStudioTemplate } from '@/utils/templates'
-import { syncEditorProjectUrl } from '@/utils/editorUrl'
+import { createProjectFromTemplate, getStudioTemplate, resolveDefaultEditorTemplateId } from '@/utils/templates'
+import { editorLoginRedirect, syncEditorProjectUrl } from '@/utils/editorUrl'
 import {
   duplicateProjectNameMessage,
   findDuplicateProjectName,
@@ -765,13 +765,13 @@ export function useStudioProjects(options: {
   )
 
   const applyDefaultProject = useCallback(async (templateId?: string | null) => {
-    const resolvedTemplateId = templateId ?? null
+    const resolvedTemplateId = resolveDefaultEditorTemplateId(templateId)
     let project: MusicVisualizerProject
-    if (resolvedTemplateId) {
+    try {
       const { project: loaded } = await loadBuiltinTemplateForEdit(resolvedTemplateId)
       project = loaded
-    } else {
-      project = createEmptyProject()
+    } catch {
+      project = createProjectFromTemplate(resolvedTemplateId)
     }
     setCurrentProjectId(null)
     loadedProjectIdRef.current = null
@@ -925,18 +925,21 @@ export function useStudioProjects(options: {
         if (id) {
           try {
             const project = await loadProjectFromAccount(id)
-            await optionsRef.current.applyLoadedProject(project)
-            setCurrentProjectId(id)
-            loadedProjectIdRef.current = id
-            setProjectName(project.name)
-            setSavedProjectName(project.name)
-            setSourceTemplateId(null)
-            setCurrentKind('project')
-            syncEditorProjectUrl(id)
-            syncCleanSnapshot(project.preset, mergeProjectSettings(project))
-            setMessage(`Restored “${project.name}”.`)
-            studioInitialized.current = true
-            return
+            if (!isBlankStudioProject(project)) {
+              await optionsRef.current.applyLoadedProject(project)
+              setCurrentProjectId(id)
+              loadedProjectIdRef.current = id
+              setProjectName(project.name)
+              setSavedProjectName(project.name)
+              setSourceTemplateId(null)
+              setCurrentKind('project')
+              syncEditorProjectUrl(id)
+              syncCleanSnapshot(project.preset, mergeProjectSettings(project))
+              setMessage(`Restored “${project.name}”.`)
+              studioInitialized.current = true
+              return
+            }
+            if (key) localStorage.removeItem(key)
           } catch {
             if (key) localStorage.removeItem(key)
           }
@@ -960,7 +963,11 @@ export function useStudioProjects(options: {
   ])
 
   const goToLogin = useCallback(() => {
-    openLogin('/editor')
+    if (typeof window === 'undefined') {
+      openLogin('/editor')
+      return
+    }
+    openLogin(editorLoginRedirect(window.location.pathname, window.location.search))
   }, [openLogin])
 
   useEffect(() => {

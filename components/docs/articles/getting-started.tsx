@@ -113,7 +113,8 @@ export function GettingStartedArticle() {
           Start Creating: <DocsInlineCode>/editor?template=white-snow</DocsInlineCode>
         </DocsLi>
         <DocsLi>
-          Blank start: <DocsLink href="/editor">/editor</DocsLink> (or New in the project menu)
+          Default editor: <DocsInlineCode>/editor</DocsInlineCode> also opens White Snow. Use{' '}
+          <DocsStrong>New</DocsStrong> in the project menu for a blank canvas.
         </DocsLi>
         <DocsLi>
           Saved project: <DocsInlineCode>/editor?project=&lt;id&gt;</DocsInlineCode>

@@ -22,3 +22,9 @@ export function createEmptyProject(): MusicVisualizerProject {
     audio: null,
   }
 }
+
+/** True when a project has no compositor layers (blank studio / unsaved empty file). */
+export function isBlankStudioProject(project: MusicVisualizerProject): boolean {
+  return (project.settings?.layers?.length ?? 0) === 0
+}
+

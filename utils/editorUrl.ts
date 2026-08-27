@@ -40,3 +40,12 @@ export function syncEditorProjectUrl(
     window.history.replaceState(null, '', next)
   }
 }
+
+/** Post-OAuth return path: stay on the current editor URL (including template/project query). */
+export function editorLoginRedirect(pathname: string, search = ''): string {
+  if (!pathname.startsWith('/editor')) return '/editor'
+  const query = search.startsWith('?') ? search : search ? `?${search}` : ''
+  const next = `${pathname}${query}`
+  if (!next.startsWith('/') || next.startsWith('//')) return '/editor'
+  return next
+}

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { AudioWaveform, HelpCircle } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { ProjectMenu } from '@/components/visualizer/ProjectMenu'
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EditorThemeDropdown } from '@/components/editor/EditorThemeDropdown'
 import { cn } from '@/lib/utils'
+import { editorLoginRedirect } from '@/utils/editorUrl'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 
 interface EditorHeaderProps {
@@ -75,6 +77,9 @@ export function EditorHeader({
   onExportTemplateJson,
   onStartTour,
 }: EditorHeaderProps) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const loginRedirect = editorLoginRedirect(pathname, searchParams.toString())
   const showSaved =
     authLoaded &&
     isLoggedIn &&
@@ -180,7 +185,7 @@ export function EditorHeader({
             ) : null}
             <AuthNav
               variant="text-link"
-              loginRedirect="/editor"
+              loginRedirect={loginRedirect}
               className="[&_button]:border-border [&_button]:bg-transparent [&_button]:text-muted-foreground [&_button]:hover:bg-accent [&_button]:hover:text-foreground"
             />
           </div>
