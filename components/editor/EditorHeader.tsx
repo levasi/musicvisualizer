@@ -1,15 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
-import { AudioWaveform, HelpCircle } from 'lucide-react'
+import { AudioWaveform, Download, HelpCircle } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { ProjectMenu } from '@/components/visualizer/ProjectMenu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EditorThemeDropdown } from '@/components/editor/EditorThemeDropdown'
 import { cn } from '@/lib/utils'
-import { editorLoginRedirect } from '@/utils/editorUrl'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 
 interface EditorHeaderProps {
@@ -43,6 +41,7 @@ interface EditorHeaderProps {
   onSaveAsTemplate?: () => void
   onExportTemplateJson?: () => void
   onStartTour?: () => void
+  onDownload?: () => void
 }
 
 export function EditorHeader({
@@ -76,10 +75,8 @@ export function EditorHeader({
   onSaveAsTemplate,
   onExportTemplateJson,
   onStartTour,
+  onDownload,
 }: EditorHeaderProps) {
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const loginRedirect = editorLoginRedirect(pathname, searchParams.toString())
   const showSaved =
     authLoaded &&
     isLoggedIn &&
@@ -162,6 +159,23 @@ export function EditorHeader({
             ) : null}
           </div>
 
+          {onDownload ? (
+            <Button
+              type="button"
+              variant="cta"
+              size="sm"
+              appButton="editor-download"
+              data-tour="export-header"
+              className="gap-1.5"
+              disabled={!studioReady}
+              aria-label="Download"
+              onClick={onDownload}
+            >
+              <Download className="size-3.5" aria-hidden />
+              <span className="hidden sm:inline">Download</span>
+            </Button>
+          ) : null}
+
           <div className="hidden sm:flex items-center gap-2 pl-1">
             <EditorThemeDropdown />
             {onStartTour ? (
@@ -185,7 +199,6 @@ export function EditorHeader({
             ) : null}
             <AuthNav
               variant="text-link"
-              loginRedirect={loginRedirect}
               className="[&_button]:border-border [&_button]:bg-transparent [&_button]:text-muted-foreground [&_button]:hover:bg-accent [&_button]:hover:text-foreground"
             />
           </div>

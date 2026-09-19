@@ -841,7 +841,7 @@ export function AudioFrequencyGraph({
     ctx.fillRect(0, 0, w, h)
 
     const frame = getFrame?.()
-    if (!frame?.data?.length || !frame.isActive) {
+    if (!frame?.data?.length) {
       ctx.fillStyle = dark ? 'rgba(255,255,255,0.35)' : 'rgba(28,36,18,0.45)'
       ctx.font = `${Math.floor(h * 0.12)}px Manrope, Inter, system-ui, sans-serif`
       ctx.textAlign = 'center'
@@ -966,6 +966,7 @@ export function AudioFrequencyGraph({
       setHoverXCss(xCss)
       hoverCanvasXRef.current = xCss * scale
       setHoverHz(logXToHz(xCss, rect.width, MIN_HZ, MAX_HZ))
+      drawRef.current()
     },
     [],
   )
@@ -982,26 +983,29 @@ export function AudioFrequencyGraph({
     if (wrapRef.current) ro.observe(wrapRef.current)
 
     let rafId = 0
+    let pollId = 0
     let frameCount = 0
     let lastDrawMs = 0
     const minFrameMs = 1000 / GRAPH_TARGET_FPS
     const tick = (now: number) => {
       if (document.hidden) {
-        rafId = requestAnimationFrame(tick)
+        rafId = 0
         return
       }
 
-      frameCount += 1
       const audioFrame = getFrameRef.current?.()
-      if (audioFrame?.data?.length && audioFrame.isActive && frequencyBandsRef.current.length) {
+      const live = Boolean(audioFrame?.data?.length && audioFrame.isActive)
+
+      if (live && frequencyBandsRef.current.length) {
+        frameCount += 1
         const bandsForHits = frequencyBandsRef.current.map((band) => ({
           ...band,
           centerHz: bandCenterHzRef.current(band),
         }))
         bandHitStoreRef.current.update(bandsForHits, {
-          data: audioFrame.data,
-          sampleRate: audioFrame.sampleRate,
-          fftSize: audioFrame.fftSize,
+          data: audioFrame!.data,
+          sampleRate: audioFrame!.sampleRate,
+          fftSize: audioFrame!.fftSize,
         }, performance.now(), spectrumBandHalfWidthLogRef.current)
         if (frameCount % 3 === 0) {
           const next: Record<string, number> = {}
@@ -1012,27 +1016,53 @@ export function AudioFrequencyGraph({
           bandHitLevelsRef.current = next
           syncBandHitLevelsStateRef.current()
         }
-      } else if (frameCount % 3 === 0) {
-        bandHitLevelsRef.current = {}
-        syncBandHitLevelsStateRef.current()
       }
 
-      if (now - lastDrawMs >= minFrameMs) {
+      if (live && now - lastDrawMs >= minFrameMs) {
         lastDrawMs = now
         drawRef.current()
       }
+
+      if (live) {
+        if (pollId) {
+          window.clearInterval(pollId)
+          pollId = 0
+        }
+        rafId = requestAnimationFrame(tick)
+        return
+      }
+
+      rafId = 0
+      if (!pollId) {
+        drawRef.current()
+        pollId = window.setInterval(startTick, 200)
+      }
+    }
+    const startTick = () => {
+      if (rafId || document.hidden) return
       rafId = requestAnimationFrame(tick)
     }
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (rafId) cancelAnimationFrame(rafId)
+        rafId = 0
+        return
+      }
+      startTick()
+    }
     resizeCanvas()
-    rafId = requestAnimationFrame(tick)
+    startTick()
 
     const onKeyDownHandler = (event: KeyboardEvent) => onKeyDownRef.current(event)
     window.addEventListener('keydown', onKeyDownHandler)
+    document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
       ro.disconnect()
       cancelAnimationFrame(rafId)
+      if (pollId) window.clearInterval(pollId)
       window.removeEventListener('keydown', onKeyDownHandler)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [resizeCanvas])
 

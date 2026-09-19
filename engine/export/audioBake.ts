@@ -7,7 +7,7 @@ import {
 } from '~/utils/audioAnalysis'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_EXPORT_FPS, durationInFrames } from '~/engine/export/exportDimensions'
-import { sampleOfflineAnalyserFrame } from '~/engine/export/offlineSpectrum'
+import { sampleOfflineAnalyserFrame, createOfflineAnalyserScratch } from '~/engine/export/offlineSpectrum'
 import type { BakedAudioExport, BakedAudioFrame } from '~/engine/export/exportBakeCache'
 
 export interface AudioBakeOptions {
@@ -18,6 +18,10 @@ export interface AudioBakeOptions {
   trimEndSec?: number
   onProgress?: (progress: number) => void
   signal?: AbortSignal
+}
+
+async function yieldToMain() {
+  await new Promise<void>((resolve) => setTimeout(resolve, 0))
 }
 
 async function warmupDetectors(
@@ -33,6 +37,7 @@ async function warmupDetectors(
   if (untilSec <= 0) return
 
   const prevWaveform = new Float32Array(fftSize)
+  const scratch = createOfflineAnalyserScratch(fftSize)
   const ctx = { sampleRate, fftSize }
   const frames = durationInFrames(untilSec, fps)
 
@@ -43,6 +48,7 @@ async function warmupDetectors(
       sampleRate,
       timeSec,
       fftSize,
+      scratch,
     )
     analyzeAudioFrame(
       frequencyData,
@@ -61,6 +67,7 @@ async function warmupDetectors(
       settings.projectBpm,
       timeSec,
     )
+    if (frame % 32 === 0) await yieldToMain()
   }
 }
 
@@ -92,6 +99,7 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
   )
 
   const prevWaveform = new Float32Array(fftSize)
+  const scratch = createOfflineAnalyserScratch(fftSize)
   let smoothed = createEmptyReactive()
 
   const frames: BakedAudioFrame[] = new Array(totalFrames)
@@ -108,6 +116,7 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
       sampleRate,
       timeSec,
       fftSize,
+      scratch,
     )
 
     if (prevWaveform.length !== waveformData.length) {
@@ -148,9 +157,7 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
       onProgress((frame + 1) / Math.max(1, totalFrames))
     }
 
-    if (frame % 120 === 0) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
-    }
+    if (frame % 32 === 0) await yieldToMain()
   }
 
   return { frames, sampleRate, fftSize }

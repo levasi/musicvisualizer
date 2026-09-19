@@ -26,8 +26,8 @@ export function EditorArticle() {
       <DocsTable
         headers={['Region', 'Role']}
         rows={[
-          ['Header', 'Project menu, save, tour help, sign in'],
-          ['Sidebar rail', 'Layers, Audio, Export (Effects / Elements / Text are placeholders)'],
+          ['Header', 'Project menu, save, download, tour help, sign in'],
+          ['Sidebar rail', 'Layers, Audio (Effects / Elements are placeholders)'],
           ['Canvas', 'Live Pixi preview with aspect-ratio and overlay tools'],
           ['Playback', 'Play, scrub, loop, volume, and the frequency spectrum'],
         ]}
@@ -41,6 +41,9 @@ export function EditorArticle() {
         <DocsLi>
           <DocsStrong>Save</DocsStrong> — writes the current project for a signed-in user. Guests are
           sent to login.
+        </DocsLi>
+        <DocsLi>
+          <DocsStrong>Download</DocsStrong> — opens export settings to render MP4 or WebM.
         </DocsLi>
         <DocsLi>
           <DocsStrong>Help</DocsStrong> — replays the interface tour.
@@ -57,11 +60,6 @@ export function EditorArticle() {
       <DocsP>
         Demo tracks, upload/replace, and project BPM (0 = auto-detect). A demo track loads when a
         project has no audio of its own.
-      </DocsP>
-      <DocsH3>Export</DocsH3>
-      <DocsP>
-        Platform presets, format, resolution, trim range, and render. See{' '}
-        <DocsLink href="/docs/export">Export</DocsLink>.
       </DocsP>
 
       <DocsH2 id="canvas-tools">Canvas tools</DocsH2>

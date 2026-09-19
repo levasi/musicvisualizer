@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import {
-  Download,
   Layers,
   Music,
   Sparkles,
@@ -37,12 +36,6 @@ const SIDEBAR_TABS = [
     label: 'Elements',
     description: 'Extra elements — coming soon',
   },
-  {
-    id: 'export' as const,
-    icon: Download,
-    label: 'Export',
-    description: 'Render MP4 or WebM video',
-  },
 ]
 
 export type EditorSidebarTab = (typeof SIDEBAR_TABS)[number]['id']
@@ -50,7 +43,6 @@ export type EditorSidebarTab = (typeof SIDEBAR_TABS)[number]['id']
 interface EditorSidebarProps {
   children: React.ReactNode
   audioPanel?: React.ReactNode
-  exportPanel?: React.ReactNode
   tab?: EditorSidebarTab
   onTabChange?: (tab: EditorSidebarTab) => void
 }
@@ -58,7 +50,6 @@ interface EditorSidebarProps {
 export function EditorSidebar({
   children,
   audioPanel,
-  exportPanel,
   tab: controlledTab,
   onTabChange,
 }: EditorSidebarProps) {
@@ -115,10 +106,7 @@ export function EditorSidebar({
           {tab === 'audio' && audioPanel ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{audioPanel}</div>
           ) : null}
-          {tab === 'export' && exportPanel ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{exportPanel}</div>
-          ) : null}
-          {tab !== 'layers' && tab !== 'audio' && tab !== 'export' ? (
+          {tab !== 'layers' && tab !== 'audio' ? (
             <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-muted-foreground">
               <p className="mb-1 font-medium text-foreground/60">{SIDEBAR_TABS.find((t) => t.id === tab)?.label}</p>
               <p className="text-xs leading-relaxed">More controls for this section are coming soon.</p>

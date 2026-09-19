@@ -37,6 +37,10 @@ function useMediaRecorderExport(options: {
     setSuccessMessage(null)
   }, [])
 
+  const clearError = useCallback(() => {
+    setError(null)
+  }, [])
+
   const recorderRef = useRef<ReturnType<typeof createExportRecorder> | null>(null)
   const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const stopResolveRef = useRef<(() => void) | null>(null)
@@ -132,6 +136,10 @@ function useMediaRecorderExport(options: {
           exportOptions.destination === 'picker' ? exportOptions.pickerDisplayPath : null,
         )
 
+        if (saveResult.status === 'cancelled') {
+          return null
+        }
+
         if (saveResult.usedPicker) {
           await saveExportLocation(legacyExportId, {
             directoryHandle: exportOptions.directoryHandle ?? undefined,
@@ -201,6 +209,7 @@ function useMediaRecorderExport(options: {
     error,
     successMessage,
     clearSuccessMessage,
+    clearError,
     exportFullVideo,
     stopExportEarly,
     isExporting: status !== 'idle',

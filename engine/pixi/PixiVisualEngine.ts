@@ -48,6 +48,8 @@ export class PixiVisualEngine {
   private spectrumFftSize = 2048
   private initPromise: Promise<void>
   private disposed = false
+  private playbackActive = false
+  private exportFrozen = false
   private enableLayerSelection: boolean
   private onLayerSelect?: (layerId: string | null) => void
   private onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
@@ -65,8 +67,11 @@ export class PixiVisualEngine {
     this.onLayerTransform = options.onLayerTransform
     this.audio = this.emptyAudio()
     this.layerRoot = new Container()
-    this.compositor = new PixiLayerCompositor(this.layerRoot)
+    this.compositor = new PixiLayerCompositor(this.layerRoot, () => this.maybePaint())
     this.initPromise = this.initApp(options.transparent ?? false)
+    if (typeof document !== 'undefined' && !this.headless) {
+      document.addEventListener('visibilitychange', this.onVisibility)
+    }
   }
 
   private async initApp(transparent: boolean) {
@@ -117,6 +122,10 @@ export class PixiVisualEngine {
     this.stagePointerDownHandler = (event) => {
       if (this.disposed) return
       this.compositor.onStagePointerDown(event)
+      if (!this.exportFrozen) {
+        this.start()
+        this.paint()
+      }
     }
     app.stage.on('pointerdown', this.stagePointerDownHandler)
 
@@ -227,6 +236,7 @@ export class PixiVisualEngine {
       this.spectrumSampleRate,
       this.spectrumFftSize,
     )
+    this.maybePaint()
   }
 
   setSettings(settings: VisualizerSettings) {
@@ -234,6 +244,18 @@ export class PixiVisualEngine {
     this.settings = settings
     this.applyBackground()
     this.compositor.onSettingsChange(settings, this.compositorContext())
+    this.maybePaint()
+  }
+
+  setPlaybackActive(active: boolean) {
+    this.playbackActive = active
+    this.syncLoop()
+  }
+
+  setExportFrozen(frozen: boolean) {
+    this.exportFrozen = frozen
+    if (frozen) this.stop()
+    else this.syncLoop()
   }
 
   isLayerDragging() {
@@ -279,10 +301,12 @@ export class PixiVisualEngine {
 
   setShaderPresets(presets: ShaderPreset[]) {
     this.compositor.setShaderPresets(presets)
+    this.maybePaint()
   }
 
   setObject3DTemplates(templates: Object3DTemplate[]) {
     this.compositor.setObject3DTemplates(templates)
+    this.maybePaint()
   }
 
   private wrapLayerTransform(
@@ -297,6 +321,7 @@ export class PixiVisualEngine {
 
   loadImage(_url: string, _layerId?: string) {
     this.compositor.onSettingsChange(this.settings, this.compositorContext())
+    this.maybePaint()
   }
 
   resize() {
@@ -306,10 +331,11 @@ export class PixiVisualEngine {
     this.app.renderer.resize(size.width, size.height)
     this.compositor.onResize(size)
     this.syncCompositor()
+    this.maybePaint()
   }
 
   start() {
-    if (this.disposed || this.running) return
+    if (this.disposed || this.running || this.exportFrozen) return
     this.running = true
     void this.initPromise.then(() => {
       if (!this.disposed && this.running) this.loop()
@@ -324,24 +350,46 @@ export class PixiVisualEngine {
     }
   }
 
-  private loop = () => {
-    if (!this.running || this.disposed || !this.app) return
+  private wantsLoop() {
+    return (
+      !this.disposed &&
+      !this.exportFrozen &&
+      !document.hidden &&
+      (this.playbackActive || this.compositor.isDragging())
+    )
+  }
+
+  private syncLoop() {
+    if (this.wantsLoop()) this.start()
+    else {
+      this.stop()
+      this.paint()
+    }
+  }
+
+  private maybePaint() {
+    if (this.headless || this.running || this.exportFrozen || this.disposed) return
+    this.paint()
+  }
+
+  private onVisibility = () => {
+    if (this.disposed) return
+    if (document.hidden) {
+      this.stop()
+      return
+    }
+    this.syncLoop()
+  }
+
+  private paint(advanceTime = false) {
+    if (this.disposed || !this.app) return
 
     const app = this.app
-
-    if (document.hidden) {
-      this.rafId = requestAnimationFrame(this.loop)
-      return
-    }
-
     const size = this.getContainerSize()
-    if (size.width <= 0 || size.height <= 0) {
-      this.rafId = requestAnimationFrame(this.loop)
-      return
-    }
+    if (size.width <= 0 || size.height <= 0) return
 
     const dt = 1 / 60
-    this.elapsed += dt
+    if (advanceTime) this.elapsed += dt
 
     const audio = {
       ...this.audio,
@@ -359,13 +407,24 @@ export class PixiVisualEngine {
         dt,
       )
 
-      if (!this.disposed && this.running && this.app === app) {
+      if (!this.disposed && this.app === app) {
         app.render()
       }
     } catch {
       this.stop()
+    }
+  }
+
+  private loop = () => {
+    if (!this.running || this.disposed || !this.app) return
+
+    if (!this.wantsLoop()) {
+      this.stop()
+      this.paint()
       return
     }
+
+    this.paint(true)
 
     if (this.running && !this.disposed && this.app) {
       this.rafId = requestAnimationFrame(this.loop)
@@ -417,6 +476,9 @@ export class PixiVisualEngine {
     if (this.disposed) return
     this.disposed = true
     this.running = false
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibility)
+    }
     if (this.rafId) {
       cancelAnimationFrame(this.rafId)
       this.rafId = 0

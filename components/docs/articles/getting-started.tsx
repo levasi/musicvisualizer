@@ -91,7 +91,7 @@ function DocsOlWalkthrough() {
       <li>Add layers from the Layers panel.</li>
       <li>Load audio in the Audio tab (a demo track is already there).</li>
       <li>Play the track and bind layer parameters to spectrum bands.</li>
-      <li>Set aspect ratio on the canvas rail, then export from the Export tab.</li>
+      <li>Set aspect ratio on the canvas rail, then download from the header.</li>
     </ol>
   )
 }
@@ -124,7 +124,7 @@ export function GettingStartedArticle() {
         </DocsLi>
       </DocsUl>
       <DocsCallout title="First visit">
-        After the canvas is ready, a short tour highlights Layers, preview, Audio, playback, Export,
+        After the canvas is ready, a short tour highlights Layers, preview, Audio, playback, Download,
         and Save. Skip it anytime. Replay from the help icon in the header.
       </DocsCallout>
 
@@ -140,7 +140,7 @@ export function GettingStartedArticle() {
         <li>Press play in the bottom bar and confirm the preview moves with the music.</li>
         <li>Pick 9:16, 16:9, or 1:1 on the left canvas rail.</li>
         <li>
-          Open <DocsStrong>Export</DocsStrong>, choose a platform preset, and render.
+          Open <DocsStrong>Download</DocsStrong> in the header, choose a platform preset, and render.
         </li>
       </ol>
 

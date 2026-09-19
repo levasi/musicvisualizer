@@ -54,6 +54,10 @@ export function useRemotionExport(options: {
     setSuccessMessage(null)
   }, [])
 
+  const clearError = useCallback(() => {
+    setError(null)
+  }, [])
+
   const exportFullVideo = useCallback(
     async (exportOptions: VideoExportOptions): Promise<ExportResult | null> => {
       if (!options.enabled || statusRef.current !== 'idle') return null
@@ -175,6 +179,9 @@ export function useRemotionExport(options: {
           exportOptions.directoryHandle,
           exportOptions.pickerDisplayPath,
         )
+        if (saveResult.status === 'cancelled') {
+          return null
+        }
         if (saveResult.usedPicker) {
           await saveExportLocation(exportId, {
             directoryHandle: exportOptions.directoryHandle ?? undefined,
@@ -235,6 +242,7 @@ export function useRemotionExport(options: {
     error,
     successMessage,
     clearSuccessMessage,
+    clearError,
     exportFullVideo,
     stopExportEarly,
     isExporting: status !== 'idle',

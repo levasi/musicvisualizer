@@ -63,7 +63,7 @@ export async function pickExportDirectory(
 export async function pickSaveFileHandle(
   suggestedName: string,
   format: ExportFormat,
-  startIn: SaveFilePickerOptions['startIn'] = 'desktop',
+  startIn: SaveFilePickerOptions['startIn'] = 'downloads',
 ): Promise<FileSystemFileHandle | null> {
   if (!supportsSaveFilePicker()) return null
 
@@ -88,40 +88,23 @@ export async function pickSaveFileHandle(
 }
 
 /**
- * Prefer directory picker for an accurate folder path.
- * Fall back to save-file picker when folder selection fails (e.g. Desktop root).
+ * Pick where the export will be written.
+ *
+ * Uses the save-file picker — not showDirectoryPicker. Chromium blocks
+ * Desktop/Documents/Downloads in the directory picker ("contains system files").
  */
 export async function pickExportLocation(
   suggestedName: string,
   format: ExportFormat,
 ): Promise<ExportLocationPick | null> {
-  const dirResult = await pickExportDirectory()
-  if (dirResult.status === 'picked') {
-    const displayPath = await buildExportDisplayPath(dirResult.handle, suggestedName)
-    return { kind: 'directory', handle: dirResult.handle, displayPath }
-  }
-  if (dirResult.status === 'cancelled') {
-    return null
-  }
-
-  const fileHandle = await pickSaveFileHandle(suggestedName, format, 'desktop')
+  const fileHandle = await pickSaveFileHandle(suggestedName, format, 'downloads')
   if (!fileHandle) return null
 
-  // Same picker id re-opens the folder where the file was saved.
-  const parentResult = await pickExportDirectory({
-    id: 'mv-export-save',
-    mode: 'read',
-    startIn: fileHandle,
-  })
-
-  const directoryHandle =
-    parentResult.status === 'picked' ? parentResult.handle : null
-  const displayPath = await buildFileExportDisplayPath(fileHandle, directoryHandle)
-
+  const displayPath = await buildFileExportDisplayPath(fileHandle, null)
   return {
     kind: 'file',
     handle: fileHandle,
-    directoryHandle,
+    directoryHandle: null,
     displayPath,
   }
 }
@@ -140,19 +123,28 @@ export interface SaveExportResult {
   usedPicker: boolean
 }
 
+export type SaveExportOutcome =
+  | (SaveExportResult & { fileHandle?: FileSystemFileHandle; status: 'saved' })
+  | { status: 'cancelled' }
+
+function formatFromFilename(filename: string): ExportFormat {
+  return filename.toLowerCase().endsWith('.webm') ? 'webm' : 'mp4'
+}
+
 export async function saveExportBlob(
   blob: Blob,
   filename: string,
   fileHandle: FileSystemFileHandle | null,
   directoryHandle?: FileSystemDirectoryHandle | null,
   displayPath?: string | null,
-): Promise<SaveExportResult & { fileHandle?: FileSystemFileHandle }> {
+): Promise<SaveExportOutcome> {
   if (directoryHandle) {
     const target = await directoryHandle.getFileHandle(filename, { create: true })
     await writeBlobToFileHandle(target, blob)
     const destinationLabel =
       displayPath ?? (await buildExportDisplayPath(directoryHandle, filename))
     return {
+      status: 'saved',
       destinationLabel,
       usedPicker: true,
       fileHandle: target,
@@ -164,14 +156,36 @@ export async function saveExportBlob(
     const destinationLabel =
       displayPath ?? (await buildFileExportDisplayPath(fileHandle, null))
     return {
+      status: 'saved',
       destinationLabel,
       usedPicker: true,
       fileHandle,
     }
   }
 
+  // Prefer the save-file picker so a cancelled dialog is detectable.
+  // The <a download> fallback cannot tell cancel from success.
+  if (supportsSaveFilePicker()) {
+    const handle = await pickSaveFileHandle(
+      filename,
+      formatFromFilename(filename),
+      'downloads',
+    )
+    if (!handle) return { status: 'cancelled' }
+
+    await writeBlobToFileHandle(handle, blob)
+    const destinationLabel = await buildFileExportDisplayPath(handle, null)
+    return {
+      status: 'saved',
+      destinationLabel,
+      usedPicker: true,
+      fileHandle: handle,
+    }
+  }
+
   downloadBlob(blob, filename)
   return {
+    status: 'saved',
     destinationLabel: 'Downloads',
     usedPicker: false,
   }

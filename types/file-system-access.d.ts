@@ -1,3 +1,11 @@
+type WellKnownDirectory =
+  | 'desktop'
+  | 'documents'
+  | 'downloads'
+  | 'music'
+  | 'pictures'
+  | 'videos'
+
 interface SaveFilePickerOptions {
   id?: string
   suggestedName?: string
@@ -5,13 +13,24 @@ interface SaveFilePickerOptions {
     description?: string
     accept: Record<string, string[]>
   }>
-  startIn?: FileSystemHandle | 'desktop' | 'documents' | 'downloads' | 'music' | 'pictures' | 'videos'
+  startIn?: FileSystemHandle | WellKnownDirectory
+}
+
+interface OpenFilePickerOptions {
+  id?: string
+  multiple?: boolean
+  types?: Array<{
+    description?: string
+    accept: Record<string, string[]>
+  }>
+  excludeAcceptAllOption?: boolean
+  startIn?: FileSystemHandle | WellKnownDirectory
 }
 
 interface DirectoryPickerOptions {
   id?: string
   mode?: 'read' | 'readwrite'
-  startIn?: FileSystemHandle | 'desktop' | 'documents' | 'downloads' | 'music' | 'pictures' | 'videos'
+  startIn?: FileSystemHandle | WellKnownDirectory
 }
 
 interface FileSystemHandlePermissionDescriptor {
@@ -19,13 +38,18 @@ interface FileSystemHandlePermissionDescriptor {
 }
 
 interface FileSystemHandle {
+  readonly kind?: 'file' | 'directory'
+  readonly name?: string
   isSameEntry?: (other: FileSystemHandle) => Promise<boolean>
-}
-
-interface FileSystemDirectoryHandle extends FileSystemHandle {
+  queryPermission?: (
+    descriptor?: FileSystemHandlePermissionDescriptor,
+  ) => Promise<PermissionState>
   requestPermission?: (
     descriptor?: FileSystemHandlePermissionDescriptor,
   ) => Promise<PermissionState>
+}
+
+interface FileSystemDirectoryHandle extends FileSystemHandle {
   getFileHandle: (
     name: string,
     options?: { create?: boolean },
@@ -34,5 +58,6 @@ interface FileSystemDirectoryHandle extends FileSystemHandle {
 
 interface Window {
   showSaveFilePicker?: (options?: SaveFilePickerOptions) => Promise<FileSystemFileHandle>
+  showOpenFilePicker?: (options?: OpenFilePickerOptions) => Promise<FileSystemFileHandle[]>
   showDirectoryPicker?: (options?: DirectoryPickerOptions) => Promise<FileSystemDirectoryHandle>
 }

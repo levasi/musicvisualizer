@@ -15,7 +15,7 @@ export const EDITOR_TOUR_STEPS: EditorTourStep[] = [
   {
     id: 'welcome',
     title: 'Welcome to the studio',
-    body: 'Layers, canvas, audio, and export live here. Take a 30-second tour, or skip anytime.',
+    body: 'Layers, canvas, audio, and download live here. Take a 30-second tour, or skip anytime.',
     selector: null,
     placement: 'center',
     sidebarTab: 'layers',
@@ -54,11 +54,11 @@ export const EDITOR_TOUR_STEPS: EditorTourStep[] = [
   },
   {
     id: 'export',
-    title: 'Export',
-    body: 'Pick a platform preset and render the video when you are ready.',
-    selector: '[data-tour="export-panel"]',
-    placement: 'right',
-    sidebarTab: 'export',
+    title: 'Download',
+    body: 'Open Download in the header to pick a platform preset and render the video.',
+    selector: '[data-tour="export-header"]',
+    placement: 'bottom',
+    sidebarTab: 'layers',
   },
   {
     id: 'save',

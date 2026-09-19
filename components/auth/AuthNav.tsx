@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
+import { editorLoginRedirect } from '@/utils/editorUrl'
 import type { AuthUser } from '@/types/auth'
 
 function userLabel(user: AuthUser): string {
@@ -78,7 +79,11 @@ export function AuthNav({
   }
 
   const onSignIn = () => {
-    openLogin(loginRedirect)
+    const redirect =
+      typeof window === 'undefined'
+        ? loginRedirect
+        : editorLoginRedirect(window.location.pathname, window.location.search)
+    openLogin(redirect)
   }
 
   if (!loaded) {

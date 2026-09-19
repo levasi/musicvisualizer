@@ -114,10 +114,12 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
     useEffect(() => {
       updateSize()
       resizeCanvas()
+      if (!isPlaying) {
+        draw()
+        return
+      }
       const loop = () => {
-        if (isPlaying && frame) {
-          draw()
-        }
+        if (frame) draw()
         animationIdRef.current = requestAnimationFrame(loop)
       }
       animationIdRef.current = requestAnimationFrame(loop)

@@ -67,6 +67,7 @@ export interface MusicVisualizerHandle extends VisualizerAPI {
   exportError: string | null
   exportSuccessMessage: string | null
   clearExportSuccessMessage: () => void
+  clearExportError: () => void
   supportsRemotionExport: boolean
   getAudioDuration: () => number
   isExporting: boolean
@@ -169,6 +170,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       error: exportError,
       successMessage: exportSuccessMessage,
       clearSuccessMessage: clearExportSuccessMessage,
+      clearError: clearExportError,
       exportFullVideo: runExport,
       stopExportEarly,
       isExporting,
@@ -189,14 +191,16 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
     const exportFullVideo = useCallback(
       async (options: VideoExportOptions) => {
+        analyzer.pause()
         await runExport(options)
       },
-      [runExport],
+      [analyzer.pause, runExport],
     )
 
     const { isFullscreen, isSupported, toggle: toggleFullscreen } = useFullscreenPreview(previewRef)
 
     const rafIdRef = useRef(0)
+    const pushPreviewFrameRef = useRef<(playing: boolean) => void>(() => {})
     const settingsRef = useRef(settings)
     const analyzerRef = useRef(analyzer)
     const audioReactiveRef = useRef(audioReactive)
@@ -317,6 +321,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         if (next < prev - 0.05) {
           audioReactiveRef.current.reset()
         }
+        pushPreviewFrameRef.current?.(false)
       },
       [],
     )
@@ -362,65 +367,54 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     }, [analyzer.state.isPlaying, onPaused, onPlaying])
 
     useEffect(() => {
-      if (!onTimeupdate) return
+      if (!onTimeupdate || !analyzer.state.isPlaying) return
       let rafId = 0
       const pushTimeupdate = () => {
         const a = analyzerRef.current
-        const el = audioElRef.current
-        const playing =
-          a.state.isPlaying ||
-          !!(el && !el.paused && !el.ended && el.readyState >= 2)
-        if (playing) {
-          onTimeupdate({
-            currentTime: a.state.currentTime,
-            duration: a.state.duration,
-            progress: a.state.progress,
-          })
-        }
+        onTimeupdate({
+          currentTime: a.state.currentTime,
+          duration: a.state.duration,
+          progress: a.state.progress,
+        })
         rafId = requestAnimationFrame(pushTimeupdate)
       }
       rafId = requestAnimationFrame(pushTimeupdate)
       return () => cancelAnimationFrame(rafId)
-    }, [onTimeupdate])
+    }, [onTimeupdate, analyzer.state.isPlaying])
 
-    useEffect(() => {
-      const animationLoop = () => {
+    const pushPreviewFrame = useCallback(
+      (playing: boolean) => {
         const a = analyzerRef.current
         const ar = audioReactiveRef.current
         const s = settingsRef.current
-        const el = audioElRef.current
-        const running =
-          a.state.isPlaying ||
-          !!(el && !el.paused && !el.ended && el.readyState >= 2)
+        a.sampleFrame(s.sensitivity)
+        const ctx = a.audioContext
+        const node = a.analyser
+        if (!ctx || !node) return
 
-        if (running) {
-          a.sampleFrame(s.sensitivity)
-          const ctx = a.audioContext
-          const node = a.analyser
-          if (ctx && node) {
-            ar.sample(
-              a.frequencyData,
-              a.waveformData,
-              ctx.sampleRate,
-              node.fftSize,
-              s.sensitivity,
-              s.kickSensitivity ?? 1,
-              s.kickFrequencyHz ?? 60,
-              s.kickBandHalfWidthHz ?? 25,
-              s.snareSensitivity ?? 1,
-              s.snareFrequencyHz ?? 220,
-              s.snareBandHalfWidthHz ?? 100,
-              s.projectBpm ?? 0,
-              a.state.currentTime,
-              a.floatWaveformData,
-            )
-            pixiRef.current?.updateFrame(
-              ar.smoothed,
-              a.frequencyData,
-              ctx.sampleRate,
-              node.fftSize,
-            )
-          }
+        if (playing) {
+          ar.sample(
+            a.frequencyData,
+            a.waveformData,
+            ctx.sampleRate,
+            node.fftSize,
+            s.sensitivity,
+            s.kickSensitivity ?? 1,
+            s.kickFrequencyHz ?? 60,
+            s.kickBandHalfWidthHz ?? 25,
+            s.snareSensitivity ?? 1,
+            s.snareFrequencyHz ?? 220,
+            s.snareBandHalfWidthHz ?? 100,
+            s.projectBpm ?? 0,
+            a.state.currentTime,
+            a.floatWaveformData,
+          )
+          pixiRef.current?.updateFrame(
+            ar.smoothed,
+            a.frequencyData,
+            ctx.sampleRate,
+            node.fftSize,
+          )
           if (!useWebGL) {
             const frame: AnalyserFrame = {
               frequencyData: a.frequencyData,
@@ -432,30 +426,47 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
             currentFrameRef.current = frame
             setCurrentFrame(frame)
           }
-        } else if (a.state.isReady) {
-          a.sampleFrame(s.sensitivity)
-          const ctx = a.audioContext
-          const node = a.analyser
-          if (ctx && node) {
-            pixiRef.current?.updateFrame(
-              { ...ar.smoothed, time: a.state.currentTime },
-              a.frequencyData,
-              ctx.sampleRate,
-              node.fftSize,
-            )
-          }
+          return
         }
+
+        pixiRef.current?.updateFrame(
+          { ...ar.smoothed, time: a.state.currentTime },
+          a.frequencyData,
+          ctx.sampleRate,
+          node.fftSize,
+        )
+      },
+      [useWebGL],
+    )
+    pushPreviewFrameRef.current = pushPreviewFrame
+
+    useEffect(() => {
+      if (isExporting) {
+        cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = 0
+        return
+      }
+
+      const playing = analyzer.state.isPlaying
+      if (!playing) {
+        if (analyzer.state.isReady) pushPreviewFrame(false)
+        return
+      }
+
+      const animationLoop = () => {
+        pushPreviewFrameRef.current(true)
         rafIdRef.current = requestAnimationFrame(animationLoop)
       }
-
       rafIdRef.current = requestAnimationFrame(animationLoop)
-
-      onReady?.()
-
       return () => {
         cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = 0
       }
-      // Mount-only: RAF loop and signal readiness to studio (analyzer disposed on page leave).
+    }, [analyzer.state.isPlaying, analyzer.state.isReady, isExporting, pushPreviewFrame])
+
+    useEffect(() => {
+      onReady?.()
+      // Mount-only: signal readiness to studio (analyzer disposed on page leave).
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
@@ -549,12 +560,20 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           const a = analyzerRef.current
           const ctx = a.audioContext
           const node = a.analyser
-          if (!ctx || !node) return null
+          if (!ctx || !node) {
+            if (!a.state.isReady) return null
+            return {
+              data: new Uint8Array(1024),
+              sampleRate: 44100,
+              fftSize: 2048,
+              isActive: false,
+            }
+          }
           return {
             data: a.frequencyData,
             sampleRate: ctx.sampleRate,
             fftSize: node.fftSize,
-            isActive: a.state.isReady,
+            isActive: a.state.isPlaying,
           }
         },
         captureFrame: () => pixiRef.current?.captureFrame() ?? Promise.resolve(null),
@@ -572,6 +591,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           return exportSuccessMessage
         },
         clearExportSuccessMessage,
+        clearExportError,
         get supportsRemotionExport() {
           return useWebGL
         },
@@ -618,6 +638,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         exportStatus,
         exportSuccessMessage,
         clearExportSuccessMessage,
+        clearExportError,
         fileName,
         isExporting,
         isFullscreen,
@@ -673,6 +694,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               sampleRate={spectrumMeta.sampleRate}
               fftSize={spectrumMeta.fftSize}
               isPlaying={analyzer.state.isPlaying}
+              suspended={isExporting}
               transparent={transparentEmbed}
               layerSelection={!!onLayerSelect && !embedMode}
               showThirdsGrid={showThirdsGrid}

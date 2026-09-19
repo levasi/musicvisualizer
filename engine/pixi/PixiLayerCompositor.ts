@@ -100,7 +100,10 @@ export class PixiLayerCompositor {
   private lastAudioTime = 0
   private audioSeemsPlaying = false
 
-  constructor(root: Container) {
+  constructor(
+    root: Container,
+    private readonly onInvalidate?: () => void,
+  ) {
     this.root = root
     this.root.sortableChildren = true
     this.legacyCircularSpectrum = new PixiCircularSpectrum(this.root)
@@ -1027,12 +1030,14 @@ export class PixiLayerCompositor {
       entry.sourceHeight = height
 
       const ctxNow = this.lastCtx
-      if (!ctxNow) return
-      const layer = ctxNow.settings.layers?.find((l) => l.id === layerId) as ImageLayer | undefined
-      if (layer) {
-        if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
-        this.fitImageLayer(entry, layer, ctxNow)
+      if (ctxNow) {
+        const layer = ctxNow.settings.layers?.find((l) => l.id === layerId) as ImageLayer | undefined
+        if (layer) {
+          if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
+          this.fitImageLayer(entry, layer, ctxNow)
+        }
       }
+      this.onInvalidate?.()
     } catch {
       if (entry.contentKey === url) entry.contentKey = null
     }
@@ -1074,6 +1079,7 @@ export class PixiLayerCompositor {
         this.fitVideoLayer(entry, live, ctxNow)
         this.syncVideoPlayback(entry, live, ctxNow.audio.time)
       }
+      this.onInvalidate?.()
     } catch {
       if (entry.contentKey === url) entry.contentKey = null
     }

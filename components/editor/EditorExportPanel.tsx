@@ -1,9 +1,8 @@
 'use client'
 
 import { useCallback, useState, type RefObject } from 'react'
-import { CheckCircle2, FolderOpen, History, Info, Upload } from 'lucide-react'
+import { Folder, FolderOpen, History, Info, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,7 +19,7 @@ import { useVideoExportForm } from '@/lib/hooks/useVideoExportForm'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import type { ExportPlatformPreset } from '@/types/export'
 import { EXPORT_PLATFORM_PRESETS } from '@/utils/exportSettings'
-import { supportsSaveFilePicker, supportsDirectoryPicker } from '@/utils/exportSave'
+import { supportsSaveFilePicker } from '@/utils/exportSave'
 import { showExportInFolder } from '@/utils/exportReveal'
 import { formatTrackTime } from '@/utils/formatTrackTime'
 import { cn } from '@/lib/utils'
@@ -29,7 +28,7 @@ import { appBtn } from '@/utils/appButton'
 interface EditorExportPanelProps {
   visualizerRef: RefObject<MusicVisualizerHandle | null>
   projectAspectRatio: import('@/types/visualizer').AspectRatio
-  onStopExport?: () => void
+  onExportStarted?: () => void
 }
 
 const PLATFORM_OPTIONS = Object.entries(EXPORT_PLATFORM_PRESETS) as [
@@ -40,14 +39,11 @@ const PLATFORM_OPTIONS = Object.entries(EXPORT_PLATFORM_PRESETS) as [
 export function EditorExportPanel({
   visualizerRef,
   projectAspectRatio,
-  onStopExport,
+  onExportStarted,
 }: EditorExportPanelProps) {
   const live = useVisualizerPoll(visualizerRef)
   const canExport = live?.canExport ?? false
   const exportStatus = live?.exportStatus
-  const exportProgress = live?.exportProgress ?? 0
-  const exportError = live?.exportError ?? null
-  const exportSuccessMessage = live?.exportSuccessMessage ?? null
   const isBusy = exportStatus != null && exportStatus !== 'idle'
 
   const trackTitle =
@@ -64,14 +60,17 @@ export function EditorExportPanel({
   const [folderRevealMessage, setFolderRevealMessage] = useState<string | null>(null)
 
   const handleExport = useCallback(async () => {
+    onExportStarted?.()
     await visualizerRef.current?.exportFullVideo(form.buildOptions())
     form.refreshHistory()
-  }, [form, visualizerRef])
+  }, [form, onExportStarted, visualizerRef])
 
   const handleShowInFolder = useCallback(async (exportId: string, savedViaPicker: boolean) => {
     setFolderRevealMessage(null)
     if (!savedViaPicker) {
-      setFolderRevealMessage('Show in folder is only available for exports saved with Choose location…')
+      setFolderRevealMessage(
+        'Show in folder needs a saved location. Export again and confirm the save dialog.',
+      )
       return
     }
     const result = await showExportInFolder(exportId)
@@ -83,15 +82,8 @@ export function EditorExportPanel({
   const settingsDisabled = isBusy || !canExport
 
   return (
-    <Card
-      data-tour="export-panel"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none"
-    >
-      <CardHeader className="shrink-0 space-y-0 border-b border-border px-4 py-3">
-        <CardTitle className="text-sm font-semibold tracking-wide text-foreground">Export</CardTitle>
-      </CardHeader>
-
-      <CardContent className="studio-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-4">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="studio-sidebar-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Platform preset</Label>
           <Select
@@ -112,7 +104,7 @@ export function EditorExportPanel({
           </Select>
         </div>
 
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Format</Label>
             <Select
@@ -235,59 +227,40 @@ export function EditorExportPanel({
           />
         </div>
 
-        <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Save to</Label>
-          <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
+          <Label className="shrink-0 text-xs font-normal text-muted-foreground">
+            Export to
+          </Label>
+          <div
+            className={cn(
+              'min-w-0 flex-1 truncate rounded-lg border border-border/80 bg-muted/40 px-2.5 py-1.5',
+              'text-xs text-foreground/90',
+            )}
+            title={
+              form.destination === 'picker' && form.pickerDisplayPath
+                ? form.pickerDisplayPath
+                : 'Downloads'
+            }
+          >
+            {form.destination === 'picker' && form.pickerDisplayPath
+              ? form.pickerDisplayPath
+              : 'Downloads'}
+          </div>
+          {supportsSaveFilePicker() ? (
             <Button
               type="button"
-              size="sm"
-              variant={form.destination === 'downloads' ? 'default' : 'outline'}
+              variant="outline"
+              size="icon-sm"
               disabled={settingsDisabled}
-              appButton="export-destination-downloads"
-              className="w-full justify-start"
-              onClick={() => {
-                form.setDestination('downloads')
-                form.setFileHandle(null)
-                form.setDirectoryHandle(null)
-                form.setPickerDisplayPath(null)
-              }}
+              appButton="export-destination-picker"
+              className="size-8 shrink-0"
+              title="Choose export location"
+              onClick={() => void form.handlePickLocation()}
             >
-              Downloads
+              <Folder className="size-3.5" aria-hidden />
+              <span className="sr-only">Choose export location</span>
             </Button>
-            {(supportsSaveFilePicker() || supportsDirectoryPicker()) ? (
-              <Button
-                type="button"
-                size="sm"
-                variant={form.destination === 'picker' ? 'default' : 'outline'}
-                disabled={settingsDisabled}
-                appButton="export-destination-picker"
-                className="w-full justify-start"
-                onClick={() => void form.handlePickLocation()}
-              >
-                <FolderOpen className="size-3.5" aria-hidden />
-                Choose location…
-              </Button>
-            ) : null}
-          </div>
-          {form.destination === 'picker' ? (
-            form.hasPickerLocation ? (
-              <div className="rounded-md border border-border/80 bg-background/40 px-2.5 py-2">
-                <p className="mb-1 studio-section-label">
-                  Selected location
-                </p>
-                <p
-                  className="text-xs font-mono leading-relaxed break-all text-foreground"
-                  title={form.pickerDisplayPath ?? undefined}
-                >
-                  {form.pickerDisplayPath}
-                </p>
-              </div>
-            ) : (
-              <p className="text-[11px] text-muted-foreground">No location chosen</p>
-            )
-          ) : (
-            <p className="text-[11px] text-muted-foreground">Saves to Downloads when complete</p>
-          )}
+          ) : null}
         </div>
 
         <div className="space-y-2">
@@ -315,81 +288,6 @@ export function EditorExportPanel({
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-lg border border-border/80 bg-background/40 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-          <Info className="size-3.5 mt-0.5 shrink-0" aria-hidden />
-          <p>
-            {form.estimate.durationLabel} · {form.estimate.fileSizeLabel} ·{' '}
-            {form.estimate.renderLabel} · {form.aspectRatio}
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          variant="cta"
-          size="sm"
-          appButton="editor-export-video"
-          disabled={!canExport || !form.canStart}
-          className="w-full"
-          onClick={() => void handleExport()}
-        >
-          <Upload className="size-3.5" aria-hidden />
-          {isBusy ? 'Exporting…' : 'Start export'}
-        </Button>
-
-        {exportSuccessMessage ? (
-          <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5">
-            <CheckCircle2 className="size-3.5 mt-0.5 shrink-0 text-emerald-400" aria-hidden />
-            <div className="min-w-0 space-y-1">
-              <p className="text-xs leading-relaxed text-emerald-100">{exportSuccessMessage}</p>
-              <button
-                type="button"
-                className="text-[11px] text-emerald-300/80 hover:text-emerald-200"
-                onClick={() => visualizerRef.current?.clearExportSuccessMessage()}
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {isBusy ? (
-          <div className="space-y-2 rounded-lg border border-border bg-muted/30 px-3 py-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                {exportStatus === 'baking'
-                  ? 'Analyzing audio…'
-                  : exportStatus === 'rendering'
-                    ? 'Rendering…'
-                    : exportStatus === 'recording'
-                      ? 'Recording…'
-                      : 'Encoding…'}
-              </span>
-              {onStopExport ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  appButton="editor-export-stop"
-                  className="h-7 px-2 text-xs"
-                  onClick={onStopExport}
-                >
-                  Stop
-                </Button>
-              ) : null}
-            </div>
-            <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full bg-primary transition-all duration-150"
-                style={{ width: `${exportProgress * 100}%` }}
-              />
-            </div>
-          </div>
-        ) : null}
-
-        {exportError ? (
-          <p className={cn('text-xs leading-relaxed text-rose-400')}>{exportError}</p>
-        ) : null}
-
         <div className="space-y-2 border-t border-border pt-3">
           <button
             type="button"
@@ -416,7 +314,7 @@ export function EditorExportPanel({
                     title={
                       entry.savedViaPicker
                         ? 'Show in folder'
-                        : 'Only for exports saved with Choose folder…'
+                        : 'Re-export and confirm the save dialog to enable Show in folder'
                     }
                     disabled={!entry.savedViaPicker}
                     onClick={() =>
@@ -445,7 +343,29 @@ export function EditorExportPanel({
             Load audio and wait for the visualizer to be ready.
           </p>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="shrink-0 space-y-3 border-t border-border bg-muted/50 px-4 py-3">
+        <div className="flex items-start gap-2 rounded-lg border border-border/80 bg-background/40 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+          <Info className="size-3.5 mt-0.5 shrink-0" aria-hidden />
+          <p>
+            {form.estimate.durationLabel} · {form.estimate.fileSizeLabel} ·{' '}
+            {form.estimate.renderLabel} · {form.aspectRatio}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="cta"
+          size="sm"
+          appButton="editor-export-video"
+          disabled={!canExport || !form.canStart || isBusy}
+          className="w-full"
+          onClick={() => void handleExport()}
+        >
+          <Upload className="size-3.5" aria-hidden />
+          {isBusy ? 'Exporting…' : 'Download'}
+        </Button>
+      </div>
+    </div>
   )
 }

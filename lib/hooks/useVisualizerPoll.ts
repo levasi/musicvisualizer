@@ -17,6 +17,7 @@ export interface VisualizerLiveState {
   isFullscreen: boolean
   isFullscreenSupported: boolean
   canExport: boolean
+  isExporting: boolean
 }
 
 function readVisualizerLive(handle: MusicVisualizerHandle | null): VisualizerLiveState | null {
@@ -39,6 +40,7 @@ function readVisualizerLive(handle: MusicVisualizerHandle | null): VisualizerLiv
     isFullscreen: handle.isFullscreen ?? false,
     isFullscreenSupported: handle.isFullscreenSupported ?? false,
     canExport: isReady && exportStatus === 'idle',
+    isExporting: exportStatus !== 'idle',
   }
 }
 

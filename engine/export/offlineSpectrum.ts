@@ -1,6 +1,20 @@
 const MIN_DB = -100
 const MAX_DB = -30
 
+const hannCache = new Map<number, Float32Array>()
+
+function getHannWindow(size: number): Float32Array {
+  const cached = hannCache.get(size)
+  if (cached) return cached
+  const window = new Float32Array(size)
+  const denom = Math.max(1, size - 1)
+  for (let i = 0; i < size; i++) {
+    window[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / denom))
+  }
+  hannCache.set(size, window)
+  return window
+}
+
 /** Radix-2 Cooley–Tukey FFT (in-place, power-of-two size). */
 function fft(real: Float32Array, imag: Float32Array) {
   const n = real.length
@@ -46,14 +60,28 @@ function fft(real: Float32Array, imag: Float32Array) {
   }
 }
 
-function hannWindow(i: number, size: number): number {
-  return 0.5 * (1 - Math.cos((2 * Math.PI * i) / (size - 1)))
-}
-
 export interface OfflineAnalyserFrame {
   frequencyData: Uint8Array
   waveformData: Uint8Array
   floatWaveform: Float32Array
+}
+
+export interface OfflineAnalyserScratch {
+  real: Float32Array
+  imag: Float32Array
+  waveformData: Uint8Array
+  floatWaveform: Float32Array
+  frequencyData: Uint8Array
+}
+
+export function createOfflineAnalyserScratch(fftSize: number): OfflineAnalyserScratch {
+  return {
+    real: new Float32Array(fftSize),
+    imag: new Float32Array(fftSize),
+    waveformData: new Uint8Array(fftSize),
+    floatWaveform: new Float32Array(fftSize),
+    frequencyData: new Uint8Array(fftSize / 2),
+  }
 }
 
 /**
@@ -64,33 +92,36 @@ export function sampleOfflineAnalyserFrame(
   sampleRate: number,
   timeSec: number,
   fftSize: number,
+  scratch?: OfflineAnalyserScratch,
 ): OfflineAnalyserFrame {
+  const buffers = scratch ?? createOfflineAnalyserScratch(fftSize)
   const half = fftSize / 2
   const center = Math.floor(timeSec * sampleRate)
   const start = Math.max(0, center - half)
+  const hann = getHannWindow(fftSize)
+  const last = channel.length - 1
 
-  const real = new Float32Array(fftSize)
-  const imag = new Float32Array(fftSize)
-  const waveformData = new Uint8Array(fftSize)
-  const floatWaveform = new Float32Array(fftSize)
+  buffers.imag.fill(0)
 
   for (let i = 0; i < fftSize; i++) {
-    const sample = channel[Math.min(start + i, channel.length - 1)] ?? 0
-    const windowed = sample * hannWindow(i, fftSize)
-    real[i] = windowed
-    floatWaveform[i] = sample
-    waveformData[i] = Math.max(0, Math.min(255, Math.round((sample + 1) * 127.5)))
+    const sample = channel[Math.min(start + i, last)] ?? 0
+    buffers.real[i] = sample * hann[i]!
+    buffers.floatWaveform[i] = sample
+    buffers.waveformData[i] = Math.max(0, Math.min(255, Math.round((sample + 1) * 127.5)))
   }
 
-  fft(real, imag)
+  fft(buffers.real, buffers.imag)
 
-  const frequencyData = new Uint8Array(half)
   for (let i = 0; i < half; i++) {
-    const mag = Math.sqrt(real[i]! * real[i]! + imag[i]! * imag[i]!) / half
+    const mag = Math.sqrt(buffers.real[i]! * buffers.real[i]! + buffers.imag[i]! * buffers.imag[i]!) / half
     const db = 20 * Math.log10(mag + 1e-12)
     const norm = (db - MIN_DB) / (MAX_DB - MIN_DB)
-    frequencyData[i] = Math.max(0, Math.min(255, Math.round(norm * 255)))
+    buffers.frequencyData[i] = Math.max(0, Math.min(255, Math.round(norm * 255)))
   }
 
-  return { frequencyData, waveformData, floatWaveform }
+  return {
+    frequencyData: buffers.frequencyData,
+    waveformData: buffers.waveformData,
+    floatWaveform: buffers.floatWaveform,
+  }
 }

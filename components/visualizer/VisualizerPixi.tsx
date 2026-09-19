@@ -35,6 +35,8 @@ interface VisualizerPixiProps {
   sampleRate?: number
   fftSize?: number
   isPlaying: boolean
+  /** Freeze the preview RAF loop (export) so Remotion can use the GPU. */
+  suspended?: boolean
   transparent?: boolean
   className?: string
   layerSelection?: boolean
@@ -53,6 +55,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
       sampleRate,
       fftSize,
       isPlaying,
+      suspended = false,
       transparent,
       className,
       layerSelection,
@@ -75,12 +78,16 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     const onLayerTransformRef = useRef(onLayerTransform)
     const shaderPresetsRef = useRef(shaderPresets)
     const object3dTemplatesRef = useRef(object3dTemplates)
+    const isPlayingRef = useRef(isPlaying)
+    const suspendedRef = useRef(suspended)
     settingsRef.current = settings
     layerSnapEnabledRef.current = layerSnapEnabled
     onLayerSelectRef.current = onLayerSelect
     onLayerTransformRef.current = onLayerTransform
     shaderPresetsRef.current = shaderPresets
     object3dTemplatesRef.current = object3dTemplates
+    isPlayingRef.current = isPlaying
+    suspendedRef.current = suspended
 
     const resize = useCallback(() => {
       updateSize()
@@ -137,7 +144,8 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         )
         engine.setLayerSnapEnabled(!!layerSnapEnabledRef.current)
         engine.resize()
-        engine.start()
+        engine.setExportFrozen(!!suspendedRef.current)
+        engine.setPlaybackActive(isPlayingRef.current && !suspendedRef.current)
         engineRef.current = engine
       })
 
@@ -193,6 +201,13 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     useEffect(() => {
       engineRef.current?.setObject3DTemplates(object3dTemplates)
     }, [object3dTemplates])
+
+    useEffect(() => {
+      const engine = engineRef.current
+      if (!engine) return
+      engine.setExportFrozen(suspended)
+      engine.setPlaybackActive(isPlaying && !suspended)
+    }, [isPlaying, suspended])
 
     useEffect(() => {
       const url = settings.artworkImage || settings.backgroundImage

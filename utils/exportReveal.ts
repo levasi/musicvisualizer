@@ -4,32 +4,39 @@ export type ShowInFolderResult =
   | { ok: true }
   | { ok: false; message: string }
 
-/** Re-open the folder where a picker-based export was saved. */
+/**
+ * Re-open a file picker starting at the export's folder.
+ * Browsers cannot launch Finder/Explorer. showDirectoryPicker is avoided
+ * because Chromium blocks Desktop/Documents/Downloads ("contains system files").
+ */
 export async function showExportInFolder(exportId: string): Promise<ShowInFolderResult> {
   const location = await getExportLocation(exportId)
-  if (!location?.directoryHandle) {
+  const startIn = location?.fileHandle ?? location?.directoryHandle
+  if (!startIn) {
     return {
       ok: false,
       message:
-        'Folder location is unavailable. Export again with Choose location… to enable Show in folder.',
+        'Folder location is unavailable for this export. Save again and confirm the save dialog.',
     }
   }
 
-  const permission = await location.directoryHandle.requestPermission?.({ mode: 'read' })
-  if (permission !== 'granted') {
+  const permission = await startIn.requestPermission?.({ mode: 'read' })
+  if (permission != null && permission !== 'granted') {
     return { ok: false, message: 'Permission denied to open the export folder.' }
   }
 
-  const picker = window.showDirectoryPicker
-  if (!picker) {
+  const openPicker = window.showOpenFilePicker
+  if (!openPicker) {
     return { ok: false, message: 'Your browser does not support opening folders.' }
   }
 
   try {
-    await picker({
-      id: 'mv-export',
-      mode: 'read',
-      startIn: location.directoryHandle,
+    // Opens in the parent folder of a file handle (or inside a directory handle).
+    // The selection itself is unused — this is only a reveal affordance.
+    await openPicker({
+      id: 'mv-export-reveal',
+      multiple: false,
+      startIn,
     })
     return { ok: true }
   } catch (e) {
