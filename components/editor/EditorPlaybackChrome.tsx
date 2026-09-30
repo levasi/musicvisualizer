@@ -46,7 +46,7 @@ export function EditorPlaybackChrome({
     <div
       data-editor-chrome
       data-tour="playback"
-      className="relative z-40 shrink-0 flex w-full flex-col max-h-[min(34vh,360px)]"
+      className="editor-playback"
     >
       <AudioPlayer
         variant="studio"
@@ -74,7 +74,7 @@ export function EditorPlaybackChrome({
       />
 
       {spectrumVisible ? (
-        <div className="studio-chrome-scroll min-h-0 flex-1 overflow-y-auto">
+        <div className="editor-playback__spectrum studio-chrome-scroll">
           <AudioFrequencyGraph
             theme={appearance}
             getFrame={getFrame}

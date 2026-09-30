@@ -1,0 +1,362 @@
+@use '../mixins' as *;
+
+// Layer inspector / settings components
+// Shared BEM patterns for color fields, sliders, modulation panels, upload zones
+
+// ────────────────────────────────────────────────────────────────────────────
+// COLOR SWATCH FIELD
+// ────────────────────────────────────────────────────────────────────────────
+.layer-color-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.layer-color-field__label {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.layer-color-field__row,
+.layer-color-field__swatches {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.layer-color-field__swatch {
+  width: 3rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  padding: 0.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+
+  &--wide {
+    width: 100%;
+  }
+}
+
+.layer-color-field__hex {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// CHECKBOX ROW (toggle with reset)
+// ────────────────────────────────────────────────────────────────────────────
+.layer-checkbox-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.layer-checkbox-row__label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+// Upload zones use `.layer-dropzone*` (defined in `_panels.scss`).
+
+// ────────────────────────────────────────────────────────────────────────────
+// RANGE SLIDER WITH TOOLTIP
+// ────────────────────────────────────────────────────────────────────────────
+.range-tooltip-wrap {
+  position: relative;
+}
+
+.range-tooltip {
+  position: absolute;
+  bottom: 100%;
+  z-index: 10;
+  margin-bottom: 0.625rem;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-sm);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// DOUBLE RANGE
+// ────────────────────────────────────────────────────────────────────────────
+.double-range {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.double-range__labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.double-range__end {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+
+  &--right {
+    text-align: right;
+  }
+}
+
+.double-range__caption {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.double-range__value {
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// LAYER PARAM MODULATION BUTTON / PANEL
+// ────────────────────────────────────────────────────────────────────────────
+.layer-mod {
+  width: 100%;
+
+  &--grouped {
+    padding-top: 0.5rem;
+  }
+}
+
+.layer-mod__inner {
+  &--grouped {
+    padding-left: 0.5rem;
+    border-left: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+
+    &.is-active {
+      border-left-color: color-mix(in oklch, var(--primary) 35%, transparent);
+    }
+  }
+}
+
+.layer-mod__header {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  transition: color 150ms ease, background-color 150ms ease;
+
+  &--boxed {
+    padding-inline: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: color-mix(in oklch, var(--muted) 30%, transparent);
+
+    &.is-expanded {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      border-bottom: 0;
+      background: color-mix(in oklch, var(--muted) 50%, transparent);
+    }
+
+    &.is-active {
+      border-color: color-mix(in oklch, var(--primary) 25%, transparent);
+    }
+  }
+
+  &--flat {
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+  }
+}
+
+.layer-mod__toggle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  height: auto;
+  font-weight: 400;
+  justify-content: flex-start;
+  border-radius: var(--radius-sm);
+}
+
+.layer-mod__chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  transition: transform 150ms ease;
+
+  &.is-expanded {
+    transform: rotate(90deg);
+  }
+}
+
+.layer-mod__label {
+  @include truncate;
+}
+
+.layer-mod__dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--primary);
+}
+
+.layer-mod__reset {
+  flex-shrink: 0;
+  color: var(--primary);
+
+  &:hover {
+    color: var(--primary);
+    background: color-mix(in oklch, var(--primary) 15%, transparent);
+  }
+
+  &:disabled {
+    color: var(--muted-foreground);
+    opacity: 0.4;
+
+    &:hover {
+      background: transparent;
+    }
+  }
+}
+
+.layer-mod__body {
+  &--boxed {
+    padding: 0.75rem 0.5rem;
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    background: var(--popover);
+  }
+
+  &--flat {
+    padding: 0.75rem 0 0.25rem 0;
+  }
+}
+
+.layer-mod__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  & + & {
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+  }
+}
+
+.layer-mod__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.layer-mod__bands {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.layer-mod__bands-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.layer-mod__band-toggle {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  border-color: var(--border);
+  background: var(--accent);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--foreground);
+    border-color: color-mix(in oklch, var(--border) 80%, transparent);
+  }
+
+  &--active {
+    color: #ff9ed4;
+    border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+    background: color-mix(in oklch, var(--primary) 15%, transparent);
+  }
+}
+
+.layer-mod__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.layer-mod__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// PREVIEW FULLSCREEN BUTTON
+// ────────────────────────────────────────────────────────────────────────────
+.preview-fullscreen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+
+  &__icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &__label {
+    display: none;
+
+    @include sm {
+      display: inline;
+    }
+  }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// SPECIFIC LAYER CONTROLS
+// ────────────────────────────────────────────────────────────────────────────
+.specific-layer-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.specific-layer-controls__empty {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}

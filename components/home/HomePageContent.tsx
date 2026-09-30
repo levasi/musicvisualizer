@@ -12,9 +12,9 @@ export function HomePageContent() {
   }, [])
 
   return (
-    <div className="min-h-dvh flex flex-col bg-background text-foreground antialiased">
+    <div className="home-page">
       <HomeHeader />
-      <main className="flex-1">
+      <main className="home-page__main">
         <HomeHero />
         <TemplatesGallery />
       </main>

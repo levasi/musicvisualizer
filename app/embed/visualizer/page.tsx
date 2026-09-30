@@ -7,8 +7,8 @@ export default function EmbedVisualizerPage() {
   return (
     <Suspense
       fallback={
-        <div className="w-screen h-screen embed-root bg-background flex items-center justify-center text-sm text-muted-foreground">
-          Loading…
+        <div className="embed-visualizer login-page">
+          <span className="login-page__loading">Loading…</span>
         </div>
       }
     >

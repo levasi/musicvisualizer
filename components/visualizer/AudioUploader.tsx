@@ -54,11 +54,9 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
   return (
     <div
       className={cn(
-        'relative border-2 border-dashed rounded-xl text-center transition-colors cursor-pointer',
-        compact ? 'p-3' : 'p-6',
-        isDragging
-          ? 'border-primary bg-primary/10'
-          : 'border-border hover:border-primary/50 hover:bg-accent',
+        'audio-uploader',
+        compact && 'audio-uploader--compact',
+        isDragging && 'audio-uploader--dragging',
       )}
       onClick={openPicker}
       onDrop={onDrop}
@@ -73,13 +71,8 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
         onChange={(e) => handleFiles(e.target.files)}
       />
 
-      <div className="flex flex-col items-center gap-2">
-        <svg
-          className={cn('text-primary opacity-80', compact ? 'w-7 h-7' : 'w-10 h-10')}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
+      <div className="audio-uploader__inner">
+        <svg className="audio-uploader__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -87,13 +80,11 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
             d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
           />
         </svg>
-        <p className={cn('font-medium text-foreground', compact ? 'text-xs' : 'text-sm')}>
-          Drop audio here or click to upload
-        </p>
-        <p className={cn('text-muted-foreground', compact ? 'text-[10px]' : 'text-xs')}>MP3, WAV, OGG</p>
+        <p className="audio-uploader__title">Drop audio here or click to upload</p>
+        <p className="audio-uploader__hint">MP3, WAV, OGG</p>
       </div>
 
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+      {error ? <p className="audio-uploader__error">{error}</p> : null}
     </div>
   )
 }

@@ -107,14 +107,14 @@ export function RangeWithTooltip({
   return (
     <div
       ref={wrapRef}
-      className="range-tooltip-wrap relative"
+      className="range-tooltip-wrap"
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >
       {showTooltip && (
         <div
           ref={tooltipRef}
-          className="range-tooltip pointer-events-none absolute bottom-full z-10 mb-2.5 px-1.5 py-0.5 rounded border border-border bg-popover text-[10px] font-medium text-popover-foreground tabular-nums shadow-md -translate-x-1/2 whitespace-nowrap"
+          className="range-tooltip"
           style={{ left: `${tooltipLeftPx}px` }}
         >
           {formattedValue}

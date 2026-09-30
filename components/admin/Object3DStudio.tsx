@@ -216,36 +216,36 @@ export function Object3DStudio() {
   const editableTemplates = templates.filter((t) => !t.builtin)
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_minmax(0,1fr)_280px] gap-0">
-        <Card className="flex min-h-0 flex-col rounded-none border-y-0 border-l-0">
-          <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <span className="text-xs font-semibold uppercase tracking-wide">Library</span>
+    <div className="studio-3d">
+      <div className="studio-3d__grid">
+        <Card className="studio-3d__library">
+          <div className="studio-3d__library-header">
+            <span>Library</span>
             <Button type="button" size="icon-xs" variant="ghost" onClick={() => startNew()}>
-              <Plus className="size-3.5" />
+              <Plus className="icon-xs" />
             </Button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          <div className="studio-3d__library-list">
             {!loaded ? (
-              <p className="px-1 text-xs text-muted-foreground">Loading…</p>
+              <p className="studio-3d__list-hint">Loading…</p>
             ) : (
-              <ul className="space-y-1">
+              <ul className="studio-3d__list">
                 {templates.map((template) => (
                   <li key={template.id}>
                     <button
                       type="button"
                       className={cn(
-                        'flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted',
+                        'studio-3d__list-item',
                         (selectedId === template.id ||
                           (!selectedId && template.builtin && name.startsWith(template.name))) &&
-                        'bg-muted',
+                        'studio-3d__list-item--active',
                       )}
                       onClick={() => loadTemplate(template)}
                     >
-                      <Box className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">{template.name}</span>
-                        <span className="block text-[10px] uppercase text-muted-foreground">
+                      <Box className="studio-3d__list-icon" />
+                      <span className="studio-3d__list-text">
+                        <span className="studio-3d__list-name">{template.name}</span>
+                        <span className="studio-3d__list-meta">
                           {template.data.source}
                           {template.builtin ? ' · built-in' : ''}
                         </span>
@@ -254,7 +254,7 @@ export function Object3DStudio() {
                   </li>
                 ))}
                 {editableTemplates.length === 0 ? (
-                  <p className="px-1 pt-2 text-xs text-muted-foreground">
+                  <p className="studio-3d__list-hint">
                     Create a template to get started. Built-in Default text is always available.
                   </p>
                 ) : null}
@@ -263,13 +263,13 @@ export function Object3DStudio() {
           </div>
         </Card>
 
-        <div className="flex min-h-0 flex-col border-r border-border">
-          <div className="space-y-3 overflow-y-auto border-b border-border p-3">
-            <div className="space-y-1">
+        <div className="studio-3d__form">
+          <div className="studio-3d__form-scroll">
+            <div className="form-field">
               <Label>Name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </div>
-            <div className="space-y-1">
+            <div className="form-field">
               <Label>Source</Label>
               <Select
                 value={data.source}
@@ -302,15 +302,15 @@ export function Object3DStudio() {
             </div>
 
             {data.source === 'text' ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1 sm:col-span-2">
+              <div className="form-grid">
+                <div className="form-field form-field--full">
                   <Label>Preview text</Label>
                   <Input
                     value={data.previewText ?? ''}
                     onChange={(e) => setData((prev) => ({ ...prev, previewText: e.target.value }))}
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="form-field">
                   <Label>Font</Label>
                   <Select
                     value={data.fontId ?? 'helvetiker'}
@@ -328,7 +328,7 @@ export function Object3DStudio() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1">
+                <div className="form-field">
                   <Label>Weight</Label>
                   <Select
                     value={data.fontWeight ?? 'regular'}
@@ -352,17 +352,17 @@ export function Object3DStudio() {
             ) : null}
 
             {data.source === 'model' ? (
-              <div className="space-y-2">
+              <div className="form-field">
                 <Label>Model (glTF / GLB)</Label>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="form-row">
                   <Button asChild type="button" variant="outline" size="sm" disabled={uploading}>
-                    <label className="cursor-pointer">
-                      <Upload className="size-3.5" />
+                    <label>
+                      <Upload className="icon-xs" />
                       {uploading ? 'Uploading…' : 'Upload'}
                       <input
                         type="file"
                         accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
-                        className="hidden"
+                        className="sr-only"
                         onChange={(e) => {
                           const file = e.target.files?.[0]
                           e.target.value = ''
@@ -371,7 +371,7 @@ export function Object3DStudio() {
                       />
                     </label>
                   </Button>
-                  <span className="truncate text-xs text-muted-foreground">
+                  <span className="form-hint">
                     {data.modelFileName || data.modelUrl || 'No model uploaded'}
                   </span>
                 </div>
@@ -379,7 +379,7 @@ export function Object3DStudio() {
             ) : null}
 
             {data.source === 'code' ? (
-              <div className="min-h-[220px] space-y-1">
+              <div className="form-field">
                 <Label>Scene code</Label>
                 <CodeMirror
                   value={data.sceneCode ?? DEFAULT_OBJECT3D_SCENE_CODE}
@@ -392,8 +392,8 @@ export function Object3DStudio() {
             ) : null}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
-            <div className="mb-2 flex items-center justify-between">
+          <div className="studio-3d__form-fields">
+            <div className="form-header">
               <Label>Editable options</Label>
               <Button
                 type="button"
@@ -421,19 +421,19 @@ export function Object3DStudio() {
                   })
                 }
               >
-                <Plus className="size-3.5" />
+                <Plus className="icon-xs" />
                 Add
               </Button>
             </div>
-            <div className="space-y-3">
+            <div className="form-stack">
               {data.optionDefs.map((def, index) => (
-                <div key={`${def.name}-${index}`} className="rounded border border-border p-2 space-y-2">
-                  <div className="flex items-center gap-2">
+                <div key={`${def.name}-${index}`} className="option-editor">
+                  <div className="option-editor__row">
                     <Input
                       value={def.name}
                       onChange={(e) => patchOptionDef(index, { name: e.target.value })}
                       placeholder="name"
-                      className="font-mono text-xs"
+                      className="design-input--sm design-input--mono"
                     />
                     <Input
                       value={def.label}
@@ -481,7 +481,7 @@ export function Object3DStudio() {
                         })
                       }
                     >
-                      <Trash2 className="size-3.5" />
+                      <Trash2 className="icon-xs" />
                     </Button>
                   </div>
                 </div>
@@ -489,7 +489,7 @@ export function Object3DStudio() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 border-t border-border p-3">
+          <div className="studio-3d__form-footer">
             <Button type="button" onClick={() => void save()} disabled={saving || !name.trim()}>
               {saving ? 'Saving…' : selectedId ? 'Save' : 'Create'}
             </Button>
@@ -498,27 +498,26 @@ export function Object3DStudio() {
                 {deleting ? 'Deleting…' : 'Delete'}
               </Button>
             ) : null}
-            {saveError ? <span className="text-xs text-destructive">{saveError}</span> : null}
+            {saveError ? <span className="form-error">{saveError}</span> : null}
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-col border-r border-border p-3">
-          <Label className="mb-2">Preview</Label>
+        <div className="studio-3d__preview">
+          <Label className="studio-section-label">Preview</Label>
           <Object3DPreviewCanvas
             layer={previewLayer}
             template={draftTemplate}
             getAudioFrame={studioAudio.getAudioFrame}
-            className="min-h-0 flex-1 overflow-hidden rounded border border-border bg-black"
           />
         </div>
 
-        <div className="min-h-0 overflow-y-auto p-3">
-          <Label className="mb-2 block">Layer properties</Label>
+        <div className="studio-3d__props">
+          <Label className="studio-section-label">Layer properties</Label>
           <Object3DLayerSettings
             layer={previewLayer}
             templates={[draftTemplate, ...templates]}
             frequencyBands={studioAudio.frequencyBands}
-            layerFieldResetBtnClass="text-[10px] text-muted-foreground hover:text-foreground disabled:opacity-30"
+            layerFieldResetBtnClass="muted-reset-btn"
             studio
             hideTemplateSelect
             onPatch={(partial) => setPreviewLayer((prev) => ({ ...prev, ...partial }))}

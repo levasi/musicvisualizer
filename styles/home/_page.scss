@@ -1,0 +1,1042 @@
+// Home / marketing page SCSS (BEM)
+@use '../mixins' as *;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Home Page Content Wrapper
+// ─────────────────────────────────────────────────────────────────────────────
+.home-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  &__main {
+    flex: 1;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Home Header
+// ─────────────────────────────────────────────────────────────────────────────
+.home-header {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: var(--z-dropdown);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--background) 55%, transparent);
+  backdrop-filter: blur(24px);
+
+  @supports (backdrop-filter: blur(24px)) {
+    background: color-mix(in oklch, var(--background) 40%, transparent);
+  }
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    height: 4rem;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+
+    @include sm {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  &__brand-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+  }
+
+  &__logo {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-shrink: 0;
+    text-decoration: none;
+
+    &:hover .home-header__logo-text {
+      color: color-mix(in oklch, var(--foreground) 90%, transparent);
+    }
+  }
+
+  &__logo-icon {
+    @include flex-center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(to bottom right, var(--primary), color-mix(in oklch, var(--primary) 70%, transparent));
+    box-shadow: 0 4px 12px color-mix(in oklch, var(--primary) 25%, transparent);
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+      color: var(--primary-foreground);
+    }
+  }
+
+  &__logo-text {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--foreground);
+    transition: color 0.15s;
+  }
+
+  &__nav {
+    display: none;
+    align-items: center;
+    gap: var(--space-6);
+
+    @include lg {
+      display: flex;
+    }
+  }
+
+  &__nav-link {
+    font-size: var(--text-sm);
+    color: var(--muted-foreground);
+    text-decoration: none;
+    transition: color 0.15s;
+
+    &:hover {
+      color: var(--foreground);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    @include sm {
+      gap: var(--space-3);
+    }
+  }
+
+  &__cta {
+    display: none;
+
+    @include sm {
+      display: inline-flex;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Home Hero Section
+// ─────────────────────────────────────────────────────────────────────────────
+.home-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--background);
+
+  &__veil {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to bottom, color-mix(in oklch, var(--background) 40%, transparent), transparent, var(--background));
+  }
+
+  &__glow {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse 80% 60% at 70% 40%, color-mix(in oklch, var(--primary) 12%, transparent), transparent);
+  }
+
+  &__content {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: 7rem var(--space-4) 5rem;
+    pointer-events: none;
+
+    @include sm {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  &__inner {
+    max-width: 42rem;
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-6);
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklch, var(--primary) 30%, transparent);
+    background: color-mix(in oklch, var(--primary) 10%, transparent);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--primary);
+
+    svg {
+      width: 0.875rem;
+      height: 0.875rem;
+
+      &:last-child {
+        opacity: 0.6;
+        width: 0.75rem;
+        height: 0.75rem;
+      }
+    }
+  }
+
+  &__title {
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+    text-wrap: balance;
+    line-height: 1.08;
+
+    @include sm {
+      font-size: 3rem;
+    }
+
+    @include lg {
+      font-size: 3.75rem;
+    }
+  }
+
+  &__accent {
+    background: linear-gradient(to right, var(--primary), color-mix(in oklch, var(--primary) 80%, transparent), var(--ring));
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+
+  &__lede {
+    margin-top: 1.25rem;
+    font-size: var(--text-lg);
+    color: var(--muted-foreground);
+    line-height: 1.6;
+    max-width: 36rem;
+
+    @include sm {
+      font-size: var(--text-xl);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-8);
+    pointer-events: auto;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Templates Gallery Section
+// ─────────────────────────────────────────────────────────────────────────────
+.home-templates {
+  padding-block: 5rem 5rem;
+  background: var(--background);
+
+  @include sm {
+    padding-block: 7rem 7rem;
+  }
+
+  &__inner {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+
+    @include sm {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-bottom: 2.5rem;
+
+    @include sm {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+  }
+
+  &__title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+
+    @include sm {
+      font-size: 2.25rem;
+    }
+  }
+
+  &__subtitle {
+    margin-top: var(--space-2);
+    font-size: var(--text-lg);
+    color: var(--muted-foreground);
+    max-width: 42rem;
+  }
+
+  &__grid {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include sm {
+      gap: 1.25rem;
+    }
+
+    &--responsive {
+      grid-template-columns: minmax(0, 1fr);
+
+      @include sm {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      @include md {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      @include lg {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      @include xl {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+  }
+}
+
+// Template Card
+.template-card {
+  position: relative;
+  min-width: 0;
+
+  &__container {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    background: color-mix(in oklch, var(--card) 30%, transparent);
+    transition: all 0.3s;
+
+    &:hover {
+      border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+      box-shadow: 0 25px 50px -12px color-mix(in oklch, var(--primary) 10%, transparent);
+      transform: translateY(-4px);
+    }
+
+    &--admin:hover {
+      border-color: color-mix(in oklch, var(--primary) 50%, transparent);
+    }
+  }
+
+  &__link {
+    display: block;
+    height: 100%;
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--ring);
+    }
+  }
+
+  &__preview {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    background: var(--background);
+    // Contain the Pixi canvas so z-index: -1 stays inside the card.
+    isolation: isolate;
+
+    > .fill-frame {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+    }
+  }
+
+  &__overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: rgba(0, 0, 0, 0.2);
+    transition: background 0.15s;
+
+    .template-card:hover & {
+      background: rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  &__play-icon {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__play-button {
+    @include flex-center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(0, 0, 0, 0.45);
+    color: white;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+
+    .template-card:hover & {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-left: 2px;
+    }
+  }
+
+  &__info {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    padding: 2rem var(--space-3) 0.625rem;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.4), transparent);
+    pointer-events: none;
+  }
+
+  &__name {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: white;
+    @include truncate;
+  }
+
+  &__badge {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    z-index: 2;
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: capitalize;
+    border: none;
+
+    &--popular {
+      background: color-mix(in oklch, var(--primary) 90%, transparent);
+      color: var(--primary-foreground);
+    }
+
+    &--new {
+      background: rgba(59, 130, 246, 0.9);
+      color: white;
+    }
+
+    &--hot {
+      background: rgba(244, 63, 94, 0.9);
+      color: white;
+    }
+
+    &--studio {
+      left: auto;
+      right: var(--space-3);
+      background: rgba(139, 92, 246, 0.9);
+      color: white;
+
+      &.template-card__badge--admin {
+        right: 3.5rem;
+      }
+    }
+  }
+
+  &__admin,
+  &__admin-controls {
+    position: absolute;
+    right: var(--space-2);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  &__admin-btn {
+    @include flex-center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(8px);
+    transition: background 0.15s;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.85);
+    }
+
+    &--danger {
+      background: rgba(225, 29, 72, 0.9);
+
+      &:hover {
+        background: rgba(225, 29, 72, 1);
+      }
+    }
+
+    svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+}
+
+// Listing Aspect Ratio Toggle
+.listing-aspect-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  &__group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: color-mix(in oklch, var(--muted) 30%, transparent);
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--radius-md);
+    border: none;
+    background: transparent;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+
+    &:hover:not(&--active) {
+      color: var(--foreground);
+      background: var(--accent);
+    }
+
+    &--active {
+      background: color-mix(in oklch, var(--primary) 35%, transparent);
+      color: var(--primary-foreground);
+      box-shadow: var(--shadow-sm);
+    }
+  }
+
+  &__icon {
+    @include flex-center;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &__frame {
+    border-radius: 2px;
+    border: 1px solid currentColor;
+    opacity: 0.9;
+  }
+
+  &__label {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Community Creations Section
+// ─────────────────────────────────────────────────────────────────────────────
+.home-community {
+  padding-block: 5rem;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+
+  @include sm {
+    padding-block: 7rem;
+  }
+
+  &__inner {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+
+    @include sm {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  &__header {
+    margin-bottom: 3rem;
+  }
+
+  &__title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+
+    @include sm {
+      font-size: 2.25rem;
+    }
+  }
+
+  &__subtitle {
+    margin-top: var(--space-3);
+    font-size: var(--text-lg);
+    color: var(--muted-foreground);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+// Community Project Card
+.community-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted) 20%, transparent);
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: color-mix(in oklch, var(--border) 80%, transparent);
+  }
+
+  @include sm {
+    flex-direction: row;
+    padding: 1.25rem;
+  }
+
+  &__preview {
+    flex-shrink: 0;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.75rem;
+    overflow: hidden;
+
+    @include sm {
+      width: 12rem;
+      aspect-ratio: 1;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+
+    @include sm {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  &__author {
+    font-size: var(--text-sm);
+    color: color-mix(in oklch, var(--primary) 80%, transparent);
+    margin-top: 2px;
+  }
+
+  &__description {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--muted-foreground);
+    line-height: 1.6;
+  }
+
+  &__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+    list-style: none;
+    padding: 0;
+  }
+
+  &__stat {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+
+    svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+
+  &__action {
+    flex-shrink: 0;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Why Creators Section
+// ─────────────────────────────────────────────────────────────────────────────
+.home-why {
+  padding-block: 5rem;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+
+  @include sm {
+    padding-block: 7rem;
+  }
+
+  &__inner {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+
+    @include sm {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  &__header {
+    max-width: 42rem;
+    margin-bottom: 3.5rem;
+  }
+
+  &__title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+
+    @include sm {
+      font-size: 2.25rem;
+    }
+  }
+
+  &__subtitle {
+    margin-top: var(--space-3);
+    font-size: var(--text-lg);
+    color: var(--muted-foreground);
+  }
+
+  &__grid {
+    display: grid;
+    gap: var(--space-6);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    @include md {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+}
+
+// Why Feature Card
+.why-card {
+  padding: var(--space-6);
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: linear-gradient(to bottom, color-mix(in oklch, var(--muted) 30%, transparent), transparent);
+
+  @include sm {
+    padding: var(--space-8);
+  }
+
+  &__title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  &__description {
+    margin-top: var(--space-3);
+    color: var(--muted-foreground);
+    line-height: 1.6;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Testimonials Section
+// ─────────────────────────────────────────────────────────────────────────────
+.home-testimonials {
+  padding-block: 5rem;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+
+  @include sm {
+    padding-block: 7rem;
+  }
+
+  &__inner {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+
+    @include sm {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  &__title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+    text-align: center;
+    margin-bottom: 3.5rem;
+
+    @include sm {
+      font-size: 2.25rem;
+    }
+  }
+
+  &__grid {
+    display: grid;
+    gap: var(--space-6);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    @include md {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+}
+
+// Testimonial Card
+.testimonial-card {
+  padding: var(--space-6);
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted) 20%, transparent);
+
+  @include sm {
+    padding: var(--space-8);
+  }
+
+  &__quote {
+    color: color-mix(in oklch, var(--foreground) 70%, transparent);
+    line-height: 1.6;
+  }
+
+  &__footer {
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border);
+  }
+
+  &__author {
+    font-style: normal;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  &__role {
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Home Footer
+// ─────────────────────────────────────────────────────────────────────────────
+.home-footer {
+  background: var(--background);
+  border-top: 1px solid var(--border);
+
+  &__inner {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: 3.5rem var(--space-4);
+
+    @include sm {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  &__grid {
+    display: grid;
+    gap: 2.5rem;
+
+    @include sm {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @include lg {
+      grid-template-columns: 2fr repeat(3, 1fr);
+    }
+  }
+
+  &__brand {
+    @include lg {
+      grid-column: span 1;
+    }
+  }
+
+  &__logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    text-decoration: none;
+  }
+
+  &__logo-icon {
+    @include flex-center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(to bottom right, var(--primary), color-mix(in oklch, var(--primary) 70%, transparent));
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+      color: var(--primary-foreground);
+    }
+  }
+
+  &__logo-text {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  &__tagline {
+    margin-top: var(--space-4);
+    max-width: 20rem;
+    font-size: var(--text-sm);
+    color: var(--muted-foreground);
+    line-height: 1.6;
+  }
+
+  &__section-title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--foreground);
+    margin-bottom: var(--space-4);
+  }
+
+  &__links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  &__link {
+    font-size: var(--text-sm);
+    color: var(--muted-foreground);
+    text-decoration: none;
+    transition: color 0.15s;
+
+    &:hover {
+      color: var(--foreground);
+    }
+  }
+
+  &__bottom {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: 3rem;
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+
+    @include sm {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Background Components
+// ─────────────────────────────────────────────────────────────────────────────
+.home-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+// Leva Controls Shell (for wavetable dev panel)
+.hero-leva-shell {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dropdown);
+}
+
+.hero-leva-panel {
+  pointer-events: auto;
+}

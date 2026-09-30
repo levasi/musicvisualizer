@@ -9,15 +9,15 @@ import { cn } from '@/lib/utils'
 
 export function CommunityCreations() {
   return (
-    <section className="py-20 sm:py-28 bg-card border-t border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="mb-12">
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-            Community creations
-          </h2>
-          <p className="mt-3 text-lg text-muted-foreground">See what creators are building with Music Visualizer.</p>
+    <section className="home-community">
+      <div className="home-community__inner">
+        <div className="home-community__header">
+          <h2 className="home-community__title">Community creations</h2>
+          <p className="home-community__subtitle">
+            See what creators are building with Music Visualizer.
+          </p>
         </div>
-        <ul className="space-y-6">
+        <ul className="home-community__list">
           {COMMUNITY_CREATIONS.map((project, i) => (
             <motion.li
               key={project.id}
@@ -26,30 +26,27 @@ export function CommunityCreations() {
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
             >
-              <article className="flex flex-col sm:flex-row gap-6 rounded-2xl border border-border bg-muted/20 p-4 sm:p-5 hover:border-border/80 transition-colors">
+              <article className="community-card">
                 <div
-                  className={cn(
-                    'shrink-0 w-full sm:w-48 aspect-video sm:aspect-square rounded-xl overflow-hidden',
-                    project.previewClass,
-                  )}
+                  className={cn('community-card__preview', project.previewClass)}
                   aria-hidden
                 />
-                <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-4">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-lg font-semibold text-foreground">{project.title}</h3>
-                    <p className="text-sm text-primary/80 mt-0.5">By {project.author}</p>
-                    <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{project.description}</p>
-                    <ul className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
-                      <li className="flex items-center gap-1.5">
-                        <Heart className="size-3.5" aria-hidden />
+                <div className="community-card__body">
+                  <div className="community-card__content">
+                    <h3 className="community-card__title">{project.title}</h3>
+                    <p className="community-card__author">By {project.author}</p>
+                    <p className="community-card__description">{project.description}</p>
+                    <ul className="community-card__stats">
+                      <li className="community-card__stat">
+                        <Heart aria-hidden />
                         {project.stats.likes}
                       </li>
-                      <li className="flex items-center gap-1.5">
-                        <MessageCircle className="size-3.5" aria-hidden />
+                      <li className="community-card__stat">
+                        <MessageCircle aria-hidden />
                         {project.stats.comments}
                       </li>
-                      <li className="flex items-center gap-1.5">
-                        <Eye className="size-3.5" aria-hidden />
+                      <li className="community-card__stat">
+                        <Eye aria-hidden />
                         {project.stats.views} views
                       </li>
                     </ul>
@@ -57,7 +54,7 @@ export function CommunityCreations() {
                   <Button
                     variant="surface"
                     appButton="home-community-view-project"
-                    className="shrink-0"
+                    className="community-card__action"
                     asChild
                   >
                     <Link href="/editor">View Project</Link>

@@ -11,7 +11,6 @@ import {
   durationInFrames,
   exportDimensionsForAspect,
 } from '~/engine/export/exportDimensions'
-import { VisualizerComposition } from '~/remotion/VisualizerComposition'
 import type { VideoExportOptions } from '~/types/export'
 import type { VisualizerSettings } from '~/types/visualizer'
 import { appendExportHistory } from '~/utils/exportHistory'
@@ -127,6 +126,9 @@ export function useRemotionExport(options: {
         const totalFrames = durationInFrames(exportDurationSec, fps)
         const trimBeforeFrames = Math.round(exportOptions.trimStartSec * fps)
         const trimAfterFrames = Math.round(trimEndSec * fps)
+
+        // Pixi touches `navigator` at import time — load Remotion composition only in the browser.
+        const { VisualizerComposition } = await import('~/remotion/VisualizerComposition')
 
         const { getBlob } = await renderMediaOnWeb({
           composition: {

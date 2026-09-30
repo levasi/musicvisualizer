@@ -1,0 +1,347 @@
+@use '../mixins' as *;
+
+// —— Design system dialog ——
+.design-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: min(90vh, 900px);
+  overflow: hidden;
+  padding: 0;
+
+  @include sm {
+    max-width: 64rem;
+  }
+}
+
+.design-dialog__header {
+  flex-shrink: 0;
+  padding: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.design-dialog__body {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+
+  @include lg {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+.design-dialog__sidebar {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted) 20%, transparent);
+
+  @include lg {
+    border-bottom: 0;
+    border-right: 1px solid var(--border);
+  }
+}
+
+.design-dialog__main {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.design-dialog__footer {
+  display: flex;
+  flex-direction: column-reverse;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted) 30%, transparent);
+
+  @include sm {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
+
+.design-dialog__footer-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+
+  @include sm {
+    flex-direction: row;
+  }
+}
+
+// —— Preset list ——
+.design-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.design-presets__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-presets__item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.design-presets__btn {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  text-align: left;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+
+  &:hover {
+    background: var(--accent);
+  }
+
+  &--active {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+
+.design-presets__btn-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.design-presets__btn-desc {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.design-presets__save-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.design-presets__empty {
+  padding: 0.5rem 0.625rem;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+// —— Token preview ——
+.design-preview {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--background);
+}
+
+.design-preview__heading {
+  font-family: var(--font-heading);
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.design-preview__body {
+  font-size: var(--text-sm);
+  color: var(--foreground);
+}
+
+.design-preview__mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.design-preview__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.design-preview__card {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.design-preview__card-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--card-foreground);
+}
+
+.design-preview__card-text {
+  margin-top: 0.25rem;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+// —— Token sections ——
+.design-section {
+  margin-top: 1rem;
+}
+
+.design-section__body {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklch, var(--card) 40%, transparent);
+}
+
+// —— Token row ——
+.design-token-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.design-token-row__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  text-transform: capitalize;
+  color: var(--muted-foreground);
+}
+
+.design-token-row__input-group {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.design-token-row__swatch {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.125rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+.design-token-row__preview {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+}
+
+// —— Font token row ——
+.design-font-row {
+  margin-bottom: 0.5rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.design-font-row__label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+// —— Dialog title with icon ——
+.design-dialog__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.design-dialog__title-icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--primary);
+}
+
+// —— Preview inline classes ——
+.design-preview__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.design-preview__text--heading {
+  font-family: var(--font-heading);
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.design-preview__text--body {
+  font-size: var(--text-sm);
+  color: var(--foreground);
+}
+
+.design-preview__text--mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+// —— Form rows ——
+.design-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &--grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    align-items: center;
+  }
+}
+
+.design-input--sm {
+  height: 2rem;
+  font-size: var(--text-xs);
+}
+
+.design-input--mono {
+  font-family: var(--font-mono);
+}
+
+// —— Delete button visibility ——
+.design-presets__delete-btn {
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 150ms ease;
+
+  .design-presets__item:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+}

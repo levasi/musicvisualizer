@@ -11,6 +11,11 @@ import {
   LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
+  layerColorFieldClassName,
+  layerColorFieldLabelClassName,
+  layerColorFieldRowClassName,
+  layerColorFieldSwatchClassName,
+  layerColorFieldHexClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -41,8 +46,8 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex items-center justify-between gap-2 w-full">
+    <div className={layerColorFieldClassName}>
+      <span className={layerColorFieldLabelClassName}>
         <span>{label}</span>
         <button
           type="button"
@@ -57,16 +62,16 @@ function LayerColorField({
           ↺
         </button>
       </span>
-      <div className="flex items-center gap-2">
+      <div className={layerColorFieldRowClassName}>
         <input
           type="color"
-          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+          className={layerColorFieldSwatchClassName}
           value={toColorInputValue(value, defaultValue)}
           onChange={(e) => onChange(e.target.value)}
         />
         <Input
           type="text"
-          className="flex-1 font-mono text-xs normal-case tracking-normal"
+          className={layerColorFieldHexClassName}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -147,7 +152,7 @@ export function ShaderLayerSettings({
               })
             }}
           >
-            <SelectTrigger className="h-8 text-xs">
+            <SelectTrigger className="design-input--sm">
               <SelectValue placeholder="Choose a shader…" />
             </SelectTrigger>
             <SelectContent>
@@ -159,7 +164,7 @@ export function ShaderLayerSettings({
             </SelectContent>
           </Select>
           {!preset ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="studio-section-label">
               This layer&apos;s shader preset is missing — pick another one.
             </p>
           ) : null}
@@ -169,7 +174,7 @@ export function ShaderLayerSettings({
       {preset && preset.data.uniformDefs.length > 0 ? (
         <>
           {!hidePresetSelect ? <LayerOptionsSeparator studio={studio} /> : null}
-          <div className={cn(layerOptionsSectionClassName, 'space-y-4')}>
+          <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
             {preset.data.uniformDefs.map((def) => {
               const rawValue = layer.uniformValues[def.name] ?? def.defaultValue
 
@@ -231,9 +236,9 @@ export function ShaderLayerSettings({
               const driveIsLegacy = !!drive && isLegacyAudioDrive(drive.drive)
 
               return (
-                <div key={def.name} className="flex flex-col gap-1.5">
-                  <div className="flex flex-col gap-1 studio-section-label">
-                    <span className="flex items-center justify-between gap-2 w-full">
+                <div key={def.name} className="layer-field">
+                  <div className="layer-field studio-section-label">
+                    <span className="layer-field__row">
                       <span>{def.label}</span>
                     </span>
                     <RangeWithTooltip
@@ -247,7 +252,7 @@ export function ShaderLayerSettings({
                       }
                     />
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="layer-color-field__row">
                     <Select
                       value={drive?.drive ?? NO_DRIVE_VALUE}
                       onValueChange={(next) => {
@@ -261,7 +266,7 @@ export function ShaderLayerSettings({
                         })
                       }}
                     >
-                      <SelectTrigger className="h-7 flex-1 text-[11px]">
+                      <SelectTrigger className="layer-select layer-select--compact">
                         <SelectValue placeholder="No audio drive" />
                       </SelectTrigger>
                       <SelectContent>
@@ -289,7 +294,7 @@ export function ShaderLayerSettings({
                     {drive ? (
                       <Input
                         type="number"
-                        className="h-7 w-20 text-[11px]"
+                        className="layer-select layer-select--narrow"
                         value={drive.amount}
                         step={step}
                         onChange={(e) =>

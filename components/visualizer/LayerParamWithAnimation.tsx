@@ -45,7 +45,7 @@ export function LayerParamWithAnimation({
 }: LayerParamWithAnimationProps) {
   return (
     <div className={layerParamGroupClassName}>
-      <span className="flex items-center justify-between gap-2 w-full studio-section-label">
+      <span className="layer-field__row studio-section-label">
         <Label className="studio-section-label">
           {label}
         </Label>

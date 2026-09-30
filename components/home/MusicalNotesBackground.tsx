@@ -121,7 +121,7 @@ const MusicalNotesBackground = forwardRef<MusicalNotesBackgroundHandle, MusicalN
       <div
         ref={containerRef}
         aria-hidden
-        className={cn('absolute inset-0 pointer-events-none', className)}
+        className={cn('home-bg', className)}
       />
     )
   },

@@ -13,6 +13,12 @@ import {
   LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
+  layerColorFieldClassName,
+  layerColorFieldLabelClassName,
+  layerColorFieldRowClassName,
+  layerColorFieldSwatchClassName,
+  layerColorFieldHexClassName,
+  layerCheckboxLabelClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -41,8 +47,8 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex w-full items-center justify-between gap-2">
+    <div className={layerColorFieldClassName}>
+      <span className={layerColorFieldLabelClassName}>
         <span>{label}</span>
         <button
           type="button"
@@ -57,16 +63,16 @@ function LayerColorField({
           ↺
         </button>
       </span>
-      <div className="flex items-center gap-2">
+      <div className={layerColorFieldRowClassName}>
         <input
           type="color"
-          className="h-9 w-12 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5"
+          className={layerColorFieldSwatchClassName}
           value={toColorInputValue(value, defaultValue)}
           onChange={(e) => onChange(e.target.value)}
         />
         <Input
           type="text"
-          className="flex-1 font-mono text-xs normal-case tracking-normal"
+          className={layerColorFieldHexClassName}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -154,7 +160,7 @@ export function Object3DLayerSettings({
       return (
         <label
           key={def.name}
-          className="flex items-center justify-between gap-2 studio-section-label"
+          className={cn(layerCheckboxLabelClassName, 'studio-section-label')}
         >
           <span>{def.label}</span>
           <input
@@ -168,7 +174,7 @@ export function Object3DLayerSettings({
 
     if (def.optionType === 'string') {
       return (
-        <div key={def.name} className="space-y-1">
+        <div key={def.name} className="layer-field">
           <Label className="studio-section-label">
             {def.label}
           </Label>
@@ -182,8 +188,8 @@ export function Object3DLayerSettings({
 
     const num = typeof value === 'number' ? value : Number(def.defaultValue) || 0
     return (
-      <div key={def.name} className="space-y-1">
-        <div className="flex items-center justify-between gap-2 studio-section-label">
+      <div key={def.name} className="layer-field">
+        <div className="layer-field__row studio-section-label">
           <span>{def.label}</span>
           <button
             type="button"
@@ -211,7 +217,7 @@ export function Object3DLayerSettings({
   }
 
   return (
-    <div className={cn(layerOptionsDivideStackClassName, studio && 'studio')}>
+    <div className={cn(layerOptionsDivideStackClassName(), studio && 'studio')}>
       {!hideTemplateSelect ? (
         <div className={layerOptionsSectionClassName}>
           <Label className="studio-section-label">
@@ -258,7 +264,7 @@ export function Object3DLayerSettings({
       {optionDefs.length > 0 ? (
         <>
           <LayerOptionsSeparator />
-          <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+          <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
             {optionDefs.map(renderOption)}
           </div>
         </>
@@ -266,7 +272,7 @@ export function Object3DLayerSettings({
 
       <LayerOptionsSeparator />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
         <LayerParamWithAnimation
           label="Scale"
           layerType="object3d"

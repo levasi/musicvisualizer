@@ -80,15 +80,19 @@ export function ProjectMenu({
 }: ProjectMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const editInputRef = useRef<HTMLInputElement>(null)
+  const editingKeyRef = useRef<string | null>(null)
 
   const [editingKey, setEditingKey] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
 
-  const isEditingDraft = editingKey === 'draft'
+  const isEditingCurrent =
+    editingKey != null &&
+    (editingKey === 'draft' || editingKey === currentProjectId)
 
   function focusEditInput() {
     requestAnimationFrame(() => {
       editInputRef.current?.focus()
+      editInputRef.current?.select()
     })
   }
 
@@ -97,21 +101,25 @@ export function ProjectMenu({
   }
 
   function startRename(key: string, name: string, e: React.MouseEvent) {
+    e.preventDefault()
     e.stopPropagation()
+    editingKeyRef.current = key
     setEditingKey(key)
     setDraftName(name)
     focusEditInput()
   }
 
   function cancelRename() {
+    editingKeyRef.current = null
     setEditingKey(null)
     setDraftName('')
   }
 
   function commitRename() {
-    const key = editingKey
+    const key = editingKeyRef.current ?? editingKey
     if (!key) return
-    const name = draftName.trim() || 'Untitled project'
+    const typed = editInputRef.current?.value ?? draftName
+    const name = typed.trim() || 'Untitled project'
     if (key === 'draft') {
       onSetDraftName(name)
       cancelRename()
@@ -156,35 +164,50 @@ export function ProjectMenu({
       if (!el || el.contains(e.target as Node)) return
       onOpenChange(false)
     }
-    document.addEventListener('click', onDocClick)
-    return () => document.removeEventListener('click', onDocClick)
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
   }, [onOpenChange])
 
   useEffect(() => {
     if (!open) cancelRename()
   }, [open])
 
-  const renderEditControls = (inputClass: string, iconClass: string) => (
+  const renderEditControls = (compact = false) => (
     <>
       <Input
         ref={editInputRef}
         type="text"
-        className={inputClass}
+        className={cn('project-menu__edit-input', compact && 'project-menu__edit-input--compact')}
         value={draftName}
         placeholder="Project name"
         disabled={busy}
         onChange={(e) => setDraftName(e.target.value)}
         onKeyDown={onEditKeydown}
+        onClick={(e) => e.stopPropagation()}
       />
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
         appButton="project-rename-apply"
+        className="project-menu__edit-action"
+        title="Apply name"
         disabled={busy}
-        onClick={commitRename}
+        onMouseDown={(e) => {
+          // Commit before input blur / menu dismiss can clear editing state.
+          e.preventDefault()
+          e.stopPropagation()
+          commitRename()
+        }}
       >
-        <svg className={iconClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+        <svg
+          className={compact ? 'icon-xs-svg' : 'icon-sm-svg'}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          aria-hidden="true"
+        >
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
         </svg>
       </Button>
@@ -193,12 +216,23 @@ export function ProjectMenu({
         variant="ghost"
         size="icon-sm"
         appButton="project-rename-cancel"
-        className="shrink-0 text-muted-foreground"
+        className="project-menu__edit-action text-muted-foreground"
         title="Cancel"
         disabled={busy}
-        onClick={cancelRename}
+        onMouseDown={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          cancelRename()
+        }}
       >
-        <svg className={iconClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+        <svg
+          className={compact ? 'icon-xs-svg' : 'icon-sm-svg'}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          aria-hidden="true"
+        >
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </Button>
@@ -206,16 +240,13 @@ export function ProjectMenu({
   )
 
   return (
-    <div ref={menuRef} className="relative shrink-0">
+    <div ref={menuRef} className="project-menu">
       <Button
         type="button"
         variant="ghost"
         size="sm"
         appButton="project-menu-trigger"
-        className={cn(
-          'inline-flex items-center gap-1.5 max-w-[min(100vw-10rem,220px)]',
-          triggerClassName,
-        )}
+        className={cn('project-menu__trigger', triggerClassName)}
         aria-haspopup="menu"
         aria-expanded={open}
         title="Project"
@@ -225,11 +256,11 @@ export function ProjectMenu({
         }}
       >
         {isDirty && (
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
+          <span className="project-menu__trigger-dot" aria-hidden="true" />
         )}
         <span>Project</span>
         <svg
-          className={['w-3 h-3 shrink-0 text-muted-foreground transition-transform', open ? 'rotate-180' : ''].join(' ')}
+          className={cn('project-menu__chevron', open && 'project-menu__chevron--open')}
           viewBox="0 0 20 20"
           fill="currentColor"
           aria-hidden="true"
@@ -244,40 +275,46 @@ export function ProjectMenu({
 
       {open && (
         <div
-          className="absolute right-0 top-full mt-2 z-50 w-[22rem] max-w-[min(100vw-2rem,22rem)] rounded-xl border bg-popover shadow-xl overflow-hidden"
+          className="project-menu__panel"
           role="menu"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="px-3 py-2 border-b border-border">
+          <div className="project-menu__section">
             <p className="studio-section-label">Project</p>
             {!authLoaded && (
-              <p className="text-[10px] text-muted-foreground mt-1">Checking account…</p>
+              <p className="project-menu__hint">Checking account…</p>
             )}
             {authLoaded && isLoggedIn && saveAsMode && (
-              <p className="text-[10px] text-amber-600 mt-1">
+              <p className="project-menu__hint project-menu__hint--warn">
                 Save as new — next save creates a separate project.
               </p>
             )}
             {authLoaded && isLoggedIn && !saveAsMode && isDirty && (
-              <p className="text-[10px] text-muted-foreground mt-1">Unsaved changes</p>
+              <p className="project-menu__hint">Unsaved changes</p>
             )}
             {isForkedBuiltinTemplate && (
-              <p className="text-[10px] text-violet-300/90 mt-1">
-                Editing a copy of {forkTemplateName ?? 'this template'} — save to keep it in your
-                account.
+              <p className="project-menu__hint project-menu__hint--fork">
+                {isLoggedIn
+                  ? `Editing a copy of ${forkTemplateName ?? 'this template'} — save to keep it in your account.`
+                  : `Editing a copy of ${forkTemplateName ?? 'this template'} — sign in to save it to your account.`}
+              </p>
+            )}
+            {authLoaded && !isLoggedIn && !isForkedBuiltinTemplate && (
+              <p className="project-menu__hint">
+                Sign in to save this project to your account.
               </p>
             )}
           </div>
 
-          <div className="px-3 py-2.5 border-b border-border">
-            <p className="studio-section-label mb-2">Name</p>
-            {isEditingDraft || editingKey === currentProjectId ? (
-              <div className="flex items-center gap-1.5">
-                {renderEditControls('text-sm w-48 max-w-full', 'w-4 h-4')}
+          <div className="project-menu__section project-menu__section--name">
+            <p className="studio-section-label">Name</p>
+            {isEditingCurrent ? (
+              <div className="project-menu__edit-row">
+                {renderEditControls()}
               </div>
             ) : (
-              <div className="flex items-center gap-1">
-                <p className="text-sm text-foreground font-medium whitespace-nowrap" title={projectName}>
+              <div className="project-menu__name-row">
+                <p className="project-menu__name" title={projectName}>
                   {projectName}
                 </p>
                 <Button
@@ -285,12 +322,12 @@ export function ProjectMenu({
                   variant="ghost"
                   size="icon-sm"
                   appButton="project-rename-current"
-                  className="shrink-0 text-muted-foreground"
+                  className="project-menu__edit-action text-muted-foreground"
                   title="Rename"
                   disabled={busy}
                   onClick={(e) => startRename(renameKeyForCurrentProject(), projectName, e)}
                 >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                  <svg className="icon-sm-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -302,14 +339,29 @@ export function ProjectMenu({
             )}
           </div>
 
-          <div className="p-1.5 flex flex-col gap-0.5 border-b border-border">
+          <div className="project-menu__section project-menu__section--actions">
+            {authLoaded && !isLoggedIn ? (
+              <Button
+                type="button"
+                variant="ghost"
+                role="menuitem"
+                appButton="project-sign-in-to-save"
+                className="project-menu__menu-btn project-menu__sign-in"
+                onClick={() => {
+                  onLogin()
+                  closeMenu()
+                }}
+              >
+                Sign in to save
+              </Button>
+            ) : null}
             {onCreateNew ? (
               <Button
                 type="button"
                 variant="ghost"
                 role="menuitem"
                 appButton="project-create-new"
-                className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
+                className="project-menu__menu-btn"
                 disabled={busy}
                 onClick={() => {
                   onCreateNew()
@@ -325,7 +377,7 @@ export function ProjectMenu({
                 variant="ghost"
                 role="menuitem"
                 appButton="project-save-as"
-                className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
+                className="project-menu__menu-btn"
                 disabled={busy}
                 onClick={onSaveAsClick}
               >
@@ -338,7 +390,7 @@ export function ProjectMenu({
                 variant="ghost"
                 role="menuitem"
                 appButton="project-save-as-template"
-                className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
+                className="project-menu__menu-btn"
                 disabled={busy}
                 onClick={() => {
                   onSaveAsTemplate()
@@ -354,7 +406,7 @@ export function ProjectMenu({
                 variant="ghost"
                 role="menuitem"
                 appButton="project-export-template-json"
-                className="w-full justify-start px-3 py-2 text-sm text-foreground hover:text-foreground whitespace-nowrap"
+                className="project-menu__menu-btn"
                 disabled={busy}
                 onClick={() => {
                   onExportTemplateJson()
@@ -366,19 +418,19 @@ export function ProjectMenu({
           </div>
 
           {isLoggedIn && (
-            <div className="px-3 py-2">
-              <p className="studio-section-label mb-2">Your projects</p>
-              {projectsLoading && <p className="text-xs text-muted-foreground py-2">Loading…</p>}
+            <div className="project-menu__projects">
+              <p className="studio-section-label">Your projects</p>
+              {projectsLoading && <p className="project-menu__hint">Loading…</p>}
               {!projectsLoading && projects.length === 0 && (
-                <p className="text-xs text-muted-foreground py-2">No saved projects yet.</p>
+                <p className="project-menu__hint">No saved projects yet.</p>
               )}
               {!projectsLoading && projects.length > 0 && (
-                <ul className="max-h-52 overflow-y-auto studio-sidebar-scroll divide-y divide-border">
+                <ul className="project-menu__list studio-sidebar-scroll">
                   {projects.map((item) => (
-                    <li key={item.id} className="flex items-center gap-0.5 py-1">
+                    <li key={item.id} className="project-menu__item">
                       {editingKey === item.id ? (
                         <>
-                          {renderEditControls('text-sm w-40 max-w-full', 'w-3.5 h-3.5')}
+                          {renderEditControls(true)}
                         </>
                       ) : (
                         <>
@@ -387,16 +439,14 @@ export function ProjectMenu({
                             variant="ghost"
                             appButton="project-open"
                             className={cn(
-                              'flex-1 min-w-0 justify-start h-auto px-2 py-1.5 text-sm',
-                              item.id === currentProjectId
-                                ? 'bg-muted text-foreground'
-                                : 'text-foreground hover:text-foreground',
+                              'project-menu__open',
+                              item.id === currentProjectId && 'project-menu__open--active',
                             )}
                             disabled={busy}
                             onClick={() => onOpenProject(item.id)}
                           >
-                            <span className="block truncate font-medium">{item.name}</span>
-                            <span className="text-[10px] text-muted-foreground">{formatWhen(item.savedAt)}</span>
+                            <span className="project-menu__open-name">{item.name}</span>
+                            <span className="project-menu__open-meta">{formatWhen(item.savedAt)}</span>
                           </Button>
                           <Button
                             type="button"
@@ -408,7 +458,7 @@ export function ProjectMenu({
                             title="Rename"
                             onClick={(e) => startRename(item.id, item.name, e)}
                           >
-                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                            <svg className="icon-xs-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                               <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
@@ -421,7 +471,7 @@ export function ProjectMenu({
                             variant="ghost"
                             size="icon-sm"
                             appButton="project-delete-saved"
-                            className="shrink-0 text-destructive/80 hover:text-destructive"
+                            className="shrink-0 text-destructive-muted"
                             disabled={busy}
                             title="Delete"
                             onClick={(e) => {
@@ -429,7 +479,7 @@ export function ProjectMenu({
                               onDelete({ id: item.id, name: item.name })
                             }}
                           >
-                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                            <svg className="icon-xs-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                               <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"

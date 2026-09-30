@@ -18,11 +18,8 @@ function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number })
   const h = Math.max(4, Math.round(frameH * scale))
 
   return (
-    <span className="inline-flex shrink-0 items-center justify-center size-4" aria-hidden>
-      <span
-        className="rounded-[2px] border border-current opacity-90"
-        style={{ width: w, height: h }}
-      />
+    <span className="listing-aspect-toggle__icon" aria-hidden>
+      <span className="listing-aspect-toggle__frame" style={{ width: w, height: h }} />
     </span>
   )
 }
@@ -34,11 +31,11 @@ export function ListingAspectRatioToggle({
 }: ListingAspectRatioToggleProps) {
   return (
     <div
-      className={cn('inline-flex items-center gap-2', className)}
+      className={cn('listing-aspect-toggle', className)}
       role="group"
       aria-label="Preview aspect ratio"
     >
-      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/30">
+      <div className="listing-aspect-toggle__group">
         {LISTING_ASPECT_RATIO_OPTIONS.map((option) => {
           const active = value === option.value
           return (
@@ -50,14 +47,12 @@ export function ListingAspectRatioToggle({
               onClick={() => onChange(option.value)}
               className={cn(
                 appBtn(`home-listing-aspect-${option.value.replace(':', '-')}`),
-                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
-                active
-                  ? 'bg-primary/35 text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-accent',
+                'listing-aspect-toggle__btn',
+                active && 'listing-aspect-toggle__btn--active',
               )}
             >
               <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
-              <span className="tabular-nums">{option.label}</span>
+              <span className="listing-aspect-toggle__label">{option.label}</span>
             </button>
           )
         })}

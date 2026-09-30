@@ -22,7 +22,7 @@ export function LoginDialog() {
         if (!next) closeLogin()
       }}
     >
-      <DialogContent className="sm:max-w-md" showCloseButton>
+      <DialogContent className="auth-login-dialog" showCloseButton>
         <DialogHeader>
           <DialogTitle>Sign in</DialogTitle>
           <DialogDescription>

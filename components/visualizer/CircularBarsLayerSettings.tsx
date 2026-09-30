@@ -12,6 +12,11 @@ import {
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
   layerParamGroupClassName,
+  layerColorFieldClassName,
+  layerColorFieldLabelClassName,
+  layerColorFieldRowClassName,
+  layerColorFieldSwatchClassName,
+  layerColorFieldHexClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -46,8 +51,8 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex items-center justify-between gap-2 w-full">
+    <div className={layerColorFieldClassName}>
+      <span className={layerColorFieldLabelClassName}>
         <span>{label}</span>
         <button
           type="button"
@@ -62,16 +67,16 @@ function LayerColorField({
           ↺
         </button>
       </span>
-      <div className="flex items-center gap-2">
+      <div className={layerColorFieldRowClassName}>
         <input
           type="color"
-          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+          className={layerColorFieldSwatchClassName}
           value={toColorInputValue(value, defaultValue)}
           onChange={(e) => onChange(e.target.value)}
         />
         <Input
           type="text"
-          className="flex-1 font-mono text-xs normal-case tracking-normal"
+          className={layerColorFieldHexClassName}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -130,7 +135,7 @@ export function CircularBarsLayerSettings({
             onPatch({ style: value as Exclude<CircularSpectrumStyle, 'concentric'> })
           }}
         >
-          <SelectTrigger className="h-8 text-xs">
+          <SelectTrigger className="design-input--sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -142,7 +147,7 @@ export function CircularBarsLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
         <LayerColorField
           label={layer.style === 'glow' ? 'Start color' : 'Bar color'}
           value={layer.primaryColor}
@@ -163,8 +168,8 @@ export function CircularBarsLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerParamGroupClassName, 'py-3')}>
-        <span className="flex items-center justify-between gap-2 w-full studio-section-label">
+      <div className={cn(layerParamGroupClassName)}>
+        <span className="layer-field__row studio-section-label">
           <Label className="studio-section-label">
             Frequency range
           </Label>
@@ -205,7 +210,7 @@ export function CircularBarsLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
         {(
           [
             ['innerRadius', 'Inner radius', 0.1, 0.8, 0.01, (v: number) => v.toFixed(2)],
@@ -215,8 +220,8 @@ export function CircularBarsLayerSettings({
             ['rotationSpeed', 'Spin speed', -20, 20, 0.5, (v: number) => `${v.toFixed(1)}°/s`],
           ] as const
         ).map(([key, label, min, max, step, format]) => (
-          <div key={key} className="flex flex-col gap-1 studio-section-label">
-            <span className="flex items-center justify-between gap-2 w-full">
+          <div key={key} className="layer-field studio-section-label">
+            <span className="layer-field__row">
               <span>{label}</span>
               <button
                 type="button"
@@ -242,8 +247,8 @@ export function CircularBarsLayerSettings({
           </div>
         ))}
 
-        <div className="flex flex-col gap-1 studio-section-label">
-          <span className="flex items-center justify-between gap-2 w-full">
+        <div className="layer-field studio-section-label">
+          <span className="layer-field__row">
             <span>Bar rings</span>
             <button
               type="button"

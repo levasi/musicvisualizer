@@ -1,0 +1,167 @@
+@use '../mixins' as *;
+
+// —— Music Visualizer ——
+.music-visualizer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+
+  &--embed {
+    // embed-specific styling
+  }
+
+  &--minimal {
+    // minimal embed mode
+  }
+
+  &--transparent {
+    background: transparent;
+  }
+}
+
+.preview-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.preview-stage__toolbar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.preview-stage__toolbar-btn {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(20, 20, 24, 0.9);
+  color: rgba(255, 255, 255, 0.75);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+}
+
+.preview-stage__fs-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: linear-gradient(to top, color-mix(in oklch, var(--background) 95%, transparent), transparent);
+}
+
+.preview-stage__blank {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.preview-stage__blank-text {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklch, var(--background) 90%, transparent);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  backdrop-filter: blur(4px);
+}
+
+// —— VisualizerPixi viewport ——
+.preview-viewport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+
+  &--transparent {
+    background: transparent;
+  }
+
+  &--selectable {
+    // layer selection mode
+  }
+}
+
+.preview-canvas-box {
+  position: relative;
+  flex-shrink: 0;
+
+  &--formatted {
+    // aspect ratio formatted
+  }
+}
+
+// —— Thirds grid overlay ——
+.thirds-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.thirds-grid__line {
+  position: absolute;
+  background: color-mix(in oklch, var(--primary) 50%, transparent);
+  pointer-events: none;
+
+  &--v {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+  }
+
+  &--h {
+    left: 0;
+    right: 0;
+    height: 1px;
+  }
+
+  &--v1 {
+    left: 33.333%;
+    transform: translateX(-50%);
+  }
+
+  &--v2 {
+    left: 66.666%;
+    transform: translateX(-50%);
+  }
+
+  &--h1 {
+    top: 33.333%;
+    transform: translateY(-50%);
+  }
+
+  &--h2 {
+    top: 66.666%;
+    transform: translateY(-50%);
+  }
+}
+
+
+.preview-stage__fs-play {
+  padding-inline: 1.25rem;
+}
+
+.music-visualizer__controls {
+  flex-shrink: 0;
+}

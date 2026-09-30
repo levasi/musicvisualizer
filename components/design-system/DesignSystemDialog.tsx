@@ -60,14 +60,14 @@ interface DesignSystemDialogProps {
 
 function TokenPreview() {
   return (
-    <div className="rounded-xl border border-border bg-background p-4 space-y-3">
+    <div className="design-preview">
       <p className="studio-section-label">Live preview</p>
-      <div className="space-y-1">
-        <p className="font-heading text-base font-medium text-foreground">Heading font sample</p>
-        <p className="text-sm text-foreground">Sans body text for buttons, labels, and UI copy.</p>
-        <p className="font-mono text-xs text-muted-foreground">Mono: const tempo = 128;</p>
+      <div className="design-preview__stack">
+        <p className="design-preview__text--heading">Heading font sample</p>
+        <p className="design-preview__text--body">Sans body text for buttons, labels, and UI copy.</p>
+        <p className="design-preview__text--mono">Mono: const tempo = 128;</p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="design-preview__buttons">
         <Button type="button" size="sm" appButton="design-system-preview-primary">
           Primary
         </Button>
@@ -79,9 +79,9 @@ function TokenPreview() {
         </Button>
         <Badge>Badge</Badge>
       </div>
-      <div className="rounded-lg border border-border bg-card p-3 space-y-2">
-        <p className="text-sm font-medium text-card-foreground">Card surface</p>
-        <p className="text-xs text-muted-foreground">Muted helper text on a card background.</p>
+      <div className="design-preview__card">
+        <p className="design-preview__card-title">Card surface</p>
+        <p className="design-preview__card-text">Muted helper text on a card background.</p>
         <Input placeholder="Input field" aria-label="Preview input" />
       </div>
     </div>
@@ -101,8 +101,8 @@ function FontTokenRow({
   const selectValue = resolveFontSelectValue(options, value)
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor={`font-${tokenKey}`} className="text-xs text-muted-foreground">
+    <div className="design-font-row">
+      <Label htmlFor={`font-${tokenKey}`} className="design-font-row__label">
         {formatFontTokenLabel(tokenKey)}
       </Label>
       <Select
@@ -115,7 +115,7 @@ function FontTokenRow({
           onChange(option.family)
         }}
       >
-        <SelectTrigger className="h-8 text-xs">
+        <SelectTrigger className="design-input--sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -133,7 +133,7 @@ function FontTokenRow({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder='e.g. "Inter", ui-sans-serif, system-ui, sans-serif'
-          className="h-8 text-xs font-mono"
+          className="design-input--sm design-input--mono"
         />
       ) : null}
     </div>
@@ -152,22 +152,22 @@ function TokenRow({
   const showPicker = supportsColorPicker(value)
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-center">
-      <Label htmlFor={`token-${tokenKey}`} className="text-xs capitalize text-muted-foreground truncate">
+    <div className="design-token-row">
+      <Label htmlFor={`token-${tokenKey}`} className="design-token-row__label">
         {formatTokenLabel(tokenKey)}
       </Label>
-      <div className="flex items-center gap-1.5 min-w-0">
+      <div className="design-token-row__input-group">
         {showPicker ? (
           <input
             type="color"
             value={colorPickerValue(value)}
             onChange={(e) => onChange(e.target.value)}
-            className="size-8 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
+            className="design-token-row__swatch"
             aria-label={`${formatTokenLabel(tokenKey)} color`}
           />
         ) : (
           <span
-            className="size-8 shrink-0 rounded-md border border-input"
+            className="design-token-row__preview"
             style={{ backgroundColor: value.includes('gradient') ? undefined : value }}
             aria-hidden
           />
@@ -176,7 +176,7 @@ function TokenRow({
           id={`token-${tokenKey}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-8 text-xs font-mono"
+          className="design-input--sm design-input--mono"
         />
       </div>
     </div>
@@ -277,10 +277,10 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
         else onOpenChange(next)
       }}
     >
-      <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-5xl max-h-[min(90vh,900px)] overflow-hidden">
-        <DialogHeader className="px-4 pt-4 pb-3 border-b border-border shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            <Palette className="size-4 text-primary" aria-hidden />
+      <DialogContent className="design-dialog">
+        <DialogHeader className="design-dialog__header">
+          <DialogTitle className="design-dialog__title">
+            <Palette className="design-dialog__title-icon" aria-hidden />
             Design system
           </DialogTitle>
           <DialogDescription>
@@ -288,24 +288,24 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <aside className="border-b lg:border-b-0 lg:border-r border-border bg-muted/20 p-4 space-y-4 min-h-0 overflow-y-auto">
-            <div className="space-y-2">
+        <div className="design-dialog__body">
+          <aside className="design-dialog__sidebar">
+            <div className="design-presets">
               <p className="studio-section-label">Built-in</p>
-              <ul className="space-y-1">
+              <ul className="design-presets__list">
                 {BUILTIN_DESIGN_PRESETS.map((preset) => (
-                  <li key={preset.id}>
+                  <li key={preset.id} className="design-presets__item">
                     <button
                       type="button"
                       onClick={() => handleLoadPreset(preset)}
                       className={cn(
-                        'w-full rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent',
-                        activePresetId === preset.id && 'bg-accent text-accent-foreground',
+                        'design-presets__btn',
+                        activePresetId === preset.id && 'design-presets__btn--active',
                       )}
                     >
-                      <span className="block truncate font-medium">{preset.name}</span>
+                      <span className="design-presets__btn-name">{preset.name}</span>
                       {preset.description ? (
-                        <span className="block truncate text-[10px] text-muted-foreground">{preset.description}</span>
+                        <span className="design-presets__btn-desc">{preset.description}</span>
                       ) : null}
                     </button>
                   </li>
@@ -313,14 +313,14 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
               </ul>
             </div>
 
-            <div className="space-y-2">
+            <div className="design-presets">
               <p className="studio-section-label">Your presets</p>
-              <div className="flex gap-2">
+              <div className="design-presets__save-row">
                 <Input
                   value={presetName}
                   onChange={(e) => setPresetName(e.target.value)}
                   placeholder="Preset name"
-                  className="h-8 text-xs"
+                  className="design-input--sm"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleSavePreset()
                   }}
@@ -334,25 +334,25 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
                   onClick={handleSavePreset}
                   title="Save preset"
                 >
-                  <Save className="size-3.5" aria-hidden />
+                  <Save className="icon-xs" aria-hidden />
                   <span className="sr-only">Save preset</span>
                 </Button>
               </div>
             </div>
 
-            <ul className="space-y-1">
+            <ul className="design-presets__list">
               {sortedPresets.map((preset) => (
-                <li key={preset.id} className="group flex items-center gap-1">
+                <li key={preset.id} className="design-presets__item group">
                   <button
                     type="button"
                     onClick={() => handleLoadPreset(preset)}
                     className={cn(
-                      'min-w-0 flex-1 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent',
-                      activePresetId === preset.id && 'bg-accent text-accent-foreground',
+                      'design-presets__btn',
+                      activePresetId === preset.id && 'design-presets__btn--active',
                     )}
                   >
-                    <span className="block truncate font-medium">{preset.name}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground">
+                    <span className="design-presets__btn-name">{preset.name}</span>
+                    <span className="design-presets__btn-desc">
                       {new Date(preset.createdAt).toLocaleDateString()}
                     </span>
                   </button>
@@ -361,28 +361,28 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
                     variant="ghost"
                     size="icon-sm"
                     appButton="design-system-delete-preset"
-                    className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    className="design-presets__delete-btn"
                     onClick={() => handleDeletePreset(preset.id)}
                     title={`Delete ${preset.name}`}
                   >
-                    <Trash2 className="size-3.5" aria-hidden />
+                    <Trash2 className="icon-xs" aria-hidden />
                     <span className="sr-only">Delete preset</span>
                   </Button>
                 </li>
               ))}
               {sortedPresets.length === 0 ? (
-                <li className="px-2.5 py-2 text-[11px] text-muted-foreground">No custom presets saved yet.</li>
+                <li className="design-presets__empty">No custom presets saved yet.</li>
               ) : null}
             </ul>
           </aside>
 
-          <div className="min-h-0 overflow-y-auto p-4 space-y-4">
+          <div className="design-dialog__main">
             <TokenPreview />
 
             {DESIGN_TOKEN_GROUPS.map((group) => (
-              <section key={group.label} className="space-y-2">
+              <section key={group.label} className="design-section">
                 <h3 className="studio-section-label">{group.label}</h3>
-                <div className="rounded-xl border border-border bg-card/40 p-3 space-y-2">
+                <div className="design-section__body">
                   {group.label === 'Typography'
                     ? group.tokens.map((tokenKey) => (
                       <FontTokenRow
@@ -406,17 +406,17 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
           </div>
         </div>
 
-        <DialogFooter className="shrink-0 px-4 py-3 border-t border-border bg-muted/30 sm:justify-between">
+        <DialogFooter className="design-dialog__footer">
           <Button
             type="button"
             variant="outline"
             appButton="design-system-reset-default"
             onClick={handleResetDefaults}
           >
-            <RotateCcw className="size-3.5" aria-hidden />
+            <RotateCcw className="icon-xs" aria-hidden />
             Reset to default
           </Button>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <div className="design-dialog__footer-actions">
             <Button type="button" variant="outline" appButton="design-system-cancel" onClick={handleCancel}>
               Cancel
             </Button>

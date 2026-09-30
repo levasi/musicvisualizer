@@ -10,29 +10,29 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-2">
+    <div className="docs-shell">
+      <header className="docs-header">
+        <div className="docs-header__inner">
+          <div className="docs-header__left">
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
               appButton="docs-nav-toggle"
-              className="lg:hidden"
+              className="lg-only-hidden"
               aria-label={open ? 'Close docs navigation' : 'Open docs navigation'}
               onClick={() => setOpen((value) => !value)}
             >
-              {open ? <X className="size-4" /> : <Menu className="size-4" />}
+              {open ? <X className="icon-sm" /> : <Menu className="icon-sm" />}
             </Button>
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-primary/70">
-                <AudioWaveform className="size-4 text-primary-foreground" aria-hidden />
+            <Link href="/" className="docs-header__brand">
+              <span className="docs-header__brand-icon">
+                <AudioWaveform aria-hidden />
               </span>
-              <span className="text-sm font-semibold">Music Visualizer</span>
+              <span className="docs-header__brand-name">Music Visualizer</span>
             </Link>
-            <span className="hidden text-muted-foreground sm:inline">/</span>
-            <Link href="/docs" className="hidden text-sm text-muted-foreground hover:text-foreground sm:inline">
+            <span className="docs-header__nav-sep">/</span>
+            <Link href="/docs" className="docs-header__nav-link">
               Docs
             </Link>
           </div>
@@ -43,24 +43,24 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {open ? (
-        <div className="fixed inset-0 z-30 lg:hidden">
+        <div className="docs-mobile-nav lg-only-hidden">
           <button
             type="button"
-            className="absolute inset-0 bg-background/70"
+            className="docs-mobile-nav__backdrop"
             aria-label="Close docs navigation"
             onClick={() => setOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-72 overflow-y-auto border-r border-border bg-background p-4 pt-[4.25rem]">
+          <aside className="docs-mobile-nav__panel">
             <DocsSidebar onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       ) : null}
 
-      <div className="mx-auto grid max-w-6xl grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] overflow-y-auto border-r border-border p-6 lg:block">
+      <div className="docs-layout">
+        <aside className="docs-sidebar">
           <DocsSidebar />
         </aside>
-        <main className="min-w-0 px-4 py-10 sm:px-8 sm:py-12">{children}</main>
+        <main className="docs-main">{children}</main>
       </div>
     </div>
   )

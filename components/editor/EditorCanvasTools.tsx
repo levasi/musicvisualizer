@@ -10,16 +10,8 @@ import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
-const CANVAS_TOOLBAR_RAIL_CLASS =
-  'shrink-0 flex flex-col gap-1 p-1 bg-muted/80'
-
 function canvasToolBtnClass(active: boolean) {
-  return cn(
-    'inline-flex items-center justify-center rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
-    active
-      ? 'bg-primary/35 text-primary-foreground shadow-sm'
-      : 'text-muted-foreground hover:text-foreground hover:bg-accent',
-  )
+  return cn('editor-canvas-tool', active && 'editor-canvas-tool--active')
 }
 
 interface EditorCanvasToolsProps {
@@ -38,8 +30,8 @@ function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number })
   const h = Math.max(4, Math.round(frameH * scale))
 
   return (
-    <span className="inline-flex shrink-0 items-center justify-center size-4" aria-hidden>
-      <span className="rounded-[2px] border border-current opacity-90" style={{ width: w, height: h }} />
+    <span className="editor-canvas-tool__frame-wrap" aria-hidden>
+      <span className="editor-canvas-tool__frame" style={{ width: w, height: h }} />
     </span>
   )
 }
@@ -47,7 +39,7 @@ function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number })
 function FullscreenIcon({ exit }: { exit: boolean }) {
   if (exit) {
     return (
-      <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -59,7 +51,7 @@ function FullscreenIcon({ exit }: { exit: boolean }) {
   }
 
   return (
-    <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -84,9 +76,9 @@ function CanvasToolTooltip({
   return (
     <Tooltip delayDuration={200}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side} sideOffset={8} className="flex flex-col items-start gap-0.5 px-2.5 py-1.5">
-        <span className="font-medium">{label}</span>
-        <span className="font-normal opacity-80">{description}</span>
+      <TooltipContent side={side} sideOffset={8} className="editor-tooltip-stack">
+        <strong>{label}</strong>
+        <span>{description}</span>
       </TooltipContent>
     </Tooltip>
   )
@@ -110,7 +102,7 @@ export function EditorCanvasTools({
 
   return (
     <div
-      className={cn(CANVAS_TOOLBAR_RAIL_CLASS, 'border-r border-border')}
+      className="editor-canvas-rail editor-canvas-rail--left"
       role="toolbar"
       aria-label="Canvas tools"
     >
@@ -136,7 +128,7 @@ export function EditorCanvasTools({
 
       {fullscreenSupported && onToggleFullscreen ? (
         <>
-          <div className="mx-1.5 my-0.5 h-px bg-border" aria-hidden />
+          <div className="editor-canvas-rail__divider" aria-hidden />
           <button
             type="button"
             title={fullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
@@ -179,11 +171,7 @@ export function EditorCanvasRightTools({
 }: EditorCanvasRightToolsProps) {
   return (
     <div
-      className={cn(
-        CANVAS_TOOLBAR_RAIL_CLASS,
-        'border-l border-border',
-        className,
-      )}
+      className={cn('editor-canvas-rail editor-canvas-rail--right', className)}
       role="toolbar"
       aria-label="Canvas helpers"
     >
@@ -202,7 +190,7 @@ export function EditorCanvasRightTools({
           onClick={onToggleLayerSnap}
           className={cn(appBtn('editor-layer-snap-toggle'), canvasToolBtnClass(layerSnapEnabled))}
         >
-          <Magnet className="size-4" aria-hidden />
+          <Magnet aria-hidden />
         </button>
       </CanvasToolTooltip>
       <CanvasToolTooltip
@@ -218,7 +206,7 @@ export function EditorCanvasRightTools({
           onClick={onToggleThirdsGrid}
           className={cn(appBtn('editor-thirds-grid-toggle'), canvasToolBtnClass(thirdsGridVisible))}
         >
-          <Grid3x3 className="size-4" aria-hidden />
+          <Grid3x3 aria-hidden />
         </button>
       </CanvasToolTooltip>
       <CanvasToolTooltip
@@ -236,7 +224,7 @@ export function EditorCanvasRightTools({
           onClick={onToggleSpectrum}
           className={cn(appBtn('editor-spectrum-panel-toggle'), canvasToolBtnClass(spectrumVisible))}
         >
-          <Activity className="size-4" aria-hidden />
+          <Activity aria-hidden />
         </button>
       </CanvasToolTooltip>
     </div>

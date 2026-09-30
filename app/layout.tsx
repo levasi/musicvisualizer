@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import '@/styles/main.scss'
 import './globals.css'
 import { AuthProvider } from '@/lib/providers/auth-provider'
 import { ThemeProvider } from '@/lib/providers/theme-provider'

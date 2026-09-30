@@ -41,19 +41,19 @@ export function DuplicateProjectNameDialog() {
     <AlertDialog open={isOpen} onOpenChange={(open) => { if (!open) cancel() }}>
       <AlertDialogContent
         data-duplicate-project-dialog
-        className="max-w-md sm:max-w-md"
+        className="duplicate-name-dialog"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <AlertDialogHeader className="text-left">
+        <AlertDialogHeader className="duplicate-name-dialog__header">
           <AlertDialogTitle>{entityTitle} name already in use</AlertDialogTitle>
-          <AlertDialogDescription className="text-left">
-            A {entityLabel} named “{request.existingName}” already exists. Overwrite that{' '}
+          <AlertDialogDescription className="duplicate-name-dialog__desc">
+            A {entityLabel} named "{request.existingName}" already exists. Overwrite that{' '}
             {entityLabel} or save under a different name.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="space-y-2">
-          <Label htmlFor="duplicate-project-name" className="text-xs text-muted-foreground">
+        <div className="duplicate-name-dialog__body">
+          <Label htmlFor="duplicate-project-name" className="duplicate-name-dialog__label">
             {entityTitle} name
           </Label>
           <Input
@@ -68,11 +68,11 @@ export function DuplicateProjectNameDialog() {
             }}
           />
           {validationError ? (
-            <p className="text-xs text-rose-400">{validationError}</p>
+            <p className="duplicate-name-dialog__error">{validationError}</p>
           ) : null}
         </div>
 
-        <AlertDialogFooter className="flex-col gap-2 sm:flex-col sm:items-stretch">
+        <AlertDialogFooter className="duplicate-name-dialog__footer">
           <Button type="button" variant="destructive" onClick={overwrite}>
             Overwrite existing {entityLabel}
           </Button>

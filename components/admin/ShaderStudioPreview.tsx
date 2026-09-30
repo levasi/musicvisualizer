@@ -37,7 +37,7 @@ export function ShaderStudioPreview({
   className,
 }: ShaderStudioPreviewProps) {
   return (
-    <div className={cn('min-h-0 flex-1 overflow-hidden rounded border border-border bg-black', className)}>
+    <div className={cn('shader-studio-preview', className)}>
       <ShaderPreviewCanvas
         fragmentShader={fragmentShader}
         uniformDefs={uniformDefs}

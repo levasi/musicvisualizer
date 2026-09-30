@@ -59,14 +59,8 @@ export function EditorSidebar({
   const setTab = onTabChange ?? setInternalTab
 
   return (
-    <aside
-      data-editor-chrome
-      className="flex h-full min-h-0 max-h-full shrink-0 overflow-hidden bg-card border-r"
-    >
-      <nav
-        className="flex flex-col items-center gap-1 py-3 px-1 border-r border-border"
-        aria-label="Editor sections"
-      >
+    <aside data-editor-chrome className="editor-sidebar">
+      <nav className="editor-sidebar__rail" aria-label="Editor sections">
         {SIDEBAR_TABS.map((item) => {
           const Icon = item.icon
           const active = tab === item.id
@@ -79,37 +73,39 @@ export function EditorSidebar({
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     appBtn(`editor-sidebar-${item.id}`),
-                    'flex size-10 items-center justify-center rounded-lg transition-colors',
-                    active
-                      ? 'bg-primary/25 text-primary shadow-inner shadow-primary/10'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-accent',
+                    'editor-sidebar__tab',
+                    active && 'editor-sidebar__tab--active',
                   )}
                   onClick={() => setTab(item.id)}
                 >
-                  <Icon className="size-[18px]" aria-hidden />
+                  <Icon aria-hidden />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={8} className="flex flex-col items-start gap-0.5 px-2.5 py-1.5">
-                <span className="font-medium">{item.label}</span>
-                <span className="font-normal opacity-80">{item.description}</span>
+              <TooltipContent side="right" sideOffset={8} className="editor-tooltip-stack">
+                <strong>{item.label}</strong>
+                <span>{item.description}</span>
               </TooltipContent>
             </Tooltip>
           )
         })}
       </nav>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="flex h-full min-h-0 w-[300px] flex-col overflow-hidden">
+      <div className="editor-sidebar__panel">
+        <div className="editor-sidebar__panel-inner">
           {tab === 'layers' ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+            <div className="editor-sidebar__slot">{children}</div>
           ) : null}
           {tab === 'audio' && audioPanel ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{audioPanel}</div>
+            <div className="editor-sidebar__slot">{audioPanel}</div>
           ) : null}
           {tab !== 'layers' && tab !== 'audio' ? (
-            <div className="studio-sidebar-scroll flex-1 overflow-y-auto p-6 text-center text-sm text-muted-foreground">
-              <p className="mb-1 font-medium text-foreground/60">{SIDEBAR_TABS.find((t) => t.id === tab)?.label}</p>
-              <p className="text-xs leading-relaxed">More controls for this section are coming soon.</p>
+            <div className="editor-sidebar__placeholder studio-sidebar-scroll">
+              <p className="editor-sidebar__placeholder-title">
+                {SIDEBAR_TABS.find((t) => t.id === tab)?.label}
+              </p>
+              <p className="editor-sidebar__placeholder-body">
+                More controls for this section are coming soon.
+              </p>
             </div>
           ) : null}
         </div>

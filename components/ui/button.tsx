@@ -1,81 +1,53 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { Slot } from "radix-ui"
+import * as React from 'react'
+import { Slot } from 'radix-ui'
+import { cn } from '@/lib/utils'
+import { appBtn } from '@/utils/appButton'
 
-import { cn } from "@/lib/utils"
-import { appBtn } from "@/utils/appButton"
+const variantClass: Record<string, string> = {
+  default: 'ui-btn--default',
+  cta: 'ui-btn--cta',
+  surface: 'ui-btn--surface',
+  outline: 'ui-btn--outline',
+  secondary: 'ui-btn--secondary',
+  ghost: 'ui-btn--ghost',
+  onDark: 'ui-btn--on-dark',
+  play: 'ui-btn--play',
+  avatar: 'ui-btn--avatar',
+  destructive: 'ui-btn--destructive',
+  link: 'ui-btn--link',
+}
 
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
-        cta: "bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-lg shadow-primary/25",
-        surface:
-          "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-muted/40 aria-expanded:text-foreground",
-        outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-        onDark: "text-muted-foreground hover:text-foreground hover:bg-accent",
-        play: "",
-        avatar: "rounded-full border-0 p-0 shadow-none hover:bg-accent/60",
-        destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        hero: "h-12 gap-1.5 px-6 has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5",
-        play: "",
-        icon: "size-8",
-        "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
-      },
-    },
-    compoundVariants: [
-      {
-        variant: "cta",
-        size: "hero",
-        class: "shadow-xl shadow-primary/25",
-      },
-      {
-        variant: "avatar",
-        size: "icon-sm",
-        class: "size-8",
-      },
-    ],
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-)
+const sizeClass: Record<string, string> = {
+  default: 'ui-btn--default-size',
+  xs: 'ui-btn--xs',
+  sm: 'ui-btn--sm',
+  lg: 'ui-btn--lg',
+  hero: 'ui-btn--hero',
+  play: 'ui-btn--play-size',
+  icon: 'ui-btn--icon',
+  'icon-xs': 'ui-btn--icon-xs',
+  'icon-sm': 'ui-btn--icon-sm',
+  'icon-lg': 'ui-btn--icon-lg',
+}
+
+export type ButtonVariant = keyof typeof variantClass
+export type ButtonSize = keyof typeof sizeClass
 
 function Button({
   className,
-  variant = "default",
-  size = "default",
+  variant = 'default',
+  size = 'default',
   asChild = false,
   appButton,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-    /** Semantic class suffix, e.g. appButton="editor-save" → app-btn app-btn--editor-save */
-    appButton?: string
-  }) {
-  const Comp = asChild ? Slot.Root : "button"
+}: React.ComponentProps<'button'> & {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  asChild?: boolean
+  /** Semantic class suffix, e.g. appButton="editor-save" → app-btn app-btn--editor-save */
+  appButton?: string
+}) {
+  const Comp = asChild ? Slot.Root : 'button'
 
   return (
     <Comp
@@ -83,12 +55,24 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(
-        buttonVariants({ variant, size }),
+        'ui-btn',
+        variantClass[variant] ?? variantClass.default,
+        sizeClass[size] ?? sizeClass.default,
         appButton && appBtn(appButton),
         className,
       )}
       {...props}
     />
+  )
+}
+
+/** @deprecated Prefer SCSS BEM classes via Button props — kept for rare className composition. */
+function buttonVariants(opts?: { variant?: ButtonVariant; size?: ButtonSize; className?: string }) {
+  return cn(
+    'ui-btn',
+    variantClass[opts?.variant ?? 'default'],
+    sizeClass[opts?.size ?? 'default'],
+    opts?.className,
   )
 }
 

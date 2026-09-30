@@ -274,8 +274,8 @@ export function WavetableLevaControls({
   }, [wavetableParams, fieldTransform, onParamsChange])
 
   return (
-    <div className="hero-leva-shell pointer-events-none fixed inset-0 z-50">
-      <div className="hero-leva-panel pointer-events-auto">
+    <div className="hero-leva-shell">
+      <div className="hero-leva-panel">
         <LevaPanel
           store={store}
           flat

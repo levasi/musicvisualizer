@@ -58,15 +58,15 @@ export function DoubleRangeWithTooltip({
   )
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2 text-[10px] tabular-nums text-muted-foreground">
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="uppercase tracking-wider">{startLabel}</span>
-          <span className="font-medium text-foreground">{formatValue(low)}</span>
+    <div className="double-range">
+      <div className="double-range__labels">
+        <span className="double-range__end">
+          <span className="double-range__caption">{startLabel}</span>
+          <span className="double-range__value">{formatValue(low)}</span>
         </span>
-        <span className="flex min-w-0 flex-col gap-0.5 text-right">
-          <span className="uppercase tracking-wider">{endLabel}</span>
-          <span className="font-medium text-foreground">{formatValue(high)}</span>
+        <span className="double-range__end double-range__end--right">
+          <span className="double-range__caption">{endLabel}</span>
+          <span className="double-range__value">{formatValue(high)}</span>
         </span>
       </div>
       <Slider

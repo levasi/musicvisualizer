@@ -26,11 +26,10 @@ export function EditorThemeDropdown() {
           variant="ghost"
           size="sm"
           appButton="editor-theme"
-          className="text-muted-foreground hover:text-foreground hover:bg-accent gap-1.5"
           aria-label={`Theme: ${current.name}`}
         >
-          <Palette className="size-4" aria-hidden />
-          <span className="hidden lg:inline">{current.name}</span>
+          <Palette className="editor-header__icon" aria-hidden />
+          <span className="editor-header__lg-only">{current.name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">
@@ -50,7 +49,7 @@ export function EditorThemeDropdown() {
               aria-label={entry.name}
             >
               <span
-                className="size-2.5 shrink-0 rounded-full ring-1 ring-foreground/20"
+                className="auth-nav__theme-swatch"
                 style={{ backgroundColor: entry.swatch }}
                 aria-hidden
               />

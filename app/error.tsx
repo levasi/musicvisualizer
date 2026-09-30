@@ -10,10 +10,10 @@ export default function Error({
   reset: () => void
 }) {
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-      <h1 className="text-xl font-bold text-foreground">Something went wrong</h1>
-      <p className="max-w-md text-sm text-muted-foreground">{error.message || 'An unexpected error occurred.'}</p>
-      <Button type="button" size="sm" appButton="error-try-again" className="px-4" onClick={() => reset()}>
+    <div className="error-page">
+      <h1 className="error-page__title">Something went wrong</h1>
+      <p className="error-page__message">{error.message || 'An unexpected error occurred.'}</p>
+      <Button type="button" size="sm" appButton="error-try-again" onClick={() => reset()}>
         Try again
       </Button>
     </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { continueRender, delayRender, useCurrentFrame } from 'remotion'
-import { PixiVisualEngine } from '~/engine/pixi/PixiVisualEngine'
+import type { PixiVisualEngine } from '~/engine/pixi/PixiVisualEngine'
 import { getExportBake } from '~/engine/export/exportBakeCache'
 import type { VisualizerSettings } from '~/types/visualizer'
 
@@ -30,34 +30,50 @@ export function RemotionPixiCanvas({
     const container = containerRef.current
     if (!container) return
 
+    let disposed = false
     const handle = delayRender('Pixi export engine init')
     readyHandleRef.current = handle
 
-    const engine = new PixiVisualEngine({
-      container,
-      settings,
-      headless: true,
-      transparent,
-      fixedSize: { width, height },
-      enableLayerSelection: false,
-    })
-
-    void engine.ready().then(() => {
-      engine.resize()
-      engineRef.current = engine
-      if (readyHandleRef.current != null) {
-        continueRender(readyHandleRef.current)
-        readyHandleRef.current = null
+    void import('~/engine/pixi/PixiVisualEngine').then(({ PixiVisualEngine }) => {
+      if (disposed || !containerRef.current) {
+        if (readyHandleRef.current != null) {
+          continueRender(readyHandleRef.current)
+          readyHandleRef.current = null
+        }
+        return
       }
+
+      const engine = new PixiVisualEngine({
+        container: containerRef.current,
+        settings,
+        headless: true,
+        transparent,
+        fixedSize: { width, height },
+        enableLayerSelection: false,
+      })
+
+      void engine.ready().then(() => {
+        if (disposed) {
+          engine.dispose()
+          return
+        }
+        engine.resize()
+        engineRef.current = engine
+        if (readyHandleRef.current != null) {
+          continueRender(readyHandleRef.current)
+          readyHandleRef.current = null
+        }
+      })
     })
 
     return () => {
+      disposed = true
       if (readyHandleRef.current != null) {
         continueRender(readyHandleRef.current)
         readyHandleRef.current = null
       }
+      engineRef.current?.dispose()
       engineRef.current = null
-      engine.dispose()
     }
   }, [exportId, height, settings, transparent, width])
 

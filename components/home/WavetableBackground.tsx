@@ -133,7 +133,7 @@ const WavetableBackground = forwardRef<WavetableBackgroundHandle, WavetableBackg
       <div
         ref={containerRef}
         aria-hidden
-        className={cn('absolute inset-0 pointer-events-none', className)}
+        className={cn('home-bg', className)}
       />
     )
   },

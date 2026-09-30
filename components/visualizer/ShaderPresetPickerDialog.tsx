@@ -26,28 +26,28 @@ export function ShaderPresetPickerDialog({
 }: ShaderPresetPickerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="preset-picker-dialog">
         <DialogHeader>
           <DialogTitle>Choose a shader</DialogTitle>
           <DialogDescription>Pick a shader from the preset library to add as a layer.</DialogDescription>
         </DialogHeader>
         {presets.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">
+          <p className="preset-picker-dialog__empty">
             No shader presets yet. An admin can create one from the account menu&apos;s Shaders studio page.
           </p>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2 max-h-[60vh] overflow-y-auto">
+          <div className="preset-picker-dialog__grid">
             {presets.map((preset) => (
               <Button
                 key={preset.id}
                 type="button"
                 variant="outline"
-                className="h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal py-4 px-3 text-left"
+                className="layer-type-card"
                 onClick={() => onSelect(preset)}
               >
-                <FlaskConical className="size-5 text-primary" aria-hidden />
-                <span className="font-medium">{preset.name}</span>
-                <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
+                <FlaskConical className="layer-type-card__icon" aria-hidden />
+                <span className="layer-type-card__name">{preset.name}</span>
+                <span className="layer-type-card__desc">
                   {preset.data.uniformDefs.length} editable propert{preset.data.uniformDefs.length === 1 ? 'y' : 'ies'}
                 </span>
               </Button>

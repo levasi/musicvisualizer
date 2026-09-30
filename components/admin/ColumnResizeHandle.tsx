@@ -58,12 +58,7 @@ export function ColumnResizeHandle({
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      className={cn(
-        'group relative z-10 w-1 shrink-0 cursor-col-resize touch-none',
-        'bg-border hover:bg-primary/50 active:bg-primary/70',
-        'before:absolute before:inset-y-0 before:-left-1.5 before:-right-1.5 before:content-[""]',
-        className,
-      )}
+      className={cn('column-resize-handle', className)}
     />
   )
 }

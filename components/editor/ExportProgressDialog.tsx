@@ -72,16 +72,16 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
     >
       <DialogContent
         showCloseButton={false}
-        className="sm:max-w-md"
+        className="export-progress-dialog"
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {busy ? <Loader2 className="size-4 animate-spin text-primary" aria-hidden /> : null}
+          <DialogTitle className="export-progress__title">
+            {busy ? <Loader2 className="export-progress__spin" aria-hidden /> : null}
             {succeeded ? (
-              <CheckCircle2 className="size-4 text-emerald-500" aria-hidden />
+              <CheckCircle2 className="export-progress__ok" aria-hidden />
             ) : null}
             {title}
           </DialogTitle>
@@ -89,14 +89,14 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
         </DialogHeader>
 
         {busy ? (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs tabular-nums text-muted-foreground">
+          <div className="export-progress">
+            <div className="export-progress__meta">
               <span>{exportStageLabel(live?.exportStatus)}</span>
               <span>{percent}%</span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="export-progress__track">
               <div
-                className="h-full bg-primary transition-all duration-150"
+                className="export-progress__fill"
                 style={{ width: `${percent}%` }}
               />
             </div>

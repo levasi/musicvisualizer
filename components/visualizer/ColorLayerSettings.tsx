@@ -10,6 +10,12 @@ import {
   LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
+  layerColorFieldClassName,
+  layerColorFieldLabelClassName,
+  layerColorFieldRowClassName,
+  layerColorFieldSwatchClassName,
+  layerColorFieldHexClassName,
+  layerCheckboxLabelClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -44,8 +50,8 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex items-center justify-between gap-2 w-full">
+    <div className={layerColorFieldClassName}>
+      <span className={layerColorFieldLabelClassName}>
         <span>{label}</span>
         <button
           type="button"
@@ -60,16 +66,16 @@ function LayerColorField({
           ↺
         </button>
       </span>
-      <div className="flex items-center gap-2">
+      <div className={layerColorFieldRowClassName}>
         <input
           type="color"
-          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+          className={layerColorFieldSwatchClassName}
           value={toColorInputValue(value, defaultValue)}
           onChange={(e) => onChange(e.target.value)}
         />
         <Input
           type="text"
-          className="flex-1 font-mono text-xs normal-case tracking-normal"
+          className={layerColorFieldHexClassName}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -124,8 +130,8 @@ function ColorRangeField({
   onChange: (value: number) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex items-center justify-between gap-2 w-full">
+    <div className="layer-field studio-section-label">
+      <span className="layer-field__row">
         <span>{label}</span>
         <button
           type="button"
@@ -184,7 +190,7 @@ export function ColorLayerSettings({
           value={layer.fillType}
           onValueChange={(value) => onPatch({ fillType: value as ColorFillType })}
         >
-          <SelectTrigger className="h-8 text-xs">
+          <SelectTrigger className="design-input--sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -199,7 +205,7 @@ export function ColorLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
         {layer.fillType === 'solid' ? (
           <LayerColorField
             label="Color"
@@ -341,7 +347,7 @@ export function ColorLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
         <p className="studio-section-label">Border</p>
         <ColorRangeField
           label="Border width"
@@ -378,7 +384,7 @@ export function ColorLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
         <p className="studio-section-label">Effects</p>
         <ColorRangeField
           label="Blur"
@@ -391,8 +397,8 @@ export function ColorLayerSettings({
           resetBtnClass={layerFieldResetBtnClass}
           onChange={(blur) => onPatch({ blur })}
         />
-        <div className="flex items-center justify-between gap-2">
-          <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+        <div className="layer-checkbox-row">
+          <Label className={layerCheckboxLabelClassName}>
             <Checkbox
               checked={layer.shadowEnabled}
               onCheckedChange={(checked) => onPatch({ shadowEnabled: checked === true })}

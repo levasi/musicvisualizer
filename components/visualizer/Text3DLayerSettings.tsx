@@ -11,6 +11,12 @@ import {
   LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
+  layerColorFieldClassName,
+  layerColorFieldLabelClassName,
+  layerColorFieldRowClassName,
+  layerColorFieldSwatchClassName,
+  layerColorFieldHexClassName,
+  layerCheckboxLabelClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -40,8 +46,8 @@ function LayerColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex items-center justify-between gap-2 w-full">
+    <div className={layerColorFieldClassName}>
+      <span className={layerColorFieldLabelClassName}>
         <span>{label}</span>
         <button
           type="button"
@@ -56,16 +62,16 @@ function LayerColorField({
           ↺
         </button>
       </span>
-      <div className="flex items-center gap-2">
+      <div className={layerColorFieldRowClassName}>
         <input
           type="color"
-          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+          className={layerColorFieldSwatchClassName}
           value={toColorInputValue(value, defaultValue)}
           onChange={(e) => onChange(e.target.value)}
         />
         <Input
           type="text"
-          className="flex-1 font-mono text-xs normal-case tracking-normal"
+          className={layerColorFieldHexClassName}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -125,8 +131,8 @@ export function Text3DLayerSettings({
   return (
     <div>
       <div className={layerOptionsSectionClassName}>
-        <div className="flex flex-col gap-1 studio-section-label">
-          <span className="flex items-center justify-between gap-2 w-full">
+        <div className="layer-field studio-section-label">
+          <span className="layer-field__row">
             <span>Text</span>
             <button
               type="button"
@@ -143,7 +149,7 @@ export function Text3DLayerSettings({
           </span>
           <Textarea
             rows={2}
-            className="normal-case tracking-normal resize-y min-h-[56px]"
+            className="layer-textarea"
             value={layer.text}
             onChange={(e) => onPatch({ text: e.target.value })}
           />
@@ -152,14 +158,14 @@ export function Text3DLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-        <div className="flex flex-col gap-1 studio-section-label">
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+        <div className="layer-field studio-section-label">
           <span>Font</span>
           <Select
             value={layer.fontId}
             onValueChange={(value) => onPatch({ fontId: value })}
           >
-            <SelectTrigger className="h-8 text-xs">
+            <SelectTrigger className="design-input--sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -169,13 +175,13 @@ export function Text3DLayerSettings({
             </SelectContent>
           </Select>
         </div>
-        <div className="flex flex-col gap-1 studio-section-label">
+        <div className="layer-field studio-section-label">
           <span>Weight</span>
           <Select
             value={layer.fontWeight}
             onValueChange={(value) => onPatch({ fontWeight: value as Text3DFontWeight })}
           >
-            <SelectTrigger className="h-8 text-xs">
+            <SelectTrigger className="design-input--sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -188,7 +194,7 @@ export function Text3DLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
         <LayerColorField
           label="Color"
           value={layer.color}
@@ -196,13 +202,13 @@ export function Text3DLayerSettings({
           resetBtnClass={layerFieldResetBtnClass}
           onChange={(color) => onPatch({ color })}
         />
-        <div className="flex flex-col gap-1 studio-section-label">
+        <div className="layer-field studio-section-label">
           <span>Shading</span>
           <Select
             value={layer.shadingStyle}
             onValueChange={(value) => onPatch({ shadingStyle: value as Text3DShadingStyle })}
           >
-            <SelectTrigger className="h-8 text-xs">
+            <SelectTrigger className="design-input--sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -223,9 +229,9 @@ export function Text3DLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-        <div className="flex items-center justify-between gap-2 w-full">
-          <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+        <div className="layer-checkbox-row">
+          <Label className={layerCheckboxLabelClassName}>
             <Checkbox
               checked={layer.bevelEnabled}
               onCheckedChange={(checked) => onPatch({ bevelEnabled: checked === true })}
@@ -253,8 +259,8 @@ export function Text3DLayerSettings({
             ['curveSegments', 'Curve smoothness', 2, 24, 1, (v: number) => String(Math.round(v))],
           ] as const
         ).map(([key, label, min, max, step, format]) => (
-          <div key={key} className="flex flex-col gap-1 studio-section-label">
-            <span className="flex items-center justify-between gap-2 w-full">
+          <div key={key} className="layer-field studio-section-label">
+            <span className="layer-field__row">
               <span>{label}</span>
               <button
                 type="button"
@@ -283,9 +289,9 @@ export function Text3DLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-        <div className="flex flex-col gap-1 studio-section-label">
-          <span className="flex items-center justify-between gap-2 w-full">
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+        <div className="layer-field studio-section-label">
+          <span className="layer-field__row">
             <span>Perspective</span>
             <button
               type="button"

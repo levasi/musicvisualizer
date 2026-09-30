@@ -1,0 +1,26 @@
+// App SCSS entry — custom design system
+
+@use 'tokens';
+@use 'base';
+@use 'utilities';
+@use 'components/button';
+@use 'components/form';
+@use 'components/overlay';
+@use 'components/menu';
+@use 'components/card';
+@use 'components/auth';
+@use 'components/design-system';
+@use 'studio/chrome';
+@use 'studio/editor';
+@use 'studio/panels';
+@use 'studio/layer-settings';
+@use 'studio/dialogs';
+@use 'studio/audio';
+@use 'studio/export';
+@use 'studio/tour';
+@use 'studio/graph';
+@use 'studio/visualizer';
+@use 'home/page';
+@use 'home/errors';
+@use 'admin/studio';
+@use 'docs/docs';

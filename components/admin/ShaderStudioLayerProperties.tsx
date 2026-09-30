@@ -111,14 +111,12 @@ export function ShaderStudioLayerProperties({
   }, [])
 
   return (
-    <div className={cn('flex min-h-0 flex-col gap-2', className)}>
-      <Label className="shrink-0 text-xs uppercase tracking-wider text-muted-foreground">
-        Layer properties
-      </Label>
-      <p className="shrink-0 text-[11px] text-muted-foreground">
+    <div className={cn('shader-studio__layer-props', className)}>
+      <Label className="studio-section-label">Layer properties</Label>
+      <p className="shader-studio__layer-hint">
         Exact controls users get when this shader is added as a layer.
       </p>
-      <div className="min-h-0 flex-1 overflow-y-auto rounded border border-border p-3">
+      <div className="shader-studio__layer-props-scroll">
         <ShaderLayerSettings
           layer={layer}
           presets={[draftPreset]}

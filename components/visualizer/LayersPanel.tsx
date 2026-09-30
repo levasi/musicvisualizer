@@ -110,10 +110,7 @@ import { CircleDot, Box, Film, FlaskConical, GripVertical, MoreVertical, Trash2,
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
-const layerFieldResetBtnClass = cn(
-  appBtn('layer-field-reset'),
-  'shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-primary hover:text-primary hover:bg-primary/15 transition-colors disabled:opacity-40 disabled:pointer-events-none disabled:text-muted-foreground disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
-)
+const layerFieldResetBtnClass = cn(appBtn('layer-field-reset'), 'layer-field__reset')
 
 const BEFORE_FIRST_LAYER_INDEX = -1
 const LAYER_REORDER_MIME = 'application/x-mv-layer-id'
@@ -187,8 +184,8 @@ function TextStyleColorField({
   onChange: (color: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex items-center justify-between gap-2 w-full">
+    <div className="layer-field studio-section-label">
+      <span className="layer-field__row">
         <span>{label}</span>
         <button
           type="button"
@@ -203,16 +200,16 @@ function TextStyleColorField({
           ↺
         </button>
       </span>
-      <div className="flex items-center gap-2">
+      <div className="layer-color-field__swatches">
         <input
           type="color"
-          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+          className="layer-color-field__swatch"
           value={toColorInputValue(value, defaultValue)}
           onChange={(e) => onChange(e.target.value)}
         />
         <Input
           type="text"
-          className="flex-1 font-mono text-xs normal-case tracking-normal"
+          className="layer-color-field__hex"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -244,8 +241,8 @@ function TextStyleRangeField({
   onChange: (value: number) => void
 }) {
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex items-center justify-between gap-2 w-full">
+    <div className="layer-field studio-section-label">
+      <span className="layer-field__row">
         <span>{label}</span>
         <button
           type="button"
@@ -282,8 +279,8 @@ function TextStyleFontFamilyField({
   const selectValue = resolveFontSelectValue(TEXT_LAYER_FONT_OPTIONS, value)
 
   return (
-    <div className="flex flex-col gap-1 studio-section-label">
-      <span className="flex items-center justify-between gap-2 w-full">
+    <div className="layer-field studio-section-label">
+      <span className="layer-field__row">
         <span>{label}</span>
         <button
           type="button"
@@ -308,7 +305,7 @@ function TextStyleFontFamilyField({
           onChange(option.family)
         }}
       >
-        <SelectTrigger className="w-full normal-case tracking-normal">
+        <SelectTrigger className="layer-select">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -323,7 +320,7 @@ function TextStyleFontFamilyField({
       {selectValue === 'custom' && (
         <Input
           type="text"
-          className="normal-case tracking-normal font-mono text-xs"
+          className="layer-color-field__hex"
           placeholder="e.g. &quot;Bebas Neue&quot;, sans-serif"
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -392,8 +389,7 @@ function layerHasContent(layer: VisualizerLayer) {
   return false
 }
 
-const layerNameInputClassName =
-  'inline-block w-auto text-xs font-medium text-foreground bg-transparent border-0 p-0 h-auto shadow-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded normal-case tracking-normal placeholder:text-muted-foreground'
+const layerNameInputClassName = 'layer-name-input'
 
 function LayerNameInput({
   layerId,
@@ -460,13 +456,13 @@ function LayerNameInput({
     <Tooltip>
       <TooltipTrigger asChild>
         <span
-          className="inline-block min-w-0 truncate"
+          className="layer-name-input__label"
           style={{ maxWidth: `${LAYER_NAME_DISPLAY_MAX_LENGTH}ch` }}
         >
           {input}
         </span>
       </TooltipTrigger>
-      <TooltipContent side="top" className="text-xs max-w-xs">
+      <TooltipContent side="top" className="layer-tooltip">
         {fullName}
       </TooltipContent>
     </Tooltip>
@@ -1152,36 +1148,26 @@ function LayersPanelInner({
     })
   }, [layerIdSignature, layers.length])
 
-  const sectionHeaderClass = cn(
-    'w-full flex items-center justify-between p-4 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer gap-2 text-muted-foreground hover:bg-accent',
-  )
+  const sectionHeaderClass = 'layer-accordion__header'
 
   return (
     <Card
       data-tour={isStudio ? 'layers-panel' : undefined}
       className={cn(
-        'studio-panel flex flex-col gap-0 py-0 min-h-0',
-        isStudio
-          ? 'min-h-0 flex-1 overflow-hidden bg-transparent border-0 shadow-none rounded-none text-foreground'
-          : 'min-h-0 flex-1 bg-card border-border',
+        'studio-panel',
+        isStudio ? 'studio-panel--studio' : 'studio-panel--card',
         className,
       )}
     >
-      <CardHeader
-        className={cn(
-          'relative z-20 px-4 py-3 shrink-0 flex flex-row items-center justify-between space-y-0 border-b border-border',
-        )}
-      >
-        <CardTitle className="text-sm font-semibold tracking-wide text-foreground">
-          Layers
-        </CardTitle>
-        <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 justify-center pointer-events-none">
+      <CardHeader className="studio-panel__header">
+        <CardTitle className="studio-panel__title">Layers</CardTitle>
+        <div className="studio-panel__add-fab-wrap">
           <Button
             type="button"
             variant="outline"
             size="icon-xs"
             appButton="layers-add"
-            className="pointer-events-auto bg-popover w-6 h-6 rounded-full text-sm leading-none text-muted-foreground border hover:text-foreground hover:border-primary/50 hover:bg-accent"
+            className="studio-panel__add-fab"
             title="Add layer"
             onClick={(e) => toggleAddMenu(BEFORE_FIRST_LAYER_INDEX, e)}
           >
@@ -1237,7 +1223,7 @@ function LayersPanelInner({
         onChange={onVideoSelect}
       />
 
-      <div ref={scrollContainerRef} className="studio-sidebar-scroll min-h-0 flex-1 overflow-y-auto">
+      <div ref={scrollContainerRef} className="layers-panel__list studio-sidebar-scroll">
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const video = layer.type === 'video' ? asVideo(layer) : null
@@ -1260,12 +1246,12 @@ function LayersPanelInner({
               key={layer.id}
               data-layer-id={layer.id}
               className={cn(
-                'relative overflow-visible transition-opacity border-b border-border',
+                'layer-accordion',
                 selectedId === layer.id && 'layer-accordion--active',
-                reorderDragId === layer.id && 'opacity-45',
+                reorderDragId === layer.id && 'layer-accordion--dragging',
                 reorderDropIndex === index &&
-                reorderDragId !== layer.id &&
-                'ring-1 ring-inset ring-primary/60',
+                  reorderDragId !== layer.id &&
+                  'layer-accordion--drop-target',
               )}
               onDragOver={(e) => handleReorderDragOver(e, index)}
               onDrop={(e) => handleReorderDrop(e, index)}
@@ -1280,7 +1266,7 @@ function LayersPanelInner({
                 tabIndex={0}
                 className={cn(
                   sectionHeaderClass,
-                  selectedId === layer.id ? 'bg-primary/10 text-foreground' : '',
+                  selectedId === layer.id && 'layer-accordion__header--selected',
                 )}
                 onClick={() => toggleAccordion(layer.id)}
                 onKeyDown={(e) => {
@@ -1290,43 +1276,37 @@ function LayersPanelInner({
                   }
                 }}
               >
-                <span className="flex items-center gap-2 min-w-0 flex-1 normal-case tracking-normal">
+                <span className="layer-accordion__meta">
                   <button
                     type="button"
                     draggable
-                    className={cn(
-                      appBtn('layer-reorder-handle'),
-                      'shrink-0 cursor-grab touch-none p-0.5 text-muted-foreground hover:text-foreground active:cursor-grabbing',
-                    )}
+                    className={cn(appBtn('layer-reorder-handle'), 'layer-drag-handle')}
                     title="Drag to reorder"
                     aria-label="Drag to reorder layer"
                     onClick={(e) => e.stopPropagation()}
                     onDragStart={(e) => handleReorderDragStart(e, layer.id)}
                     onDragEnd={clearReorderDrag}
                   >
-                    <GripVertical className="size-3.5" aria-hidden />
+                    <GripVertical className="icon-xs" aria-hidden />
                   </button>
                   <button
                     type="button"
-                    className={cn(
-                      appBtn('layer-toggle-visibility'),
-                      'text-muted-foreground hover:text-foreground p-0.5 shrink-0',
-                    )}
+                    className={cn(appBtn('layer-toggle-visibility'), 'layer-icon-btn')}
                     title={layer.visible ? 'Hide layer' : 'Show layer'}
                     onClick={(e) => toggleVisibility(layer, e)}
                   >
                     {layer.visible ? (
-                      <span className="text-xs">👁</span>
+                      <span className="layer-icon-label">👁</span>
                     ) : (
-                      <span className="text-xs opacity-40">👁‍🗨</span>
+                      <span className="layer-icon-label layer-icon-label--muted">👁‍🗨</span>
                     )}
                   </button>
                   <button
                     type="button"
                     className={cn(
                       appBtn('layer-toggle-lock'),
-                      'text-muted-foreground hover:text-foreground p-0.5 shrink-0',
-                      layer.locked && 'text-primary',
+                      'layer-icon-btn',
+                      layer.locked && 'layer-icon-btn--primary-active',
                     )}
                     title={layer.locked ? 'Unlock layer (allow canvas drag)' : 'Lock layer (block canvas drag)'}
                     aria-label={layer.locked ? 'Unlock layer' : 'Lock layer'}
@@ -1334,51 +1314,46 @@ function LayersPanelInner({
                     onClick={(e) => toggleLock(layer, e)}
                   >
                     {layer.locked ? (
-                      <Lock className="size-3.5" aria-hidden />
+                      <Lock className="icon-xs" aria-hidden />
                     ) : (
-                      <LockOpen className="size-3.5 opacity-60" aria-hidden />
+                      <LockOpen className="icon-xs" aria-hidden />
                     )}
                   </button>
                   {layer.type === 'image' && img?.imageUrl ? (
-                    <span className="w-7 h-7 rounded overflow-hidden shrink-0 border border-border bg-muted">
-                      <img src={img.imageUrl} alt="" className="w-full h-full object-cover" />
+                    <span className="layer-accordion__thumb">
+                      <img src={img.imageUrl} alt="" />
                     </span>
                   ) : layer.type === 'video' && video?.videoUrl ? (
-                    <span className="w-7 h-7 rounded overflow-hidden shrink-0 border border-border bg-muted relative">
+                    <span className="layer-accordion__thumb">
                       <video
                         src={video.videoUrl}
                         muted
                         playsInline
                         preload="metadata"
-                        className="w-full h-full object-cover"
                       />
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/25">
-                        <Film className="size-3 text-white" aria-hidden />
+                      <span className="layer-accordion__thumb-overlay">
+                        <Film aria-hidden />
                       </span>
                     </span>
                   ) : layer.type === 'video' ? (
-                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
-                      <Film className="size-3.5 opacity-70" aria-hidden />
+                    <span className="layer-accordion__thumb">
+                      <Film className="opacity-70" aria-hidden />
                     </span>
                   ) : layer.type === 'text' ? (
-                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-semibold text-foreground">
-                      Aa
-                    </span>
+                    <span className="layer-accordion__thumb">Aa</span>
                   ) : layer.type === 'timer' ? (
-                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-mono font-semibold text-foreground">
+                    <span className="layer-accordion__thumb" style={{ fontFamily: 'ui-monospace, monospace' }}>
                       0:00
                     </span>
                   ) : layer.type === 'specific' ? (
-                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-[10px] font-semibold text-foreground">
-                      ◎
-                    </span>
+                    <span className="layer-accordion__thumb">◎</span>
                   ) : layer.type === 'circularBars' ? (
-                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
-                      <CircleDot className="size-4" aria-hidden />
+                    <span className="layer-accordion__thumb">
+                      <CircleDot aria-hidden />
                     </span>
                   ) : layer.type === 'color' ? (
                     <span
-                      className="w-7 h-7 rounded shrink-0 border border-border overflow-hidden"
+                      className="layer-accordion__thumb"
                       style={{
                         background:
                           color?.fillType === 'solid'
@@ -1387,25 +1362,23 @@ function LayersPanelInner({
                       }}
                     />
                   ) : layer.type === 'text3d' || layer.type === 'object3d' ? (
-                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
-                      <Box className="size-4" aria-hidden />
+                    <span className="layer-accordion__thumb">
+                      <Box aria-hidden />
                     </span>
                   ) : layer.type === 'shader' ? (
-                    <span className="w-7 h-7 rounded shrink-0 border border-border bg-muted flex items-center justify-center text-foreground">
-                      <FlaskConical className="size-4" aria-hidden />
+                    <span className="layer-accordion__thumb">
+                      <FlaskConical aria-hidden />
                     </span>
                   ) : (
-                    <span className="w-7 h-7 rounded shrink-0 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground/80">
-                      ?
-                    </span>
+                    <span className="layer-accordion__thumb layer-accordion__thumb--dashed">?</span>
                   )}
-                  <span className="min-w-0 text-left flex-1">
+                  <span className="layer-accordion__name">
                     <LayerNameInput
                       layerId={layer.id}
                       value={layer.name}
                       onCommit={(name) => patchLayer(layer.id, { name })}
                     />
-                    <span className="block text-xs text-muted-foreground normal-case tracking-normal font-medium">
+                    <span className="layer-accordion__type">
                       {layerHasContent(layer)
                         ? layerLabel(layer)
                         : layer.type === 'text'
@@ -1426,7 +1399,7 @@ function LayersPanelInner({
                     </span>
                   </span>
                 </span>
-                <span className="flex items-center gap-1 shrink-0">
+                <span className="layer-accordion__actions">
                   <button
                     type="button"
                     className={cn(appBtn('layer-clear-settings'), layerFieldResetBtnClass)}
@@ -1443,37 +1416,36 @@ function LayersPanelInner({
                         variant="ghost"
                         size="icon-sm"
                         appButton="layer-actions-menu"
-                        className="shrink-0 text-muted-foreground hover:text-foreground"
+                        className="layer-icon-btn"
                         title="Layer actions"
                         aria-label="Layer actions"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <MoreVertical className="size-4" aria-hidden />
+                        <MoreVertical className="icon-sm" aria-hidden />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-0">
+                    <DropdownMenuContent align="end" className="layer-menu">
                       <DropdownMenuItem
                         variant="destructive"
-                        className="cursor-pointer justify-center px-2"
-                        title="Delete layer"
-                        aria-label="Delete layer"
+                        className="layer-menu-item"
                         onClick={(e) => {
                           e.stopPropagation()
                           deleteLayer(layer.id)
                         }}
                       >
                         <Trash2 aria-hidden />
+                        Delete layer
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <span className="text-muted-foreground">{expanded ? '−' : '+'}</span>
+                  <span className="layer-accordion__toggle">{expanded ? '−' : '+'}</span>
                 </span>
               </div>
 
               {expanded && layer.type === 'image' && img && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                   onDragOver={(e) => {
@@ -1489,38 +1461,36 @@ function LayersPanelInner({
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
                   <div className={layerOptionsSectionClassName}>
-                    <p className="flex flex-col gap-1 studio-section-label">
+                    <p className="layer-field studio-section-label">
                       Image
                     </p>
                     <div
-                      className={[
-                        'rounded-lg border border-dashed transition-colors overflow-hidden',
-                        isImageDragging
-                          ? 'border-primary/50 bg-primary/5'
-                          : 'border-border bg-muted/30',
-                      ].join(' ')}
+                      className={cn(
+                        'layer-dropzone',
+                        isImageDragging && 'layer-dropzone--active',
+                      )}
                     >
                       {img.imageUrl ? (
-                        <div className="relative max-h-36 bg-muted">
+                        <div className="layer-dropzone__preview">
                           <img
                             src={img.imageUrl}
                             alt="Layer preview"
-                            className="w-full max-h-36 object-contain"
+                            className="layer-dropzone__media"
                           />
                         </div>
                       ) : (
-                        <div className="flex flex-col items-center justify-center gap-2 p-4 min-h-[5rem]">
-                          <p className="text-sm text-muted-foreground text-center">
+                        <div className="layer-dropzone__empty">
+                          <p className="layer-dropzone__empty-text">
                             Upload an image to show it on the canvas
                           </p>
                         </div>
                       )}
-                      <div className="p-2 border-t flex gap-2 border-border">
+                      <div className="layer-dropzone__actions">
                         <Button
                           type="button"
                           variant={isStudio ? 'cta' : 'default'}
                           appButton="layer-image-upload"
-                          className="flex-1 text-sm"
+                          className="layer-dropzone__btn"
                           onClick={() => triggerUpload(layer.id)}
                         >
                           {img.imageUrl ? 'Replace image' : 'Upload image'}
@@ -1531,7 +1501,7 @@ function LayersPanelInner({
                             variant="ghost"
                             size="sm"
                             appButton="layer-image-remove"
-                            className="px-3"
+                            className="layer-dropzone__btn-ghost"
                             onClick={() => patchLayer(layer.id, { imageUrl: null })}
                           >
                             Remove
@@ -1546,8 +1516,8 @@ function LayersPanelInner({
                       <LayerOptionsSeparator studio={isStudio} />
 
                       <div className={layerOptionsSectionClassName}>
-                        <div className="flex flex-col gap-1 studio-section-label">
-                          <span className="flex items-center justify-between gap-2 w-full">
+                        <div className="layer-field studio-section-label">
+                          <span className="layer-field__row">
                             <span>Fit</span>
                             <button
                               type="button"
@@ -1568,7 +1538,7 @@ function LayersPanelInner({
                               patchLayer(layer.id, { fit: fit as ImageFitMode })
                             }
                           >
-                            <SelectTrigger className="w-full normal-case tracking-normal">
+                            <SelectTrigger className="layer-select">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1580,7 +1550,7 @@ function LayersPanelInner({
                             </SelectContent>
                           </Select>
                         </div>
-                        <p className="text-xs text-muted-foreground -mt-2">
+                        <p className="layer-hint">
                           {imageLayerFit(img) === 'cover'
                             ? 'Fills the preview edge to edge (may crop edges)'
                             : 'Shows the full image with correct aspect ratio'}
@@ -1651,10 +1621,10 @@ function LayersPanelInner({
                       <LayerOptionsSeparator studio={isStudio} />
 
                       <div className={layerOptionsSectionClassName}>
-                        <div className="space-y-2">
+                        <div className="layer-mod__stack">
                           {(['flipH', 'flipV'] as const).map((flipKey) => (
-                            <div key={flipKey} className="flex items-center justify-between gap-2 w-full">
-                              <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                            <div key={flipKey} className="layer-field__row">
+                              <Label className="layer-check-row layer-check-row--lg">
                                 <Checkbox
                                   checked={img[flipKey]}
                                   onCheckedChange={(checked) =>
@@ -1684,8 +1654,8 @@ function LayersPanelInner({
                           ))}
                         </div>
 
-                        <div className="flex flex-col gap-1 studio-section-label">
-                          <span className="flex items-center justify-between gap-2 w-full">
+                        <div className="layer-field studio-section-label">
+                          <span className="layer-field__row">
                             <span>Tint</span>
                             <button
                               type="button"
@@ -1702,16 +1672,16 @@ function LayersPanelInner({
                               ↺
                             </button>
                           </span>
-                          <div className="flex items-center gap-2">
+                          <div className="layer-inline-row">
                             <input
                               type="color"
-                              className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+                              className="layer-color-field__swatch"
                               value={toColorInputValue(img.tint, '#ffffff')}
                               onChange={(e) => patchLayer(layer.id, { tint: e.target.value })}
                             />
                             <Input
                               type="text"
-                              className="flex-1 font-mono text-xs normal-case tracking-normal"
+                              className="layer-color-field__hex"
                               value={img.tint}
                               onChange={(e) => patchLayer(layer.id, { tint: e.target.value })}
                             />
@@ -1723,8 +1693,8 @@ function LayersPanelInner({
                         <div className={layerOptionsDivideStackClassName(isStudio)}>
                           {(['filmGrain', 'glitch'] as const).map((effectKey) => (
                             <div key={effectKey} className={layerParamGroupClassName}>
-                              <div className="flex flex-col gap-1 studio-section-label">
-                                <span className="flex items-center justify-between gap-2 w-full">
+                              <div className="layer-field studio-section-label">
+                                <span className="layer-field__row">
                                   <span>{effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}</span>
                                   <button
                                     type="button"
@@ -1792,7 +1762,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'video' && video && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                   onDragOver={(e) => {
@@ -1808,40 +1778,38 @@ function LayersPanelInner({
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
                   <div className={layerOptionsSectionClassName}>
-                    <p className="flex flex-col gap-1 studio-section-label">
+                    <p className="layer-field studio-section-label">
                       Video
                     </p>
                     <div
-                      className={[
-                        'rounded-lg border border-dashed transition-colors overflow-hidden',
-                        isVideoDragging
-                          ? 'border-primary/50 bg-primary/5'
-                          : 'border-border bg-muted/30',
-                      ].join(' ')}
+                      className={cn(
+                        'layer-dropzone',
+                        isVideoDragging && 'layer-dropzone--active',
+                      )}
                     >
                       {video.videoUrl ? (
-                        <div className="relative max-h-36 bg-muted">
+                        <div className="layer-dropzone__preview">
                           <video
                             src={video.videoUrl}
                             muted
                             playsInline
                             preload="metadata"
-                            className="w-full max-h-36 object-contain"
+                            className="layer-dropzone__media"
                           />
                         </div>
                       ) : (
-                        <div className="flex flex-col items-center justify-center gap-2 p-4 min-h-[5rem]">
-                          <p className="text-sm text-muted-foreground text-center">
+                        <div className="layer-dropzone__empty">
+                          <p className="layer-dropzone__empty-text">
                             Upload a video to show it on the canvas
                           </p>
                         </div>
                       )}
-                      <div className="p-2 border-t flex gap-2 border-border">
+                      <div className="layer-dropzone__actions">
                         <Button
                           type="button"
                           variant={isStudio ? 'cta' : 'default'}
                           appButton="layer-video-upload"
-                          className="flex-1 text-sm"
+                          className="layer-dropzone__btn"
                           onClick={() => triggerVideoUpload(layer.id)}
                         >
                           {video.videoUrl ? 'Replace video' : 'Upload video'}
@@ -1852,7 +1820,7 @@ function LayersPanelInner({
                             variant="ghost"
                             size="sm"
                             appButton="layer-video-remove"
-                            className="px-3"
+                            className="layer-dropzone__btn-ghost"
                             onClick={() => patchLayer(layer.id, { videoUrl: null })}
                           >
                             Remove
@@ -1867,14 +1835,14 @@ function LayersPanelInner({
                       <LayerOptionsSeparator studio={isStudio} />
 
                       <div className={layerOptionsSectionClassName}>
-                        <div className="space-y-2">
+                        <div className="layer-mod__stack">
                           {([
                             ['muted', 'Mute video audio'] as const,
                             ['loop', 'Loop'] as const,
                             ['syncToAudio', 'Sync to track time'] as const,
                           ]).map(([key, label]) => (
-                            <div key={key} className="flex items-center justify-between gap-2 w-full">
-                              <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                            <div key={key} className="layer-field__row">
+                              <Label className="layer-check-row layer-check-row--lg">
                                 <Checkbox
                                   checked={video[key]}
                                   onCheckedChange={(checked) =>
@@ -1908,8 +1876,8 @@ function LayersPanelInner({
                       <LayerOptionsSeparator studio={isStudio} />
 
                       <div className={layerOptionsSectionClassName}>
-                        <div className="flex flex-col gap-1 studio-section-label">
-                          <span className="flex items-center justify-between gap-2 w-full">
+                        <div className="layer-field studio-section-label">
+                          <span className="layer-field__row">
                             <span>Fit</span>
                             <button
                               type="button"
@@ -1930,7 +1898,7 @@ function LayersPanelInner({
                               patchLayer(layer.id, { fit: fit as ImageFitMode })
                             }
                           >
-                            <SelectTrigger className="w-full normal-case tracking-normal">
+                            <SelectTrigger className="layer-select">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1942,7 +1910,7 @@ function LayersPanelInner({
                             </SelectContent>
                           </Select>
                         </div>
-                        <p className="text-xs text-muted-foreground -mt-2">
+                        <p className="layer-hint">
                           {videoLayerFit(video) === 'cover'
                             ? 'Fills the preview edge to edge (may crop edges)'
                             : 'Shows the full video with correct aspect ratio'}
@@ -2013,10 +1981,10 @@ function LayersPanelInner({
                       <LayerOptionsSeparator studio={isStudio} />
 
                       <div className={layerOptionsSectionClassName}>
-                        <div className="space-y-2">
+                        <div className="layer-mod__stack">
                           {(['flipH', 'flipV'] as const).map((flipKey) => (
-                            <div key={flipKey} className="flex items-center justify-between gap-2 w-full">
-                              <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                            <div key={flipKey} className="layer-field__row">
+                              <Label className="layer-check-row layer-check-row--lg">
                                 <Checkbox
                                   checked={video[flipKey]}
                                   onCheckedChange={(checked) =>
@@ -2046,8 +2014,8 @@ function LayersPanelInner({
                           ))}
                         </div>
 
-                        <div className="flex flex-col gap-1 studio-section-label">
-                          <span className="flex items-center justify-between gap-2 w-full">
+                        <div className="layer-field studio-section-label">
+                          <span className="layer-field__row">
                             <span>Tint</span>
                             <button
                               type="button"
@@ -2064,16 +2032,16 @@ function LayersPanelInner({
                               ↺
                             </button>
                           </span>
-                          <div className="flex items-center gap-2">
+                          <div className="layer-inline-row">
                             <input
                               type="color"
-                              className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+                              className="layer-color-field__swatch"
                               value={toColorInputValue(video.tint, '#ffffff')}
                               onChange={(e) => patchLayer(layer.id, { tint: e.target.value })}
                             />
                             <Input
                               type="text"
-                              className="flex-1 font-mono text-xs normal-case tracking-normal"
+                              className="layer-color-field__hex"
                               value={video.tint}
                               onChange={(e) => patchLayer(layer.id, { tint: e.target.value })}
                             />
@@ -2111,13 +2079,13 @@ function LayersPanelInner({
               {expanded && layer.type === 'text' && text && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 studio-section-label">
-                      <span className="flex items-center justify-between gap-2 w-full">
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field__row">
                         <span>Text</span>
                         <button
                           type="button"
@@ -2136,7 +2104,7 @@ function LayersPanelInner({
                       </span>
                       <Textarea
                         rows={3}
-                        className="normal-case tracking-normal resize-y min-h-[72px]"
+                        className="layer-textarea"
                         value={text.text}
                         onChange={(e) => patchLayer(layer.id, { text: e.target.value })}
                       />
@@ -2146,8 +2114,8 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 studio-section-label">
-                      <span className="flex items-center justify-between gap-2 w-full">
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field__row">
                         <span>Color</span>
                         <button
                           type="button"
@@ -2164,16 +2132,16 @@ function LayersPanelInner({
                           ↺
                         </button>
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="layer-inline-row">
                         <input
                           type="color"
-                          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+                          className="layer-color-field__swatch"
                           value={toColorInputValue(text.color, '#ffffff')}
                           onChange={(e) => patchLayer(layer.id, { color: e.target.value })}
                         />
                         <Input
                           type="text"
-                          className="flex-1 font-mono text-xs normal-case tracking-normal"
+                          className="layer-color-field__hex"
                           value={text.color}
                           onChange={(e) => patchLayer(layer.id, { color: e.target.value })}
                         />
@@ -2184,8 +2152,8 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 studio-section-label">
-                      <span className="flex items-center justify-between gap-2 w-full">
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field__row">
                         <span>Align</span>
                         <button
                           type="button"
@@ -2208,7 +2176,7 @@ function LayersPanelInner({
                           patchLayer(layer.id, { textAlign: align as TextAlign })
                         }
                       >
-                        <SelectTrigger className="w-full normal-case tracking-normal">
+                        <SelectTrigger className="layer-select">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2222,7 +2190,7 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
-                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                  <div className={cn(layerOptionsSectionClassName)}>
                     <TextStyleFontFamilyField
                       label="Font family"
                       value={text.fontFamily}
@@ -2231,8 +2199,8 @@ function LayersPanelInner({
                       onChange={(fontFamily) => patchLayer(layer.id, { fontFamily })}
                     />
 
-                    <div className="flex flex-col gap-1 studio-section-label">
-                      <span className="flex items-center justify-between gap-2 w-full">
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field__row">
                         <span>Weight</span>
                         <button
                           type="button"
@@ -2253,7 +2221,7 @@ function LayersPanelInner({
                         value={text.fontWeight}
                         onValueChange={(fontWeight) => patchLayer(layer.id, { fontWeight })}
                       >
-                        <SelectTrigger className="w-full normal-case tracking-normal">
+                        <SelectTrigger className="layer-select">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2266,7 +2234,7 @@ function LayersPanelInner({
                       </Select>
                     </div>
 
-                    <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                    <Label className="layer-check-row layer-check-row--lg">
                       <Checkbox
                         checked={text.fontStyle === 'italic'}
                         onCheckedChange={(checked) =>
@@ -2279,7 +2247,7 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
-                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                  <div className={cn(layerOptionsSectionClassName)}>
                     <TextStyleRangeField
                       label="Letter spacing"
                       value={text.letterSpacing}
@@ -2302,8 +2270,8 @@ function LayersPanelInner({
                       resetBtnClass={layerFieldResetBtnClass}
                       onChange={(lineHeight) => patchLayer(layer.id, { lineHeight })}
                     />
-                    <div className="flex flex-col gap-1 studio-section-label">
-                      <span className="flex items-center justify-between gap-2 w-full">
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field__row">
                         <span>Transform</span>
                         <button
                           type="button"
@@ -2326,7 +2294,7 @@ function LayersPanelInner({
                           patchLayer(layer.id, { textTransform: textTransform as TextTransform })
                         }
                       >
-                        <SelectTrigger className="w-full normal-case tracking-normal">
+                        <SelectTrigger className="layer-select">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2342,7 +2310,7 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
-                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                  <div className={cn(layerOptionsSectionClassName)}>
                     <p className="studio-section-label">Outline</p>
                     <TextStyleRangeField
                       label="Outline width"
@@ -2368,9 +2336,9 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
-                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-                    <div className="flex items-center justify-between gap-2">
-                      <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                  <div className={cn(layerOptionsSectionClassName)}>
+                    <div className="layer-field__row">
+                      <Label className="layer-check-row layer-check-row--lg">
                         <Checkbox
                           checked={text.shadowEnabled}
                           onCheckedChange={(checked) => patchLayer(layer.id, { shadowEnabled: checked === true })}
@@ -2517,16 +2485,16 @@ function LayersPanelInner({
               {expanded && layer.type === 'timer' && timer && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
                   <div className={layerOptionsSectionClassName}>
-                    <p className="text-xs text-muted-foreground normal-case tracking-normal">
+                    <p className="layer-hint">
                       Displays live track time as minutes:seconds while audio plays.
                     </p>
 
-                    <div className="flex flex-col gap-1 studio-section-label">
+                    <div className="layer-field studio-section-label">
                       <span>Idle placeholder</span>
                       <Input
                         type="text"
@@ -2541,18 +2509,18 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 studio-section-label">
+                    <div className="layer-field studio-section-label">
                       <span>Color</span>
-                      <div className="flex items-center gap-2">
+                      <div className="layer-inline-row">
                         <input
                           type="color"
-                          className="h-9 rounded cursor-pointer bg-transparent border border-border p-0.5 w-12 shrink-0"
+                          className="layer-color-field__swatch"
                           value={toColorInputValue(timer.color, '#ffffff')}
                           onChange={(e) => patchLayer(layer.id, { color: e.target.value })}
                         />
                         <Input
                           type="text"
-                          className="flex-1 font-mono text-xs normal-case tracking-normal"
+                          className="layer-color-field__hex"
                           value={timer.color}
                           onChange={(e) => patchLayer(layer.id, { color: e.target.value })}
                         />
@@ -2563,7 +2531,7 @@ function LayersPanelInner({
                   <LayerOptionsSeparator studio={isStudio} />
 
                   <div className={layerOptionsSectionClassName}>
-                    <div className="flex flex-col gap-1 studio-section-label">
+                    <div className="layer-field studio-section-label">
                       <span>Align</span>
                       <Select
                         value={timer.textAlign}
@@ -2571,7 +2539,7 @@ function LayersPanelInner({
                           patchLayer(layer.id, { textAlign: align as TextAlign })
                         }
                       >
-                        <SelectTrigger className="w-full normal-case tracking-normal">
+                        <SelectTrigger className="layer-select">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2585,7 +2553,7 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
-                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                  <div className={cn(layerOptionsSectionClassName)}>
                     <TextStyleFontFamilyField
                       label="Font family"
                       value={timer.fontFamily}
@@ -2594,8 +2562,8 @@ function LayersPanelInner({
                       onChange={(fontFamily) => patchLayer(layer.id, { fontFamily })}
                     />
 
-                    <div className="flex flex-col gap-1 studio-section-label">
-                      <span className="flex items-center justify-between gap-2 w-full">
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field__row">
                         <span>Weight</span>
                         <button
                           type="button"
@@ -2616,7 +2584,7 @@ function LayersPanelInner({
                         value={timer.fontWeight}
                         onValueChange={(fontWeight) => patchLayer(layer.id, { fontWeight })}
                       >
-                        <SelectTrigger className="w-full normal-case tracking-normal">
+                        <SelectTrigger className="layer-select">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2629,7 +2597,7 @@ function LayersPanelInner({
                       </Select>
                     </div>
 
-                    <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                    <Label className="layer-check-row layer-check-row--lg">
                       <Checkbox
                         checked={timer.fontStyle === 'italic'}
                         onCheckedChange={(checked) =>
@@ -2642,7 +2610,7 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
-                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                  <div className={cn(layerOptionsSectionClassName)}>
                     <TextStyleRangeField
                       label="Letter spacing"
                       value={timer.letterSpacing}
@@ -2665,8 +2633,8 @@ function LayersPanelInner({
                       resetBtnClass={layerFieldResetBtnClass}
                       onChange={(lineHeight) => patchLayer(layer.id, { lineHeight })}
                     />
-                    <div className="flex flex-col gap-1 studio-section-label">
-                      <span className="flex items-center justify-between gap-2 w-full">
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field__row">
                         <span>Transform</span>
                         <button
                           type="button"
@@ -2689,7 +2657,7 @@ function LayersPanelInner({
                           patchLayer(layer.id, { textTransform: textTransform as TextTransform })
                         }
                       >
-                        <SelectTrigger className="w-full normal-case tracking-normal">
+                        <SelectTrigger className="layer-select">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2705,7 +2673,7 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
-                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
+                  <div className={cn(layerOptionsSectionClassName)}>
                     <p className="studio-section-label">Outline</p>
                     <TextStyleRangeField
                       label="Outline width"
@@ -2731,9 +2699,9 @@ function LayersPanelInner({
 
                   <LayerOptionsSeparator studio={isStudio} />
 
-                  <div className={cn(layerOptionsSectionClassName, 'space-y-3')}>
-                    <div className="flex items-center justify-between gap-2">
-                      <Label className="flex items-center gap-2 text-sm text-foreground font-normal cursor-pointer">
+                  <div className={cn(layerOptionsSectionClassName)}>
+                    <div className="layer-field__row">
+                      <Label className="layer-check-row layer-check-row--lg">
                         <Checkbox
                           checked={timer.shadowEnabled}
                           onCheckedChange={(checked) => patchLayer(layer.id, { shadowEnabled: checked === true })}
@@ -2880,7 +2848,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'specific' && specific && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -2895,7 +2863,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'circularBars' && circularBars && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -2918,7 +2886,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'color' && color && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -2941,7 +2909,7 @@ function LayersPanelInner({
               {expanded && object3d && (layer.type === 'object3d' || layer.type === 'text3d') && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -2977,7 +2945,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'shader' && shader && (
                 <div
                   className={cn(
-                    'px-3 border-t',
+                    'layer-accordion__body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -2998,13 +2966,13 @@ function LayersPanelInner({
                 </div>
               )}
 
-              <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 justify-center pointer-events-none">
+              <div className="studio-panel__add-fab-wrap">
                 <Button
                   type="button"
                   variant="outline"
                   size="icon-xs"
                   appButton="layer-insert-below"
-                  className="pointer-events-auto bg-popover w-6 h-6 rounded-full text-sm leading-none text-muted-foreground border hover:text-foreground hover:border-primary/50 hover:bg-accent"
+                  className="studio-panel__add-fab"
                   title="Add layer below"
                   onClick={(e) => toggleAddMenu(index, e)}
                 >

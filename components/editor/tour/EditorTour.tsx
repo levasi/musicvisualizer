@@ -200,23 +200,22 @@ export function EditorTour({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden" role="presentation">
-      <div className="absolute inset-0" aria-hidden />
+    <div className="editor-tour" role="presentation">
+      <div className="editor-tour__hit-layer" aria-hidden />
 
       {targetRect ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute rounded-lg ring-2 ring-primary/70"
+          className="editor-tour__spotlight"
           style={{
             top: targetRect.top,
             left: targetRect.left,
             width: targetRect.width,
             height: targetRect.height,
-            boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.65)',
           }}
         />
       ) : (
-        <div className="absolute inset-0 bg-black/65" aria-hidden />
+        <div className="editor-tour__scrim" aria-hidden />
       )}
 
       <div
@@ -226,24 +225,24 @@ export function EditorTour({
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        className="absolute outline-none"
+        className="editor-tour__card-wrap"
         style={cardStyle}
       >
-        <Card className="w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border bg-card shadow-xl">
-          <CardHeader className="gap-1 pb-2 pt-4">
-            <p className="text-xs text-muted-foreground">
+        <Card className="editor-tour__card">
+          <CardHeader className="editor-tour__header">
+            <p className="editor-tour__step">
               {stepIndex + 1} / {total}
             </p>
-            <CardTitle id={titleId} className="text-base">
+            <CardTitle id={titleId} className="editor-tour__title">
               {step.title}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p id={descId} className="text-sm leading-relaxed text-muted-foreground">
+            <p id={descId} className="editor-tour__body">
               {step.body}
             </p>
           </CardContent>
-          <CardFooter className="justify-between gap-2">
+          <CardFooter className="editor-tour__footer">
             <Button
               type="button"
               variant="ghost"
@@ -253,7 +252,7 @@ export function EditorTour({
             >
               Skip
             </Button>
-            <div className="flex items-center gap-2">
+            <div className="editor-tour__nav">
               <Button
                 type="button"
                 variant="outline"

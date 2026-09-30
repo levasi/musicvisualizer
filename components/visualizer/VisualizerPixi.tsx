@@ -226,13 +226,13 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     return (
       <div
         ref={viewportRef}
-        className={`preview-viewport preview-viewport--size-container visualizer-pixi ${transparent ? 'bg-transparent' : ''} ${layerSelection ? 'visualizer-pixi--selectable' : ''} ${className ?? ''}`}
+        className={`preview-viewport ${transparent ? 'preview-viewport--transparent' : ''} ${layerSelection ? 'preview-viewport--selectable' : ''} ${className ?? ''}`}
         aria-label="Music visualizer preview"
       >
-        <div className="relative shrink-0">
+        <div className="preview-canvas-box">
           <div
             ref={boxRef}
-            className="preview-canvas-box preview-canvas-box--formatted"
+            className="preview-canvas-box--formatted"
             style={boxStyle}
           />
           {showThirdsGrid ? <CanvasThirdsGrid /> : null}

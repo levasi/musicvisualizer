@@ -210,21 +210,21 @@ export function ShaderStudio() {
   }, [reload, selectedPresetId, startNewShader])
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 p-4">
-      <div className="flex min-h-0 flex-1">
+    <div className="studio-admin">
+      <div className="studio-admin__body">
         <Card
-          className="shrink-0 overflow-y-auto p-2"
+          className="shader-library"
           style={{ width: libraryWidth }}
         >
-          <Button type="button" variant="outline" className="mb-2 w-full justify-start gap-2" onClick={startNewShader}>
-            <Plus className="size-4" aria-hidden />
+          <Button type="button" variant="outline" className="shader-library__btn" onClick={startNewShader}>
+            <Plus className="icon-sm" aria-hidden />
             New shader
           </Button>
-          <div className="flex flex-col gap-1">
+          <div className="shader-library__list">
             {!loaded ? (
-              <p className="p-2 text-xs text-muted-foreground">Loading…</p>
+              <p className="shader-library__hint">Loading…</p>
             ) : presets.length === 0 ? (
-              <p className="p-2 text-xs text-muted-foreground">No presets yet.</p>
+              <p className="shader-library__hint">No presets yet.</p>
             ) : (
               presets.map((preset) => (
                 <button
@@ -232,8 +232,8 @@ export function ShaderStudio() {
                   type="button"
                   onClick={() => loadPreset(preset)}
                   className={cn(
-                    'rounded px-2 py-1.5 text-left text-sm hover:bg-accent',
-                    preset.id === selectedPresetId && 'bg-accent font-medium',
+                    'shader-library__item',
+                    preset.id === selectedPresetId && 'shader-library__item--active',
                   )}
                 >
                   {preset.name}
@@ -246,15 +246,13 @@ export function ShaderStudio() {
         <ColumnResizeHandle
           aria-label="Resize shader library"
           onResize={resizeLibrary}
-          className="mx-1 self-stretch"
+          className="column-resize-handle--vertical"
         />
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden pl-1">
-          <div className="flex shrink-0 items-end gap-3">
-            <div className="flex-1">
-              <Label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
-                Preset name
-              </Label>
+        <div className="studio-admin__columns">
+          <div className="studio-admin__toolbar">
+            <div className="studio-admin__toolbar-field">
+              <Label className="studio-section-label">Preset name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Plasma waves" />
             </div>
             <Button type="button" onClick={handleSave} disabled={!canSave}>
@@ -262,54 +260,52 @@ export function ShaderStudio() {
             </Button>
             {selectedPresetId ? (
               <Button type="button" variant="outline" onClick={handleDelete} disabled={deleting}>
-                <Trash2 className="size-4" aria-hidden />
+                <Trash2 className="icon-sm" aria-hidden />
               </Button>
             ) : null}
           </div>
           {nameError || saveError ? (
-            <p className="shrink-0 text-xs text-destructive">{saveError || nameError}</p>
+            <p className="form-error">{saveError || nameError}</p>
           ) : null}
 
           <div
             ref={columnsRef}
-            className="flex min-h-0 flex-1 flex-col gap-4 xl:flex-row xl:gap-0"
+            className="studio-admin__columns"
           >
             <div
-              className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 xl:w-[var(--shader-col-w)] xl:shrink-0 xl:flex-none"
+              className="studio-admin__column studio-admin__column--shader"
               style={
                 shaderWidth != null
                   ? ({ '--shader-col-w': `${shaderWidth}px` } as CSSProperties)
                   : undefined
               }
             >
-              <Label className="shrink-0 text-xs uppercase tracking-wider text-muted-foreground">
-                Fragment shader (GLSL ES 3.0 — Shadertoy <code className="text-[10px]">mainImage</code> supported)
+              <Label className="studio-section-label">
+                Fragment shader (GLSL ES 3.0 — Shadertoy <code>mainImage</code> supported)
               </Label>
-              <div className="relative min-h-0 flex-1 overflow-hidden rounded border border-border">
+              <div className="shader-studio__code-editor">
                 <CodeMirror
                   value={fragmentShader}
                   height="100%"
-                  className="absolute inset-0 [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto"
+                  className="shader-studio__code-inner"
                   theme={oneDark}
                   extensions={[cpp()]}
                   onChange={(value) => setFragmentShader(value)}
                 />
               </div>
               {compileError ? (
-                <pre className="max-h-32 shrink-0 overflow-auto whitespace-pre-wrap rounded border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
-                  {compileError}
-                </pre>
+                <pre className="shader-studio__compile-error">{compileError}</pre>
               ) : null}
             </div>
 
             <ColumnResizeHandle
               aria-label="Resize shader and layer properties"
               onResize={resizeShaderLayerProps}
-              className="mx-1 hidden self-stretch xl:block"
+              className="column-resize-handle column-resize-handle--vertical column-resize-handle--hidden-until-xl"
             />
 
             <div
-              className="flex min-h-0 min-w-0 flex-1 flex-col xl:w-[var(--layer-props-col-w)] xl:shrink-0 xl:flex-none"
+              className="studio-admin__column studio-admin__column--props"
               style={
                 layerPropsWidth != null
                   ? ({ '--layer-props-col-w': `${layerPropsWidth}px` } as CSSProperties)
@@ -324,18 +320,17 @@ export function ShaderStudio() {
                 uniformDefs={uniformDefs}
                 frequencyBands={studioAudio.frequencyBands}
                 onLayerChange={handlePreviewLayerChange}
-                className="min-h-0 flex-1"
               />
             </div>
 
             <ColumnResizeHandle
               aria-label="Resize layer properties and preview"
               onResize={resizeLayerPropsPreview}
-              className="mx-1 hidden self-stretch xl:block"
+              className="column-resize-handle column-resize-handle--vertical column-resize-handle--hidden-until-xl"
             />
 
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-              <Label className="shrink-0 text-xs uppercase tracking-wider text-muted-foreground">Preview</Label>
+            <div className="studio-admin__column">
+              <Label className="studio-section-label">Preview</Label>
               <ShaderStudioPreview
                 fragmentShader={fragmentShader}
                 uniformDefs={uniformDefs}

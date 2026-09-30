@@ -26,11 +26,11 @@ export default function EmbedDemoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <h1 className="text-2xl font-bold mb-4">iframe Embed Demo</h1>
-      <p className="text-muted-foreground text-sm mb-6">Parent page controlling the visualizer via postMessage</p>
+    <div className="embed-demo">
+      <h1 className="embed-demo__title">iframe Embed Demo</h1>
+      <p className="embed-demo__subtitle">Parent page controlling the visualizer via postMessage</p>
 
-      <div className="flex gap-2 mb-4 flex-wrap">
+      <div className="embed-demo__controls">
         <Button type="button" appButton="embed-demo-play" onClick={() => send('play')}>
           Play
         </Button>
@@ -41,7 +41,7 @@ export default function EmbedDemoPage() {
           Apply preset
         </Button>
         <Select value={preset} onValueChange={setPreset}>
-          <SelectTrigger className="w-auto">
+          <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -57,8 +57,7 @@ export default function EmbedDemoPage() {
       <iframe
         ref={iframeRef}
         src="/embed/visualizer?preset=bars&bg=%230a0a0f"
-        className="w-full rounded-xl border"
-        style={{ height: 480 }}
+        className="embed-demo__iframe"
         title="Music visualizer embed"
       />
     </div>

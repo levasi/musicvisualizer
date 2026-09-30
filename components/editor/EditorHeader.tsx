@@ -24,7 +24,7 @@ interface EditorHeaderProps {
   projectsLoading: boolean
   saveAsMode: boolean
   statusMessage?: string | null
-  statusClass?: string
+  statusTone?: 'default' | 'error' | 'warn'
   onCreateNew: () => void
   onSave: () => void
   onToggleMenu: () => void
@@ -58,7 +58,7 @@ export function EditorHeader({
   projectsLoading,
   saveAsMode,
   statusMessage,
-  statusClass,
+  statusTone = 'default',
   onCreateNew,
   onSave,
   onToggleMenu,
@@ -86,29 +86,30 @@ export function EditorHeader({
   const saveLabel = isEditingGalleryTemplate ? 'Save template' : 'Save'
 
   return (
-    <header
-      data-editor-chrome
-      className="relative z-50 shrink-0 border-b border-border bg-card px-1 lg:px-1"
-    >
-      <div className="h-14 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <span className="flex size-10 items-center justify-center rounded-lg bg-primary shadow-lg shadow-primary/20">
-              <AudioWaveform className="size-4 text-primary-foreground" aria-hidden />
+    <header data-editor-chrome className="editor-header">
+      <div className="editor-header__inner">
+        <div className="editor-header__brand">
+          <Link href="/" className="editor-header__brand-link">
+            <span className="editor-header__brand-mark">
+              <AudioWaveform aria-hidden />
             </span>
-            <span className="text-sm font-semibold text-foreground group-hover:text-foreground/90 transition-colors hidden sm:inline">
-              Music Visualizer
-            </span>
+            <span className="editor-header__brand-name">Music Visualizer</span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+        <div className="editor-header__actions">
           {statusMessage ? (
-            <span className={cn('hidden sm:inline text-xs max-w-[14rem] truncate', statusClass)}>
+            <span
+              className={cn(
+                'editor-header__status',
+                statusTone === 'error' && 'editor-header__status--error',
+                statusTone === 'warn' && 'editor-header__status--warn',
+              )}
+            >
               {statusMessage}
             </span>
           ) : null}
-          <div data-tour="project-save" className="flex items-center gap-2 sm:gap-3">
+          <div data-tour="project-save" className="editor-header__project">
             <ProjectMenu
               open={menuOpen}
               onOpenChange={onOpenChange}
@@ -133,12 +134,11 @@ export function EditorHeader({
               forkTemplateName={forkTemplateName}
               onSaveAsTemplate={isAdmin ? onSaveAsTemplate : undefined}
               onExportTemplateJson={isAdmin ? onExportTemplateJson : undefined}
-              triggerClassName="border-border bg-muted/30 text-foreground/80 hover:bg-accent hover:text-foreground"
             />
 
             {showSaved ? (
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-emerald-400/90 px-2">
-                <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
+              <span className="editor-header__saved">
+                <span className="editor-header__dot editor-header__dot--saved" aria-hidden />
                 Saved
               </span>
             ) : isLoggedIn ? (
@@ -147,14 +147,26 @@ export function EditorHeader({
                 variant="ghost"
                 size="sm"
                 appButton="editor-save"
-                className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-accent gap-1.5"
+                className="editor-header__desktop-only"
                 disabled={projectBusy || !studioReady}
                 onClick={onSave}
               >
                 {isDirty && !projectBusy && studioReady && (
-                  <span className="size-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden />
+                  <span className="editor-header__dot editor-header__dot--dirty" aria-hidden />
                 )}
                 {projectBusy ? 'Saving…' : !studioReady ? 'Loading…' : saveLabel}
+              </Button>
+            ) : authLoaded ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                appButton="editor-sign-in-to-save"
+                className="editor-header__desktop-only"
+                disabled={!studioReady}
+                onClick={() => onLogin()}
+              >
+                Sign in to save
               </Button>
             ) : null}
           </div>
@@ -166,17 +178,16 @@ export function EditorHeader({
               size="sm"
               appButton="editor-download"
               data-tour="export-header"
-              className="gap-1.5"
               disabled={!studioReady}
               aria-label="Download"
               onClick={onDownload}
             >
-              <Download className="size-3.5" aria-hidden />
-              <span className="hidden sm:inline">Download</span>
+              <Download className="editor-header__icon-sm" aria-hidden />
+              <span className="editor-header__desktop-only">Download</span>
             </Button>
           ) : null}
 
-          <div className="hidden sm:flex items-center gap-2 pl-1">
+          <div className="editor-header__tools">
             <EditorThemeDropdown />
             {onStartTour ? (
               <Tooltip>
@@ -186,21 +197,17 @@ export function EditorHeader({
                     variant="ghost"
                     size="icon-sm"
                     appButton="editor-tour-help"
-                    className="text-muted-foreground hover:text-foreground hover:bg-accent"
                     aria-label="Take a tour"
                     disabled={!studioReady}
                     onClick={onStartTour}
                   >
-                    <HelpCircle className="size-4" aria-hidden />
+                    <HelpCircle className="editor-header__icon" aria-hidden />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Take a tour</TooltipContent>
               </Tooltip>
             ) : null}
-            <AuthNav
-              variant="text-link"
-              className="[&_button]:border-border [&_button]:bg-transparent [&_button]:text-muted-foreground [&_button]:hover:bg-accent [&_button]:hover:text-foreground"
-            />
+            <AuthNav variant="text-link" />
           </div>
         </div>
       </div>

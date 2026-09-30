@@ -1,0 +1,73 @@
+.editor-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+}
+
+.editor-tour__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, black 65%, transparent);
+}
+
+.editor-tour__hit-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.editor-tour__spotlight {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 2px color-mix(in oklch, var(--primary) 70%, transparent),
+    0 0 0 9999px color-mix(in oklch, black 65%, transparent);
+}
+
+.editor-tour__card-wrap {
+  position: absolute;
+  outline: none;
+}
+
+.editor-tour__card {
+  width: min(20rem, calc(100vw - 2rem));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+}
+
+.editor-tour__header {
+  gap: 0.25rem;
+  padding-top: 1rem;
+  padding-bottom: 0.5rem;
+}
+
+.editor-tour__step {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.editor-tour__title {
+  font-size: var(--text-base);
+}
+
+.editor-tour__body {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.editor-tour__footer {
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.editor-tour__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

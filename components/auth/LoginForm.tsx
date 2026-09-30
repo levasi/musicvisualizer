@@ -15,17 +15,19 @@ export function LoginForm({
   onSignIn: () => void
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="auth-form">
       {!googleAuthConfigured ? <AuthSetupNotice /> : null}
 
-      {errorMessage ? <p className="text-sm text-destructive">{errorMessage}</p> : null}
+      {typeof errorMessage === 'string' && errorMessage ? (
+        <p className="auth-form__error">{errorMessage}</p>
+      ) : null}
 
       <GoogleSignInButton
         disabled={pending || !googleAuthConfigured}
         onClick={onSignIn}
       />
 
-      <p className="text-center text-xs text-muted-foreground leading-relaxed">
+      <p className="auth-form__hint">
         {googleAuthConfigured
           ? 'New here? Signing in with Google creates your account automatically.'
           : 'The editor still works without sign-in. Cloud save needs Google OAuth.'}

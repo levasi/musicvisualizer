@@ -9,23 +9,21 @@ export default function AdminShadersPage() {
 
   if (!loaded) {
     return (
-      <div className="flex h-dvh flex-col bg-background text-foreground">
+      <div className="admin-page">
         <HomeHeader />
-        <div className="flex flex-1 items-center justify-center pt-16 text-sm text-muted-foreground">
-          Loading…
-        </div>
+        <div className="admin-page__loading">Loading…</div>
       </div>
     )
   }
 
   if (!isAdmin) {
     return (
-      <div className="flex h-dvh flex-col bg-background text-foreground">
+      <div className="admin-page">
         <HomeHeader />
-        <div className="flex flex-1 items-center justify-center pt-16 text-center">
-          <div className="space-y-2">
-            <h1 className="text-lg font-semibold">Not authorized</h1>
-            <p className="text-sm text-muted-foreground">This page is only available to admins.</p>
+        <div className="admin-page__unauthorized">
+          <div className="admin-page__unauthorized-inner">
+            <h1 className="error-page__title">Not authorized</h1>
+            <p className="error-page__message">This page is only available to admins.</p>
           </div>
         </div>
       </div>
@@ -33,12 +31,12 @@ export default function AdminShadersPage() {
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-background pt-16 text-foreground">
+    <div className="admin-page admin-page__body">
       <HomeHeader />
-      <header className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-        <h1 className="text-sm font-semibold tracking-wide">Shader library</h1>
+      <header className="admin-page__header">
+        <h1>Shader library</h1>
       </header>
-      <div className="min-h-0 flex-1">
+      <div className="studio-admin">
         <ShaderStudio />
       </div>
     </div>

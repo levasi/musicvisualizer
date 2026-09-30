@@ -72,22 +72,17 @@ export function EditorAudioPanel({
   const extension = audioFileExtension(audioFileName)
 
   return (
-    <Card
-      data-tour="audio-panel"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none"
-    >
-      <CardHeader className="shrink-0 space-y-0 border-b border-border px-4 py-3">
-        <CardTitle className="text-sm font-semibold tracking-wide text-foreground">Audio</CardTitle>
+    <Card data-tour="audio-panel" className="audio-panel">
+      <CardHeader className="audio-panel__header">
+        <CardTitle className="audio-panel__title">Audio</CardTitle>
       </CardHeader>
 
-      <CardContent className="studio-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-4">
+      <CardContent className="audio-panel__body studio-sidebar-scroll">
         {isDefaultAudio ? (
           <>
-            <div className="space-y-2">
-              <p className="studio-section-label">
-                Demo tracks
-              </p>
-              <ul className="space-y-1.5">
+            <div className="audio-panel__section">
+              <p className="studio-section-label">Demo tracks</p>
+              <ul className="audio-panel__track-list">
                 {DEFAULT_TRACKS.map((track) => {
                   const isActive = activeDefaultTrackId === track.id
                   return (
@@ -95,33 +90,19 @@ export function EditorAudioPanel({
                       <button
                         type="button"
                         className={cn(
-                          'flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors',
-                          isActive
-                            ? 'border-primary/50 bg-primary/10'
-                            : 'border-border bg-muted/40 hover:border-border hover:bg-accent',
+                          'audio-panel__track',
+                          isActive && 'audio-panel__track--active',
                         )}
                         onClick={() => onDefaultTrackSelect(track.id)}
                       >
-                        <div
-                          className={cn(
-                            'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md',
-                            isActive ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground',
-                          )}
-                        >
-                          {isActive ? (
-                            <Check className="size-4" aria-hidden />
-                          ) : (
-                            <Music className="size-4" aria-hidden />
-                          )}
+                        <div className="audio-panel__track-icon">
+                          {isActive ? <Check aria-hidden /> : <Music aria-hidden />}
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold leading-snug text-foreground">{track.name}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">{track.artist}</p>
+                        <div className="audio-panel__track-meta">
+                          <p className="audio-panel__track-name">{track.name}</p>
+                          <p className="audio-panel__track-artist">{track.artist}</p>
                           {track.genre ? (
-                            <Badge
-                              variant="outline"
-                              className="mt-1.5 text-[10px] font-normal"
-                            >
+                            <Badge variant="outline" className="audio-panel__track-genre">
                               {track.genre}
                             </Badge>
                           ) : null}
@@ -133,53 +114,31 @@ export function EditorAudioPanel({
               </ul>
             </div>
 
-            <div className="space-y-2">
-              <p className="studio-section-label">
-                Or upload your own
-              </p>
+            <div className="audio-panel__section">
+              <p className="studio-section-label">Or upload your own</p>
               <AudioUploader compact onSelect={onAudioSelect} />
             </div>
           </>
         ) : hasAudio ? (
-          <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
-            <div className="flex items-start gap-3 p-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                <Music className="size-5" aria-hidden />
+          <div className="audio-panel__current">
+            <div className="audio-panel__current-main">
+              <div className="audio-panel__current-icon">
+                <Music aria-hidden />
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="studio-section-label">
-                  Current track
-                </p>
-                <p
-                  className="mt-1 text-sm font-semibold leading-snug text-foreground truncate"
-                  title={audioFileName}
-                >
+              <div className="audio-panel__current-meta">
+                <p className="studio-section-label">Current track</p>
+                <p className="audio-panel__current-name" title={audioFileName}>
                   {audioFileName}
                 </p>
-                {extension ? (
-                  <span className="mt-1.5 inline-flex rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    {extension}
-                  </span>
-                ) : null}
+                {extension ? <span className="audio-panel__ext">{extension}</span> : null}
               </div>
             </div>
 
-            <div className="flex gap-2 border-t border-border p-2">
-              <Button
-                type="button"
-                variant="cta"
-                className="flex-1 text-sm"
-                onClick={openReplacePicker}
-              >
+            <div className="audio-panel__current-actions">
+              <Button type="button" variant="cta" className="audio-panel__replace" onClick={openReplacePicker}>
                 Replace
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="px-3"
-                onClick={onAudioRemove}
-              >
+              <Button type="button" variant="ghost" size="sm" className="audio-panel__remove" onClick={onAudioRemove}>
                 Remove
               </Button>
             </div>
@@ -194,30 +153,26 @@ export function EditorAudioPanel({
                 e.target.value = ''
               }}
             />
-            {replaceError ? (
-              <p className="px-3 pb-3 text-xs text-rose-400">{replaceError}</p>
-            ) : null}
+            {replaceError ? <p className="audio-panel__error">{replaceError}</p> : null}
           </div>
         ) : (
           <>
-            <div className="space-y-2">
-              <p className="studio-section-label">
-                Demo tracks
-              </p>
-              <ul className="space-y-1.5">
+            <div className="audio-panel__section">
+              <p className="studio-section-label">Demo tracks</p>
+              <ul className="audio-panel__track-list">
                 {DEFAULT_TRACKS.map((track) => (
                   <li key={track.id}>
                     <button
                       type="button"
-                      className="flex w-full items-start gap-3 rounded-lg border border-border bg-muted/40 p-3 text-left transition-colors hover:bg-accent"
+                      className="audio-panel__track"
                       onClick={() => onDefaultTrackSelect(track.id)}
                     >
-                      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                        <Music className="size-4" aria-hidden />
+                      <div className="audio-panel__track-icon">
+                        <Music aria-hidden />
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold leading-snug text-foreground">{track.name}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{track.artist}</p>
+                      <div className="audio-panel__track-meta">
+                        <p className="audio-panel__track-name">{track.name}</p>
+                        <p className="audio-panel__track-artist">{track.artist}</p>
                       </div>
                     </button>
                   </li>
@@ -228,19 +183,17 @@ export function EditorAudioPanel({
           </>
         )}
 
-        <Label className="flex flex-col gap-1.5 studio-section-label font-normal">
-          <span className="flex items-center justify-between gap-2">
+        <Label className="audio-panel__bpm studio-section-label">
+          <span className="audio-panel__bpm-row">
             <span>BPM</span>
-            <span className="text-xs normal-case tracking-normal text-muted-foreground font-normal">
-              0 = auto
-            </span>
+            <span className="audio-panel__bpm-hint">0 = auto</span>
           </span>
           <Input
             type="number"
             min={0}
             max={200}
             step={1}
-            className="text-sm normal-case tracking-normal"
+            className="audio-panel__bpm-input"
             value={projectBpm}
             placeholder="Auto"
             onChange={onBpmInput}

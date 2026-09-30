@@ -26,7 +26,7 @@ export function Object3DPresetPickerDialog({
 }: Object3DPresetPickerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="preset-picker-dialog">
         <DialogHeader>
           <DialogTitle>Choose a 3D template</DialogTitle>
           <DialogDescription>
@@ -34,22 +34,22 @@ export function Object3DPresetPickerDialog({
           </DialogDescription>
         </DialogHeader>
         {templates.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">
+          <p className="preset-picker-dialog__empty">
             No 3D templates yet. An admin can create one from the account menu&apos;s 3D Studio page.
           </p>
         ) : (
-          <div className="grid max-h-[60vh] gap-2 overflow-y-auto sm:grid-cols-2">
+          <div className="preset-picker-dialog__grid">
             {templates.map((template) => (
               <Button
                 key={template.id}
                 type="button"
                 variant="outline"
-                className="h-auto w-full min-w-0 flex-col items-start gap-2 whitespace-normal px-3 py-4 text-left"
+                className="layer-type-card"
                 onClick={() => onSelect(template)}
               >
-                <Box className="size-5 text-primary" aria-hidden />
-                <span className="font-medium">{template.name}</span>
-                <span className="w-full min-w-0 text-wrap text-xs font-normal text-muted-foreground">
+                <Box className="layer-type-card__icon" aria-hidden />
+                <span className="layer-type-card__name">{template.name}</span>
+                <span className="layer-type-card__desc">
                   {template.data.source}
                   {template.data.optionDefs.length > 0
                     ? ` · ${template.data.optionDefs.length} option${template.data.optionDefs.length === 1 ? '' : 's'}`

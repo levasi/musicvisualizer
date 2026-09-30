@@ -5,12 +5,10 @@ import { TESTIMONIALS } from '@/utils/homepageContent'
 
 export function Testimonials() {
   return (
-    <section className="py-20 sm:py-28 bg-card border-t border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground text-center mb-14">
-          Loved by creators
-        </h2>
-        <ul className="grid gap-6 md:grid-cols-3">
+    <section className="home-testimonials">
+      <div className="home-testimonials__inner">
+        <h2 className="home-testimonials__title">Loved by creators</h2>
+        <ul className="home-testimonials__grid">
           {TESTIMONIALS.map((item, i) => (
             <motion.li
               key={item.author}
@@ -18,12 +16,12 @@ export function Testimonials() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
-              className="rounded-2xl border border-border bg-muted/20 p-6 sm:p-8"
+              className="testimonial-card"
             >
-              <blockquote className="text-foreground/70 leading-relaxed">&ldquo;{item.quote}&rdquo;</blockquote>
-              <footer className="mt-6 pt-6 border-t border-border">
-                <cite className="not-italic font-semibold text-foreground text-sm">{item.author}</cite>
-                <p className="text-xs text-muted-foreground mt-0.5">{item.role}</p>
+              <blockquote className="testimonial-card__quote">&ldquo;{item.quote}&rdquo;</blockquote>
+              <footer className="testimonial-card__footer">
+                <cite className="testimonial-card__author">{item.author}</cite>
+                <p className="testimonial-card__role">{item.role}</p>
               </footer>
             </motion.li>
           ))}

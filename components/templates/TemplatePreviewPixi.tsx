@@ -154,7 +154,7 @@ export function TemplatePreviewPixi({
   return (
     <div
       ref={containerRef}
-      className={cn('absolute inset-0 h-full w-full', className)}
+      className={cn('fill-frame', className)}
       aria-hidden
     />
   )

@@ -30,7 +30,7 @@ export function AuthUiProvider({ children }: { children: ReactNode }) {
 
   const openLogin = useCallback((redirectTo = '/', error: string | null = null) => {
     setRedirect(redirectTo.startsWith('/') ? redirectTo : '/')
-    setErrorMessage(error)
+    setErrorMessage(typeof error === 'string' ? error : null)
     setOpen(true)
   }, [])
 

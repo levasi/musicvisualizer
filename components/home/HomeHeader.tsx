@@ -13,35 +13,29 @@ const NAV_LINKS = [
 
 export function HomeHeader() {
   return (
-    <header className="fixed top-0 inset-x-0 z-50 border-b border-border bg-background/55 backdrop-blur-xl supports-backdrop-filter:bg-background/40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-8 min-w-0">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-primary/70 shadow-lg shadow-primary/25">
-              <AudioWaveform className="size-4 text-primary-foreground" aria-hidden />
+    <header className="home-header">
+      <div className="home-header__inner">
+        <div className="home-header__brand-group">
+          <Link href="/" className="home-header__logo">
+            <span className="home-header__logo-icon">
+              <AudioWaveform aria-hidden />
             </span>
-            <span className="text-sm font-semibold tracking-tight text-foreground group-hover:text-foreground/90 transition-colors">
-              Music Visualizer
-            </span>
+            <span className="home-header__logo-text">Music Visualizer</span>
           </Link>
-          <nav className="hidden lg:flex items-center gap-6" aria-label="Main">
+          <nav className="home-header__nav" aria-label="Main">
             {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
+              <Link key={link.href} href={link.href} className="home-header__nav-link">
                 {link.label}
               </Link>
             ))}
           </nav>
         </div>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="home-header__actions">
           <Button
             variant="cta"
             size="sm"
             appButton="home-header-get-started"
-            className="hidden sm:inline-flex"
+            className="home-header__cta"
             asChild
           >
             <Link href={DEFAULT_EDITOR_HREF}>Get Started</Link>

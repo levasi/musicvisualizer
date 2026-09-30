@@ -653,17 +653,17 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     )
 
     const rootClassName = [
-      'music-visualizer flex flex-col h-full min-h-0 w-full',
+      'music-visualizer',
       className,
-      embedMode ? 'embed-root' : '',
-      embedMode && settings.embedDisplayMode === 'minimal' ? `minimal-embed ${styles.minimalEmbed}` : '',
-      transparentEmbed ? 'bg-transparent' : '',
+      embedMode ? 'embed-root music-visualizer--embed' : '',
+      embedMode && settings.embedDisplayMode === 'minimal' ? `music-visualizer--minimal ${styles.minimalEmbed}` : '',
+      transparentEmbed ? 'music-visualizer--transparent' : '',
     ]
       .filter(Boolean)
       .join(' ')
 
     const previewClassName = [
-      'preview-stage flex-1 min-h-0 min-w-0 w-full relative overflow-hidden',
+      'preview-stage',
       styles.previewStageFullscreen,
       isFullscreen ? `preview-stage--fs-active ${styles.previewStageFsActive}` : '',
     ]
@@ -676,10 +676,10 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
         <div ref={previewRef} className={previewClassName}>
           {showControls && isSupported ? (
-            <div className="preview-stage-toolbar absolute top-3 right-3 z-30 flex items-center gap-2">
+            <div className="preview-stage__toolbar">
               <PreviewFullscreenButton
                 isFullscreen={isFullscreen}
-                className="border-white/12 bg-[#141418]/90 text-white/75 hover:bg-white/10 hover:text-white"
+                className="preview-stage__toolbar-btn"
                 onToggle={() => void toggleFullscreen()}
               />
             </div>
@@ -701,7 +701,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               layerSnapEnabled={layerSnapEnabled}
               onLayerSelect={onLayerSelect}
               onLayerTransform={onLayerTransform}
-              className="absolute inset-0 h-full w-full"
+              className="fill-frame"
             />
           ) : (
             <VisualizerCanvas
@@ -712,24 +712,24 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               isPlaying={analyzer.state.isPlaying}
               albumImageUrl={albumArtUrl}
               showThirdsGrid={showThirdsGrid}
-              className="absolute inset-0 h-full w-full"
+              className="fill-frame"
             />
           )}
 
           {canvasIsBlank && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-              <p className="text-muted-foreground text-sm bg-background/90 px-4 py-2 rounded-lg border backdrop-blur">
+            <div className="preview-stage__blank">
+              <p className="preview-stage__blank-text">
                 Add an image or text layer in the Layers panel
               </p>
             </div>
           )}
 
           {isFullscreen && (
-            <div className="preview-fs-bar absolute bottom-0 inset-x-0 z-30 flex items-center justify-center gap-3 px-4 py-4 bg-gradient-to-t from-background/95 to-transparent">
+            <div className="preview-stage__fs-bar">
               <Button
                 type="button"
                 appButton="preview-fullscreen-play-pause"
-                className="px-5"
+                className="preview-stage__fs-play"
                 disabled={!analyzer.state.isReady}
                 onClick={() =>
                   analyzer.state.isPlaying ? analyzer.pause() : void analyzer.play()
@@ -751,7 +751,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
         {showControls && !embedMode && !isFullscreen && (
           children ?? (
-            <div className="shrink-0">
+            <div className="music-visualizer__controls">
               <AudioPlayer
                 isPlaying={analyzer.state.isPlaying}
                 isReady={analyzer.state.isReady}

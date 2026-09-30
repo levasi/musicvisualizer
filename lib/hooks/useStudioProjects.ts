@@ -962,12 +962,16 @@ export function useStudioProjects(options: {
     applyDefaultProject,
   ])
 
-  const goToLogin = useCallback(() => {
-    if (typeof window === 'undefined') {
-      openLogin('/editor')
-      return
-    }
-    openLogin(editorLoginRedirect(window.location.pathname, window.location.search))
+  const goToLogin = useCallback((message?: string | null) => {
+    const redirect =
+      typeof window === 'undefined'
+        ? '/editor'
+        : editorLoginRedirect(window.location.pathname, window.location.search)
+    // Ignore React event objects from onClick={goToLogin} wiring.
+    const notice = typeof message === 'string' && message.trim()
+      ? message.trim()
+      : 'Sign in to save your project.'
+    openLogin(redirect, notice)
   }, [openLogin])
 
   useEffect(() => {

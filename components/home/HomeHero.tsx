@@ -80,7 +80,7 @@ export function HomeHero() {
 
   return (
     <section
-      className="relative min-h-dvh flex flex-col justify-center overflow-hidden bg-background"
+      className="home-hero"
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
@@ -102,42 +102,42 @@ export function HomeHero() {
 
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-background/40 via-transparent to-background"
+        className="home-hero__veil"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_80%_60%_at_70%_40%,color-mix(in_oklch,var(--primary)_12%,transparent),transparent)]"
+        className="home-hero__glow"
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-20 w-full pointer-events-none">
-        <div className="max-w-2xl">
+      <div className="home-hero__content">
+        <div className="home-hero__inner">
           <motion.div
             initial={hydrated ? { opacity: 0, y: 12 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.5 }}
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-6">
-              <Sparkles className="size-3.5" aria-hidden />
+            <span className="home-hero__badge">
+              <Sparkles aria-hidden />
               Real-time audio reactivity
-              <ArrowRight className="size-3 opacity-60" aria-hidden />
+              <ArrowRight aria-hidden />
             </span>
           </motion.div>
 
           <motion.h1
-            className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground text-balance leading-[1.08]"
+            className="home-hero__title"
             initial={hydrated ? { opacity: 0, y: 16 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.55, delay: 0.08 }}
           >
             Create stunning{' '}
-            <span className="bg-gradient-to-r from-primary via-primary/80 to-ring bg-clip-text text-transparent">
+            <span className="home-hero__accent">
               music visualizers
             </span>{' '}
             in minutes.
           </motion.h1>
 
           <motion.p
-            className="mt-5 text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-xl"
+            className="home-hero__lede"
             initial={hydrated ? { opacity: 0, y: 16 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.55, delay: 0.16 }}
@@ -147,7 +147,7 @@ export function HomeHero() {
           </motion.p>
 
           <motion.div
-            className="mt-8 flex flex-wrap gap-3 pointer-events-auto"
+            className="home-hero__actions"
             initial={hydrated ? { opacity: 0, y: 16 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.55, delay: 0.24 }}
@@ -159,7 +159,7 @@ export function HomeHero() {
               asChild
             >
               <Link href={DEFAULT_EDITOR_HREF}>
-                <Plus className="size-4 mr-1.5" aria-hidden />
+                <Plus aria-hidden />
                 Start Creating
               </Link>
             </Button>

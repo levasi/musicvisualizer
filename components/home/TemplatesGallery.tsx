@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
@@ -18,9 +19,7 @@ import {
   hideBuiltinTemplate,
   listCatalogTemplates,
 } from '@/utils/catalogTemplates'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { TemplatePreviewPixi } from '@/components/templates/TemplatePreviewPixi'
 import { ListingAspectRatioToggle } from '@/components/home/ListingAspectRatioToggle'
 import { getListingDemoAudio } from '@/utils/listingDemoAudio'
 import {
@@ -33,10 +32,17 @@ import { useAuth } from '@/lib/providers/auth-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
 import { cn } from '@/lib/utils'
 
-const BADGE_STYLES = {
-  popular: 'bg-primary/90 text-primary-foreground border-0',
-  new: 'bg-blue-500/90 text-white border-0',
-  hot: 'bg-rose-500/90 text-white border-0',
+/** Pixi touches `navigator` at import time — keep it off the SSR graph. */
+const TemplatePreviewPixi = dynamic(
+  () =>
+    import('@/components/templates/TemplatePreviewPixi').then((m) => m.TemplatePreviewPixi),
+  { ssr: false },
+)
+
+const BADGE_MODIFIERS = {
+  popular: 'template-card__badge--popular',
+  new: 'template-card__badge--new',
+  hot: 'template-card__badge--hot',
 } as const
 
 function templatePreviewSettings(template: GalleryTemplate) {
@@ -150,25 +156,22 @@ export function TemplatesGallery() {
   }, [galleryTemplates])
 
   return (
-    <section id="templates" className="py-20 sm:py-28 bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+    <section id="templates" className="home-templates">
+      <div className="home-templates__inner">
+        <div className="home-templates__header">
           <div>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-              Templates
-            </h2>
-            <p className="mt-2 text-muted-foreground text-lg max-w-2xl">
+            <h2 className="home-templates__title">Templates</h2>
+            <p className="home-templates__subtitle">
               Pick a starting point, then customize layers, frequency bands, and export a video.
             </p>
           </div>
           <ListingAspectRatioToggle
             value={listingAspectRatio}
             onChange={setListingAspectRatio}
-            className="self-start sm:self-auto"
           />
         </div>
 
-        <ul className={cn('grid gap-4 sm:gap-5', LISTING_TEMPLATE_GRID_CLASS)}>
+        <ul className={cn('home-templates__grid', LISTING_TEMPLATE_GRID_CLASS)}>
           {galleryTemplates.map((template, index) => {
             const previewSettings = previewSettingsById.get(template.id)
             if (!previewSettings) return null
@@ -184,13 +187,13 @@ export function TemplatesGallery() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-40px' }}
                 transition={{ duration: 0.45, delay: index * 0.05 }}
-                className="group relative min-w-0"
+                className="template-card"
               >
                 <div
                   data-template-card
                   className={cn(
-                    'relative h-full overflow-hidden rounded-2xl border border-border bg-card/30 transition-all duration-300 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/10 hover:-translate-y-1',
-                    showAdminControls && 'hover:border-primary/50',
+                    'template-card__container',
+                    showAdminControls && 'template-card__container--admin',
                   )}
                   onMouseEnter={() => {
                     setHoveredTemplateId(template.id)
@@ -203,10 +206,10 @@ export function TemplatesGallery() {
                 >
                   <Link
                     href={getTemplateEditorHref(template)}
-                    className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="template-card__link"
                   >
                     <div
-                      className="relative w-full overflow-hidden bg-background"
+                      className="template-card__preview"
                       style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
                     >
                       <TemplatePreviewPixi
@@ -215,55 +218,47 @@ export function TemplatesGallery() {
                         aspectRatio={listingAspectRatio}
                         animate={hoveredTemplateId === template.id}
                       />
-                      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
+                      <div className="template-card__overlay" />
                       {template.badge ? (
-                        <Badge
-                          className={cn(
-                            'absolute top-3 left-3 capitalize text-[10px] font-semibold',
-                            BADGE_STYLES[template.badge],
-                          )}
-                        >
+                        <span className={cn('template-card__badge', BADGE_MODIFIERS[template.badge])}>
                           {template.badge}
-                        </Badge>
+                        </span>
                       ) : null}
                       {template.source === 'catalog' ? (
-                        <Badge
+                        <span
                           className={cn(
-                            'absolute top-3 text-[10px] font-semibold bg-violet-500/90 text-white border-0',
-                            showAdminControls ? 'right-14' : 'right-3',
+                            'template-card__badge template-card__badge--studio',
+                            showAdminControls && 'template-card__badge--admin',
                           )}
                         >
                           Studio
-                        </Badge>
+                        </span>
                       ) : null}
-                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                        <span className="flex size-12 scale-90 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white opacity-0 transition-[opacity,transform] duration-200 ease-out group-hover:scale-100 group-hover:opacity-100">
-                          <Play className="size-5 ml-0.5" fill="currentColor" aria-hidden />
+                      <span className="template-card__play-icon">
+                        <span className="template-card__play-button">
+                          <Play fill="currentColor" aria-hidden />
                         </span>
                       </span>
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-2.5 pt-8 pointer-events-none">
-                        <p className="text-sm font-medium text-white truncate">{template.name}</p>
-                        {template.description ? (
-                          <p className="text-[11px] text-white/70 truncate">{template.description}</p>
-                        ) : null}
+                      <div className="template-card__info">
+                        <p className="template-card__name">{template.name}</p>
                       </div>
                     </div>
                   </Link>
 
                   {showAdminControls ? (
-                    <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1.5">
+                    <div className="template-card__admin-controls">
                       <Button
                         asChild
                         variant="secondary"
                         size="icon-sm"
-                        className="size-8 rounded-lg border border-white/20 bg-black/70 text-white shadow-lg shadow-black/30 backdrop-blur-sm hover:bg-black/85 hover:text-white"
+                        className="template-card__admin-btn"
                       >
                         <Link
                           href={getTemplateEditorHref(template, { edit: true })}
                           title={`Edit “${template.name}”`}
                           aria-label={`Edit “${template.name}”`}
                         >
-                          <Pencil className="size-3.5" aria-hidden />
+                          <Pencil aria-hidden />
                         </Link>
                       </Button>
                       {showDelete ? (
@@ -271,13 +266,13 @@ export function TemplatesGallery() {
                           type="button"
                           variant="destructive"
                           size="icon-sm"
-                          className="size-8 rounded-lg bg-rose-600/90 text-white shadow-lg shadow-black/30 hover:bg-rose-600 hover:text-white"
+                          className="template-card__admin-btn template-card__admin-btn--danger"
                           title={`Delete “${template.name}”`}
                           aria-label={`Delete “${template.name}”`}
                           disabled={deletingId === deleteId}
                           onClick={() => void handleDeleteTemplate(template)}
                         >
-                          <Trash2 className="size-3.5" aria-hidden />
+                          <Trash2 aria-hidden />
                         </Button>
                       ) : null}
                     </div>

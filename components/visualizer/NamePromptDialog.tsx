@@ -36,20 +36,20 @@ export function NamePromptDialog() {
     <AlertDialog open={isOpen} onOpenChange={(open) => { if (!open) cancel() }}>
       <AlertDialogContent
         data-name-prompt-dialog
-        className="max-w-md sm:max-w-md"
+        className="name-prompt-dialog"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <AlertDialogHeader className="text-left">
+        <AlertDialogHeader className="name-prompt-dialog__header">
           <AlertDialogTitle>{request.title}</AlertDialogTitle>
           {request.description ? (
-            <AlertDialogDescription className="text-left">
+            <AlertDialogDescription className="name-prompt-dialog__desc">
               {request.description}
             </AlertDialogDescription>
           ) : null}
         </AlertDialogHeader>
 
-        <div className="space-y-2">
-          <Label htmlFor="name-prompt-input" className="text-xs text-muted-foreground">
+        <div className="name-prompt-dialog__body">
+          <Label htmlFor="name-prompt-input" className="name-prompt-dialog__label">
             {request.label ?? 'Name'}
           </Label>
           <Input
@@ -66,7 +66,7 @@ export function NamePromptDialog() {
             }}
           />
           {validationError ? (
-            <p className="text-xs text-rose-400">{validationError}</p>
+            <p className="name-prompt-dialog__error">{validationError}</p>
           ) : null}
         </div>
 

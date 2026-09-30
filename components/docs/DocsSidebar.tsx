@@ -9,25 +9,21 @@ export function DocsSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
 
   return (
-    <nav aria-label="Documentation" className="space-y-8">
+    <nav aria-label="Documentation" className="docs-nav">
       {DOCS_NAV.map((group) => (
         <div key={group.title}>
-          <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {group.title}
-          </p>
-          <ul className="space-y-0.5">
+          <p className="docs-nav__group-title">{group.title}</p>
+          <ul className="docs-nav__list">
             {group.items.map((item) => {
               const active = pathname === item.href
               return (
-                <li key={item.href}>
+                <li key={item.href} className="docs-nav__item">
                   <Link
                     href={item.href}
                     onClick={onNavigate}
                     className={cn(
-                      'block rounded-lg px-2 py-1.5 text-sm transition-colors',
-                      active
-                        ? 'bg-primary/15 font-medium text-foreground'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                      'docs-nav__link',
+                      active && 'docs-nav__link--active',
                     )}
                     aria-current={active ? 'page' : undefined}
                   >

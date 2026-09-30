@@ -82,16 +82,16 @@ export function EditorExportPanel({
   const settingsDisabled = isBusy || !canExport
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="studio-sidebar-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground">Platform preset</Label>
+    <div className="export-panel">
+      <div className="export-panel__body studio-sidebar-scroll">
+        <div className="export-panel__field">
+          <Label className="export-panel__label">Platform preset</Label>
           <Select
             value={form.platformPreset}
             disabled={settingsDisabled}
             onValueChange={(value) => form.setPlatformPreset(value as ExportPlatformPreset)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="layer-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -104,15 +104,15 @@ export function EditorExportPanel({
           </Select>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Format</Label>
+        <div className="export-panel__grid">
+          <div className="export-panel__field">
+            <Label className="export-panel__label">Format</Label>
             <Select
               value={form.format}
               disabled={settingsDisabled}
               onValueChange={(value) => form.setFormat(value as typeof form.format)}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="layer-select">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -122,14 +122,14 @@ export function EditorExportPanel({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Resolution</Label>
+          <div className="export-panel__field">
+            <Label className="export-panel__label">Resolution</Label>
             <Select
               value={form.resolution}
               disabled={settingsDisabled}
               onValueChange={(value) => form.setResolution(value as typeof form.resolution)}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="layer-select">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -140,14 +140,14 @@ export function EditorExportPanel({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Frame rate</Label>
+          <div className="export-panel__field">
+            <Label className="export-panel__label">Frame rate</Label>
             <Select
               value={String(form.fps)}
               disabled={settingsDisabled}
               onValueChange={(value) => form.setFps(Number(value) as typeof form.fps)}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="layer-select">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -158,14 +158,14 @@ export function EditorExportPanel({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Quality</Label>
+          <div className="export-panel__field">
+            <Label className="export-panel__label">Quality</Label>
             <Select
               value={form.quality}
               disabled={settingsDisabled}
               onValueChange={(value) => form.setQuality(value as typeof form.quality)}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="layer-select">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -178,20 +178,17 @@ export function EditorExportPanel({
         </div>
 
         {!supportsRemotion ? (
-          <p className="text-xs text-amber-400/90">
+          <p className="export-panel__warn">
             Canvas mode records in real time and exports WebM only.
           </p>
         ) : null}
 
-        <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
-          <div className="flex items-center justify-between gap-2">
+        <div className="export-panel__box">
+          <div className="export-panel__box-head">
             <Label className="text-xs">Trim</Label>
             <button
               type="button"
-              className={cn(
-                appBtn('export-trim-reset'),
-                'shrink-0 flex size-6 items-center justify-center rounded text-sm leading-none text-primary transition-colors hover:bg-primary/15 hover:text-primary disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
-              )}
+              className={cn(appBtn('export-trim-reset'), 'export-panel__reset')}
               title="Reset trim"
               disabled={settingsDisabled || form.isTrimDefault}
               onClick={form.resetTrim}
@@ -215,8 +212,8 @@ export function EditorExportPanel({
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="export-filename" className="text-xs text-muted-foreground">
+        <div className="export-panel__field">
+          <Label htmlFor="export-filename" className="export-panel__label">
             Filename
           </Label>
           <Input
@@ -227,15 +224,10 @@ export function EditorExportPanel({
           />
         </div>
 
-        <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
-          <Label className="shrink-0 text-xs font-normal text-muted-foreground">
-            Export to
-          </Label>
+        <div className="export-panel__dest">
+          <Label className="export-panel__label shrink-0 font-normal">Export to</Label>
           <div
-            className={cn(
-              'min-w-0 flex-1 truncate rounded-lg border border-border/80 bg-muted/40 px-2.5 py-1.5',
-              'text-xs text-foreground/90',
-            )}
+            className="export-panel__dest-path"
             title={
               form.destination === 'picker' && form.pickerDisplayPath
                 ? form.pickerDisplayPath
@@ -257,54 +249,48 @@ export function EditorExportPanel({
               title="Choose export location"
               onClick={() => void form.handlePickLocation()}
             >
-              <Folder className="size-3.5" aria-hidden />
+              <Folder className="icon-xs" aria-hidden />
               <span className="sr-only">Choose export location</span>
             </Button>
           ) : null}
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
+        <div className="export-panel__checks">
+          <div className="export-panel__check">
             <Checkbox
               id="export-transparent"
               checked={form.transparent}
               disabled={settingsDisabled || !supportsRemotion}
               onCheckedChange={(checked) => form.setTransparent(checked === true)}
             />
-            <Label htmlFor="export-transparent" className="text-xs font-normal">
-              Transparent background
-            </Label>
+            <Label htmlFor="export-transparent">Transparent background</Label>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="export-panel__check">
             <Checkbox
               id="export-remember"
               checked={form.rememberSettings}
               disabled={settingsDisabled}
               onCheckedChange={(checked) => form.setRememberSettings(checked === true)}
             />
-            <Label htmlFor="export-remember" className="text-xs font-normal">
-              Remember settings
-            </Label>
+            <Label htmlFor="export-remember">Remember settings</Label>
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-border pt-3">
+        <div className="export-panel__history">
           <button
             type="button"
-            className="flex w-full items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+            className="export-panel__history-toggle"
             onClick={() => form.setShowHistory((value) => !value)}
           >
-            <History className="size-3.5" aria-hidden />
+            <History aria-hidden />
             Recent exports ({form.history.length})
           </button>
           {form.showHistory && form.history.length > 0 ? (
-            <ul className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-border bg-muted/10 p-2 text-[11px]">
+            <ul className="export-panel__history-list">
               {form.history.map((entry) => (
-                <li key={entry.id} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate">{entry.filename}</span>
-                  <span className="shrink-0 text-muted-foreground tabular-nums">
-                    {entry.resolution}
-                  </span>
+                <li key={entry.id} className="export-panel__history-item">
+                  <span className="export-panel__history-name">{entry.filename}</span>
+                  <span className="export-panel__history-meta">{entry.resolution}</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -321,7 +307,7 @@ export function EditorExportPanel({
                       void handleShowInFolder(entry.id, entry.savedViaPicker ?? false)
                     }
                   >
-                    <FolderOpen className="size-3.5" aria-hidden />
+                    <FolderOpen className="icon-xs" aria-hidden />
                     <span className="sr-only">Show in folder</span>
                   </Button>
                 </li>
@@ -329,25 +315,25 @@ export function EditorExportPanel({
             </ul>
           ) : null}
           {folderRevealMessage ? (
-            <p className="text-[11px] leading-relaxed text-amber-400/90">{folderRevealMessage}</p>
+            <p className="export-panel__hint export-panel__hint--warn">{folderRevealMessage}</p>
           ) : null}
           {form.cloudRecommended ? (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="export-panel__hint">
               Cloud render (coming soon) will help with tracks over 5 minutes.
             </p>
           ) : null}
         </div>
 
         {!canExport && !isBusy ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="export-panel__hint">
             Load audio and wait for the visualizer to be ready.
           </p>
         ) : null}
       </div>
 
-      <div className="shrink-0 space-y-3 border-t border-border bg-muted/50 px-4 py-3">
-        <div className="flex items-start gap-2 rounded-lg border border-border/80 bg-background/40 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-          <Info className="size-3.5 mt-0.5 shrink-0" aria-hidden />
+      <div className="export-panel__footer">
+        <div className="export-panel__estimate">
+          <Info aria-hidden />
           <p>
             {form.estimate.durationLabel} · {form.estimate.fileSizeLabel} ·{' '}
             {form.estimate.renderLabel} · {form.aspectRatio}
@@ -362,7 +348,7 @@ export function EditorExportPanel({
           className="w-full"
           onClick={() => void handleExport()}
         >
-          <Upload className="size-3.5" aria-hidden />
+          <Upload className="icon-xs" aria-hidden />
           {isBusy ? 'Exporting…' : 'Download'}
         </Button>
       </div>

@@ -38,7 +38,7 @@ function SpecificControlField({
   if (control.input === 'toggle') {
     const checked = rawValue === true
     return (
-      <Label className="flex items-center gap-2 cursor-pointer text-xs text-muted-foreground">
+      <Label className="layer-checkbox-row__label">
         <Checkbox
           checked={checked}
           onCheckedChange={(next) => patch(next === true)}
@@ -51,11 +51,11 @@ function SpecificControlField({
   if (control.input === 'color') {
     const color = typeof rawValue === 'string' ? rawValue : '#ffffff'
     return (
-      <div>
-        <Label className="text-xs text-muted-foreground">{control.label}</Label>
+      <div className="layer-field">
+        <Label className="studio-section-label">{control.label}</Label>
         <Input
           type="color"
-          className="h-9 w-full cursor-pointer"
+          className="layer-color-field__swatch layer-color-field__swatch--wide"
           value={toColorInputValue(color)}
           onChange={(e) => patch(e.target.value)}
         />
@@ -69,8 +69,8 @@ function SpecificControlField({
   const value = readNumber(rawValue, min)
 
   return (
-    <div>
-      <Label className="text-xs text-muted-foreground">{control.label}</Label>
+    <div className="layer-field">
+      <Label className="studio-section-label">{control.label}</Label>
       <RangeWithTooltip
         min={min}
         max={max}
@@ -90,14 +90,14 @@ export function SpecificLayerSettings({
 }: SpecificLayerSettingsProps) {
   if (layer.controls.length === 0) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="specific-layer-controls__empty">
         No template controls defined for this layer.
       </p>
     )
   }
 
   return (
-    <div className="space-y-3">
+    <div className="specific-layer-controls">
       {layer.controls.map((control) => (
         <SpecificControlField
           key={control.id}

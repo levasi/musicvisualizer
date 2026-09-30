@@ -22,14 +22,14 @@ export function PreviewFullscreenButton({
       variant="outline"
       size="sm"
       appButton={isFullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'}
-      className={cn('inline-flex items-center gap-1.5', className)}
+      className={cn('preview-fullscreen-btn', className)}
       disabled={disabled}
       title={isFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
       aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
       onClick={onToggle}
     >
       {!isFullscreen ? (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="preview-fullscreen-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -38,7 +38,7 @@ export function PreviewFullscreenButton({
           />
         </svg>
       ) : (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="preview-fullscreen-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -47,7 +47,7 @@ export function PreviewFullscreenButton({
           />
         </svg>
       )}
-      <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+      <span className="preview-fullscreen-btn__label">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
     </Button>
   )
 }

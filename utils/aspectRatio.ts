@@ -22,8 +22,7 @@ export const LISTING_ASPECT_RATIO_OPTIONS = ASPECT_RATIO_OPTIONS.filter(
 )
 
 /** Template gallery: 1 col mobile → 5 cols on xl desktop */
-export const LISTING_TEMPLATE_GRID_CLASS =
-  'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
+export const LISTING_TEMPLATE_GRID_CLASS = 'home-templates__grid--responsive'
 
 export function isAspectRatio(value: string): value is AspectRatio {
   return ASPECT_RATIO_OPTIONS.some((option) => option.value === value)
