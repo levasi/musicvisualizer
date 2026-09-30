@@ -4,6 +4,8 @@ out
 
 # Build artifacts
 dist
+.nuxt
+.output
 tsconfig.tsbuildinfo
 
 # Local SQLite (dev database — do not commit)
