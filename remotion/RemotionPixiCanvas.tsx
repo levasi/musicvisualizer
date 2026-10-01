@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { continueRender, delayRender, useCurrentFrame } from 'remotion'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCurrentFrame, useDelayRender } from 'remotion'
 import type { PixiVisualEngine } from '~/engine/pixi/PixiVisualEngine'
 import { getExportBake } from '~/engine/export/exportBakeCache'
 import type { VisualizerSettings } from '~/types/visualizer'
@@ -14,6 +14,15 @@ export interface RemotionPixiCanvasProps {
   transparent?: boolean
 }
 
+/** Wait until the browser has presented the latest canvas draw (double rAF). */
+function waitForCanvasPresentation(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resolve())
+    })
+  })
+}
+
 export function RemotionPixiCanvas({
   exportId,
   settings,
@@ -22,78 +31,123 @@ export function RemotionPixiCanvas({
   transparent = false,
 }: RemotionPixiCanvasProps) {
   const frame = useCurrentFrame()
+  const { delayRender, continueRender, cancelRender } = useDelayRender()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const engineRef = useRef<PixiVisualEngine | null>(null)
-  const readyHandleRef = useRef<number | null>(null)
+  const [engineReady, setEngineReady] = useState(false)
+
+  // Block Remotion synchronously on first render — useEffect is too late (frame already capturable).
+  const initHandleRef = useRef<number | null>(null)
+  if (initHandleRef.current === null) {
+    initHandleRef.current = delayRender('Pixi export engine init')
+  }
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container) return
+    if (!container) {
+      if (initHandleRef.current != null) {
+        continueRender(initHandleRef.current)
+        initHandleRef.current = null
+      }
+      return
+    }
 
     let disposed = false
-    const handle = delayRender('Pixi export engine init')
-    readyHandleRef.current = handle
 
-    void import('~/engine/pixi/PixiVisualEngine').then(({ PixiVisualEngine }) => {
-      if (disposed || !containerRef.current) {
-        if (readyHandleRef.current != null) {
-          continueRender(readyHandleRef.current)
-          readyHandleRef.current = null
+    void import('~/engine/pixi/PixiVisualEngine')
+      .then(async ({ PixiVisualEngine }) => {
+        if (disposed || !containerRef.current) {
+          if (initHandleRef.current != null) {
+            continueRender(initHandleRef.current)
+            initHandleRef.current = null
+          }
+          return
         }
-        return
-      }
 
-      const engine = new PixiVisualEngine({
-        container: containerRef.current,
-        settings,
-        headless: true,
-        transparent,
-        fixedSize: { width, height },
-        enableLayerSelection: false,
-      })
+        const engine = new PixiVisualEngine({
+          container: containerRef.current,
+          settings,
+          headless: true,
+          transparent,
+          fixedSize: { width, height },
+          enableLayerSelection: false,
+        })
 
-      void engine.ready().then(() => {
+        await engine.ready()
         if (disposed) {
           engine.dispose()
           return
         }
+
+        // Hide until the first real paint so Remotion never screenshots a cleared WebGL buffer.
+        const canvas = engine.getCanvas()
+        if (canvas) canvas.style.visibility = 'hidden'
+
         engine.resize()
         engineRef.current = engine
-        if (readyHandleRef.current != null) {
-          continueRender(readyHandleRef.current)
-          readyHandleRef.current = null
-        }
+        setEngineReady(true)
+        // initHandle is released after the first frame paint in the layout effect.
       })
-    })
+      .catch((err: unknown) => {
+        cancelRender(err instanceof Error ? err : new Error(String(err)))
+      })
 
     return () => {
       disposed = true
-      if (readyHandleRef.current != null) {
-        continueRender(readyHandleRef.current)
-        readyHandleRef.current = null
+      if (initHandleRef.current != null) {
+        continueRender(initHandleRef.current)
+        initHandleRef.current = null
       }
       engineRef.current?.dispose()
       engineRef.current = null
     }
-  }, [exportId, height, settings, transparent, width])
+  }, [cancelRender, continueRender, exportId, height, settings, transparent, width])
 
   useLayoutEffect(() => {
-    const engine = engineRef.current
-    const baked = getExportBake(exportId)
-    if (!engine || !baked) return
+    if (!engineReady) return
 
-    const entry = baked.frames[frame]
-    if (!entry) return
+    const handle = delayRender(`Pixi paint frame ${frame}`)
+    let cancelled = false
 
-    engine.setSettings(settings)
-    engine.renderFrameAtTime({
-      timeSec: entry.reactive.time,
-      audio: entry.reactive,
-      frequencyData: entry.frequencyData,
-      sampleRate: baked.sampleRate,
-      fftSize: baked.fftSize,
-    })
-  }, [exportId, frame, settings])
+    const paint = async () => {
+      const engine = engineRef.current
+      const baked = getExportBake(exportId)
+      const entry = baked?.frames[frame]
+
+      if (!engine || !baked || !entry) {
+        if (!cancelled) continueRender(handle)
+        return
+      }
+
+      engine.setSettings(settings)
+      engine.renderFrameAtTime({
+        timeSec: entry.reactive.time,
+        audio: entry.reactive,
+        frequencyData: entry.frequencyData,
+        sampleRate: baked.sampleRate,
+        fftSize: baked.fftSize,
+      })
+
+      const canvas = engine.getCanvas()
+      if (canvas) canvas.style.visibility = 'visible'
+
+      await waitForCanvasPresentation()
+      if (cancelled) return
+
+      continueRender(handle)
+      if (initHandleRef.current != null) {
+        continueRender(initHandleRef.current)
+        initHandleRef.current = null
+      }
+    }
+
+    void paint()
+
+    return () => {
+      cancelled = true
+      continueRender(handle)
+    }
+  }, [continueRender, delayRender, engineReady, exportId, frame, settings])
 
   return (
     <div
@@ -103,6 +157,8 @@ export function RemotionPixiCanvas({
         height,
         overflow: 'hidden',
         position: 'relative',
+        // Match composition bg while the WebGL canvas is hidden / initializing.
+        backgroundColor: transparent ? 'transparent' : settings.backgroundColor,
       }}
     />
   )

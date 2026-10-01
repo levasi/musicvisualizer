@@ -102,6 +102,8 @@ export class PixiLayerCompositor {
   private disposed = false
   private lastAudioTime = 0
   private audioSeemsPlaying = false
+  /** In-flight image/video texture loads keyed by layer id. */
+  private readonly pendingLoads = new Map<string, Promise<void>>()
 
   constructor(
     root: Container,
@@ -653,17 +655,17 @@ export class PixiLayerCompositor {
         const img = layer as ImageLayer
         if (!entry) {
           entry = this.createSpriteEntry(img, stackIndex, 'image')
-          void this.loadImageTexture(layer.id, img.imageUrl!, ctx)
+          this.trackPendingLoad(layer.id, this.loadImageTexture(layer.id, img.imageUrl!, ctx))
         } else if (entry.contentKey !== img.imageUrl) {
-          void this.loadImageTexture(layer.id, img.imageUrl!, ctx)
+          this.trackPendingLoad(layer.id, this.loadImageTexture(layer.id, img.imageUrl!, ctx))
         }
       } else if (layer.type === 'video') {
         const video = layer as VideoLayer
         if (!entry) {
           entry = this.createSpriteEntry(video, stackIndex, 'video')
-          void this.loadVideoTexture(layer.id, video, ctx)
+          this.trackPendingLoad(layer.id, this.loadVideoTexture(layer.id, video, ctx))
         } else if (entry.contentKey !== video.videoUrl) {
-          void this.loadVideoTexture(layer.id, video, ctx)
+          this.trackPendingLoad(layer.id, this.loadVideoTexture(layer.id, video, ctx))
         }
       } else if (layer.type === 'text') {
         const text = layer as TextLayer
@@ -1044,7 +1046,47 @@ export class PixiLayerCompositor {
     this.fitShapeLayer(entry, layer, ctx)
   }
 
-  private async loadImageTexture(layerId: string, url: string, ctx: PixiCompositorContext) {
+  private trackPendingLoad(layerId: string, load: Promise<void>) {
+    const tracked = load.finally(() => {
+      if (this.pendingLoads.get(layerId) === tracked) {
+        this.pendingLoads.delete(layerId)
+      }
+    })
+    this.pendingLoads.set(layerId, tracked)
+  }
+
+  /**
+   * Resolves once every in-flight image/video texture load has settled.
+   * Used by offline export so Remotion does not capture frames before sprites have textures.
+   */
+  async waitForAssetsReady(timeoutMs = 30_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs
+    while (this.pendingLoads.size > 0 && !this.disposed) {
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) break
+      const pending = Promise.all([...this.pendingLoads.values()])
+      await Promise.race([
+        pending,
+        new Promise<void>((resolve) => {
+          setTimeout(resolve, remaining)
+        }),
+      ])
+      // A settle can kick off a replace load; loop until the map is empty or we time out.
+      if (this.pendingLoads.size === 0) break
+      if (Date.now() >= deadline) break
+    }
+  }
+
+  /** Drop cached text/timer canvases so the next sync rebuilds them (e.g. after fonts load). */
+  invalidateTextContent() {
+    for (const entry of this.layerSprites.values()) {
+      if (entry.kind === 'text' || entry.kind === 'timer') {
+        entry.contentKey = null
+      }
+    }
+  }
+
+  private async loadImageTexture(layerId: string, url: string, _ctx: PixiCompositorContext) {
     const entry = this.layerSprites.get(layerId)
     if (!entry || entry.contentKey === url) return
 
@@ -1052,7 +1094,7 @@ export class PixiLayerCompositor {
 
     try {
       const { texture, width, height, assetKey } = await loadPixiImageSource(url)
-      if (entry.contentKey !== url) {
+      if (this.disposed || entry.contentKey !== url) {
         if (!assetKey) texture.destroy(true)
         return
       }
@@ -1091,7 +1133,7 @@ export class PixiLayerCompositor {
         muted: layer.muted,
         loop: layer.loop,
       })
-      if (entry.contentKey !== url) {
+      if (this.disposed || entry.contentKey !== url) {
         video.pause()
         video.removeAttribute('src')
         video.load()
@@ -1746,6 +1788,7 @@ export class PixiLayerCompositor {
   dispose() {
     if (this.disposed) return
     this.disposed = true
+    this.pendingLoads.clear()
     for (const id of [...this.layerSprites.keys()]) {
       this.disposeLayerEntry(id)
     }

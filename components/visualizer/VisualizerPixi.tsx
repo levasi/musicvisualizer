@@ -6,6 +6,7 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
+  useState,
 } from 'react'
 import { PixiVisualEngine } from '@/engine/pixi/PixiVisualEngine'
 import type { TextLayerTransformPatch } from '@/engine/pixi/PixiTextLayerTransform'
@@ -81,6 +82,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     } = usePreviewViewport(settings.aspectRatio)
     const { presets: shaderPresets } = useShaderPresets()
     const { templates: object3dTemplates } = useObject3DTemplates()
+    const [engineEpoch, setEngineEpoch] = useState(0)
     const engineRef = useRef<PixiVisualEngine | null>(null)
     const settingsRef = useRef(settings)
     const layerSnapEnabledRef = useRef(layerSnapEnabled)
@@ -126,7 +128,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     )
 
     useEffect(() => {
-      if (!isReady || !boxRef.current || engineRef.current) return
+      if (!isReady || !boxRef.current) return
 
       let disposed = false
       const engine = new PixiVisualEngine({
@@ -137,6 +139,12 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         onLayerSelect: (layerId, options) => onLayerSelectRef.current?.(layerId, options),
         onLayerTransform: (layerId, patch) => onLayerTransformRef.current?.(layerId, patch),
       })
+
+      const onContextLost = (event: Event) => {
+        event.preventDefault()
+        // Remount engine after browser kills the WebGL context (common after Remotion export).
+        setEngineEpoch((epoch) => epoch + 1)
+      }
 
       void engine.ready().then(() => {
         if (disposed) {
@@ -160,14 +168,20 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         engine.setExportFrozen(!!suspendedRef.current)
         engine.setPlaybackActive(isPlayingRef.current && !suspendedRef.current)
         engineRef.current = engine
+
+        engine.getCanvas()?.addEventListener('webglcontextlost', onContextLost)
       })
 
       return () => {
         disposed = true
+        const current = engineRef.current
         engineRef.current = null
-        engine.dispose()
+        current?.getCanvas()?.removeEventListener('webglcontextlost', onContextLost)
+        current?.dispose()
+        // Always dispose the local instance if ready() never assigned it.
+        if (current !== engine) engine.dispose()
       }
-    }, [isReady, transparent, layerSelection])
+    }, [isReady, transparent, layerSelection, engineEpoch])
 
     useEffect(() => {
       if (!layerSelection) return

@@ -47,7 +47,8 @@
   --shadow-lg: 0 12px 40px color-mix(in oklch, var(--foreground) 12%, transparent);
   --shadow-primary: 0 8px 24px color-mix(in oklch, var(--primary) 25%, transparent);
 
-  --z-dropdown: 50;
+  // Dropdowns/portals must sit above modals so Selects in dialogs can open.
+  --z-dropdown: 150;
   --z-modal: 100;
   --z-toast: 200;
 

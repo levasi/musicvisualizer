@@ -154,6 +154,9 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     const [albumArtUrl, setAlbumArtUrl] = useState<string | null>(null)
     const [currentFrame, setCurrentFrame] = useState<AnalyserFrame | null>(null)
     const currentFrameRef = useRef<AnalyserFrame | null>(null)
+    /** Remount WebGL preview after Remotion export — second Pixi context can kill the live canvas. */
+    const [previewEpoch, setPreviewEpoch] = useState(0)
+    const wasExportingRef = useRef(false)
 
     const emptyReactive = useMemo(() => createEmptyReactive(), [])
     const useWebGL = settings.renderMode === 'webgl'
@@ -446,7 +449,14 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       if (isExporting) {
         cancelAnimationFrame(rafIdRef.current)
         rafIdRef.current = 0
+        wasExportingRef.current = true
         return
+      }
+
+      if (wasExportingRef.current) {
+        wasExportingRef.current = false
+        // Remount after export so the live WebGL context is recreated.
+        setPreviewEpoch((epoch) => epoch + 1)
       }
 
       const playing = analyzer.state.isPlaying
@@ -464,7 +474,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         cancelAnimationFrame(rafIdRef.current)
         rafIdRef.current = 0
       }
-    }, [analyzer.state.isPlaying, analyzer.state.isReady, isExporting, pushPreviewFrame])
+    }, [analyzer.state.isPlaying, analyzer.state.isReady, isExporting, previewEpoch, pushPreviewFrame])
 
     useEffect(() => {
       onReady?.()
@@ -693,6 +703,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
           {useWebGL ? (
             <VisualizerPixi
+              key={previewEpoch}
               ref={pixiRef}
               settings={settings}
               audio={emptyReactive}

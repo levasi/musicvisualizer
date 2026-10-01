@@ -107,6 +107,8 @@ export class PixiVisualEngine {
     if (this.headless) {
       app.canvas.style.width = `${width}px`
       app.canvas.style.height = `${height}px`
+      // Stay hidden until Remotion paints the first frame — avoids a black WebGL clear in early captures.
+      app.canvas.style.visibility = 'hidden'
     } else {
       app.canvas.style.width = '100%'
       app.canvas.style.height = '100%'
@@ -219,6 +221,20 @@ export class PixiVisualEngine {
 
   async ready() {
     await this.initPromise
+    if (this.disposed) return
+    // Fonts + textures must resolve before export capture, otherwise layers pop in over the first frames.
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      try {
+        await document.fonts.ready
+      } catch {
+        /* ignore font readiness failures */
+      }
+    }
+    if (this.disposed) return
+    // Rebuild text canvases with loaded fonts, then wait for any remaining image/video loads.
+    this.compositor.invalidateTextContent()
+    this.syncCompositor()
+    await this.compositor.waitForAssetsReady()
   }
 
   setAudio(

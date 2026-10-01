@@ -78,7 +78,7 @@ export function EditorExportPanel({
     }
   }, [])
 
-  const settingsDisabled = isBusy || !canExport
+  const settingsDisabled = isBusy
 
   return (
     <div className="export-panel">
