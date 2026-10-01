@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import type { LayerType, VisualizerLayer } from '@/types/layers'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { LayerParamKey, LayerParamModulations } from '@/types/layerParamModulation'
@@ -7,6 +8,11 @@ import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
 import { layerParamGroupClassName } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
+import {
+  paramModulationEquals,
+  paramModulationIsDefault,
+  resolveParamModulation,
+} from '@/utils/layerParamModulation'
 
 export interface LayerParamWithAnimationProps {
   label: string
@@ -43,16 +49,28 @@ export function LayerParamWithAnimation({
   onValueChange,
   onPatchModulations,
 }: LayerParamWithAnimationProps) {
+  const resolved = useMemo(() => resolveParamModulation(layer, paramKey), [layer, paramKey])
+  const baselineResolved = useMemo(
+    () => (baselineLayer ? resolveParamModulation(baselineLayer, paramKey) : null),
+    [baselineLayer, paramKey],
+  )
+  const animationActive = baselineResolved
+    ? !paramModulationEquals(resolved, baselineResolved)
+    : !paramModulationIsDefault(resolved)
+
   return (
     <div className={layerParamGroupClassName}>
       <span className="layer-field__row studio-section-label">
-        <Label className="studio-section-label">
+        <Label className="studio-section-label layer-param-group__label">
           {label}
+          {animationActive ? (
+            <span className="layer-param-group__dot" aria-label="Animation active" />
+          ) : null}
         </Label>
         <button
           type="button"
           className={resetBtnClass}
-          title="Reset to default"
+          title="Reset value"
           disabled={value === defaultValue}
           onClick={(e) => {
             e.stopPropagation()
@@ -71,7 +89,6 @@ export function LayerParamWithAnimation({
         onChange={onValueChange}
       />
       <LayerParamModulationButton
-        grouped
         layer={layer}
         layerType={layerType}
         paramKey={paramKey}

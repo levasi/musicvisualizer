@@ -18,6 +18,7 @@ import {
 import { buildProjectFile, mergeProjectSettings } from '@/utils/projectFile'
 import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/utils/projectSettings'
 import { resolveSettingsAssets } from '@/utils/projectAssets'
+import { stripLayerSelection } from '@/utils/settingsSelection'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateExport'
 import type { TemplateCategory, PublishTemplateCatalog } from '@/types/template'
@@ -47,7 +48,8 @@ const LAST_PROJECT_KEY = 'mv-last-project-id'
 function captureProjectSnapshot(preset: VisualizerPreset, settings: VisualizerSettings): string {
   return JSON.stringify({
     preset,
-    settings: normalizeVisualizerSettings(settings),
+    // Selection is editor UI state — never marks the project dirty.
+    settings: stripLayerSelection(normalizeVisualizerSettings(settings)),
   })
 }
 
@@ -409,6 +411,9 @@ export function useStudioProjects(options: {
       }
 
       const forceNew = asNew || saveAsMode
+      // No-op when nothing changed (⌘S / Save should not hit the network).
+      if (!isDirty && !forceNew) return
+
       let name = projectName.trim() || 'Untitled project'
 
       setBusy(true)
@@ -464,9 +469,11 @@ export function useStudioProjects(options: {
       requireAuth,
       options.visualizerRef,
       saveAsMode,
+      isDirty,
       projectName,
       studioReady,
       currentKind,
+      currentProjectId,
       loadKnownProjects,
       askDuplicateProjectName,
       buildCurrentProject,
@@ -582,6 +589,7 @@ export function useStudioProjects(options: {
   const saveGalleryTemplate = useCallback(async () => {
     if (!requireAuth('save templates')) return
     if (!galleryEditTarget) return
+    if (!isDirty) return
     if (!options.visualizerRef.current) {
       setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
       return
@@ -636,6 +644,7 @@ export function useStudioProjects(options: {
   }, [
     requireAuth,
     galleryEditTarget,
+    isDirty,
     options.visualizerRef,
     projectName,
     buildCurrentProject,

@@ -11,9 +11,12 @@ import {
   createTimerLayer,
   createCircularBarsLayer,
   createColorLayer,
+  createShapeLayer,
   createShaderLayer,
   CIRCULAR_BARS_LAYER_DEFAULTS,
   COLOR_LAYER_DEFAULTS,
+  SHAPE_LAYER_DEFAULTS,
+  SHAPE_KIND_LABELS,
   IMAGE_FIT_LABELS,
   IMAGE_LAYER_DEFAULTS,
   VIDEO_LAYER_DEFAULTS,
@@ -36,6 +39,8 @@ import {
   type TimerLayer,
   type CircularBarsLayer,
   type ColorLayer,
+  type ShapeKind,
+  type ShapeLayer,
   type Object3DLayer,
   type Text3DLayer,
   type ShaderLayer,
@@ -59,7 +64,8 @@ import {
 } from '@/utils/textLayerFonts'
 import { ensureGoogleFontLoaded, resolveFontSelectValue } from '@/utils/designFonts'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
-import { insertLayerAfter, moveLayerToIndex, removeLayer, updateLayer } from '@/utils/layers'
+import { duplicateLayer, insertLayerAfter, moveLayerToIndex, removeLayer, updateLayer } from '@/utils/layers'
+import { resolveSelectedLayerIds, selectOnlyLayer, toggleLayerInSelection } from '@/utils/layerSelection'
 import { registerImageBlobSource } from '@/utils/layerImageBlobStore'
 import {
   resetLayerParamModulations,
@@ -74,6 +80,7 @@ import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
 import { CircularBarsLayerSettings } from '@/components/visualizer/CircularBarsLayerSettings'
 import { ColorLayerSettings } from '@/components/visualizer/ColorLayerSettings'
+import { ShapeLayerSettings } from '@/components/visualizer/ShapeLayerSettings'
 import { Object3DLayerSettings } from '@/components/visualizer/Object3DLayerSettings'
 import { ShaderLayerSettings } from '@/components/visualizer/ShaderLayerSettings'
 import { ShaderPresetPickerDialog } from '@/components/visualizer/ShaderPresetPickerDialog'
@@ -106,7 +113,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { CircleDot, Box, Film, FlaskConical, GripVertical, MoreVertical, Trash2, Lock, LockOpen } from 'lucide-react'
+import { CircleDot, Box, Film, FlaskConical, GripVertical, MoreVertical, Shapes, Trash2, Lock, LockOpen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
@@ -358,6 +365,10 @@ function asColor(layer: VisualizerLayer): ColorLayer {
   return layer as ColorLayer
 }
 
+function asShape(layer: VisualizerLayer): ShapeLayer {
+  return layer as ShapeLayer
+}
+
 function asText3D(layer: VisualizerLayer): Text3DLayer {
   return layer as Text3DLayer
 }
@@ -383,6 +394,7 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'specific') return true
   if (layer.type === 'circularBars') return true
   if (layer.type === 'color') return true
+  if (layer.type === 'shape') return true
   if (layer.type === 'text3d') return !!asText3D(layer).text.trim()
   if (layer.type === 'object3d') return true
   if (layer.type === 'shader') return !!asShader(layer).presetId
@@ -499,6 +511,8 @@ function LayersPanelInner({
   const layers = settings.layers ?? []
   const frequencyBands = settings.frequencyBands ?? []
   const selectedId = settings.selectedLayerId
+  const selectedIds = resolveSelectedLayerIds(settings)
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds])
 
   const patch = useCallback(
     (partial: VisualizerSettingsPatch) => {
@@ -511,7 +525,12 @@ function LayersPanelInner({
     (next: VisualizerLayer[], selected?: string | null) => {
       onUpdateSettings((prev) => ({
         layers: next,
-        selectedLayerId: selected ?? prev.selectedLayerId,
+        ...(selected !== undefined
+          ? selectOnlyLayer(selected)
+          : {
+              selectedLayerId: prev.selectedLayerId,
+              selectedLayerIds: prev.selectedLayerIds,
+            }),
       }))
     },
     [onUpdateSettings],
@@ -560,7 +579,7 @@ function LayersPanelInner({
         }
         return {
           layers: updateLayer(currentLayers, layerId, imagePatch) as VisualizerLayer[],
-          selectedLayerId: layerId,
+          ...selectOnlyLayer(layerId),
         }
       })
       onLayerImage({ layerId, url })
@@ -583,7 +602,7 @@ function LayersPanelInner({
         }
         return {
           layers: updateLayer(currentLayers, layerId, videoPatch) as VisualizerLayer[],
-          selectedLayerId: layerId,
+          ...selectOnlyLayer(layerId),
         }
       })
       onLayerImage({ layerId, url })
@@ -596,7 +615,7 @@ function LayersPanelInner({
       const willExpand = !isExpanded(layerId)
       setExpanded(layerId, willExpand)
       if (willExpand) {
-        patch({ selectedLayerId: layerId })
+        patch(selectOnlyLayer(layerId))
       }
     },
     [isExpanded, patch, setExpanded],
@@ -626,15 +645,192 @@ function LayersPanelInner({
         delete nextExpanded[id]
         return nextExpanded
       })
-      const nextSelected = next.length
-        ? selectedId === id
-          ? next[next.length - 1]!.id
-          : selectedId
-        : null
-      patch({ layers: next, selectedLayerId: nextSelected })
+      const remainingSelected = selectedIds.filter((selected) => selected !== id)
+      if (remainingSelected.length > 0) {
+        patch({
+          layers: next,
+          selectedLayerIds: remainingSelected,
+          selectedLayerId: remainingSelected[remainingSelected.length - 1]!,
+        })
+        return
+      }
+      patch({
+        layers: next,
+        ...selectOnlyLayer(next.length ? next[next.length - 1]!.id : null),
+      })
     },
-    [layers, patch, selectedId],
+    [layers, patch, selectedIds],
   )
+
+  const deleteSelectedLayers = useCallback(() => {
+    if (selectedIds.length === 0) return
+    if (selectedIds.length === 1) {
+      deleteLayer(selectedIds[0]!)
+      return
+    }
+    const removeSet = new Set(selectedIds)
+    const next = layers.filter((layer) => !removeSet.has(layer.id))
+    setExpandedLayers((prev) => {
+      const nextExpanded = { ...prev }
+      for (const id of removeSet) delete nextExpanded[id]
+      return nextExpanded
+    })
+    patch({
+      layers: next,
+      ...selectOnlyLayer(next.length ? next[next.length - 1]!.id : null),
+    })
+  }, [deleteLayer, layers, patch, selectedIds])
+
+  const duplicateSelectedLayers = useCallback(() => {
+    if (selectedIds.length === 0) return
+
+    const selectedSet = new Set(selectedIds)
+    const ordered = layers.filter((layer) => selectedSet.has(layer.id))
+    if (ordered.length === 0) return
+
+    let next = [...layers]
+    const newIds: string[] = []
+
+    // Insert each copy immediately after its source (process bottom-up so indices stay stable).
+    for (let i = ordered.length - 1; i >= 0; i -= 1) {
+      const source = ordered[i]!
+      const sourceIndex = next.findIndex((layer) => layer.id === source.id)
+      if (sourceIndex < 0) continue
+      const copy = duplicateLayer(source)
+      next = insertLayerAfter(next, sourceIndex, copy)
+      newIds.unshift(copy.id)
+    }
+
+    if (newIds.length === 0) return
+
+    setExpandedLayers((prev) => {
+      const nextExpanded = { ...prev }
+      for (const id of newIds) nextExpanded[id] = true
+      return nextExpanded
+    })
+
+    patch({
+      layers: next,
+      selectedLayerIds: newIds,
+      selectedLayerId: newIds[newIds.length - 1]!,
+    })
+  }, [layers, patch, selectedIds])
+
+  const nudgeSelectedLayers = useCallback(
+    (deltaX: number, deltaY: number) => {
+      if (selectedIds.length === 0) return
+      if (deltaX === 0 && deltaY === 0) return
+
+      const selectedSet = new Set(selectedIds)
+      let changed = false
+      const next = layers.map((layer) => {
+        if (!selectedSet.has(layer.id) || layer.locked) return layer
+        if (!('offsetX' in layer) || !('offsetY' in layer)) return layer
+        const offsetX = Math.min(1, Math.max(-1, (layer.offsetX ?? 0) + deltaX))
+        const offsetY = Math.min(1, Math.max(-1, (layer.offsetY ?? 0) + deltaY))
+        if (offsetX === layer.offsetX && offsetY === layer.offsetY) return layer
+        changed = true
+        return { ...layer, offsetX, offsetY } as VisualizerLayer
+      })
+      if (changed) setLayers(next)
+    },
+    [layers, selectedIds, setLayers],
+  )
+
+  const moveSelectedLayersInList = useCallback(
+    (direction: -1 | 1) => {
+      if (selectedIds.length === 0 || layers.length < 2) return
+
+      const selectedSet = new Set(selectedIds)
+      const indices = layers
+        .map((layer, index) => (selectedSet.has(layer.id) ? index : -1))
+        .filter((index) => index >= 0)
+
+      if (indices.length === 0) return
+      if (direction < 0 && indices[0] === 0) return
+      if (direction > 0 && indices[indices.length - 1] === layers.length - 1) return
+
+      const next = [...layers]
+      if (direction < 0) {
+        for (const index of indices) {
+          const current = next[index]!
+          next[index] = next[index - 1]!
+          next[index - 1] = current
+        }
+      } else {
+        for (let i = indices.length - 1; i >= 0; i -= 1) {
+          const index = indices[i]!
+          const current = next[index]!
+          next[index] = next[index + 1]!
+          next[index + 1] = current
+        }
+      }
+
+      setLayers(next)
+    },
+    [layers, selectedIds, setLayers],
+  )
+
+  useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return true
+      if (target instanceof HTMLSelectElement) return true
+      if (target.isContentEditable) return true
+      return !!target.closest('[contenteditable="true"], [role="dialog"], [data-confirm-dialog]')
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return
+      if (isEditableTarget(event.target)) return
+      if (selectedIds.length === 0) return
+
+      const mod = event.metaKey || event.ctrlKey
+      const key = event.key.toLowerCase()
+
+      if (mod && key === 'd') {
+        event.preventDefault()
+        duplicateSelectedLayers()
+        return
+      }
+
+      if (mod && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+        event.preventDefault()
+        moveSelectedLayersInList(event.key === 'ArrowUp' ? -1 : 1)
+        return
+      }
+
+      if (
+        event.key === 'ArrowUp' ||
+        event.key === 'ArrowDown' ||
+        event.key === 'ArrowLeft' ||
+        event.key === 'ArrowRight'
+      ) {
+        event.preventDefault()
+        const step = event.shiftKey ? 0.1 : 0.01
+        const deltaX =
+          event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0
+        const deltaY =
+          event.key === 'ArrowDown' ? -step : event.key === 'ArrowUp' ? step : 0
+        nudgeSelectedLayers(deltaX, deltaY)
+        return
+      }
+
+      if (event.key === 'Backspace' || event.key === 'Delete') {
+        event.preventDefault()
+        deleteSelectedLayers()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [
+    deleteSelectedLayers,
+    duplicateSelectedLayers,
+    moveSelectedLayersInList,
+    nudgeSelectedLayers,
+    selectedIds.length,
+  ])
 
   const clearReorderDrag = useCallback(() => {
     setReorderDragId(null)
@@ -807,6 +1003,28 @@ function LayersPanelInner({
         })
         return
       }
+      if (layer.type === 'shape') {
+        patchLayer(layer.id, {
+          visible: SHAPE_LAYER_DEFAULTS.visible,
+          opacity: SHAPE_LAYER_DEFAULTS.opacity,
+          locked: SHAPE_LAYER_DEFAULTS.locked,
+          shape: SHAPE_LAYER_DEFAULTS.shape,
+          fillColor: SHAPE_LAYER_DEFAULTS.fillColor,
+          strokeColor: SHAPE_LAYER_DEFAULTS.strokeColor,
+          strokeWidth: SHAPE_LAYER_DEFAULTS.strokeWidth,
+          width: SHAPE_LAYER_DEFAULTS.width,
+          height: SHAPE_LAYER_DEFAULTS.height,
+          cornerRadius: SHAPE_LAYER_DEFAULTS.cornerRadius,
+          starPoints: SHAPE_LAYER_DEFAULTS.starPoints,
+          scale: SHAPE_LAYER_DEFAULTS.scale,
+          offsetX: SHAPE_LAYER_DEFAULTS.offsetX,
+          offsetY: SHAPE_LAYER_DEFAULTS.offsetY,
+          rotation: SHAPE_LAYER_DEFAULTS.rotation,
+          paramModulations: resetLayerParamModulations(layer),
+          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
+        })
+        return
+      }
       if (layer.type === 'text3d' || layer.type === 'object3d') {
         const object3d = asObject3D(layer)
         const template = object3dTemplates.find((t) => t.id === object3d.templateId)
@@ -936,6 +1154,20 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertShapeLayerAfter = useCallback(
+    (afterIndex: number, shape: ShapeKind = SHAPE_LAYER_DEFAULTS.shape) => {
+      const label = SHAPE_KIND_LABELS[shape]
+      const layer = createShapeLayer({
+        name: clampLayerName(`${label} ${layers.length + 1}`),
+        shape,
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const insertObject3DLayerAfter = useCallback(
     (afterIndex: number, template: Object3DTemplate) => {
       const layer = createObject3DLayerFromTemplate(template, {
@@ -991,6 +1223,11 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertColorLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertColorLayerAfter])
+
+  const handleAddShapeLayer = useCallback((shape: ShapeKind) => {
+    if (addLayerAfterIndex === null) return
+    insertShapeLayerAfter(addLayerAfterIndex, shape)
+  }, [addLayerAfterIndex, insertShapeLayerAfter])
 
   const handleAddText3DLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
@@ -1076,7 +1313,7 @@ function LayersPanelInner({
       const targetLayer = layers.find((l) => l.id === targetId)
       if (file.type.startsWith('video/')) {
         if (targetLayer && targetLayer.type !== 'video') return
-        patch({ selectedLayerId: targetId })
+        patch(selectOnlyLayer(targetId))
         if (!isExpanded(targetId)) setExpanded(targetId, true)
         applyVideoToLayer(targetId, file)
         return
@@ -1084,7 +1321,7 @@ function LayersPanelInner({
       if (!file.type.startsWith('image/')) return
       if (targetLayer && targetLayer.type !== 'image') return
 
-      patch({ selectedLayerId: targetId })
+      patch(selectOnlyLayer(targetId))
       if (!isExpanded(targetId)) setExpanded(targetId, true)
       applyImageToLayer(targetId, file)
     },
@@ -1187,6 +1424,7 @@ function LayersPanelInner({
         onSelectTimer={handleAddTimerLayer}
         onSelectCircularBars={handleAddCircularBarsLayer}
         onSelectColor={handleAddColorLayer}
+        onSelectShape={handleAddShapeLayer}
         onSelectText3D={handleAddText3DLayer}
         onSelectShader={handleAddShaderLayer}
       />
@@ -1232,6 +1470,7 @@ function LayersPanelInner({
           const specific = layer.type === 'specific' ? asSpecific(layer) : null
           const circularBars = layer.type === 'circularBars' ? asCircularBars(layer) : null
           const color = layer.type === 'color' ? asColor(layer) : null
+          const shape = layer.type === 'shape' ? asShape(layer) : null
           const text3d = layer.type === 'text3d' ? asText3D(layer) : null
           const object3d =
             layer.type === 'object3d' || layer.type === 'text3d' ? asObject3D(layer) : null
@@ -1247,11 +1486,12 @@ function LayersPanelInner({
               data-layer-id={layer.id}
               className={cn(
                 'layer-accordion',
-                selectedId === layer.id && 'layer-accordion--active',
+                selectedIdSet.has(layer.id) && 'layer-accordion--active',
+                selectedId === layer.id && 'layer-accordion--primary',
                 reorderDragId === layer.id && 'layer-accordion--dragging',
                 reorderDropIndex === index &&
-                  reorderDragId !== layer.id &&
-                  'layer-accordion--drop-target',
+                reorderDragId !== layer.id &&
+                'layer-accordion--drop-target',
               )}
               onDragOver={(e) => handleReorderDragOver(e, index)}
               onDrop={(e) => handleReorderDrop(e, index)}
@@ -1266,9 +1506,16 @@ function LayersPanelInner({
                 tabIndex={0}
                 className={cn(
                   sectionHeaderClass,
-                  selectedId === layer.id && 'layer-accordion__header--selected',
+                  selectedIdSet.has(layer.id) && 'layer-accordion__header--selected',
                 )}
-                onClick={() => toggleAccordion(layer.id)}
+                onClick={(e) => {
+                  if (e.shiftKey) {
+                    e.preventDefault()
+                    patch((prev) => toggleLayerInSelection(prev, layer.id))
+                    return
+                  }
+                  toggleAccordion(layer.id)
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
@@ -1361,6 +1608,13 @@ function LayersPanelInner({
                             : `linear-gradient(135deg, ${color?.gradientStartColor ?? '#6366f1'}, ${color?.gradientEndColor ?? '#ec4899'})`,
                       }}
                     />
+                  ) : layer.type === 'shape' ? (
+                    <span
+                      className="layer-accordion__thumb"
+                      style={{ background: shape?.fillColor ?? '#8dba13' }}
+                    >
+                      <Shapes className="opacity-90" aria-hidden />
+                    </span>
                   ) : layer.type === 'text3d' || layer.type === 'object3d' ? (
                     <span className="layer-accordion__thumb">
                       <Box aria-hidden />
@@ -1391,7 +1645,9 @@ function LayersPanelInner({
                                 ? 'Radial spectrum'
                                 : layer.type === 'color'
                                   ? 'Color fill'
-                                  : layer.type === 'text3d' || layer.type === 'object3d'
+                                  : layer.type === 'shape'
+                                    ? 'Shape'
+                                    : layer.type === 'text3d' || layer.type === 'object3d'
                                     ? 'Empty 3D text'
                                     : layer.type === 'video'
                                       ? 'No video'
@@ -2490,10 +2746,6 @@ function LayersPanelInner({
                   )}
                 >
                   <div className={layerOptionsSectionClassName}>
-                    <p className="layer-hint">
-                      Displays live track time as minutes:seconds while audio plays.
-                    </p>
-
                     <div className="layer-field studio-section-label">
                       <span>Idle placeholder</span>
                       <Input
@@ -2895,6 +3147,29 @@ function LayersPanelInner({
                     baselineLayer={
                       layerBaseline?.type === 'color'
                         ? (layerBaseline as ColorLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'shape' && shape && (
+                <div
+                  className={cn(
+                    'layer-accordion__body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <ShapeLayerSettings
+                    layer={shape}
+                    baselineLayer={
+                      layerBaseline?.type === 'shape'
+                        ? (layerBaseline as ShapeLayer)
                         : undefined
                     }
                     frequencyBands={frequencyBands}

@@ -1,5 +1,5 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
+import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
 import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey, videoLayerFit } from '~/types/layers'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import type { ShaderPreset } from '~/types/shaderPreset'
@@ -10,6 +10,7 @@ import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
 import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
 import { createTextLayerCanvas } from '~/utils/createTextLayerCanvas'
 import { colorLayerContentKey, createColorLayerCanvas } from '~/utils/createColorLayerCanvas'
+import { shapeLayerContentKey, createShapeLayerCanvas } from '~/utils/createShapeLayerCanvas'
 import {
   computeContainPlaneSize,
   computeCoverPlaneSize,
@@ -19,11 +20,13 @@ import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { loadPixiVideoSource } from '~/utils/loadPixiVideoSource'
 import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
+import { resolveSelectedLayerIds } from '~/utils/layerSelection'
 import { resolveShaderUniformValues } from '~/utils/shaderUniformModulation'
 import { hexToPixiTint } from '~/utils/pixiColor'
 import { SpectrumBandHitTrackerStore, type SpectrumDriveSnapshot } from '~/utils/spectrumBandHits'
 import {
   PixiTextLayerTransform,
+  unionSelectionBounds,
   type LayerTransformPatch,
   type SelectableLayerTransform,
   type SelectionBounds,
@@ -48,7 +51,7 @@ export interface PixiCompositorContext {
 interface LayerSpriteEntry {
   sprite: Sprite
   layerId: string
-  kind: 'image' | 'video' | 'text' | 'timer' | 'color'
+  kind: 'image' | 'video' | 'text' | 'timer' | 'color' | 'shape'
   contentKey: string | null
   texture: Texture | null
   assetKey: string | null
@@ -95,7 +98,7 @@ export class PixiLayerCompositor {
   private shaderPresets = new Map<string, ShaderPreset>()
   private object3dTemplates = new Map<string, Object3DTemplate>()
   private layerSelectionEnabled = false
-  private onLayerSelect?: (layerId: string | null) => void
+  private onLayerSelect?: (layerId: string | null, options?: { additive?: boolean }) => void
   private disposed = false
   private lastAudioTime = 0
   private audioSeemsPlaying = false
@@ -107,9 +110,11 @@ export class PixiLayerCompositor {
     this.root = root
     this.root.sortableChildren = true
     this.legacyCircularSpectrum = new PixiCircularSpectrum(this.root)
-    this.textTransform = new PixiTextLayerTransform(root)
+    this.textTransform = new PixiTextLayerTransform(root, () => this.onInvalidate?.())
     this.textTransform.configureResolvers({
       getSelectedLayerId: () => this.lastCtx?.settings.selectedLayerId ?? null,
+      getSelectedLayerIds: () =>
+        this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : [],
       getSelectionCenter: (layerId) => {
         const entry = this.layerSprites.get(layerId)
         if (entry && this.lastCtx) {
@@ -206,7 +211,7 @@ export class PixiLayerCompositor {
 
   setLayerSelection(
     enabled: boolean,
-    onSelect?: (layerId: string | null) => void,
+    onSelect?: (layerId: string | null, options?: { additive?: boolean }) => void,
     onTransform?: (layerId: string, patch: LayerTransformPatch) => void,
   ) {
     this.layerSelectionEnabled = enabled
@@ -237,13 +242,18 @@ export class PixiLayerCompositor {
 
   /** Clear selection immediately in the compositor and notify React. */
   deselectLayer(): boolean {
-    if (!this.layerSelectionEnabled || !this.onLayerSelect || !this.lastCtx?.settings.selectedLayerId) {
+    if (!this.layerSelectionEnabled || !this.onLayerSelect || !this.lastCtx) {
       return false
     }
+    if (resolveSelectedLayerIds(this.lastCtx.settings).length === 0) return false
 
     this.lastCtx = {
       ...this.lastCtx,
-      settings: { ...this.lastCtx.settings, selectedLayerId: null },
+      settings: {
+        ...this.lastCtx.settings,
+        selectedLayerId: null,
+        selectedLayerIds: [],
+      },
     }
 
     for (const entry of this.layerSprites.values()) {
@@ -266,7 +276,8 @@ export class PixiLayerCompositor {
 
   /** Deselect when the user clicks the canvas background (not text / selection UI). */
   onStagePointerDown(event: FederatedPointerEvent) {
-    if (!this.layerSelectionEnabled || !this.lastCtx?.settings.selectedLayerId) return
+    if (!this.layerSelectionEnabled || !this.lastCtx) return
+    if (resolveSelectedLayerIds(this.lastCtx.settings).length === 0) return
     if (this.isSelectionPointerTarget(event.target as Container)) return
     this.deselectLayer()
   }
@@ -308,6 +319,7 @@ export class PixiLayerCompositor {
       || layer.type === 'video'
       || layer.type === 'circularBars'
       || layer.type === 'color'
+      || layer.type === 'shape'
       || layer.type === 'text3d'
       || layer.type === 'object3d'
       || layer.type === 'shader'
@@ -360,9 +372,9 @@ export class PixiLayerCompositor {
   }
 
   private createSpriteEntry(
-    layer: ImageLayer | VideoLayer | TextLikeLayer | ColorLayer,
+    layer: ImageLayer | VideoLayer | TextLikeLayer | ColorLayer | ShapeLayer,
     stackIndex: number,
-    kind: 'image' | 'video' | 'text' | 'timer' | 'color',
+    kind: 'image' | 'video' | 'text' | 'timer' | 'color' | 'shape',
   ): LayerSpriteEntry {
     const sprite = new Sprite()
     sprite.anchor.set(0.5)
@@ -393,15 +405,15 @@ export class PixiLayerCompositor {
     if (this.layerSelectionEnabled) {
       if (!entry.pointerDownHandler) {
         entry.pointerDownHandler = (event: FederatedPointerEvent) => {
-          this.textTransform.onLayerPointerDown(layerId, event)
+          this.onSelectableLayerPointerDown(layerId, event)
         }
         sprite.on('pointerdown', entry.pointerDownHandler)
       }
       sprite.eventMode = 'static'
-      const selectedId = this.lastCtx?.settings.selectedLayerId
+      const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
       const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
       const locked = layer?.locked === true
-      sprite.cursor = locked || selectedId !== layerId ? 'pointer' : 'move'
+      sprite.cursor = locked || !selectedIds.includes(layerId) ? 'pointer' : 'move'
       return
     }
 
@@ -413,8 +425,23 @@ export class PixiLayerCompositor {
     sprite.cursor = 'default'
   }
 
+  /** Locked layers aren't selectable; clicking one clears the current selection. */
+  private onSelectableLayerPointerDown(layerId: string, event: FederatedPointerEvent) {
+    if (event.button !== 0) return
+    const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
+    if (layer?.locked === true) {
+      event.stopPropagation()
+      const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
+      if (selectedIds.length > 0 && !selectedIds.includes(layerId)) {
+        this.deselectLayer()
+      }
+      return
+    }
+    this.textTransform.onLayerPointerDown(layerId, event)
+  }
+
   private applyCircularBarsInteractivity(layerId: string, renderer: PixiCircularSpectrum) {
-    const selectedId = this.lastCtx?.settings.selectedLayerId
+    const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
     const locked = layer?.locked === true
     if (!this.layerSelectionEnabled) {
@@ -422,13 +449,13 @@ export class PixiLayerCompositor {
       return
     }
 
-    renderer.setSelectionInteractivity(true, selectedId === layerId, (event) => {
-      this.textTransform.onLayerPointerDown(layerId, event)
+    renderer.setSelectionInteractivity(true, selectedIds.includes(layerId), (event) => {
+      this.onSelectableLayerPointerDown(layerId, event)
     }, locked)
   }
 
   private applyText3DInteractivity(layerId: string, renderer: PixiObject3DRenderer) {
-    const selectedId = this.lastCtx?.settings.selectedLayerId
+    const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
     const locked = layer?.locked === true
     if (!this.layerSelectionEnabled) {
@@ -436,13 +463,13 @@ export class PixiLayerCompositor {
       return
     }
 
-    renderer.setSelectionInteractivity(true, selectedId === layerId, (event) => {
-      this.textTransform.onLayerPointerDown(layerId, event)
+    renderer.setSelectionInteractivity(true, selectedIds.includes(layerId), (event) => {
+      this.onSelectableLayerPointerDown(layerId, event)
     }, locked)
   }
 
   private applyShaderLayerInteractivity(layerId: string, renderer: PixiShaderLayerRenderer) {
-    const selectedId = this.lastCtx?.settings.selectedLayerId
+    const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
     const locked = layer?.locked === true
     if (!this.layerSelectionEnabled) {
@@ -450,8 +477,8 @@ export class PixiLayerCompositor {
       return
     }
 
-    renderer.setSelectionInteractivity(true, selectedId === layerId, (event) => {
-      this.textTransform.onLayerPointerDown(layerId, event)
+    renderer.setSelectionInteractivity(true, selectedIds.includes(layerId), (event) => {
+      this.onSelectableLayerPointerDown(layerId, event)
     }, locked)
   }
 
@@ -461,76 +488,24 @@ export class PixiLayerCompositor {
       return
     }
 
-    const selectedId = ctx.settings.selectedLayerId
-    if (!selectedId) {
+    const selectedIds = resolveSelectedLayerIds(ctx.settings)
+    if (selectedIds.length === 0) {
       this.textTransform.updateOverlay(null)
       return
     }
 
-    const spriteEntry = this.layerSprites.get(selectedId)
-    if (spriteEntry?.sprite.visible) {
-      for (const entry of this.layerSprites.values()) {
-        this.applySpriteInteractivity(entry)
-      }
-      const bounds = this.getSpriteSelectionBounds(spriteEntry, ctx)
-      if (bounds.width <= 0 || bounds.height <= 0) {
-        this.textTransform.updateOverlay(null)
-        return
-      }
-      this.textTransform.updateOverlay(bounds)
-      return
+    for (const entry of this.layerSprites.values()) {
+      this.applySpriteInteractivity(entry)
     }
 
-    const layer = ctx.settings.layers?.find((l) => l.id === selectedId)
-    if (layer?.type === 'circularBars' && layer.visible) {
-      const renderer = this.circularBarsLayers.get(selectedId)
-      if (!renderer) {
-        this.textTransform.updateOverlay(null)
-        return
-      }
-      this.applyCircularBarsInteractivity(selectedId, renderer)
-      const bounds = renderer.getBoundsRect()
-      if (bounds.width <= 0 || bounds.height <= 0) {
-        this.textTransform.updateOverlay(null)
-        return
-      }
-      this.textTransform.updateOverlay(bounds)
-      return
+    const boundsList: SelectionBounds[] = []
+    for (const id of selectedIds) {
+      const bounds = this.getLayerSelectionBounds(id)
+      if (bounds && bounds.width > 0 && bounds.height > 0) boundsList.push(bounds)
     }
 
-    if (layer && isObject3DLike(layer) && layer.visible) {
-      const renderer = this.object3dLayers.get(selectedId)
-      if (!renderer) {
-        this.textTransform.updateOverlay(null)
-        return
-      }
-      this.applyText3DInteractivity(selectedId, renderer)
-      const bounds = renderer.getBoundsRect()
-      if (bounds.width <= 0 || bounds.height <= 0) {
-        this.textTransform.updateOverlay(null)
-        return
-      }
-      this.textTransform.updateOverlay(bounds)
-      return
-    }
-
-    if (layer?.type === 'shader' && layer.visible) {
-      const renderer = this.shaderLayers.get(selectedId)
-      if (!renderer) {
-        this.textTransform.updateOverlay(null)
-        return
-      }
-      this.applyShaderLayerInteractivity(selectedId, renderer)
-      const bounds = renderer.getBoundsRect()
-      if (bounds.width <= 0 || bounds.height <= 0) {
-        this.textTransform.updateOverlay(null)
-        return
-      }
-      this.textTransform.updateOverlay(bounds)
-      return
-    }
-
-    this.textTransform.updateOverlay(null)
+    const union = unionSelectionBounds(boundsList)
+    this.textTransform.updateOverlay(union)
   }
 
   private layerIsRenderable(layer: VisualizerLayer): boolean {
@@ -542,6 +517,7 @@ export class PixiLayerCompositor {
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
     if (layer.type === 'timer') return true
     if (layer.type === 'color') return true
+    if (layer.type === 'shape') return true
     if (layer.type === 'text3d') return !!(layer as Text3DLayer).text.trim()
     if (layer.type === 'object3d') {
       const obj = layer as Object3DLayer
@@ -716,6 +692,15 @@ export class PixiLayerCompositor {
         } else if (entry.contentKey !== key) {
           this.applyColorTexture(layer.id, color, ctx)
         }
+      } else if (layer.type === 'shape') {
+        const shape = layer as ShapeLayer
+        const key = shapeLayerContentKey(shape, ctx.size.width, ctx.size.height)
+        if (!entry) {
+          entry = this.createSpriteEntry(shape, stackIndex, 'shape')
+          this.applyShapeTexture(layer.id, shape, ctx)
+        } else if (entry.contentKey !== key) {
+          this.applyShapeTexture(layer.id, shape, ctx)
+        }
       }
 
       entry!.sprite.zIndex = stackIndex
@@ -733,7 +718,7 @@ export class PixiLayerCompositor {
 
   private applyTransform(
     entry: LayerSpriteEntry,
-    layer: ImageLayer | VideoLayer | TextLikeLayer | ColorLayer,
+    layer: ImageLayer | VideoLayer | TextLikeLayer | ColorLayer | ShapeLayer,
     ctx: PixiCompositorContext,
     flipH = false,
     flipV = false,
@@ -755,8 +740,10 @@ export class PixiLayerCompositor {
 
     const texW = entry.sourceWidth || entry.texture?.width || 1
     const texH = entry.sourceHeight || entry.texture?.height || 1
-    const sx = (entry.fitWidth / texW) * scaleMul * (flipH ? -1 : 1)
-    const sy = (entry.fitHeight / texH) * scaleMul * (flipV ? -1 : 1)
+    const axisScaleX = layer.scaleX ?? 1
+    const axisScaleY = layer.scaleY ?? 1
+    const sx = (entry.fitWidth / texW) * scaleMul * axisScaleX * (flipH ? -1 : 1)
+    const sy = (entry.fitHeight / texH) * scaleMul * axisScaleY * (flipV ? -1 : 1)
     entry.sprite.scale.set(sx, sy)
 
     if (layer.type === 'image' || layer.type === 'video') {
@@ -766,8 +753,8 @@ export class PixiLayerCompositor {
     }
 
     if (this.layerSelectionEnabled && entry.texture) {
-      const displayW = Math.max(1, entry.fitWidth * Math.abs(scaleMul))
-      const displayH = Math.max(1, entry.fitHeight * Math.abs(scaleMul))
+      const displayW = Math.max(1, entry.fitWidth * Math.abs(scaleMul) * Math.abs(axisScaleX))
+      const displayH = Math.max(1, entry.fitHeight * Math.abs(scaleMul) * Math.abs(axisScaleY))
       const absSx = Math.max(1e-6, Math.abs(sx))
       const absSy = Math.max(1e-6, Math.abs(sy))
       entry.sprite.hitArea = new Rectangle(
@@ -984,6 +971,31 @@ export class PixiLayerCompositor {
     this.applyTransform(entry, layer, ctx)
   }
 
+  private fitShapeLayer(entry: LayerSpriteEntry, layer: ShapeLayer, ctx: PixiCompositorContext) {
+    if (!entry.texture) return
+
+    const view = pixelView(ctx.size)
+    const widthFrac = Math.max(0.05, Math.min(1, layer.width ?? 0.35))
+    const heightFrac = Math.max(0.05, Math.min(1, layer.height ?? 0.35))
+    const scale = layer.scale ?? 1
+    const shape = layer.shape ?? 'rectangle'
+
+    if (shape === 'circle' || shape === 'star' || shape === 'hexagon') {
+      const diameter = Math.min(view.width, view.height) * widthFrac * scale
+      entry.fitWidth = diameter
+      entry.fitHeight = diameter
+    } else if (shape === 'line') {
+      entry.fitWidth = view.width * widthFrac * scale
+      entry.fitHeight = Math.max(4, layer.strokeWidth || 4) * scale
+    } else {
+      entry.fitWidth = view.width * widthFrac * scale
+      entry.fitHeight = view.height * heightFrac * scale
+    }
+
+    entry.sprite.alpha = layer.opacity
+    this.applyTransform(entry, layer, ctx)
+  }
+
   private applyColorTexture(layerId: string, layer: ColorLayer, ctx: PixiCompositorContext) {
     const entry = this.layerSprites.get(layerId)
     if (!entry) return
@@ -1006,6 +1018,30 @@ export class PixiLayerCompositor {
     entry.sourceWidth = width
     entry.sourceHeight = height
     this.fitColorLayer(entry, layer, ctx)
+  }
+
+  private applyShapeTexture(layerId: string, layer: ShapeLayer, ctx: PixiCompositorContext) {
+    const entry = this.layerSprites.get(layerId)
+    if (!entry) return
+
+    const key = shapeLayerContentKey(layer, ctx.size.width, ctx.size.height)
+    if (entry.contentKey === key && entry.texture) return
+
+    entry.contentKey = key
+    if (entry.texture) this.releaseEntryTexture(entry)
+
+    const { canvas, width, height } = createShapeLayerCanvas({
+      layer,
+      viewportWidth: ctx.size.width,
+      viewportHeight: ctx.size.height,
+    })
+
+    const texture = Texture.from(canvas)
+    entry.texture = texture
+    entry.sprite.texture = texture
+    entry.sourceWidth = width
+    entry.sourceHeight = height
+    this.fitShapeLayer(entry, layer, ctx)
   }
 
   private async loadImageTexture(layerId: string, url: string, ctx: PixiCompositorContext) {
@@ -1216,6 +1252,8 @@ export class PixiLayerCompositor {
         this.fitTextLayer(entry, layer as TimerLayer, ctx)
       } else if (layer.type === 'color') {
         this.fitColorLayer(entry, layer as ColorLayer, ctx)
+      } else if (layer.type === 'shape') {
+        this.fitShapeLayer(entry, layer as ShapeLayer, ctx)
       }
     }
   }
@@ -1292,6 +1330,16 @@ export class PixiLayerCompositor {
         } else {
           this.fitColorLayer(entry, effective, ctx)
         }
+      } else if (layer.type === 'shape') {
+        const shape = layer as ShapeLayer
+        const preview = this.textTransform.getDragPreview(layer.id)
+        const effective = preview ? { ...shape, ...preview } : shape
+        const key = shapeLayerContentKey(effective, ctx.size.width, ctx.size.height)
+        if (entry.contentKey !== key || !entry.texture) {
+          this.applyShapeTexture(layer.id, effective, ctx)
+        } else {
+          this.fitShapeLayer(entry, effective, ctx)
+        }
       }
     }
   }
@@ -1309,7 +1357,7 @@ export class PixiLayerCompositor {
       const entry = this.layerSprites.get(layer.id)
       if (!entry) continue
 
-      let transformLayer = layer as ImageLayer | VideoLayer | TextLikeLayer | ColorLayer
+      let transformLayer = layer as ImageLayer | VideoLayer | TextLikeLayer | ColorLayer | ShapeLayer
       if (this.layerSelectionEnabled) {
         const preview = this.textTransform.getDragPreview(layer.id)
         if (preview) {
@@ -1387,6 +1435,8 @@ export class PixiLayerCompositor {
       const effectiveOffsetX = preview?.offsetX ?? bars.offsetX
       const effectiveOffsetY = preview?.offsetY ?? bars.offsetY
       const effectiveScale = preview?.scale ?? bars.scale
+      const effectiveScaleX = preview?.scaleX ?? bars.scaleX ?? 1
+      const effectiveScaleY = preview?.scaleY ?? bars.scaleY ?? 1
 
       const halfW = Math.max(1, view.width * 0.5)
       const halfH = Math.max(1, view.height * 0.5)
@@ -1405,6 +1455,8 @@ export class PixiLayerCompositor {
           offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
           offsetY: -effectiveOffsetY + deltas.offsetYAdd / halfH,
           scale: effectiveScale * deltas.scaleMul,
+          scaleX: effectiveScaleX,
+          scaleY: effectiveScaleY,
           rotation: bars.rotation + deltas.rotationAddDeg,
           opacity: Math.min(1, bars.opacity + deltas.opacityAdd),
           zIndex: this.stackIndexForLayer(layers, bars.id),
@@ -1633,6 +1685,9 @@ export class PixiLayerCompositor {
         }
         if (l.type === 'color') {
           return `${l.id}:color:${l.visible}`
+        }
+        if (l.type === 'shape') {
+          return `${l.id}:shape:${l.visible}`
         }
         if (l.type === 'text3d' || l.type === 'object3d') {
           return `${l.id}:${l.type}:${l.visible}`

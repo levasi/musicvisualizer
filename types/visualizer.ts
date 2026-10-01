@@ -117,6 +117,8 @@ export interface VisualizerSettings {
   artworkImage: string | null
   layers: VisualizerLayer[]
   selectedLayerId: string | null
+  /** Multi-select set; last entry is the primary (inspector / transform handles). */
+  selectedLayerIds: string[]
   sensitivity: number
   smoothing: number
   /**
@@ -127,6 +129,11 @@ export interface VisualizerSettings {
   glowIntensity: number
   particleCount: number
   aspectRatio: AspectRatio
+  /**
+   * Per-aspect composition snapshots (offsets, scale, size). Live `layers` are
+   * the source of truth for the current aspect; this map stores the rest.
+   */
+  aspectLayouts: AspectLayouts
   intensity: number
   renderMode: RenderMode
   postFX: PostFXSettings
@@ -186,6 +193,41 @@ export interface CircularSpectrumSettings {
   secondaryColor?: string
 }
 
+/** Per-layer transform/size fields stored per aspect ratio. */
+export interface LayerAspectLayout {
+  offsetX: number
+  offsetY: number
+  scale: number
+  scaleX?: number
+  scaleY?: number
+  rotation?: number
+  /** Color / shape layer size as a fraction of the viewport. */
+  width?: number
+  height?: number
+  /** Text / timer glyph size. */
+  fontSize?: number
+  /** Shape corner radius (px). */
+  cornerRadius?: number
+  /** Shape / text / timer stroke width. */
+  strokeWidth?: number
+  /** Color layer border radius (px). */
+  borderRadius?: number
+  /** Color layer border width (px). */
+  borderWidth?: number
+  /** 3D layer Euler angles (degrees). */
+  rotationX?: number
+  rotationY?: number
+  rotationZ?: number
+}
+
+/** Layout snapshot for one aspect ratio (shared media/settings stay on VisualizerSettings). */
+export interface AspectLayoutSnapshot {
+  layers: Record<string, LayerAspectLayout>
+  circularSpectrum?: Pick<CircularSpectrumSettings, 'innerRadius' | 'maxBarLength'>
+}
+
+export type AspectLayouts = Partial<Record<AspectRatio, AspectLayoutSnapshot>>
+
 export const DEFAULT_CIRCULAR_SPECTRUM: CircularSpectrumSettings = {
   enabled: false,
   zIndex: 0.5,
@@ -235,12 +277,14 @@ export const DEFAULT_SETTINGS: VisualizerSettings = {
   artworkImage: null,
   layers: [],
   selectedLayerId: null,
+  selectedLayerIds: [],
   sensitivity: 1.2,
   smoothing: 0.72,
   projectBpm: 0,
   glowIntensity: 0.75,
   particleCount: 2048,
   aspectRatio: '16:9',
+  aspectLayouts: {},
   intensity: 1,
   renderMode: 'webgl',
   postFX: { ...DEFAULT_POST_FX },

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { LayerType, VisualizerLayer } from '@/types/layers'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import {
@@ -8,16 +8,22 @@ import {
   DEFAULT_PARAM_TIMELINE,
   LAYER_EASING_LABELS,
   LAYER_EASING_OPTIONS,
-  LAYER_PARAM_LABELS,
+  LAYER_PARAM_DRIVER_LABELS,
+  layerParamSupportsSpin,
   type LayerEasingId,
+  type LayerParamDriver,
   type LayerParamKey,
   type LayerParamModulation,
   type LayerParamModulations,
+  type LayerParamTimelineMode,
 } from '@/types/layerParamModulation'
 import {
+  paramModulationDriver,
   paramModulationEquals,
   paramModulationIsDefault,
+  patchSharedParamFields,
   resolveParamModulation,
+  setParamModulationDriver,
   updateParamModulation,
 } from '@/utils/layerParamModulation'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
@@ -43,8 +49,6 @@ export interface LayerParamModulationButtonProps {
   frequencyBands: SpectrumFrequencyBand[]
   onPatch: (paramModulations: LayerParamModulations) => void
   baselineLayer?: VisualizerLayer
-  /** Nested inside {@link LayerParamWithAnimation} — flatter chrome, no outer border. */
-  grouped?: boolean
 }
 
 function parseBezier(input: string): [number, number, number, number] | undefined {
@@ -63,6 +67,10 @@ function formatModAmount(value: number) {
 
 function formatModFrequency(value: number) {
   return value.toFixed(1)
+}
+
+function formatSpinSpeed(value: number) {
+  return `${value.toFixed(0)}°/s`
 }
 
 function ModField({
@@ -105,15 +113,16 @@ function EasingSelect({
   )
 }
 
+const DRIVER_OPTIONS: LayerParamDriver[] = ['off', 'audio', 'timeline']
+
 export function LayerParamModulationButton({
   layer,
   paramKey,
   frequencyBands,
   onPatch,
   baselineLayer,
-  grouped = false,
 }: LayerParamModulationButtonProps) {
-  const [expanded, setExpanded] = useState(false)
+  const supportsSpin = layerParamSupportsSpin(paramKey)
 
   const resolved = useMemo(() => resolveParamModulation(layer, paramKey), [layer, paramKey])
   const baselineResolved = useMemo(
@@ -124,8 +133,37 @@ export function LayerParamModulationButton({
     ? !paramModulationEquals(resolved, baselineResolved)
     : !paramModulationIsDefault(resolved)
 
+  const driver = paramModulationDriver(resolved)
+  const timelineSpin = supportsSpin && resolved.timeline!.mode === 'spin'
+  const showShared = driver === 'audio' || (driver === 'timeline' && !timelineSpin)
+  const shared = driver === 'timeline' ? resolved.timeline! : resolved.audio!
+
   function emitMod(patch: Partial<LayerParamModulation>) {
     onPatch(updateParamModulation(layer, paramKey, patch))
+  }
+
+  function emitFull(next: LayerParamModulation) {
+    onPatch(updateParamModulation(layer, paramKey, next))
+  }
+
+  function setDriver(next: LayerParamDriver) {
+    emitFull(setParamModulationDriver(resolved, next))
+  }
+
+  function setTimelineMode(mode: LayerParamTimelineMode) {
+    const timeline = resolved.timeline!
+    emitMod({
+      timeline: {
+        ...timeline,
+        mode,
+        enabled: true,
+        spinSpeed:
+          mode === 'spin' && timeline.spinSpeed === 0
+            ? DEFAULT_PARAM_TIMELINE.spinSpeed
+            : timeline.spinSpeed,
+      },
+      audio: { ...resolved.audio!, enabled: false },
+    })
   }
 
   function toggleBand(bandId: string) {
@@ -137,137 +175,79 @@ export function LayerParamModulationButton({
     emitMod({
       audio: {
         ...audio,
-        enabled: list.length > 0 ? true : audio.enabled,
+        enabled: true,
         drives: list,
       },
+      timeline: { ...resolved.timeline!, enabled: false },
     })
   }
 
-  function setAudioEnabled(enabled: boolean) {
-    emitMod({ audio: { ...resolved.audio!, enabled } })
+  function setShared(fields: Parameters<typeof patchSharedParamFields>[1]) {
+    emitFull(patchSharedParamFields(resolved, fields))
   }
 
-  function setTimelineEnabled(enabled: boolean) {
-    emitMod({ timeline: { ...resolved.timeline!, enabled } })
-  }
-
-  function setAudioEasing(easing: LayerEasingId) {
-    const audio = resolved.audio!
-    emitMod({
-      audio: {
-        ...audio,
-        easing,
-        bezier:
-          easing === 'customBezier' ? audio.bezier ?? DEFAULT_PARAM_AUDIO.bezier : undefined,
-      },
-    })
-  }
-
-  function setTimelineEasing(easing: LayerEasingId) {
-    const timeline = resolved.timeline!
-    emitMod({
-      timeline: {
-        ...timeline,
-        easing,
-        bezier:
-          easing === 'customBezier'
-            ? timeline.bezier ?? DEFAULT_PARAM_TIMELINE.bezier
-            : undefined,
-      },
+  function setSharedEasing(easing: LayerEasingId) {
+    setShared({
+      easing,
+      bezier:
+        easing === 'customBezier'
+          ? shared.bezier ?? DEFAULT_PARAM_AUDIO.bezier
+          : undefined,
     })
   }
 
   function resetModulation() {
     if (baselineResolved) {
-      emitMod(baselineResolved)
+      emitFull(baselineResolved)
       return
     }
-    emitMod({
+    emitFull({
       audio: { ...DEFAULT_PARAM_AUDIO, drives: [] },
       timeline: { ...DEFAULT_PARAM_TIMELINE },
     })
   }
 
   return (
-    <div className={cn('layer-mod', grouped && 'layer-mod--grouped')}>
-      <div
-        className={cn(
-          'layer-mod__inner',
-          grouped && 'layer-mod__inner--grouped',
-          grouped && isActive && 'is-active',
-        )}
-      >
-        <div
-          className={cn(
-            'layer-mod__header',
-            grouped ? 'layer-mod__header--flat' : 'layer-mod__header--boxed',
-            !grouped && expanded && 'is-expanded',
-            !grouped && isActive && 'is-active',
-          )}
+    <div className={cn('layer-mod', isActive && 'is-active')}>
+      <div className="layer-mod__driver-row">
+        <ModField label="Animation">
+          <Select
+            value={driver}
+            onValueChange={(next) => setDriver(next as LayerParamDriver)}
+          >
+            <SelectTrigger className="layer-mod__select">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DRIVER_OPTIONS.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {LAYER_PARAM_DRIVER_LABELS[option]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ModField>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          appButton="layer-param-mod-reset"
+          className="layer-mod__reset"
+          title="Reset animation"
+          disabled={!isActive}
+          onClick={(e) => {
+            e.stopPropagation()
+            resetModulation()
+          }}
         >
-          <Button
-            type="button"
-            variant="ghost"
-            appButton="layer-param-mod-toggle"
-            className="layer-mod__toggle"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            <svg
-              className={cn(
-                'layer-mod__chevron',
-                expanded && 'is-expanded',
-              )}
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                fillRule="evenodd"
-                d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <span className="layer-mod__label studio-section-label">
-              {LAYER_PARAM_LABELS[paramKey]} animation
-            </span>
-            {isActive && (
-              <Badge className="layer-mod__dot" aria-hidden="true" />
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            appButton="layer-param-mod-reset"
-            className="layer-mod__reset"
-            title="Reset animation"
-            disabled={!isActive}
-            onClick={(e) => {
-              e.stopPropagation()
-              resetModulation()
-            }}
-          >
-            ↺
-          </Button>
-        </div>
+          ↺
+        </Button>
+      </div>
 
-        {expanded && (
-          <div
-            className={cn(
-              'layer-mod__body',
-              grouped ? 'layer-mod__body--flat' : 'layer-mod__body--boxed',
-            )}
-          >
-            <section className="layer-mod__section">
-              <Label className="layer-checkbox-row__label">
-                <Checkbox
-                  checked={resolved.audio!.enabled}
-                  onCheckedChange={(checked) => setAudioEnabled(checked === true)}
-                />
-                React to audio
-              </Label>
-
+      {driver !== 'off' && (
+        <div className="layer-mod__details">
+          <section className="layer-mod__section">
+            {driver === 'audio' && (
               <div className="layer-mod__bands">
                 <p className="studio-section-label">Audio triggers</p>
                 {frequencyBands.length === 0 ? (
@@ -298,134 +278,37 @@ export function LayerParamModulationButton({
                   </div>
                 )}
               </div>
+            )}
 
-              <div className="layer-mod__section">
-                <ModField label="Change amount">
-                  <RangeWithTooltip
-                    value={resolved.audio!.amount}
-                    min={0}
-                    max={2}
-                    step={0.05}
-                    format={formatModAmount}
-                    onChange={(amount) => emitMod({ audio: { ...resolved.audio!, amount } })}
-                  />
-                </ModField>
-
-                <ModField label="Frequency">
-                  <RangeWithTooltip
-                    value={resolved.audio!.frequency}
-                    min={0.1}
-                    max={8}
-                    step={0.1}
-                    format={formatModFrequency}
-                    onChange={(frequency) => emitMod({ audio: { ...resolved.audio!, frequency } })}
-                  />
-                </ModField>
-              </div>
-
+            {driver === 'timeline' && supportsSpin && (
               <Label className="layer-checkbox-row__label">
                 <Checkbox
-                  checked={resolved.audio!.reverse}
+                  checked={timelineSpin}
                   onCheckedChange={(checked) =>
-                    emitMod({ audio: { ...resolved.audio!, reverse: checked === true } })
+                    setTimelineMode(checked === true ? 'spin' : 'modulate')
                   }
                 />
-                Reverse (up and down)
+                Continuous spin (one direction)
               </Label>
+            )}
 
-              <EasingSelect
-                value={resolved.audio!.easing}
-                onChange={setAudioEasing}
-              />
-
-              {resolved.audio!.easing === 'customBezier' && (
-                <ModField label="Bezier (x1, y1, x2, y2)">
-                  <Input
-                    type="text"
-                    className="design-input--sm design-input--mono"
-                    value={bezierString(resolved.audio!.bezier)}
-                    placeholder="0, 0, 0.58, 1"
-                    onChange={(e) =>
-                      emitMod({
-                        audio: {
-                          ...resolved.audio!,
-                          easing: 'customBezier',
-                          bezier: parseBezier(e.target.value) ?? resolved.audio!.bezier,
-                        },
-                      })
-                    }
-                  />
-                </ModField>
-              )}
-            </section>
-
-            <section className="layer-mod__section">
-              <Label className="layer-checkbox-row__label">
-                <Checkbox
-                  checked={resolved.timeline!.enabled}
-                  onCheckedChange={(checked) => setTimelineEnabled(checked === true)}
-                />
-                Timed animation (no audio)
-              </Label>
-              <p className="studio-section-label">
-                Loops over time — useful for motion without music or alongside audio.
-              </p>
-
+            {driver === 'timeline' && timelineSpin && (
               <div className="layer-mod__section">
-                <ModField label="Change amount">
+                <ModField label="Spin speed">
                   <RangeWithTooltip
-                    value={resolved.timeline!.amount}
-                    min={0}
-                    max={2}
-                    step={0.05}
-                    format={formatModAmount}
-                    onChange={(amount) => emitMod({ timeline: { ...resolved.timeline!, amount } })}
-                  />
-                </ModField>
-
-                <ModField label="Frequency">
-                  <RangeWithTooltip
-                    value={resolved.timeline!.frequency}
-                    min={0.1}
-                    max={8}
-                    step={0.1}
-                    format={formatModFrequency}
-                    onChange={(frequency) =>
-                      emitMod({ timeline: { ...resolved.timeline!, frequency } })
+                    value={resolved.timeline!.spinSpeed}
+                    min={-360}
+                    max={360}
+                    step={5}
+                    format={formatSpinSpeed}
+                    onChange={(spinSpeed) =>
+                      emitMod({ timeline: { ...resolved.timeline!, spinSpeed } })
                     }
                   />
                 </ModField>
-              </div>
-
-              <Label className="layer-checkbox-row__label">
-                <Checkbox
-                  checked={resolved.timeline!.reverse}
-                  onCheckedChange={(checked) =>
-                    emitMod({ timeline: { ...resolved.timeline!, reverse: checked === true } })
-                  }
-                />
-                Reverse (up and down)
-              </Label>
-
-              <div className="layer-mod__grid">
-                <ModField label="Duration (s)">
-                  <Input
-                    type="number"
-                    min={0.1}
-                    max={60}
-                    step={0.1}
-                    className="design-input--sm"
-                    value={resolved.timeline!.duration}
-                    onChange={(e) =>
-                      emitMod({
-                        timeline: {
-                          ...resolved.timeline!,
-                          duration: Math.max(0.1, Number(e.target.value)),
-                        },
-                      })
-                    }
-                  />
-                </ModField>
+                <p className="layer-hint">
+                  Negative spins counter-clockwise. 360°/s = one full turn per second.
+                </p>
 
                 <ModField label="Delay (s)">
                   <Input
@@ -446,56 +329,140 @@ export function LayerParamModulationButton({
                   />
                 </ModField>
               </div>
+            )}
 
-              <EasingSelect
-                value={resolved.timeline!.easing}
-                onChange={setTimelineEasing}
-              />
+            {showShared && (
+              <>
+                <div className="layer-mod__section">
+                  <ModField label="Change amount">
+                    <RangeWithTooltip
+                      value={shared.amount}
+                      min={0}
+                      max={2}
+                      step={0.05}
+                      format={formatModAmount}
+                      onChange={(amount) => setShared({ amount })}
+                    />
+                  </ModField>
 
-              {resolved.timeline!.easing === 'customBezier' && (
-                <ModField label="Bezier (x1, y1, x2, y2)">
-                  <Input
-                    type="text"
-                    className="design-input--sm design-input--mono"
-                    value={bezierString(resolved.timeline!.bezier)}
-                    placeholder="0.42, 0, 0.58, 1"
-                    onChange={(e) =>
-                      emitMod({
-                        timeline: {
-                          ...resolved.timeline!,
+                  <ModField label="Frequency">
+                    <RangeWithTooltip
+                      value={shared.frequency}
+                      min={0.1}
+                      max={8}
+                      step={0.1}
+                      format={formatModFrequency}
+                      onChange={(frequency) => setShared({ frequency })}
+                    />
+                  </ModField>
+                </div>
+
+                <Label className="layer-checkbox-row__label">
+                  <Checkbox
+                    checked={shared.reverse}
+                    onCheckedChange={(checked) =>
+                      setShared({ reverse: checked === true })
+                    }
+                  />
+                  Reverse (up and down)
+                </Label>
+
+                <EasingSelect
+                  value={shared.easing}
+                  onChange={setSharedEasing}
+                />
+
+                {shared.easing === 'customBezier' && (
+                  <ModField label="Bezier (x1, y1, x2, y2)">
+                    <Input
+                      type="text"
+                      className="design-input--sm design-input--mono"
+                      value={bezierString(shared.bezier)}
+                      placeholder="0.42, 0, 0.58, 1"
+                      onChange={(e) =>
+                        setShared({
                           easing: 'customBezier',
-                          bezier: parseBezier(e.target.value) ?? resolved.timeline!.bezier,
-                        },
-                      })
-                    }
-                  />
-                </ModField>
-              )}
+                          bezier: parseBezier(e.target.value) ?? shared.bezier,
+                        })
+                      }
+                    />
+                  </ModField>
+                )}
+              </>
+            )}
 
-              <div className="layer-mod__row">
-                <Label className="layer-checkbox-row__label">
-                  <Checkbox
-                    checked={resolved.timeline!.loop}
-                    onCheckedChange={(checked) =>
-                      emitMod({ timeline: { ...resolved.timeline!, loop: checked === true } })
-                    }
-                  />
-                  Loop
-                </Label>
-                <Label className="layer-checkbox-row__label">
-                  <Checkbox
-                    checked={resolved.timeline!.alternate}
-                    onCheckedChange={(checked) =>
-                      emitMod({ timeline: { ...resolved.timeline!, alternate: checked === true } })
-                    }
-                  />
-                  Alternate
-                </Label>
-              </div>
-            </section>
-          </div>
-        )}
-      </div>
+            {driver === 'timeline' && !timelineSpin && (
+              <>
+                <div className="layer-mod__grid">
+                  <ModField label="Duration (s)">
+                    <Input
+                      type="number"
+                      min={0.1}
+                      max={60}
+                      step={0.1}
+                      className="design-input--sm"
+                      value={resolved.timeline!.duration}
+                      onChange={(e) =>
+                        emitMod({
+                          timeline: {
+                            ...resolved.timeline!,
+                            duration: Math.max(0.1, Number(e.target.value)),
+                          },
+                        })
+                      }
+                    />
+                  </ModField>
+
+                  <ModField label="Delay (s)">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={60}
+                      step={0.1}
+                      className="design-input--sm"
+                      value={resolved.timeline!.delay}
+                      onChange={(e) =>
+                        emitMod({
+                          timeline: {
+                            ...resolved.timeline!,
+                            delay: Math.max(0, Number(e.target.value)),
+                          },
+                        })
+                      }
+                    />
+                  </ModField>
+                </div>
+
+                <div className="layer-mod__row">
+                  <Label className="layer-checkbox-row__label">
+                    <Checkbox
+                      checked={resolved.timeline!.loop}
+                      onCheckedChange={(checked) =>
+                        emitMod({ timeline: { ...resolved.timeline!, loop: checked === true } })
+                      }
+                    />
+                    Loop
+                  </Label>
+                  <Label className="layer-checkbox-row__label">
+                    <Checkbox
+                      checked={resolved.timeline!.alternate}
+                      onCheckedChange={(checked) =>
+                        emitMod({
+                          timeline: {
+                            ...resolved.timeline!,
+                            alternate: checked === true,
+                          },
+                        })
+                      }
+                    />
+                    Alternate
+                  </Label>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   )
 }

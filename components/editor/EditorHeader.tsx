@@ -148,7 +148,8 @@ export function EditorHeader({
                 size="sm"
                 appButton="editor-save"
                 className="editor-header__desktop-only"
-                disabled={projectBusy || !studioReady}
+                disabled={projectBusy || !studioReady || !isDirty}
+                title={isDirty ? 'Save (⌘S / Ctrl+S)' : 'No changes to save'}
                 onClick={onSave}
               >
                 {isDirty && !projectBusy && studioReady && (

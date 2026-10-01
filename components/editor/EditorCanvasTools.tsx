@@ -1,11 +1,12 @@
 'use client'
 
 import type { ReactElement, RefObject } from 'react'
-import { Activity, Grid3x3, Magnet } from 'lucide-react'
-import type { AspectRatio } from '@/types/visualizer'
+import { Activity, Crosshair, Grid3x3, Magnet } from 'lucide-react'
+import type { AspectLayouts, AspectRatio } from '@/types/visualizer'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
+import { aspectHasStoredLayout } from '@/utils/aspectLayouts'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
@@ -16,11 +17,13 @@ function canvasToolBtnClass(active: boolean) {
 
 interface EditorCanvasToolsProps {
   value: AspectRatio
+  aspectLayouts?: AspectLayouts
   onChange: (aspectRatio: AspectRatio) => void
   visualizerRef?: RefObject<MusicVisualizerHandle | null>
   isFullscreen?: boolean
   isFullscreenSupported?: boolean
   onToggleFullscreen?: () => void
+  onResetCanvasView?: () => void
 }
 
 function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number }) {
@@ -86,11 +89,13 @@ function CanvasToolTooltip({
 
 export function EditorCanvasTools({
   value,
+  aspectLayouts,
   onChange,
   visualizerRef,
   isFullscreen = false,
   isFullscreenSupported = false,
   onToggleFullscreen,
+  onResetCanvasView,
 }: EditorCanvasToolsProps) {
   const live = useVisualizerPoll(visualizerRef)
   const fullscreen = visualizerRef ? (live?.isFullscreen ?? false) : isFullscreen
@@ -99,6 +104,7 @@ export function EditorCanvasTools({
     : isFullscreenSupported
 
   const toolBtnClass = canvasToolBtnClass
+  const resetCanvasView = onResetCanvasView ?? (() => visualizerRef?.current?.resetCanvasView())
 
   return (
     <div
@@ -108,43 +114,85 @@ export function EditorCanvasTools({
     >
       {ASPECT_RATIO_OPTIONS.map((option) => {
         const active = value === option.value
+        const hasLayout = !active && aspectHasStoredLayout(aspectLayouts, option.value)
         return (
-          <button
+          <CanvasToolTooltip
             key={option.value}
-            type="button"
-            aria-pressed={active}
-            title={`${option.label} — ${option.description}`}
-            aria-label={`${option.label} — ${option.description}`}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              appBtn(`editor-aspect-ratio-${option.value.replace(':', '-')}`),
-              toolBtnClass(active),
-            )}
+            side="right"
+            label={option.label}
+            description={
+              active
+                ? `On — ${option.description}`
+                : hasLayout
+                  ? `${option.description} · Custom layout saved`
+                  : option.description
+            }
           >
-            <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
-          </button>
+            <button
+              type="button"
+              aria-pressed={active}
+              aria-label={`${option.label} — ${option.description}${hasLayout ? ', custom layout saved' : ''}`}
+              onClick={() => onChange(option.value)}
+              className={cn(
+                appBtn(`editor-aspect-ratio-${option.value.replace(':', '-')}`),
+                toolBtnClass(active),
+                hasLayout && 'editor-canvas-tool--has-layout',
+              )}
+            >
+              <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
+              {hasLayout ? (
+                <span className="editor-canvas-tool__layout-dot" aria-hidden />
+              ) : null}
+            </button>
+          </CanvasToolTooltip>
         )
       })}
 
       {fullscreenSupported && onToggleFullscreen ? (
         <>
           <div className="editor-canvas-rail__divider" aria-hidden />
-          <button
-            type="button"
-            title={fullscreen ? 'Exit fullscreen (F)' : 'Fullscreen preview (F)'}
-            aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            aria-pressed={fullscreen}
-            onClick={onToggleFullscreen}
-            className={cn(
-              appBtn(fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
-              appBtn('editor-canvas-fullscreen'),
-              toolBtnClass(fullscreen),
-            )}
+          <CanvasToolTooltip
+            side="right"
+            label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            description={
+              fullscreen
+                ? 'On — press F or click to exit'
+                : 'Expand the preview to fill the screen (F)'
+            }
           >
-            <FullscreenIcon exit={fullscreen} />
-          </button>
+            <button
+              type="button"
+              aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              aria-pressed={fullscreen}
+              onClick={onToggleFullscreen}
+              className={cn(
+                appBtn(fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
+                appBtn('editor-canvas-fullscreen'),
+                toolBtnClass(fullscreen),
+              )}
+            >
+              <FullscreenIcon exit={fullscreen} />
+            </button>
+          </CanvasToolTooltip>
         </>
-      ) : null}
+      ) : (
+        <div className="editor-canvas-rail__divider" aria-hidden />
+      )}
+
+      <CanvasToolTooltip
+        side="right"
+        label="Reset view"
+        description="Reset canvas zoom and position"
+      >
+        <button
+          type="button"
+          aria-label="Reset canvas position"
+          onClick={resetCanvasView}
+          className={cn(appBtn('editor-canvas-reset-view'), toolBtnClass(false))}
+        >
+          <Crosshair aria-hidden />
+        </button>
+      </CanvasToolTooltip>
     </div>
   )
 }

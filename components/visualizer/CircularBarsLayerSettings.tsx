@@ -11,7 +11,6 @@ import {
   LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
-  layerParamGroupClassName,
   layerColorFieldClassName,
   layerColorFieldLabelClassName,
   layerColorFieldRowClassName,
@@ -168,44 +167,46 @@ export function CircularBarsLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerParamGroupClassName)}>
-        <span className="layer-field__row studio-section-label">
-          <Label className="studio-section-label">
-            Frequency range
-          </Label>
-          <button
-            type="button"
-            className={layerFieldResetBtnClass}
-            title="Reset to default"
-            disabled={
-              layer.highPassHz === resetValue((entry) => entry.highPassHz, defaults.highPassHz)
-              && layer.lowPassHz === resetValue((entry) => entry.lowPassHz, defaults.lowPassHz)
-            }
-            onClick={(e) => {
-              e.stopPropagation()
-              onPatch(
-                clampSpectrumBandPass(
-                  resetValue((entry) => entry.highPassHz, defaults.highPassHz),
-                  resetValue((entry) => entry.lowPassHz, defaults.lowPassHz),
-                ),
-              )
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+        <div className="layer-field">
+          <span className="layer-field__row studio-section-label">
+            <Label className="studio-section-label">
+              Frequency range
+            </Label>
+            <button
+              type="button"
+              className={layerFieldResetBtnClass}
+              title="Reset to default"
+              disabled={
+                layer.highPassHz === resetValue((entry) => entry.highPassHz, defaults.highPassHz)
+                && layer.lowPassHz === resetValue((entry) => entry.lowPassHz, defaults.lowPassHz)
+              }
+              onClick={(e) => {
+                e.stopPropagation()
+                onPatch(
+                  clampSpectrumBandPass(
+                    resetValue((entry) => entry.highPassHz, defaults.highPassHz),
+                    resetValue((entry) => entry.lowPassHz, defaults.lowPassHz),
+                  ),
+                )
+              }}
+            >
+              ↺
+            </button>
+          </span>
+          <DoubleRangeWithTooltip
+            values={[logTFromHz(layer.highPassHz), logTFromHz(layer.lowPassHz)]}
+            min={0}
+            max={1}
+            step={0.002}
+            startLabel="High pass"
+            endLabel="Low pass"
+            format={(t) => formatSpectrumHz(hzFromLogT(t))}
+            onChange={([lowT, highT]) => {
+              onPatch(clampSpectrumBandPass(hzFromLogT(lowT), hzFromLogT(highT)))
             }}
-          >
-            ↺
-          </button>
-        </span>
-        <DoubleRangeWithTooltip
-          values={[logTFromHz(layer.highPassHz), logTFromHz(layer.lowPassHz)]}
-          min={0}
-          max={1}
-          step={0.002}
-          startLabel="High pass"
-          endLabel="Low pass"
-          format={(t) => formatSpectrumHz(hzFromLogT(t))}
-          onChange={([lowT, highT]) => {
-            onPatch(clampSpectrumBandPass(hzFromLogT(lowT), hzFromLogT(highT)))
-          }}
-        />
+          />
+        </div>
       </div>
 
       <LayerOptionsSeparator studio={studio} />
@@ -220,8 +221,8 @@ export function CircularBarsLayerSettings({
             ['rotationSpeed', 'Spin speed', -20, 20, 0.5, (v: number) => `${v.toFixed(1)}°/s`],
           ] as const
         ).map(([key, label, min, max, step, format]) => (
-          <div key={key} className="layer-field studio-section-label">
-            <span className="layer-field__row">
+          <div key={key} className="layer-field">
+            <span className="layer-field__row studio-section-label">
               <span>{label}</span>
               <button
                 type="button"
@@ -247,8 +248,8 @@ export function CircularBarsLayerSettings({
           </div>
         ))}
 
-        <div className="layer-field studio-section-label">
-          <span className="layer-field__row">
+        <div className="layer-field">
+          <span className="layer-field__row studio-section-label">
             <span>Bar rings</span>
             <button
               type="button"

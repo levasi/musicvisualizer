@@ -16,6 +16,7 @@ import { CanvasThirdsGrid } from '@/components/visualizer/CanvasThirdsGrid'
 export interface VisualizerCanvasHandle {
   getCanvas: () => HTMLCanvasElement | null
   resizeCanvas: () => void
+  resetView: () => void
   draw: () => void
 }
 
@@ -36,9 +37,18 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
     { preset, settings, frame, isPlaying, albumImageUrl, showThirdsGrid = false, className },
     ref,
   ) {
-    const { viewportRef, boxRef, boxStyle, boxSize, isReady, updateSize } = usePreviewViewport(
-      settings.aspectRatio,
-    )
+    const {
+      viewportRef,
+      boxRef,
+      canvasBoxRef,
+      boxStyle,
+      viewTransformStyle,
+      boxSize,
+      isReady,
+      isPanning,
+      resetView,
+      updateSize,
+    } = usePreviewViewport(settings.aspectRatio)
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
     const [albumImage, setAlbumImage] = useState<HTMLImageElement | null>(null)
     const animationIdRef = useRef(0)
@@ -87,9 +97,10 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
       () => ({
         getCanvas: () => canvasRef.current,
         resizeCanvas: resizeCanvasWithUpdate,
+        resetView,
         draw,
       }),
-      [draw, resizeCanvasWithUpdate],
+      [draw, resizeCanvasWithUpdate, resetView],
     )
 
     useEffect(() => {
@@ -129,9 +140,9 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
     return (
       <div
         ref={viewportRef}
-        className={`preview-viewport preview-viewport--size-container visualizer-canvas-container ${className ?? ''}`}
+        className={`preview-viewport preview-viewport--size-container visualizer-canvas-container ${isPanning ? 'preview-viewport--panning' : ''} ${className ?? ''}`}
       >
-        <div className="relative shrink-0">
+        <div ref={canvasBoxRef} className="relative shrink-0" style={viewTransformStyle}>
           <div
             ref={boxRef}
             className="preview-canvas-box preview-canvas-box--formatted"

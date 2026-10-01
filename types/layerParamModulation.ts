@@ -46,28 +46,55 @@ export interface LayerParamAudioBinding {
   bezier?: CubicBezier
 }
 
+/** Timeline playback style. `spin` is for angular params (continuous one-direction rotation). */
+export type LayerParamTimelineMode = 'modulate' | 'spin'
+
 export interface LayerParamTimelineBinding {
   enabled: boolean
-  /** 0–2 — strength of the timed change (1 = default). */
+  /** Oscillate vs continuous spin (rotation / rotationX / rotationY). */
+  mode: LayerParamTimelineMode
+  /** 0–2 — strength of the timed change (1 = default). Ignored when mode is `spin`. */
   amount: number
-  /** Cycles per second multiplier (1 = default). */
+  /** Cycles per second multiplier (1 = default). Ignored when mode is `spin`. */
   frequency: number
-  /** When true, modulates above and below the base value. */
+  /** When true, modulates above and below the base value. Ignored when mode is `spin`. */
   reverse: boolean
-  /** Seconds per loop cycle (or one-shot duration when loop is off). */
+  /** Degrees per second when mode is `spin`. Sign sets direction (positive = clockwise). */
+  spinSpeed: number
+  /** Seconds per loop cycle (or one-shot duration when loop is off). Ignored when mode is `spin`. */
   duration: number
-  /** Seconds before the first cycle starts. */
+  /** Seconds before the first cycle / spin starts. */
   delay: number
   easing: LayerEasingId
   bezier?: CubicBezier
   loop: boolean
-  /** Reverse direction on alternating loops. */
+  /** Reverse direction on alternating loops. Ignored when mode is `spin`. */
   alternate: boolean
+}
+
+/** Params that support continuous one-direction spin on the timeline. */
+export const LAYER_PARAM_SPIN_KEYS: LayerParamKey[] = [
+  'rotation',
+  'rotationX',
+  'rotationY',
+]
+
+export function layerParamSupportsSpin(paramKey: LayerParamKey): boolean {
+  return LAYER_PARAM_SPIN_KEYS.includes(paramKey)
 }
 
 export interface LayerParamModulation {
   audio?: LayerParamAudioBinding
   timeline?: LayerParamTimelineBinding
+}
+
+/** Exclusive animation driver for a parameter (audio and timeline no longer stack). */
+export type LayerParamDriver = 'off' | 'audio' | 'timeline'
+
+export const LAYER_PARAM_DRIVER_LABELS: Record<LayerParamDriver, string> = {
+  off: 'Off',
+  audio: 'React to audio',
+  timeline: 'Timed animation',
 }
 
 export type LayerParamModulations = Partial<Record<LayerParamKey, LayerParamModulation>>
@@ -168,6 +195,8 @@ export const CIRCULAR_BARS_LAYER_PARAM_KEYS: LayerParamKey[] = [
 
 export const COLOR_LAYER_PARAM_KEYS: LayerParamKey[] = CIRCULAR_BARS_LAYER_PARAM_KEYS
 
+export const SHAPE_LAYER_PARAM_KEYS: LayerParamKey[] = CIRCULAR_BARS_LAYER_PARAM_KEYS
+
 export const TEXT3D_LAYER_PARAM_KEYS: LayerParamKey[] = [
   'scale',
   'offsetX',
@@ -197,6 +226,7 @@ export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   specific: SPECIFIC_LAYER_PARAM_KEYS,
   circularBars: CIRCULAR_BARS_LAYER_PARAM_KEYS,
   color: COLOR_LAYER_PARAM_KEYS,
+  shape: SHAPE_LAYER_PARAM_KEYS,
   text3d: TEXT3D_LAYER_PARAM_KEYS,
   object3d: TEXT3D_LAYER_PARAM_KEYS,
   shader: SHADER_LAYER_PARAM_KEYS,
@@ -214,9 +244,11 @@ export const DEFAULT_PARAM_AUDIO: LayerParamAudioBinding = {
 
 export const DEFAULT_PARAM_TIMELINE: LayerParamTimelineBinding = {
   enabled: false,
+  mode: 'modulate',
   amount: 1,
   frequency: 1,
   reverse: false,
+  spinSpeed: 45,
   duration: 2,
   delay: 0,
   easing: 'easeInOut',

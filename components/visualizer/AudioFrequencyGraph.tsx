@@ -742,6 +742,7 @@ export function AudioFrequencyGraph({
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return
       if (isBandNameInputFocused()) return
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedBandIdRef.current) {
         event.preventDefault()

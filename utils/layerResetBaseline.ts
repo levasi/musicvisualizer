@@ -3,6 +3,7 @@ import type {
   ColorLayer,
   ImageLayer,
   Object3DLayer,
+  ShapeLayer,
   Text3DLayer,
   TextLayer,
   TimerLayer,
@@ -14,6 +15,7 @@ import {
   COLOR_LAYER_DEFAULTS,
   IMAGE_LAYER_DEFAULTS,
   OBJECT3D_LAYER_DEFAULTS,
+  SHAPE_LAYER_DEFAULTS,
   TEXT3D_LAYER_DEFAULTS,
   TEXT_LAYER_DEFAULTS,
   TIMER_LAYER_DEFAULTS,
@@ -220,6 +222,27 @@ export function isLayerAtFactoryDefaults(layer: VisualizerLayer): boolean {
       && layerParamModulationsAtDefaults(layer)
     )
   }
+  if (layer.type === 'shape') {
+    const shape = layer as ShapeLayer
+    return (
+      layer.visible === SHAPE_LAYER_DEFAULTS.visible
+      && layer.opacity === SHAPE_LAYER_DEFAULTS.opacity
+      && layer.locked === SHAPE_LAYER_DEFAULTS.locked
+      && shape.shape === SHAPE_LAYER_DEFAULTS.shape
+      && shape.fillColor === SHAPE_LAYER_DEFAULTS.fillColor
+      && shape.strokeColor === SHAPE_LAYER_DEFAULTS.strokeColor
+      && shape.strokeWidth === SHAPE_LAYER_DEFAULTS.strokeWidth
+      && shape.width === SHAPE_LAYER_DEFAULTS.width
+      && shape.height === SHAPE_LAYER_DEFAULTS.height
+      && shape.cornerRadius === SHAPE_LAYER_DEFAULTS.cornerRadius
+      && shape.starPoints === SHAPE_LAYER_DEFAULTS.starPoints
+      && shape.scale === SHAPE_LAYER_DEFAULTS.scale
+      && shape.offsetX === SHAPE_LAYER_DEFAULTS.offsetX
+      && shape.offsetY === SHAPE_LAYER_DEFAULTS.offsetY
+      && shape.rotation === SHAPE_LAYER_DEFAULTS.rotation
+      && layerParamModulationsAtDefaults(layer)
+    )
+  }
   if (layer.type === 'text3d') {
     const text3d = layer as Text3DLayer
     return (
@@ -420,6 +443,27 @@ function colorLayersMatch(a: ColorLayer, b: ColorLayer): boolean {
   )
 }
 
+function shapeLayersMatch(a: ShapeLayer, b: ShapeLayer): boolean {
+  return (
+    a.visible === b.visible
+    && a.opacity === b.opacity
+    && a.locked === b.locked
+    && a.shape === b.shape
+    && a.fillColor === b.fillColor
+    && a.strokeColor === b.strokeColor
+    && a.strokeWidth === b.strokeWidth
+    && a.width === b.width
+    && a.height === b.height
+    && a.cornerRadius === b.cornerRadius
+    && a.starPoints === b.starPoints
+    && a.scale === b.scale
+    && a.offsetX === b.offsetX
+    && a.offsetY === b.offsetY
+    && a.rotation === b.rotation
+    && paramModulationsMatchBaseline(a, b)
+  )
+}
+
 function text3dLayersMatch(a: Text3DLayer, b: Text3DLayer): boolean {
   return (
     a.visible === b.visible
@@ -477,6 +521,9 @@ export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: Visua
   }
   if (layer.type === 'color') {
     return colorLayersMatch(layer as ColorLayer, baseline as ColorLayer)
+  }
+  if (layer.type === 'shape') {
+    return shapeLayersMatch(layer as ShapeLayer, baseline as ShapeLayer)
   }
   if (layer.type === 'text3d') {
     return text3dLayersMatch(layer as Text3DLayer, baseline as Text3DLayer)

@@ -13,11 +13,21 @@ export type LayerType =
   | 'specific'
   | 'circularBars'
   | 'color'
+  | 'shape'
   | 'text3d'
   | 'object3d'
   | 'shader'
 
 export type ColorFillType = 'solid' | 'linearGradient' | 'radialGradient'
+
+export type ShapeKind =
+  | 'rectangle'
+  | 'circle'
+  | 'ellipse'
+  | 'triangle'
+  | 'star'
+  | 'hexagon'
+  | 'line'
 
 /** Live audio signals that can drive layer motion. */
 export type LayerAudioDrive =
@@ -82,6 +92,7 @@ export const LAYER_AUDIO_DRIVES_BY_TYPE: Record<LayerType, LayerAudioDrive[]> = 
   specific: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   circularBars: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   color: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
+  shape: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   text3d: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   object3d: ['kick', 'bass', 'mids', 'treble', 'snare', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
   shader: ['kick', 'bass', 'mids', 'treble', 'snare', 'hihat', 'beat', 'volume', 'transient', 'vocals', 'energy', 'mood'],
@@ -130,7 +141,21 @@ export const TEXT_TRANSFORM_LABELS: Record<TextTransform, string> = {
 
 export const BASE_LAYER_DEFAULTS = {
   locked: false,
+  scaleX: 1,
+  scaleY: 1,
 } as const
+
+/** Non-uniform axis scale from side-handle drags (defaults to 1). */
+export function resolveLayerAxisScale(
+  partial?: Partial<Pick<BaseLayer, 'scaleX' | 'scaleY'>> | null,
+): { scaleX: number; scaleY: number } {
+  const scaleX = Number(partial?.scaleX)
+  const scaleY = Number(partial?.scaleY)
+  return {
+    scaleX: Number.isFinite(scaleX) ? scaleX : BASE_LAYER_DEFAULTS.scaleX,
+    scaleY: Number.isFinite(scaleY) ? scaleY : BASE_LAYER_DEFAULTS.scaleY,
+  }
+}
 
 export interface BaseLayer {
   id: string
@@ -140,6 +165,10 @@ export interface BaseLayer {
   opacity: number
   /** When true, the layer cannot be moved or scaled via canvas drag. */
   locked: boolean
+  /** Non-uniform horizontal scale from side handles (1 = none). */
+  scaleX?: number
+  /** Non-uniform vertical scale from side handles (1 = none). */
+  scaleY?: number
   /** @deprecated Use `paramModulations` per parameter. Kept for older projects. */
   audioAnimation?: LayerAudioAnimation
   /** Per-parameter audio + timeline animation (see layer settings on each control). */
@@ -265,6 +294,27 @@ export interface ColorLayer extends BaseLayer {
   rotation: number
 }
 
+/** Geometric primitive drawn to a canvas texture and composited like color layers. */
+export interface ShapeLayer extends BaseLayer {
+  type: 'shape'
+  shape: ShapeKind
+  fillColor: string
+  strokeColor: string
+  strokeWidth: number
+  /** Width as a fraction of the canvas (0.05–1). */
+  width: number
+  /** Height as a fraction of the canvas (0.05–1). Ignored for circle (uses width). */
+  height: number
+  /** Corner radius in pixels — rectangle only. */
+  cornerRadius: number
+  /** Point count — star only (3–12). */
+  starPoints: number
+  scale: number
+  offsetX: number
+  offsetY: number
+  rotation: number
+}
+
 /** Radial FFT bars — White Snow–style neumorphic circular spectrum as a compositor layer. */
 export interface CircularBarsLayer extends BaseLayer {
   type: 'circularBars'
@@ -372,6 +422,7 @@ export type VisualizerLayer =
   | SpecificLayer
   | CircularBarsLayer
   | ColorLayer
+  | ShapeLayer
   | Text3DLayer
   | Object3DLayer
   | ShaderLayer
@@ -386,9 +437,20 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   specific: 'Effect',
   circularBars: 'Circular bars',
   color: 'Color',
+  shape: 'Shape',
   text3d: '3D Text',
   object3d: '3D',
   shader: 'Shader',
+}
+
+export const SHAPE_KIND_LABELS: Record<ShapeKind, string> = {
+  rectangle: 'Rectangle',
+  circle: 'Circle',
+  ellipse: 'Ellipse',
+  triangle: 'Triangle',
+  star: 'Star',
+  hexagon: 'Hexagon',
+  line: 'Line',
 }
 
 export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {
@@ -554,6 +616,25 @@ export const COLOR_LAYER_DEFAULTS = {
   rotation: 0,
 } as const
 
+export const SHAPE_LAYER_DEFAULTS = {
+  ...BASE_LAYER_DEFAULTS,
+  name: 'Shape',
+  visible: true,
+  opacity: 1,
+  shape: 'rectangle' as ShapeKind,
+  fillColor: '#8dba13',
+  strokeColor: '#ffffff',
+  strokeWidth: 0,
+  width: 0.35,
+  height: 0.35,
+  cornerRadius: 16,
+  starPoints: 5,
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  rotation: 0,
+} as const
+
 /** First font id in `TEXT3D_FONTS` (see `utils/text3dFonts.ts`) — duplicated here as a literal to avoid a types → utils dependency. */
 export const DEFAULT_TEXT3D_FONT_ID = 'helvetiker'
 
@@ -640,6 +721,7 @@ export function createImageLayer(partial?: Partial<ImageLayer>): ImageLayer {
     visible: partial?.visible ?? IMAGE_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? IMAGE_LAYER_DEFAULTS.opacity,
     locked: partial?.locked ?? IMAGE_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     imageUrl: partial?.imageUrl ?? null,
     fit: resolveFit(partial),
     scale: partial?.scale ?? IMAGE_LAYER_DEFAULTS.scale,
@@ -669,6 +751,7 @@ export function createVideoLayer(partial?: Partial<VideoLayer>): VideoLayer {
     visible: partial?.visible ?? VIDEO_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? VIDEO_LAYER_DEFAULTS.opacity,
     locked: partial?.locked ?? VIDEO_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     videoUrl: partial?.videoUrl ?? null,
     fit: resolveFit(partial),
     scale: partial?.scale ?? VIDEO_LAYER_DEFAULTS.scale,
@@ -701,6 +784,7 @@ export function createTextLayer(partial?: Partial<TextLayer>): TextLayer {
     visible: partial?.visible ?? TEXT_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? TEXT_LAYER_DEFAULTS.opacity,
     locked: partial?.locked ?? TEXT_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     text: partial?.text ?? TEXT_LAYER_DEFAULTS.text,
     color: partial?.color ?? TEXT_LAYER_DEFAULTS.color,
     fontSize: partial?.fontSize ?? TEXT_LAYER_DEFAULTS.fontSize,
@@ -740,6 +824,7 @@ export function createTimerLayer(partial?: Partial<TimerLayer>): TimerLayer {
     visible: partial?.visible ?? TIMER_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? TIMER_LAYER_DEFAULTS.opacity,
     locked: partial?.locked ?? TIMER_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     placeholder: partial?.placeholder ?? TIMER_LAYER_DEFAULTS.placeholder,
     color: partial?.color ?? TIMER_LAYER_DEFAULTS.color,
     fontSize: partial?.fontSize ?? TIMER_LAYER_DEFAULTS.fontSize,
@@ -779,6 +864,7 @@ export function createColorLayer(partial?: Partial<ColorLayer>): ColorLayer {
     visible: partial?.visible ?? COLOR_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? COLOR_LAYER_DEFAULTS.opacity,
     locked: partial?.locked ?? COLOR_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     fillType: partial?.fillType ?? COLOR_LAYER_DEFAULTS.fillType,
     solidColor: partial?.solidColor ?? COLOR_LAYER_DEFAULTS.solidColor,
     gradientStartColor: partial?.gradientStartColor ?? COLOR_LAYER_DEFAULTS.gradientStartColor,
@@ -809,6 +895,38 @@ export function createColorLayer(partial?: Partial<ColorLayer>): ColorLayer {
   }
 }
 
+export function createShapeLayer(partial?: Partial<ShapeLayer>): ShapeLayer {
+  const shape = partial?.shape ?? SHAPE_LAYER_DEFAULTS.shape
+  return {
+    id: partial?.id ?? crypto.randomUUID(),
+    name: clampLayerName(partial?.name ?? SHAPE_LAYER_DEFAULTS.name),
+    type: 'shape',
+    visible: partial?.visible ?? SHAPE_LAYER_DEFAULTS.visible,
+    opacity: partial?.opacity ?? SHAPE_LAYER_DEFAULTS.opacity,
+    locked: partial?.locked ?? SHAPE_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
+    shape,
+    fillColor: partial?.fillColor ?? SHAPE_LAYER_DEFAULTS.fillColor,
+    strokeColor: partial?.strokeColor ?? SHAPE_LAYER_DEFAULTS.strokeColor,
+    strokeWidth: partial?.strokeWidth ?? SHAPE_LAYER_DEFAULTS.strokeWidth,
+    width: partial?.width ?? SHAPE_LAYER_DEFAULTS.width,
+    height: partial?.height ?? SHAPE_LAYER_DEFAULTS.height,
+    cornerRadius: partial?.cornerRadius ?? SHAPE_LAYER_DEFAULTS.cornerRadius,
+    starPoints: Math.max(3, Math.min(12, Math.round(partial?.starPoints ?? SHAPE_LAYER_DEFAULTS.starPoints))),
+    scale: partial?.scale ?? SHAPE_LAYER_DEFAULTS.scale,
+    offsetX: partial?.offsetX ?? SHAPE_LAYER_DEFAULTS.offsetX,
+    offsetY: partial?.offsetY ?? SHAPE_LAYER_DEFAULTS.offsetY,
+    rotation: partial?.rotation ?? SHAPE_LAYER_DEFAULTS.rotation,
+    paramModulations: partial?.paramModulations,
+    audioAnimation: partial?.audioAnimation ?? {
+      scale: [],
+      position: [],
+      rotation: [],
+      opacity: [],
+    },
+  }
+}
+
 export function createCircularBarsLayer(partial?: Partial<CircularBarsLayer>): CircularBarsLayer {
   const bandPass = clampSpectrumBandPass(
     partial?.highPassHz ?? CIRCULAR_BARS_LAYER_DEFAULTS.highPassHz,
@@ -822,6 +940,7 @@ export function createCircularBarsLayer(partial?: Partial<CircularBarsLayer>): C
     visible: partial?.visible ?? CIRCULAR_BARS_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? CIRCULAR_BARS_LAYER_DEFAULTS.opacity,
     locked: partial?.locked ?? CIRCULAR_BARS_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     innerRadius: partial?.innerRadius ?? CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius,
     maxBarLength: partial?.maxBarLength ?? CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength,
     barCount: partial?.barCount ?? CIRCULAR_BARS_LAYER_DEFAULTS.barCount,
@@ -855,6 +974,7 @@ export function createText3DLayer(partial?: Partial<Text3DLayer>): Text3DLayer {
     visible: partial?.visible ?? TEXT3D_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? TEXT3D_LAYER_DEFAULTS.opacity,
     locked: partial?.locked ?? TEXT3D_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     text: partial?.text ?? TEXT3D_LAYER_DEFAULTS.text,
     fontId: partial?.fontId ?? TEXT3D_LAYER_DEFAULTS.fontId,
     fontWeight: partial?.fontWeight ?? TEXT3D_LAYER_DEFAULTS.fontWeight,
@@ -888,6 +1008,7 @@ export function createShaderLayer(partial: Partial<ShaderLayer> & { presetId: st
     visible: partial.visible ?? SHADER_LAYER_DEFAULTS.visible,
     opacity: partial.opacity ?? SHADER_LAYER_DEFAULTS.opacity,
     locked: partial.locked ?? SHADER_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     presetId: partial.presetId,
     uniformValues: partial.uniformValues ?? {},
     uniformModulations: partial.uniformModulations,
@@ -911,6 +1032,7 @@ export function createObject3DLayer(
     visible: partial.visible ?? OBJECT3D_LAYER_DEFAULTS.visible,
     opacity: partial.opacity ?? OBJECT3D_LAYER_DEFAULTS.opacity,
     locked: partial.locked ?? OBJECT3D_LAYER_DEFAULTS.locked,
+    ...resolveLayerAxisScale(partial),
     templateId: partial.templateId,
     optionValues: partial.optionValues ?? {},
     text: partial.text,

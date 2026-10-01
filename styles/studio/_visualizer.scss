@@ -92,6 +92,7 @@
   justify-content: center;
   width: 100%;
   height: 100%;
+  overflow: hidden;
 
   &--transparent {
     background: transparent;
@@ -99,6 +100,14 @@
 
   &--selectable {
     // layer selection mode
+  }
+
+  &--panning {
+    cursor: grabbing !important;
+
+    * {
+      cursor: grabbing !important;
+    }
   }
 }
 

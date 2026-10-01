@@ -12,7 +12,10 @@ import { getStudioTemplate } from '@/utils/templates'
 import { createEmptyProject } from '@/utils/defaultProject'
 import { mergeProjectSettings } from '@/utils/projectFile'
 import { mergeVisualizerSettingsPatch } from '@/utils/projectSettings'
+import { switchAspectRatio } from '@/utils/aspectLayouts'
 import { updateLayer } from '@/utils/layers'
+import { selectOnlyLayer, toggleLayerInSelection } from '@/utils/layerSelection'
+import { isLayerSelectionOnlyChange } from '@/utils/settingsSelection'
 import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { LayersPanel } from '@/components/visualizer/LayersPanel'
 import { EditorHeader } from '@/components/editor/EditorHeader'
@@ -27,12 +30,25 @@ import { EditorTour } from '@/components/editor/tour/EditorTour'
 import { ExportProgressDialog } from '@/components/editor/ExportProgressDialog'
 import { useVisualizerSettings, type VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
+import { useSettingsHistory } from '@/lib/hooks/useSettingsHistory'
 import { useMobileDetection } from '@/lib/hooks/useMobileDetection'
 import { useSpectrumPanelVisible } from '@/lib/hooks/useSpectrumPanelVisible'
 import { useThirdsGridVisible } from '@/lib/hooks/useThirdsGridVisible'
 import { useLayerSnapEnabled } from '@/lib/hooks/useLayerSnapEnabled'
 import { useEditorTourSeen } from '@/lib/hooks/useEditorTourSeen'
 import { useAuth } from '@/lib/providers/auth-provider'
+
+function isEditableKeyboardTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return true
+  if (target instanceof HTMLSelectElement) return true
+  if (target.isContentEditable) return true
+  return !!target.closest('[contenteditable="true"], [role="dialog"], [data-confirm-dialog]')
+}
+
+function isModKey(event: KeyboardEvent) {
+  return event.metaKey || event.ctrlKey
+}
 
 export interface EditorPageClientProps {
   templateId: string | null
@@ -142,6 +158,12 @@ function DesktopEditor({
   const { visible: spectrumVisible, toggle: toggleSpectrumVisible } = useSpectrumPanelVisible()
   const { visible: thirdsGridVisible, toggle: toggleThirdsGridVisible } = useThirdsGridVisible()
   const { enabled: layerSnapEnabled, toggle: toggleLayerSnapEnabled } = useLayerSnapEnabled()
+  const {
+    recordBeforeChange,
+    undo: undoSettings,
+    redo: redoSettings,
+    clear: clearSettingsHistory,
+  } = useSettingsHistory()
 
   const readFrequencyFrame = useCallback(() => {
     return visualizerRef.current?.getFrequencyFrame() ?? null
@@ -175,8 +197,9 @@ function DesktopEditor({
       } else {
         await applyDefaultTrack()
       }
+      clearSettingsHistory()
     },
-    [applyDefaultTrack, loadSettingsWithRef, setPreset],
+    [applyDefaultTrack, clearSettingsHistory, loadSettingsWithRef, setPreset],
   )
 
   const {
@@ -279,15 +302,94 @@ function DesktopEditor({
 
   const onSettingsPatch = useCallback(
     (partial: VisualizerSettingsPatch) => {
+      const current = settingsRef.current
       const next = mergeVisualizerSettingsPatch(
-        settingsRef.current,
-        typeof partial === 'function' ? partial(settingsRef.current) : partial,
+        current,
+        typeof partial === 'function' ? partial(current) : partial,
       )
+      const selectionOnly = isLayerSelectionOnlyChange(current, next)
+      if (!selectionOnly) {
+        recordBeforeChange(current)
+      }
+      loadSettingsWithRef(next)
+      if (!selectionOnly) {
+        noteSettingsChange(next)
+      }
+    },
+    [loadSettingsWithRef, noteSettingsChange, recordBeforeChange],
+  )
+
+  const restoreSettings = useCallback(
+    (next: VisualizerSettings) => {
       loadSettingsWithRef(next)
       noteSettingsChange(next)
+      visualizerRef.current?.loadSettings(next)
     },
     [loadSettingsWithRef, noteSettingsChange],
   )
+
+  const handleUndo = useCallback(() => {
+    const previous = undoSettings(settingsRef.current)
+    if (!previous) return
+    restoreSettings(previous)
+  }, [restoreSettings, undoSettings])
+
+  const handleRedo = useCallback(() => {
+    const next = redoSettings(settingsRef.current)
+    if (!next) return
+    restoreSettings(next)
+  }, [redoSettings, restoreSettings])
+
+  const handleSaveShortcut = useCallback(() => {
+    if (!studioReady || projectBusy || !isDirty) return
+    if (!isLoggedIn) {
+      goToLogin()
+      return
+    }
+    if (isEditingGalleryTemplate) {
+      void saveGalleryTemplate()
+      return
+    }
+    void saveProject()
+  }, [
+    goToLogin,
+    isDirty,
+    isEditingGalleryTemplate,
+    isLoggedIn,
+    projectBusy,
+    saveGalleryTemplate,
+    saveProject,
+    studioReady,
+  ])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isModKey(event)) return
+      if (isEditableKeyboardTarget(event.target)) return
+
+      const key = event.key.toLowerCase()
+
+      if (key === 's') {
+        event.preventDefault()
+        handleSaveShortcut()
+        return
+      }
+
+      if (key === 'z' && !event.shiftKey && !event.altKey) {
+        event.preventDefault()
+        handleUndo()
+        return
+      }
+
+      if ((key === 'z' && event.shiftKey) || key === 'y') {
+        event.preventDefault()
+        handleRedo()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleRedo, handleSaveShortcut, handleUndo])
 
   const onLayerImage = useCallback(({ layerId, url }: { layerId: string; url: string }) => {
     markDirty()
@@ -336,15 +438,7 @@ function DesktopEditor({
           isEditingGalleryTemplate={isEditingGalleryTemplate}
           onCreateNew={() => void createNew()}
           onSave={() => {
-            if (!isLoggedIn) {
-              goToLogin()
-              return
-            }
-            if (isEditingGalleryTemplate) {
-              void saveGalleryTemplate()
-              return
-            }
-            void saveProject()
+            handleSaveShortcut()
           }}
           onToggleMenu={() => void toggleMenu()}
           onOpenChange={setMenuOpen}
@@ -414,9 +508,13 @@ function DesktopEditor({
               <div className="studio-canvas-frame__row">
                 <EditorCanvasTools
                   value={settings.aspectRatio}
-                  onChange={(aspectRatio) => onSettingsPatch({ aspectRatio })}
+                  aspectLayouts={settings.aspectLayouts}
+                  onChange={(aspectRatio) =>
+                    onSettingsPatch((prev) => switchAspectRatio(prev, aspectRatio))
+                  }
                   visualizerRef={visualizerRef}
                   onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
+                  onResetCanvasView={() => visualizerRef.current?.resetCanvasView()}
                 />
                 <div className="studio-canvas-frame__stage">
                   <MusicVisualizer
@@ -429,7 +527,13 @@ function DesktopEditor({
                     showThirdsGrid={thirdsGridVisible}
                     layerSnapEnabled={layerSnapEnabled}
                     onReady={() => setVisualizerReady(true)}
-                    onLayerSelect={(layerId) => onSettingsPatch({ selectedLayerId: layerId })}
+                    onLayerSelect={(layerId, options) => {
+                      onSettingsPatch((prev) => {
+                        if (layerId == null) return selectOnlyLayer(null)
+                        if (options?.additive) return toggleLayerInSelection(prev, layerId)
+                        return selectOnlyLayer(layerId)
+                      })
+                    }}
                     onLayerTransform={(layerId, patch) => {
                       onSettingsPatch((prev) => ({
                         layers: updateLayer(prev.layers ?? [], layerId, patch),

@@ -20,6 +20,7 @@ export interface VisualizerPixiHandle {
   captureFrame: () => Promise<Blob | null>
   getCanvas: () => HTMLCanvasElement | null
   resize: () => void
+  resetView: () => void
   updateFrame: (
     audio: AudioReactiveState,
     frequencyData: Uint8Array | null,
@@ -42,7 +43,7 @@ interface VisualizerPixiProps {
   layerSelection?: boolean
   showThirdsGrid?: boolean
   layerSnapEnabled?: boolean
-  onLayerSelect?: (layerId: string | null) => void
+  onLayerSelect?: (layerId: string | null, options?: { additive?: boolean }) => void
   onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
 }
 
@@ -66,9 +67,18 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     },
     ref,
   ) {
-    const { viewportRef, boxRef, boxStyle, boxSize, isReady, updateSize } = usePreviewViewport(
-      settings.aspectRatio,
-    )
+    const {
+      viewportRef,
+      boxRef,
+      canvasBoxRef,
+      boxStyle,
+      viewTransformStyle,
+      boxSize,
+      isReady,
+      isPanning,
+      resetView,
+      updateSize,
+    } = usePreviewViewport(settings.aspectRatio)
     const { presets: shaderPresets } = useShaderPresets()
     const { templates: object3dTemplates } = useObject3DTemplates()
     const engineRef = useRef<PixiVisualEngine | null>(null)
@@ -102,6 +112,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         captureFrame: () => engineRef.current?.captureFrame() ?? Promise.resolve(null),
         getCanvas: () => engineRef.current?.getCanvas() ?? null,
         resize,
+        resetView,
         updateFrame: (audio, frequencyData, sampleRate, fftSize) => {
           engineRef.current?.setAudio(
             audio,
@@ -111,7 +122,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
           )
         },
       }),
-      [resize],
+      [resize, resetView],
     )
 
     useEffect(() => {
@@ -123,7 +134,7 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         settings: settingsRef.current,
         transparent,
         enableLayerSelection: layerSelection,
-        onLayerSelect: (layerId) => onLayerSelectRef.current?.(layerId),
+        onLayerSelect: (layerId, options) => onLayerSelectRef.current?.(layerId, options),
         onLayerTransform: (layerId, patch) => onLayerTransformRef.current?.(layerId, patch),
       })
 
@@ -137,7 +148,9 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         engine.setObject3DTemplates(object3dTemplatesRef.current)
         engine.setLayerSelection(
           !!layerSelection,
-          layerSelection ? (layerId) => onLayerSelectRef.current?.(layerId) : undefined,
+          layerSelection
+            ? (layerId, options) => onLayerSelectRef.current?.(layerId, options)
+            : undefined,
           layerSelection
             ? (layerId, patch) => onLayerTransformRef.current?.(layerId, patch)
             : undefined,
@@ -160,7 +173,10 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
       if (!layerSelection) return
 
       const onDocumentPointerDown = (event: PointerEvent) => {
-        if (!settingsRef.current.selectedLayerId) return
+        const selected =
+          settingsRef.current.selectedLayerId
+          || (settingsRef.current.selectedLayerIds?.length ?? 0) > 0
+        if (!selected) return
         const target = event.target
         if (!(target instanceof Node)) return
         if (boxRef.current?.contains(target)) return
@@ -175,7 +191,9 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     useEffect(() => {
       engineRef.current?.setLayerSelection(
         !!layerSelection,
-        layerSelection ? (layerId) => onLayerSelectRef.current?.(layerId) : undefined,
+        layerSelection
+          ? (layerId, options) => onLayerSelectRef.current?.(layerId, options)
+          : undefined,
         layerSelection
           ? (layerId, patch) => onLayerTransformRef.current?.(layerId, patch)
           : undefined,
@@ -226,10 +244,10 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
     return (
       <div
         ref={viewportRef}
-        className={`preview-viewport ${transparent ? 'preview-viewport--transparent' : ''} ${layerSelection ? 'preview-viewport--selectable' : ''} ${className ?? ''}`}
+        className={`preview-viewport ${transparent ? 'preview-viewport--transparent' : ''} ${layerSelection ? 'preview-viewport--selectable' : ''} ${isPanning ? 'preview-viewport--panning' : ''} ${className ?? ''}`}
         aria-label="Music visualizer preview"
       >
-        <div className="preview-canvas-box">
+        <div ref={canvasBoxRef} className="preview-canvas-box" style={viewTransformStyle}>
           <div
             ref={boxRef}
             className="preview-canvas-box--formatted"

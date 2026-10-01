@@ -17,6 +17,7 @@ export function createEmptyProject(): MusicVisualizerProject {
       ...DEFAULT_SETTINGS,
       layers: [],
       selectedLayerId: null,
+      selectedLayerIds: [],
     }),
     assets: {},
     audio: null,

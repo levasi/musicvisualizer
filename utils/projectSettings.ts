@@ -5,6 +5,7 @@ import {
   createTimerLayer,
   createCircularBarsLayer,
   createColorLayer,
+  createShapeLayer,
   createText3DLayer,
   createShaderLayer,
   createObject3DLayer,
@@ -15,6 +16,7 @@ import {
   type TimerLayer,
   type CircularBarsLayer,
   type ColorLayer,
+  type ShapeLayer,
   type ShaderLayer,
   type Text3DLayer,
   type Object3DLayer,
@@ -29,7 +31,9 @@ import {
   type VisualizerSettings,
 } from '~/types/visualizer'
 import { normalizeLayerParamModulations } from '~/utils/layerParamModulation'
+import { sanitizeSelectedLayerIds } from '~/utils/layerSelection'
 import { migrateText3DLayerToObject3D } from '~/utils/object3dResolve'
+import { normalizeAspectLayouts } from '~/utils/aspectLayouts'
 import {
   clampSpectrumBandPass,
   DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
@@ -114,6 +118,14 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
     return {
       ...createColorLayer(color),
       id: color.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'shape') {
+    const shape = layer as ShapeLayer
+    return {
+      ...createShapeLayer(shape),
+      id: shape.id,
       paramModulations,
     }
   }
@@ -203,6 +215,10 @@ export function mergeVisualizerSettingsPatch(
       ...partial.circularSpectrum,
     })
   }
+  // Callers (e.g. switchAspectRatio) pass the full next map — replace, don't deep-merge.
+  if (partial.aspectLayouts !== undefined) {
+    next.aspectLayouts = partial.aspectLayouts
+  }
 
   return next
 }
@@ -216,29 +232,50 @@ export function mergeLayerTransformsForSave(
   let changed = false
 
   const layers = (editor.layers ?? []).map((layer) => {
-    if (layer.type !== 'text' && layer.type !== 'timer' && layer.type !== 'circularBars' && layer.type !== 'color') return layer
-
-    const snap = snapMap.get(layer.id)
-    if (!snap || (snap.type !== 'text' && snap.type !== 'timer' && snap.type !== 'circularBars' && snap.type !== 'color')) {
+    if (
+      layer.type !== 'text'
+      && layer.type !== 'timer'
+      && layer.type !== 'circularBars'
+      && layer.type !== 'color'
+      && layer.type !== 'shape'
+    ) {
       return layer
     }
 
-    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | ColorLayer
-    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | ColorLayer
+    const snap = snapMap.get(layer.id)
+    if (
+      !snap
+      || (
+        snap.type !== 'text'
+        && snap.type !== 'timer'
+        && snap.type !== 'circularBars'
+        && snap.type !== 'color'
+        && snap.type !== 'shape'
+      )
+    ) {
+      return layer
+    }
+
+    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | ColorLayer | ShapeLayer
+    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | ColorLayer | ShapeLayer
     const offsetX = fromSnapshot.offsetX ?? fromEditor.offsetX
     const offsetY = fromSnapshot.offsetY ?? fromEditor.offsetY
     const scale = fromSnapshot.scale ?? fromEditor.scale
+    const scaleX = fromSnapshot.scaleX ?? fromEditor.scaleX
+    const scaleY = fromSnapshot.scaleY ?? fromEditor.scaleY
 
     if (
       offsetX === fromEditor.offsetX
       && offsetY === fromEditor.offsetY
       && scale === fromEditor.scale
+      && scaleX === fromEditor.scaleX
+      && scaleY === fromEditor.scaleY
     ) {
       return layer
     }
 
     changed = true
-    return { ...layer, offsetX, offsetY, scale } as typeof layer
+    return { ...layer, offsetX, offsetY, scale, scaleX, scaleY } as typeof layer
   })
 
   return changed ? { ...editor, layers } : editor
@@ -260,6 +297,10 @@ export function normalizeVisualizerSettings(
     layers: (merged.layers ?? []).map(normalizeLayer),
     frequencyBands: normalizeFrequencyBands(merged.frequencyBands),
     circularSpectrum: normalizeCircularSpectrum(merged.circularSpectrum),
+    aspectLayouts: normalizeAspectLayouts(
+      merged.aspectLayouts,
+      (merged.layers ?? []).map((layer) => layer.id),
+    ),
     spectrumBandHalfWidthLog: (() => {
       const raw = Number(merged.spectrumBandHalfWidthLog)
       const value = Number.isFinite(raw) ? raw : DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG
@@ -268,10 +309,10 @@ export function normalizeVisualizerSettings(
         Math.min(MAX_SPECTRUM_BAND_HALF_WIDTH_LOG, value),
       )
     })(),
-    selectedLayerId:
-      merged.selectedLayerId
-        && (merged.layers ?? []).some(l => l.id === merged.selectedLayerId)
-        ? merged.selectedLayerId
-        : null,
+    ...sanitizeSelectedLayerIds(
+      merged.selectedLayerId,
+      merged.selectedLayerIds,
+      (merged.layers ?? []).map((layer) => layer.id),
+    ),
   }
 }

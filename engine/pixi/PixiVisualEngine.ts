@@ -13,7 +13,7 @@ export interface PixiVisualEngineOptions {
   settings: VisualizerSettings
   transparent?: boolean
   enableLayerSelection?: boolean
-  onLayerSelect?: (layerId: string | null) => void
+  onLayerSelect?: (layerId: string | null, options?: { additive?: boolean }) => void
   onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
   /** Fixed pixel size for offline export (skips container measurement). */
   fixedSize?: EngineSize
@@ -51,7 +51,7 @@ export class PixiVisualEngine {
   private playbackActive = false
   private exportFrozen = false
   private enableLayerSelection: boolean
-  private onLayerSelect?: (layerId: string | null) => void
+  private onLayerSelect?: (layerId: string | null, options?: { additive?: boolean }) => void
   private onLayerTransform?: (layerId: string, patch: TextLayerTransformPatch) => void
   private stagePointerDownHandler?: (event: import('pixi.js').FederatedPointerEvent) => void
   private fixedSize: EngineSize | null = null
@@ -67,7 +67,7 @@ export class PixiVisualEngine {
     this.onLayerTransform = options.onLayerTransform
     this.audio = this.emptyAudio()
     this.layerRoot = new Container()
-    this.compositor = new PixiLayerCompositor(this.layerRoot, () => this.maybePaint())
+    this.compositor = new PixiLayerCompositor(this.layerRoot, () => this.onCompositorInvalidate())
     this.initPromise = this.initApp(options.transparent ?? false)
     if (typeof document !== 'undefined' && !this.headless) {
       document.addEventListener('visibilitychange', this.onVisibility)
@@ -274,12 +274,12 @@ export class PixiVisualEngine {
 
   deselectLayer() {
     if (!this.compositor.deselectLayer()) return
-    this.settings = { ...this.settings, selectedLayerId: null }
+    this.settings = { ...this.settings, selectedLayerId: null, selectedLayerIds: [] }
   }
 
   setLayerSelection(
     enabled: boolean,
-    onSelect?: (layerId: string | null) => void,
+    onSelect?: (layerId: string | null, options?: { additive?: boolean }) => void,
     onTransform?: (layerId: string, patch: TextLayerTransformPatch) => void,
   ) {
     this.enableLayerSelection = enabled
@@ -370,6 +370,16 @@ export class PixiVisualEngine {
   private maybePaint() {
     if (this.headless || this.running || this.exportFrozen || this.disposed) return
     this.paint()
+  }
+
+  /** Live canvas updates while dragging (even when the playback loop is stopped). */
+  private onCompositorInvalidate() {
+    if (this.exportFrozen || this.disposed) return
+    if (this.compositor.isDragging()) {
+      this.paint(false)
+      return
+    }
+    this.maybePaint()
   }
 
   private onVisibility = () => {

@@ -7,6 +7,10 @@ export interface LayerTransformPatch {
   offsetX?: number
   offsetY?: number
   scale?: number
+  /** Non-uniform horizontal scale (1 = none). Set by east/west handles. */
+  scaleX?: number
+  /** Non-uniform vertical scale (1 = none). Set by north/south handles. */
+  scaleY?: number
 }
 
 /** @deprecated Use LayerTransformPatch */
@@ -16,14 +20,25 @@ export interface SelectableLayerTransform {
   offsetX?: number
   offsetY?: number
   scale?: number
+  scaleX?: number
+  scaleY?: number
   locked?: boolean
 }
 
-type ScaleCorner = 'nw' | 'ne' | 'sw' | 'se'
+type ScaleHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 'e' | 's' | 'w'
 
 interface ActiveDrag {
   kind: 'move' | 'scale'
   layerId: string
+  /** All layers transformed together for move/scale. */
+  groupLayerIds: string[]
+  /** Starting offsets for each group member. */
+  groupStartOffsets: Record<string, { offsetX: number; offsetY: number }>
+  /** Starting uniform scales for each group member (corner drags). */
+  groupStartScales: Record<string, number>
+  /** Starting axis scales for each group member (edge drags). */
+  groupStartScaleX: Record<string, number>
+  groupStartScaleY: Record<string, number>
   pointerId: number
   startGlobalX: number
   startGlobalY: number
@@ -33,6 +48,10 @@ interface ActiveDrag {
   centerX: number
   centerY: number
   startDist: number
+  /** Corner = radial; edge = axis-aligned. */
+  scaleMode: 'radial' | 'x' | 'y'
+  /** Which scale handle started the drag (null for move). */
+  scaleHandle: ScaleHandle | null
   /** Pointer minus layer center at drag start — keeps the grabbed point under the cursor. */
   grabOffsetX: number
   grabOffsetY: number
@@ -59,11 +78,23 @@ const MAX_OFFSET = 1
 const SNAP_GUIDE_COLOR = 0x8dba13
 const SNAP_GUIDE_ALPHA = 0.85
 
-const HANDLE_CURSORS: Record<ScaleCorner, string> = {
+const HANDLE_CURSORS: Record<ScaleHandle, string> = {
   nw: 'nwse-resize',
   ne: 'nesw-resize',
   sw: 'nesw-resize',
   se: 'nwse-resize',
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+}
+
+const ALL_SCALE_HANDLES: ScaleHandle[] = ['nw', 'ne', 'sw', 'se', 'n', 'e', 's', 'w']
+
+function scaleModeForHandle(handle: ScaleHandle): ActiveDrag['scaleMode'] {
+  if (handle === 'e' || handle === 'w') return 'x'
+  if (handle === 'n' || handle === 's') return 'y'
+  return 'radial'
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -74,8 +105,32 @@ function isLayerLocked(layer: SelectableLayerTransform | null | undefined) {
   return layer?.locked === true
 }
 
+export function unionSelectionBounds(boundsList: SelectionBounds[]): SelectionBounds | null {
+  if (boundsList.length === 0) return null
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const bounds of boundsList) {
+    if (bounds.width <= 0 || bounds.height <= 0) continue
+    minX = Math.min(minX, bounds.x)
+    minY = Math.min(minY, bounds.y)
+    maxX = Math.max(maxX, bounds.x + bounds.width)
+    maxY = Math.max(maxY, bounds.y + bounds.height)
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(minY) || maxX <= minX || maxY <= minY) {
+    return null
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
+}
+
+export interface LayerSelectOptions {
+  /** Shift-click: add/remove from the current selection instead of replacing it. */
+  additive?: boolean
+}
+
 export interface LayerTransformCallbacks {
-  onSelect: (layerId: string | null) => void
+  onSelect: (layerId: string | null, options?: LayerSelectOptions) => void
   onTransform: (layerId: string, patch: LayerTransformPatch) => void
 }
 
@@ -96,12 +151,13 @@ export class PixiTextLayerTransform {
   private readonly root: Container
   private readonly snapGuides: Graphics
   private readonly border: Graphics
-  private readonly handles: Record<ScaleCorner, Graphics>
+  private readonly handles: Record<ScaleHandle, Graphics>
   private enabled = false
   private callbacks: LayerTransformCallbacks | null = null
   private getLayer: ((layerId: string) => SelectableLayerTransform | null) | null = null
   private getViewport: (() => EngineSize) | null = null
   private getSelectedLayerId: () => string | null = () => null
+  private getSelectedLayerIds: () => string[] = () => []
   private getSelectionCenter: (layerId: string) => { x: number; y: number } | null = () => null
   private getSelectionBounds: (layerId: string) => SelectionBounds | null = () => null
   private snapEnabled = false
@@ -109,11 +165,14 @@ export class PixiTextLayerTransform {
   private activeDrag: ActiveDrag | null = null
   private pendingSelect: PendingSelect | null = null
   private windowBound = false
-  private dragPreview: ({ layerId: string } & LayerTransformPatch) | null = null
+  private dragPreviewByLayer = new Map<string, LayerTransformPatch>()
   private borderPointerDownHandler: ((event: FederatedPointerEvent) => void) | null = null
   private disposed = false
+  private onPreviewChange: (() => void) | null = null
+  private secondaryBorders: Graphics
 
-  constructor(parent: Container) {
+  constructor(parent: Container, onPreviewChange?: () => void) {
+    this.onPreviewChange = onPreviewChange ?? null
     this.root = new Container()
     this.root.zIndex = 10_000
     this.root.sortableChildren = true
@@ -125,20 +184,26 @@ export class PixiTextLayerTransform {
     this.snapGuides.zIndex = 0
     this.root.addChild(this.snapGuides)
 
+    this.secondaryBorders = new Graphics()
+    this.secondaryBorders.eventMode = 'none'
+    this.secondaryBorders.zIndex = 1
+    this.root.addChild(this.secondaryBorders)
+
     this.border = new Graphics()
-    this.border.zIndex = 1
-    this.border.eventMode = 'static'
-    this.border.cursor = 'move'
+    this.border.zIndex = 2
+    // Visual-only — a hittable fill would block selecting smaller layers stacked on top.
+    this.border.eventMode = 'none'
+    this.border.cursor = 'default'
     this.root.addChild(this.border)
 
-    this.handles = {} as Record<ScaleCorner, Graphics>
-    for (const corner of ['nw', 'ne', 'sw', 'se'] as const) {
+    this.handles = {} as Record<ScaleHandle, Graphics>
+    for (const handleId of ALL_SCALE_HANDLES) {
       const handle = new Graphics()
       handle.eventMode = 'static'
-      handle.cursor = HANDLE_CURSORS[corner]
+      handle.cursor = HANDLE_CURSORS[handleId]
       handle.visible = false
-      handle.on('pointerdown', (event) => this.onHandlePointerDown(corner, event))
-      this.handles[corner] = handle
+      handle.on('pointerdown', (event) => this.onHandlePointerDown(handleId, event))
+      this.handles[handleId] = handle
       this.root.addChild(handle)
     }
   }
@@ -149,12 +214,18 @@ export class PixiTextLayerTransform {
 
   configureResolvers(options: {
     getSelectedLayerId: () => string | null
+    getSelectedLayerIds?: () => string[]
     getSelectionCenter: (layerId: string) => { x: number; y: number } | null
     getSelectionBounds: (layerId: string) => SelectionBounds | null
     getLayer: (layerId: string) => SelectableLayerTransform | null
     getViewport: () => EngineSize
   }) {
     this.getSelectedLayerId = options.getSelectedLayerId
+    this.getSelectedLayerIds = options.getSelectedLayerIds
+      ?? (() => {
+        const id = options.getSelectedLayerId()
+        return id ? [id] : []
+      })
     this.getSelectionCenter = options.getSelectionCenter
     this.getSelectionBounds = options.getSelectionBounds
     this.getLayer = options.getLayer
@@ -183,9 +254,7 @@ export class PixiTextLayerTransform {
   }
 
   getDragPreview(layerId: string): LayerTransformPatch | null {
-    if (this.dragPreview?.layerId !== layerId) return null
-    const { layerId: _id, ...patch } = this.dragPreview
-    return patch
+    return this.dragPreviewByLayer.get(layerId) ?? null
   }
 
   /** True when the pointer hit the selection box or a scale handle. */
@@ -205,6 +274,8 @@ export class PixiTextLayerTransform {
 
   onLayerPointerDown(layerId: string, event: FederatedPointerEvent) {
     if (!this.enabled || !this.callbacks || !this.getLayer) return
+    // Middle / right button: leave for canvas pan and context menus.
+    if (event.button !== 0) return
 
     event.stopPropagation()
     const layer = this.getLayer(layerId)
@@ -212,11 +283,17 @@ export class PixiTextLayerTransform {
     if (isLayerLocked(layer)) return
 
     const global = this.eventToRenderer(event)
-    const selectedId = this.getSelectedLayerId()
+    const selectedIds = this.getSelectedLayerIds()
+    const additive = event.shiftKey === true
 
-    if (selectedId === layerId) {
-      if (isLayerLocked(layer)) return
-      this.beginMoveDrag(layerId, layer, event.pointerId, global.x, global.y)
+    if (additive) {
+      this.pendingSelect = null
+      this.callbacks.onSelect(layerId, { additive: true })
+      return
+    }
+
+    if (selectedIds.includes(layerId)) {
+      this.beginMoveDrag(layerId, layer, event.pointerId, global.x, global.y, selectedIds)
       this.capturePointer(event.pointerId)
       return
     }
@@ -231,7 +308,7 @@ export class PixiTextLayerTransform {
     this.ensureWindowListeners()
   }
 
-  updateOverlay(bounds: SelectionBounds | null) {
+  updateOverlay(bounds: SelectionBounds | null, _others: SelectionBounds[] = []) {
     if (this.disposed) return
     try {
       if (!this.clearOverlayGraphics()) return
@@ -243,34 +320,32 @@ export class PixiTextLayerTransform {
       const height = bounds.height + SELECTION_PAD * 2
 
       this.border.roundRect(left, top, width, height, 6)
-      this.border.fill({ color: 0x000000, alpha: 0.001 })
       this.border.stroke({ width: 2, color: 0xa78bfa, alpha: 0.95 })
 
-      const layerId = this.getSelectedLayerId()
-      const layer = layerId ? this.getLayer?.(layerId) : null
-      const locked = isLayerLocked(layer)
+      const selectedIds = this.getSelectedLayerIds()
+      const locked = selectedIds.some((id) => isLayerLocked(this.getLayer?.(id)))
 
       if (this.borderPointerDownHandler) {
         this.border.off('pointerdown', this.borderPointerDownHandler)
         this.borderPointerDownHandler = null
       }
-      if (!locked) {
-        this.borderPointerDownHandler = (event) => this.onBorderPointerDown(event)
-        this.border.on('pointerdown', this.borderPointerDownHandler)
-      }
-      this.border.cursor = locked ? 'default' : 'move'
-      this.border.eventMode = locked ? 'none' : 'static'
+      this.border.eventMode = 'none'
+      this.border.cursor = 'default'
 
-      const corners: Record<ScaleCorner, { x: number; y: number }> = {
+      const corners: Record<ScaleHandle, { x: number; y: number }> = {
         nw: { x: left, y: top },
         ne: { x: left + width, y: top },
         sw: { x: left, y: top + height },
         se: { x: left + width, y: top + height },
+        n: { x: left + width / 2, y: top },
+        e: { x: left + width, y: top + height / 2 },
+        s: { x: left + width / 2, y: top + height },
+        w: { x: left, y: top + height / 2 },
       }
 
-      for (const corner of Object.keys(corners) as ScaleCorner[]) {
-        const handle = this.handles[corner]
-        const pos = corners[corner]
+      for (const handleId of ALL_SCALE_HANDLES) {
+        const handle = this.handles[handleId]
+        const pos = corners[handleId]
         if (locked) {
           handle.visible = false
           handle.eventMode = 'none'
@@ -343,8 +418,49 @@ export class PixiTextLayerTransform {
     }
   }
 
+  private collectGroupStarts(ids: string[]): {
+    groupLayerIds: string[]
+    groupStartOffsets: Record<string, { offsetX: number; offsetY: number }>
+    groupStartScales: Record<string, number>
+    groupStartScaleX: Record<string, number>
+    groupStartScaleY: Record<string, number>
+  } {
+    const groupStartOffsets: Record<string, { offsetX: number; offsetY: number }> = {}
+    const groupStartScales: Record<string, number> = {}
+    const groupStartScaleX: Record<string, number> = {}
+    const groupStartScaleY: Record<string, number> = {}
+    for (const id of ids) {
+      const member = this.getLayer?.(id)
+      if (!member || isLayerLocked(member)) continue
+      groupStartOffsets[id] = {
+        offsetX: member.offsetX ?? 0,
+        offsetY: member.offsetY ?? 0,
+      }
+      groupStartScales[id] = member.scale ?? 1
+      groupStartScaleX[id] = member.scaleX ?? 1
+      groupStartScaleY[id] = member.scaleY ?? 1
+    }
+    return {
+      groupLayerIds: Object.keys(groupStartOffsets),
+      groupStartOffsets,
+      groupStartScales,
+      groupStartScaleX,
+      groupStartScaleY,
+    }
+  }
+
+  private getUnionBoundsForIds(ids: string[]): SelectionBounds | null {
+    const list: SelectionBounds[] = []
+    for (const id of ids) {
+      const bounds = this.getSelectionBounds(id)
+      if (bounds && bounds.width > 0 && bounds.height > 0) list.push(bounds)
+    }
+    return unionSelectionBounds(list)
+  }
+
   private onBorderPointerDown(event: FederatedPointerEvent) {
     if (!this.enabled || !this.callbacks || !this.getLayer) return
+    if (event.button !== 0) return
 
     event.stopPropagation()
     const layerId = this.getSelectedLayerId()
@@ -355,29 +471,54 @@ export class PixiTextLayerTransform {
     if (isLayerLocked(layer)) return
 
     const global = this.eventToRenderer(event)
-    this.beginMoveDrag(layerId, layer, event.pointerId, global.x, global.y)
+    this.beginMoveDrag(layerId, layer, event.pointerId, global.x, global.y, this.getSelectedLayerIds())
     this.capturePointer(event.pointerId)
     this.ensureWindowListeners()
   }
 
-  private onHandlePointerDown(corner: ScaleCorner, event: FederatedPointerEvent) {
+  private onHandlePointerDown(handleId: ScaleHandle, event: FederatedPointerEvent) {
     if (!this.enabled || !this.callbacks || !this.getLayer) return
+    if (event.button !== 0) return
 
     event.stopPropagation()
-    const layerId = this.getSelectedLayerId()
+    const selectedIds = this.getSelectedLayerIds()
+    const layerId = this.getSelectedLayerId() ?? selectedIds[selectedIds.length - 1]
     if (!layerId) return
 
     const layer = this.getLayer(layerId)
-    const center = this.getSelectionCenter(layerId)
-    if (!layer || !center) return
-    if (isLayerLocked(layer)) return
+    if (!layer) return
+    if (selectedIds.some((id) => isLayerLocked(this.getLayer?.(id)))) return
+
+    const group = this.collectGroupStarts(selectedIds.length ? selectedIds : [layerId])
+    if (group.groupLayerIds.length === 0) return
+
+    const union = this.getUnionBoundsForIds(group.groupLayerIds)
+    const center = union
+      ? { x: union.x + union.width / 2, y: union.y + union.height / 2 }
+      : this.getSelectionCenter(layerId)
+    if (!center) return
 
     const global = this.eventToRenderer(event)
-    const startDist = Math.max(Math.hypot(global.x - center.x, global.y - center.y), 12)
+    const scaleMode = scaleModeForHandle(handleId)
+    const halfWidth = Math.max(union ? union.width / 2 : 0, 12)
+    const halfHeight = Math.max(union ? union.height / 2 : 0, 12)
+    // Edge handles measure from the opposite edge by default (full span).
+    // Shift uses distance from center (half span) — see updateDragAt.
+    const startDist =
+      scaleMode === 'x'
+        ? halfWidth * 2
+        : scaleMode === 'y'
+          ? halfHeight * 2
+          : Math.max(Math.hypot(global.x - center.x, global.y - center.y), 12)
 
     this.activeDrag = {
       kind: 'scale',
       layerId,
+      groupLayerIds: group.groupLayerIds,
+      groupStartOffsets: group.groupStartOffsets,
+      groupStartScales: group.groupStartScales,
+      groupStartScaleX: group.groupStartScaleX,
+      groupStartScaleY: group.groupStartScaleY,
       pointerId: event.pointerId,
       startGlobalX: global.x,
       startGlobalY: global.y,
@@ -387,12 +528,14 @@ export class PixiTextLayerTransform {
       centerX: center.x,
       centerY: center.y,
       startDist,
+      scaleMode,
+      scaleHandle: handleId,
       grabOffsetX: 0,
       grabOffsetY: 0,
-      halfWidth: 0,
-      halfHeight: 0,
+      halfWidth,
+      halfHeight,
     }
-    this.handles[corner].cursor = HANDLE_CURSORS[corner]
+    this.handles[handleId].cursor = HANDLE_CURSORS[handleId]
     this.capturePointer(event.pointerId)
     this.ensureWindowListeners()
   }
@@ -403,27 +546,52 @@ export class PixiTextLayerTransform {
     pointerId: number,
     globalX: number,
     globalY: number,
+    groupLayerIds: string[],
   ) {
     this.pendingSelect = null
     const viewport = this.getViewport?.() ?? { width: 1, height: 1 }
-    const center = this.getSelectionCenter(layerId) ?? this.layerCenter(layer, viewport)
-    const bounds = this.getSelectionBounds(layerId)
+    const ids = groupLayerIds.includes(layerId) ? groupLayerIds : [layerId]
+    const group = this.collectGroupStarts(ids)
+    if (!group.groupStartOffsets[layerId]) {
+      group.groupStartOffsets[layerId] = {
+        offsetX: layer.offsetX ?? 0,
+        offsetY: layer.offsetY ?? 0,
+      }
+      group.groupStartScales[layerId] = layer.scale ?? 1
+      group.groupStartScaleX[layerId] = layer.scaleX ?? 1
+      group.groupStartScaleY[layerId] = layer.scaleY ?? 1
+      group.groupLayerIds = Object.keys(group.groupStartOffsets)
+    }
+
+    const union = this.getUnionBoundsForIds(group.groupLayerIds)
+    const center = union
+      ? { x: union.x + union.width / 2, y: union.y + union.height / 2 }
+      : this.getSelectionCenter(layerId) ?? this.layerCenter(layer, viewport)
+    const pivot = this.offsetsFromCenter(center.x, center.y, viewport)
+
     this.activeDrag = {
       kind: 'move',
       layerId,
+      groupLayerIds: group.groupLayerIds,
+      groupStartOffsets: group.groupStartOffsets,
+      groupStartScales: group.groupStartScales,
+      groupStartScaleX: group.groupStartScaleX,
+      groupStartScaleY: group.groupStartScaleY,
       pointerId,
       startGlobalX: globalX,
       startGlobalY: globalY,
-      startOffsetX: layer.offsetX ?? 0,
-      startOffsetY: layer.offsetY ?? 0,
+      startOffsetX: pivot.offsetX,
+      startOffsetY: pivot.offsetY,
       startScale: layer.scale ?? 1,
       centerX: center.x,
       centerY: center.y,
       startDist: 1,
+      scaleMode: 'radial',
+      scaleHandle: null,
       grabOffsetX: globalX - center.x,
       grabOffsetY: globalY - center.y,
-      halfWidth: bounds ? bounds.width / 2 : 0,
-      halfHeight: bounds ? bounds.height / 2 : 0,
+      halfWidth: union ? union.width / 2 : 0,
+      halfHeight: union ? union.height / 2 : 0,
     }
     this.ensureWindowListeners()
   }
@@ -448,7 +616,7 @@ export class PixiTextLayerTransform {
     if (this.activeDrag) {
       if (event.pointerId !== this.activeDrag.pointerId) return
       const global = this.clientToRenderer(event.clientX, event.clientY)
-      this.updateDragAt(global.x, global.y)
+      this.updateDragAt(global.x, global.y, event.shiftKey)
       return
     }
 
@@ -462,8 +630,15 @@ export class PixiTextLayerTransform {
       if (layer && this.callbacks) {
         this.callbacks.onSelect(pending.layerId)
         if (!isLayerLocked(layer)) {
-          this.beginMoveDrag(pending.layerId, layer, pending.pointerId, pending.startX, pending.startY)
-          this.updateDragAt(global.x, global.y)
+          this.beginMoveDrag(
+            pending.layerId,
+            layer,
+            pending.pointerId,
+            pending.startX,
+            pending.startY,
+            [pending.layerId],
+          )
+          this.updateDragAt(global.x, global.y, event.shiftKey)
         }
       }
       this.pendingSelect = null
@@ -473,9 +648,10 @@ export class PixiTextLayerTransform {
   private commitActiveDrag() {
     if (!this.activeDrag || !this.callbacks) return
 
-    if (this.dragPreview?.layerId === this.activeDrag.layerId) {
-      const { layerId, ...patch } = this.dragPreview
-      this.callbacks.onTransform(layerId, patch)
+    if (this.dragPreviewByLayer.size > 0) {
+      for (const [layerId, patch] of this.dragPreviewByLayer) {
+        this.callbacks.onTransform(layerId, patch)
+      }
       return
     }
 
@@ -485,7 +661,6 @@ export class PixiTextLayerTransform {
       const centerY = this.activeDrag.centerY
       const { offsetX, offsetY } = this.offsetsFromCenter(centerX, centerY, viewport)
       this.callbacks.onTransform(this.activeDrag.layerId, { offsetX, offsetY })
-      return
     }
   }
 
@@ -493,10 +668,11 @@ export class PixiTextLayerTransform {
     if (this.activeDrag && event.pointerId === this.activeDrag.pointerId) {
       this.commitActiveDrag()
       this.activeDrag = null
-      this.dragPreview = null
+      this.dragPreviewByLayer.clear()
       this.clearSnapGuides()
       this.releasePointer(event.pointerId)
       this.removeWindowListeners()
+      this.onPreviewChange?.()
       return
     }
 
@@ -507,7 +683,7 @@ export class PixiTextLayerTransform {
     this.removeWindowListeners()
   }
 
-  private updateDragAt(globalX: number, globalY: number) {
+  private updateDragAt(globalX: number, globalY: number, shiftKey = false) {
     if (!this.activeDrag || !this.getViewport) return
     const viewport = this.getViewport()
 
@@ -530,31 +706,135 @@ export class PixiTextLayerTransform {
         this.clearSnapGuides()
       }
       const { offsetX, offsetY } = this.offsetsFromCenter(centerX, centerY, viewport)
-      this.dragPreview = { layerId: this.activeDrag.layerId, offsetX, offsetY }
+      const deltaX = offsetX - this.activeDrag.startOffsetX
+      const deltaY = offsetY - this.activeDrag.startOffsetY
+      this.dragPreviewByLayer.clear()
+      for (const id of this.activeDrag.groupLayerIds) {
+        const start = this.activeDrag.groupStartOffsets[id]
+        if (!start) continue
+        this.dragPreviewByLayer.set(id, {
+          offsetX: clamp(start.offsetX + deltaX, MIN_OFFSET, MAX_OFFSET),
+          offsetY: clamp(start.offsetY + deltaY, MIN_OFFSET, MAX_OFFSET),
+        })
+      }
+      this.onPreviewChange?.()
       return
     }
 
-    const dist = Math.max(
-      Math.hypot(globalX - this.activeDrag.centerX, globalY - this.activeDrag.centerY),
-      12,
-    )
+    const mode = this.activeDrag.scaleMode
+    const handle = this.activeDrag.scaleHandle
+    const { centerX, centerY, halfWidth, halfHeight } = this.activeDrag
+    // Side handles: default = opposite edge fixed; Shift = scale from center.
+    const fromCenter = mode === 'radial' || shiftKey
+
+    let factor: number
+    if (mode === 'x') {
+      if (fromCenter) {
+        factor = Math.max(Math.abs(globalX - centerX), 1) / Math.max(halfWidth, 1)
+      } else {
+        const fixedX = handle === 'w' ? centerX + halfWidth : centerX - halfWidth
+        const span = handle === 'w' ? fixedX - globalX : globalX - fixedX
+        factor = Math.max(span, 1) / Math.max(halfWidth * 2, 1)
+      }
+    } else if (mode === 'y') {
+      if (fromCenter) {
+        factor = Math.max(Math.abs(globalY - centerY), 1) / Math.max(halfHeight, 1)
+      } else {
+        const fixedY = handle === 'n' ? centerY + halfHeight : centerY - halfHeight
+        const span = handle === 'n' ? fixedY - globalY : globalY - fixedY
+        factor = Math.max(span, 1) / Math.max(halfHeight * 2, 1)
+      }
+    } else {
+      factor =
+        Math.max(Math.hypot(globalX - centerX, globalY - centerY), 12) /
+        Math.max(this.activeDrag.startDist, 12)
+    }
+
     this.clearSnapGuides()
-    const scale = clamp(
-      this.activeDrag.startScale * (dist / this.activeDrag.startDist),
-      MIN_SCALE,
-      MAX_SCALE,
-    )
-    this.dragPreview = { layerId: this.activeDrag.layerId, scale }
+
+    let clampedFactor = factor
+    for (const id of this.activeDrag.groupLayerIds) {
+      const startAxis =
+        mode === 'x'
+          ? (this.activeDrag.groupStartScaleX[id] ?? 1)
+          : mode === 'y'
+            ? (this.activeDrag.groupStartScaleY[id] ?? 1)
+            : (this.activeDrag.groupStartScales[id] ?? 1)
+      if (startAxis <= 0) continue
+      if (startAxis * clampedFactor < MIN_SCALE) clampedFactor = MIN_SCALE / startAxis
+      if (startAxis * clampedFactor > MAX_SCALE) clampedFactor = MAX_SCALE / startAxis
+    }
+
+    const fixedX =
+      mode === 'x' && !fromCenter
+        ? (handle === 'w' ? centerX + halfWidth : centerX - halfWidth)
+        : centerX
+    const fixedY =
+      mode === 'y' && !fromCenter
+        ? (handle === 'n' ? centerY + halfHeight : centerY - halfHeight)
+        : centerY
+
+    this.dragPreviewByLayer.clear()
+    for (const id of this.activeDrag.groupLayerIds) {
+      const start = this.activeDrag.groupStartOffsets[id]
+      if (!start) continue
+
+      const startCx = viewport.width / 2 + start.offsetX * viewport.width * 0.5
+      const startCy = viewport.height / 2 - start.offsetY * viewport.height * 0.5
+
+      let nextCx = startCx
+      let nextCy = startCy
+      if (mode === 'x') {
+        nextCx = fromCenter
+          ? centerX + (startCx - centerX) * clampedFactor
+          : fixedX + (startCx - fixedX) * clampedFactor
+      } else if (mode === 'y') {
+        nextCy = fromCenter
+          ? centerY + (startCy - centerY) * clampedFactor
+          : fixedY + (startCy - fixedY) * clampedFactor
+      } else {
+        nextCx = centerX + (startCx - centerX) * clampedFactor
+        nextCy = centerY + (startCy - centerY) * clampedFactor
+      }
+
+      const { offsetX, offsetY } = this.offsetsFromCenter(nextCx, nextCy, viewport)
+
+      if (mode === 'x') {
+        const startScaleX = this.activeDrag.groupStartScaleX[id] ?? 1
+        this.dragPreviewByLayer.set(id, {
+          offsetX,
+          offsetY,
+          scaleX: clamp(startScaleX * clampedFactor, MIN_SCALE, MAX_SCALE),
+        })
+      } else if (mode === 'y') {
+        const startScaleY = this.activeDrag.groupStartScaleY[id] ?? 1
+        this.dragPreviewByLayer.set(id, {
+          offsetX,
+          offsetY,
+          scaleY: clamp(startScaleY * clampedFactor, MIN_SCALE, MAX_SCALE),
+        })
+      } else {
+        const startScale = this.activeDrag.groupStartScales[id] ?? 1
+        this.dragPreviewByLayer.set(id, {
+          offsetX,
+          offsetY,
+          scale: clamp(startScale * clampedFactor, MIN_SCALE, MAX_SCALE),
+        })
+      }
+    }
+    this.onPreviewChange?.()
   }
 
   private cancelInteraction() {
     if (this.activeDrag) this.releasePointer(this.activeDrag.pointerId)
     if (this.pendingSelect) this.releasePointer(this.pendingSelect.pointerId)
+    const hadPreview = this.dragPreviewByLayer.size > 0 || this.activeDrag != null
     this.activeDrag = null
     this.pendingSelect = null
-    this.dragPreview = null
+    this.dragPreviewByLayer.clear()
     this.clearSnapGuides()
     this.removeWindowListeners()
+    if (hadPreview) this.onPreviewChange?.()
   }
 
   private capturePointer(pointerId: number) {
@@ -633,6 +913,7 @@ export class PixiTextLayerTransform {
   private clearOverlayGraphics(): boolean {
     if (this.disposed) return false
     if (!safeGraphicsClear(this.border)) return false
+    safeGraphicsClear(this.secondaryBorders)
     for (const handle of Object.values(this.handles)) {
       safeGraphicsClear(handle)
       handle.visible = false

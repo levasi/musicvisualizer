@@ -1,4 +1,5 @@
 import type { VisualizerLayer } from '~/types/layers'
+import { clampLayerName } from '~/types/layers'
 
 export function moveLayerToIndex(
   layers: VisualizerLayer[],
@@ -36,4 +37,12 @@ export function insertLayerAfter(
   const at = Math.max(0, Math.min(index + 1, next.length))
   next.splice(at, 0, layer)
   return next
+}
+
+/** Deep-clone a layer with a fresh id (and a “copy” name suffix). */
+export function duplicateLayer(layer: VisualizerLayer): VisualizerLayer {
+  const clone = structuredClone(layer) as VisualizerLayer
+  clone.id = crypto.randomUUID()
+  clone.name = clampLayerName(`${layer.name} copy`)
+  return clone
 }

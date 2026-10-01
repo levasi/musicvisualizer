@@ -11,6 +11,8 @@ export interface CircularSpectrumTransform {
   offsetX: number
   offsetY: number
   scale: number
+  scaleX?: number
+  scaleY?: number
   rotation: number
   opacity: number
   zIndex: number
@@ -400,7 +402,10 @@ export class PixiCircularSpectrum {
         return
       }
       this.container.position.set(cx, cy)
-      this.container.scale.set(transform.scale)
+      this.container.scale.set(
+        transform.scale * (transform.scaleX ?? 1),
+        transform.scale * (transform.scaleY ?? 1),
+      )
       this.container.rotation =
         ((transform.rotation + this.rotationDeg) * Math.PI) / 180
       this.graphics.alpha = Math.min(1, transform.opacity)
@@ -515,12 +520,14 @@ export class PixiCircularSpectrum {
         ? (cfg.innerRadius + cfg.maxBarLength * 2.4) * halfMin
         : (cfg.innerRadius + cfg.maxBarLength) * halfMin
     const outerR = Math.max(24, layoutOuter + scaledBarWidth * 0.5)
-    this.hitRadius = outerR
+    const scaleX = Math.abs(transform.scaleX ?? 1)
+    const scaleY = Math.abs(transform.scaleY ?? 1)
+    this.hitRadius = outerR * Math.max(scaleX, scaleY)
     this.selectionBounds = {
-      x: cx - outerR,
-      y: cy - outerR,
-      width: outerR * 2,
-      height: outerR * 2,
+      x: cx - outerR * scaleX,
+      y: cy - outerR * scaleY,
+      width: outerR * 2 * scaleX,
+      height: outerR * 2 * scaleY,
     }
     if (this.selectionEnabled) {
       this.container.hitArea = new Circle(0, 0, this.hitRadius)

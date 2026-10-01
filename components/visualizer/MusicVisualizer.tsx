@@ -23,6 +23,7 @@ import type {
 import { isCinematicPreset } from '@/types/visualizer'
 import type { ImageLayer, VideoLayer } from '@/types/layers'
 import { updateLayer } from '@/utils/layers'
+import { selectOnlyLayer } from '@/utils/layerSelection'
 import { createEmptyReactive } from '@/utils/audioAnalysis'
 import type { MusicVisualizerProject } from '@/types/project'
 import { getDefaultTrackByUrl } from '@/utils/defaultTracks'
@@ -85,6 +86,7 @@ export interface MusicVisualizerHandle extends VisualizerAPI {
   togglePlaybackLoop: () => void
   isFullscreen: boolean
   isFullscreenSupported: boolean
+  resetCanvasView: () => void
 }
 
 export interface MusicVisualizerComponentProps extends MusicVisualizerProps {
@@ -97,7 +99,7 @@ export interface MusicVisualizerComponentProps extends MusicVisualizerProps {
   onEnded?: () => void
   onUpdatePreset?: (preset: VisualizerPreset) => void
   onUpdateSettings?: (settings: Partial<VisualizerSettings>) => void
-  onLayerSelect?: (layerId: string | null) => void
+  onLayerSelect?: (layerId: string | null, options?: { additive?: boolean }) => void
   onLayerTransform?: (layerId: string, patch: import('@/engine/pixi/PixiTextLayerTransform').TextLayerTransformPatch) => void
   showThirdsGrid?: boolean
   layerSnapEnabled?: boolean
@@ -292,7 +294,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         if (targetId) {
           updateSettings({
             layers: updateLayer(layers, targetId, { imageUrl: url }),
-            selectedLayerId: targetId,
+            ...selectOnlyLayer(targetId),
           })
         } else {
           updateSettings({ artworkImage: url })
@@ -628,6 +630,10 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         },
         get isFullscreenSupported() {
           return isSupported
+        },
+        resetCanvasView: () => {
+          pixiRef.current?.resetView()
+          canvasRef.current?.resetView()
         },
       }),
       [

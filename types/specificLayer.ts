@@ -73,6 +73,8 @@ export function createSpecificLayer(partial?: Partial<SpecificLayer>): SpecificL
     visible: partial?.visible ?? SPECIFIC_LAYER_DEFAULTS.visible,
     opacity: partial?.opacity ?? SPECIFIC_LAYER_DEFAULTS.opacity,
     locked: partial?.locked ?? SPECIFIC_LAYER_DEFAULTS.locked,
+    scaleX: partial?.scaleX ?? 1,
+    scaleY: partial?.scaleY ?? 1,
     controls: normalizeSpecificControls(partial?.controls),
     paramModulations: partial?.paramModulations,
   }

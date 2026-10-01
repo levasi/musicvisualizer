@@ -3,14 +3,21 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import {
   Box,
+  Circle,
   CircleDot,
   Film,
   FlaskConical,
+  Hexagon,
   ImageIcon,
   LayoutGrid,
+  Minus,
   Palette,
   Search,
+  Shapes,
+  Square,
+  Star,
   Timer,
+  Triangle,
   Type,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,11 +30,13 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { LAYER_TYPE_LABELS, type LayerType } from '@/types/layers'
+import {
+  LAYER_TYPE_LABELS,
+  SHAPE_KIND_LABELS,
+  type ShapeKind,
+} from '@/types/layers'
 
-type AddLayerKind = Exclude<LayerType, 'specific'>
-
-type LayerCategoryId = 'all' | 'media' | 'text' | '3d' | 'spectrum' | 'effects'
+type LayerCategoryId = 'all' | 'media' | 'shapes' | 'text' | '3d' | 'spectrum' | 'effects'
 
 interface AddLayerDialogProps {
   open: boolean
@@ -38,12 +47,13 @@ interface AddLayerDialogProps {
   onSelectTimer: () => void
   onSelectCircularBars: () => void
   onSelectColor: () => void
+  onSelectShape: (shape: ShapeKind) => void
   onSelectText3D: () => void
   onSelectShader: () => void
 }
 
 interface LayerOption {
-  id: AddLayerKind
+  id: string
   category: Exclude<LayerCategoryId, 'all'>
   label: string
   description: string
@@ -62,10 +72,61 @@ interface CategoryOption {
 const CATEGORIES: CategoryOption[] = [
   { id: 'all', label: 'All', icon: LayoutGrid },
   { id: 'media', label: 'Media', icon: ImageIcon },
+  { id: 'shapes', label: 'Shapes', icon: Shapes },
   { id: 'text', label: 'Text', icon: Type },
   { id: '3d', label: '3D', icon: Box },
   { id: 'spectrum', label: 'Spectrum', icon: CircleDot },
   { id: 'effects', label: 'Effects', icon: FlaskConical },
+]
+
+const SHAPE_OPTIONS: Array<{
+  kind: ShapeKind
+  description: string
+  keywords: string[]
+  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
+}> = [
+  {
+    kind: 'rectangle',
+    description: 'Rounded or sharp rectangle fill',
+    keywords: ['rect', 'box', 'square', 'rounded'],
+    icon: Square,
+  },
+  {
+    kind: 'circle',
+    description: 'Perfect circle using equal width and height',
+    keywords: ['round', 'dot', 'disc'],
+    icon: Circle,
+  },
+  {
+    kind: 'ellipse',
+    description: 'Stretched oval with independent axes',
+    keywords: ['oval', 'egg'],
+    icon: Circle,
+  },
+  {
+    kind: 'triangle',
+    description: 'Three-sided polygon',
+    keywords: ['polygon', 'delta'],
+    icon: Triangle,
+  },
+  {
+    kind: 'star',
+    description: 'Multi-point star with adjustable points',
+    keywords: ['burst', 'sparkle', 'points'],
+    icon: Star,
+  },
+  {
+    kind: 'hexagon',
+    description: 'Six-sided polygon',
+    keywords: ['hex', 'polygon'],
+    icon: Hexagon,
+  },
+  {
+    kind: 'line',
+    description: 'Straight stroke with thickness control',
+    keywords: ['stroke', 'bar', 'divider'],
+    icon: Minus,
+  },
 ]
 
 function matchesSearch(option: LayerOption, query: string) {
@@ -85,6 +146,7 @@ export function AddLayerDialog({
   onSelectTimer,
   onSelectCircularBars,
   onSelectColor,
+  onSelectShape,
   onSelectText3D,
   onSelectShader,
 }: AddLayerDialogProps) {
@@ -124,11 +186,21 @@ export function AddLayerDialog({
         category: 'media',
         label: LAYER_TYPE_LABELS.color,
         description: 'Solid fills, gradients, borders, and blur',
-        keywords: ['fill', 'gradient', 'background', 'shape'],
+        keywords: ['fill', 'gradient', 'background'],
         icon: Palette,
         appButton: 'add-layer-color',
         onSelect: onSelectColor,
       },
+      ...SHAPE_OPTIONS.map((shape) => ({
+        id: `shape-${shape.kind}` as const,
+        category: 'shapes' as const,
+        label: SHAPE_KIND_LABELS[shape.kind],
+        description: shape.description,
+        keywords: ['shape', shape.kind, ...shape.keywords],
+        icon: shape.icon,
+        appButton: `add-layer-shape-${shape.kind}`,
+        onSelect: () => onSelectShape(shape.kind),
+      })),
       {
         id: 'text',
         category: 'text',
@@ -183,6 +255,7 @@ export function AddLayerDialog({
     [
       onSelectCircularBars,
       onSelectColor,
+      onSelectShape,
       onSelectImage,
       onSelectShader,
       onSelectText,
@@ -207,6 +280,7 @@ export function AddLayerDialog({
     const counts: Record<LayerCategoryId, number> = {
       all: 0,
       media: 0,
+      shapes: 0,
       text: 0,
       '3d': 0,
       spectrum: 0,

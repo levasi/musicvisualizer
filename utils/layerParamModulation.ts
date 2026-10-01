@@ -8,7 +8,9 @@ import {
   IMAGE_LAYER_PARAM_KEYS,
   LAYER_PARAM_KEYS_BY_TYPE,
   TEXT_LAYER_PARAM_KEYS,
+  layerParamSupportsSpin,
   type LayerParamAudioBinding,
+  type LayerParamDriver,
   type LayerParamKey,
   type LayerParamModulation,
   type LayerParamModulations,
@@ -97,6 +99,98 @@ function cloneParamModulationEntry(entry: LayerParamModulation): LayerParamModul
   }
 }
 
+/**
+ * Which driver is active. If older projects had both enabled, prefer audio
+ * (music-reactive) and turn timeline off when enforcing exclusivity.
+ */
+export function paramModulationDriver(mod: LayerParamModulation): LayerParamDriver {
+  const audioOn = mod.audio?.enabled === true
+  const timelineOn = mod.timeline?.enabled === true
+  if (audioOn) return 'audio'
+  if (timelineOn) return 'timeline'
+  return 'off'
+}
+
+/** Ensure only one of audio / timeline is enabled. */
+export function enforceExclusiveParamDriver(mod: LayerParamModulation): LayerParamModulation {
+  const driver = paramModulationDriver(mod)
+  const audio = mod.audio ? { ...mod.audio, enabled: driver === 'audio' } : undefined
+  const timeline = mod.timeline ? { ...mod.timeline, enabled: driver === 'timeline' } : undefined
+  return { audio, timeline }
+}
+
+/** Shared strength / curve fields mirrored across both bindings for seamless driver switches. */
+export type LayerParamSharedFields = Partial<
+  Pick<LayerParamAudioBinding, 'amount' | 'frequency' | 'reverse' | 'easing' | 'bezier'>
+>
+
+export function patchSharedParamFields(
+  mod: LayerParamModulation,
+  shared: LayerParamSharedFields,
+): LayerParamModulation {
+  const audio = mod.audio
+    ? {
+      ...mod.audio,
+      ...shared,
+      drives: [...mod.audio.drives],
+      bezier: shared.bezier
+        ? ([...shared.bezier] as [number, number, number, number])
+        : mod.audio.bezier
+          ? ([...mod.audio.bezier] as [number, number, number, number])
+          : DEFAULT_PARAM_AUDIO.bezier,
+    }
+    : undefined
+  const timeline = mod.timeline
+    ? {
+      ...mod.timeline,
+      ...shared,
+      bezier: shared.bezier
+        ? ([...shared.bezier] as [number, number, number, number])
+        : mod.timeline.bezier
+          ? ([...mod.timeline.bezier] as [number, number, number, number])
+          : DEFAULT_PARAM_TIMELINE.bezier,
+    }
+    : undefined
+  return { audio, timeline }
+}
+
+export function setParamModulationDriver(
+  mod: LayerParamModulation,
+  driver: LayerParamDriver,
+): LayerParamModulation {
+  const audio = {
+    ...DEFAULT_PARAM_AUDIO,
+    ...mod.audio,
+    drives: [...(mod.audio?.drives ?? [])],
+    enabled: driver === 'audio',
+  }
+  const timeline = {
+    ...DEFAULT_PARAM_TIMELINE,
+    ...mod.timeline,
+    enabled: driver === 'timeline',
+  }
+  // Keep shared knobs aligned when flipping drivers.
+  if (driver === 'audio' && mod.timeline) {
+    audio.amount = mod.timeline.amount
+    audio.frequency = mod.timeline.frequency
+    audio.reverse = mod.timeline.reverse
+    audio.easing = mod.timeline.easing
+    audio.bezier = mod.timeline.bezier
+      ? ([...mod.timeline.bezier] as [number, number, number, number])
+      : audio.bezier
+  }
+  if (driver === 'timeline' && mod.audio) {
+    timeline.amount = mod.audio.amount
+    timeline.frequency = mod.audio.frequency
+    timeline.reverse = mod.audio.reverse
+    timeline.easing = mod.audio.easing
+    timeline.bezier = mod.audio.bezier
+      ? ([...mod.audio.bezier] as [number, number, number, number])
+      : timeline.bezier
+  }
+  return { audio, timeline }
+}
+
 /** Preserve and normalize per-parameter animation settings for project save/load. */
 export function normalizeLayerParamModulations(
   layerType: LayerType,
@@ -108,10 +202,12 @@ export function normalizeLayerParamModulations(
   for (const key of keys) {
     const entry = stored[key]
     if (!entry) continue
-    out[key] = cloneParamModulationEntry({
-      audio: mergeAudioBinding(entry.audio, []),
-      timeline: mergeTimelineBinding(entry.timeline),
-    })
+    out[key] = cloneParamModulationEntry(
+      enforceExclusiveParamDriver({
+        audio: mergeAudioBinding(entry.audio, []),
+        timeline: mergeTimelineBinding(entry.timeline),
+      }),
+    )
   }
   return Object.keys(out).length > 0 ? out : undefined
 }
@@ -125,10 +221,10 @@ export function resolveParamModulation(
   const legacyProp = legacyAnimPropertyForParam(key)
   const legacyDrives = legacyProp ? legacy[legacyProp] : []
 
-  return {
+  return enforceExclusiveParamDriver({
     audio: mergeAudioBinding(stored?.audio, legacyDrives),
     timeline: mergeTimelineBinding(stored?.timeline),
-  }
+  })
 }
 
 export function resolveAllParamModulations(layer: VisualizerLayer): Record<LayerParamKey, LayerParamModulation> {
@@ -150,9 +246,11 @@ export function paramModulationIsDefault(mod: LayerParamModulation): boolean {
     && !audio.reverse
     && audio.easing === DEFAULT_PARAM_AUDIO.easing
     && !timeline.enabled
+    && timeline.mode === DEFAULT_PARAM_TIMELINE.mode
     && timeline.amount === DEFAULT_PARAM_TIMELINE.amount
     && timeline.frequency === DEFAULT_PARAM_TIMELINE.frequency
     && !timeline.reverse
+    && timeline.spinSpeed === DEFAULT_PARAM_TIMELINE.spinSpeed
     && timeline.duration === DEFAULT_PARAM_TIMELINE.duration
     && timeline.delay === DEFAULT_PARAM_TIMELINE.delay
     && timeline.easing === DEFAULT_PARAM_TIMELINE.easing
@@ -183,9 +281,11 @@ function timelineBindingsEqual(
   if (!a || !b) return false
   return (
     a.enabled === b.enabled
+    && a.mode === b.mode
     && a.amount === b.amount
     && a.frequency === b.frequency
     && a.reverse === b.reverse
+    && a.spinSpeed === b.spinSpeed
     && a.duration === b.duration
     && a.delay === b.delay
     && a.easing === b.easing
@@ -224,10 +324,10 @@ export function updateParamModulation(
   patch: Partial<LayerParamModulation>,
 ): LayerParamModulations {
   const current = resolveParamModulation(layer, key)
-  const next: LayerParamModulation = {
+  const next: LayerParamModulation = enforceExclusiveParamDriver({
     audio: { ...current.audio!, ...patch.audio },
     timeline: { ...current.timeline!, ...patch.timeline },
-  }
+  })
   return {
     ...layer.paramModulations,
     [key]: cloneParamModulationEntry(next),
@@ -273,7 +373,7 @@ export function computeTimelineContribution(
   binding: LayerParamTimelineBinding,
   elapsed: number,
 ): number {
-  if (!binding.enabled || binding.duration <= 0) return 0
+  if (!binding.enabled || binding.mode === 'spin' || binding.duration <= 0) return 0
   const elapsedAfterDelay = elapsed - binding.delay
   if (elapsedAfterDelay < 0) return 0
 
@@ -294,6 +394,17 @@ export function computeTimelineContribution(
   let shaped = applyEasing(t, binding.easing, binding.bezier)
   if (binding.reverse) shaped = easingToBipolar(shaped)
   return shaped * binding.amount
+}
+
+/** Continuous angular spin in degrees (accumulates with elapsed time). */
+export function computeTimelineSpinDegrees(
+  binding: LayerParamTimelineBinding,
+  elapsed: number,
+): number {
+  if (!binding.enabled || binding.mode !== 'spin') return 0
+  const elapsedAfterDelay = elapsed - binding.delay
+  if (elapsedAfterDelay <= 0) return 0
+  return elapsedAfterDelay * (binding.spinSpeed ?? 0)
 }
 
 export interface LayerModulationDeltas {
@@ -339,15 +450,30 @@ export function computeLayerModulationDeltas(
   const wobbleSpeedY = 2.7
 
   for (const key of LAYER_PARAM_KEYS_BY_TYPE[layer.type]) {
-    const { audio: audioBinding, timeline: timelineBinding } = mods[key]
-    const audioFreq = audioBinding!.frequency ?? 1
-    const timelineFreq = timelineBinding!.frequency ?? 1
-    const wobbleFreq = Math.max(audioFreq, timelineFreq)
+    const mod = mods[key]
+    const driver = paramModulationDriver(mod)
+    const audioBinding = mod.audio!
+    const timelineBinding = mod.timeline!
 
-    const audioAmt = computeAudioContribution(audioBinding!, audio, mix, elapsed, bands, bandHits)
-    const timelineAmt = computeTimelineContribution(timelineBinding!, elapsed)
+    const audioAmt =
+      driver === 'audio'
+        ? computeAudioContribution(audioBinding, audio, mix, elapsed, bands, bandHits)
+        : 0
+    const timelineAmt =
+      driver === 'timeline'
+        ? computeTimelineContribution(timelineBinding, elapsed)
+        : 0
+    const spinDeg =
+      driver === 'timeline' && layerParamSupportsSpin(key)
+        ? computeTimelineSpinDegrees(timelineBinding, elapsed)
+        : 0
     const total = audioAmt + timelineAmt
-    if (total === 0) continue
+    if (total === 0 && spinDeg === 0) continue
+
+    const wobbleFreq =
+      driver === 'audio'
+        ? (audioBinding.frequency ?? 1)
+        : (timelineBinding.frequency ?? 1)
 
     switch (key) {
       case 'scale':
@@ -364,7 +490,7 @@ export function computeLayerModulationDeltas(
         break
       }
       case 'rotation':
-        deltas.rotationAddDeg += total * PARAM_MOD_ROTATION_DEG * mix
+        deltas.rotationAddDeg += total * PARAM_MOD_ROTATION_DEG * mix + spinDeg
         break
       case 'opacity':
         deltas.opacityAdd += total * PARAM_MOD_OPACITY_FACTOR * mix
@@ -376,10 +502,10 @@ export function computeLayerModulationDeltas(
         deltas.fontSizeMul += total * PARAM_MOD_FONT_SIZE_FACTOR
         break
       case 'rotationX':
-        deltas.rotationXAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * mix
+        deltas.rotationXAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * mix + spinDeg
         break
       case 'rotationY':
-        deltas.rotationYAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * mix
+        deltas.rotationYAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * mix + spinDeg
         break
       case 'extrudeDepth':
         deltas.extrudeDepthMul += total * PARAM_MOD_EXTRUDE_DEPTH_FACTOR
