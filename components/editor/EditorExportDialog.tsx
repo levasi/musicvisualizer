@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { copy } from '@/content/copy'
 
 interface EditorExportDialogProps {
   open: boolean
@@ -28,8 +29,8 @@ export function EditorExportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="export-dialog">
         <DialogHeader className="export-dialog__header">
-          <DialogTitle>Download</DialogTitle>
-          <DialogDescription>Render the video to MP4 or WebM.</DialogDescription>
+          <DialogTitle>{copy.editor.export.dialogTitle}</DialogTitle>
+          <DialogDescription>{copy.editor.export.dialogDescription}</DialogDescription>
         </DialogHeader>
         <EditorExportPanel
           visualizerRef={visualizerRef}

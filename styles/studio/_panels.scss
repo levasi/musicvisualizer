@@ -236,6 +236,9 @@
 }
 
 .layer-accordion__header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   width: 100%;
   cursor: pointer;
@@ -249,14 +252,17 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted-foreground);
+  // Opaque so properties don't show through while scrolling.
+  background: var(--background);
+  box-shadow: 0 1px 0 var(--border);
   transition: color 150ms ease, background-color 150ms ease;
 
   &:hover {
-    background: var(--accent);
+    background: color-mix(in oklch, var(--accent) 85%, var(--background));
   }
 
   &--selected {
-    background: color-mix(in oklch, var(--primary) 10%, transparent);
+    background: color-mix(in oklch, var(--primary) 12%, var(--background));
     color: var(--foreground);
   }
 }

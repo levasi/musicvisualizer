@@ -12,6 +12,7 @@ import {
   DocsTable,
   DocsUl,
 } from '@/components/docs/DocsProse'
+import { copy } from '@/content/copy'
 
 export function EditorArticle() {
   return (
@@ -26,7 +27,7 @@ export function EditorArticle() {
       <DocsTable
         headers={['Region', 'Role']}
         rows={[
-          ['Header', 'Project menu, save, download, tour help, sign in'],
+          ['Header', 'Project menu, save, export, tour help, sign in'],
           ['Sidebar rail', 'Layers, Audio (Effects / Elements are placeholders)'],
           ['Canvas', 'Live Pixi preview with aspect-ratio and overlay tools'],
           ['Playback', 'Play, scrub, loop, volume, and the frequency spectrum'],
@@ -43,7 +44,7 @@ export function EditorArticle() {
           sent to login.
         </DocsLi>
         <DocsLi>
-          <DocsStrong>Download</DocsStrong> — opens export settings to render MP4 or WebM.
+          <DocsStrong>{copy.common.export}</DocsStrong> — opens export settings to render MP4 or WebM.
         </DocsLi>
         <DocsLi>
           <DocsStrong>Help</DocsStrong> — replays the interface tour.

@@ -16,6 +16,10 @@ function readOptionalNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
+function readOptionalBoolean(value: unknown): boolean | undefined {
+  return typeof value === 'boolean' ? value : undefined
+}
+
 /** Extract layout fields from a single layer. */
 export function captureLayerAspectLayout(layer: VisualizerLayer): LayerAspectLayout {
   const layout: LayerAspectLayout = {
@@ -50,6 +54,11 @@ export function captureLayerAspectLayout(layer: VisualizerLayer): LayerAspectLay
   if (layer.type === 'text' || layer.type === 'timer') {
     layout.fontSize = readNumber(layer.fontSize, 48)
     layout.strokeWidth = readNumber(layer.strokeWidth, 0)
+  }
+
+  if (layer.type === 'image' || layer.type === 'video') {
+    layout.flipH = layer.flipH === true
+    layout.flipV = layer.flipV === true
   }
 
   if (layer.type === 'text3d' || layer.type === 'object3d') {
@@ -114,6 +123,11 @@ function applyLayerAspectLayout(
   if (layer.type === 'text' || layer.type === 'timer') {
     if (layout.fontSize !== undefined) next.fontSize = layout.fontSize
     if (layout.strokeWidth !== undefined) next.strokeWidth = layout.strokeWidth
+  }
+
+  if (layer.type === 'image' || layer.type === 'video') {
+    if (layout.flipH !== undefined) next.flipH = layout.flipH
+    if (layout.flipV !== undefined) next.flipV = layout.flipV
   }
 
   if (layer.type === 'text3d' || layer.type === 'object3d') {
@@ -275,6 +289,10 @@ export function normalizeAspectLayouts(
       if (borderRadius !== undefined) entry.borderRadius = borderRadius
       const borderWidth = readOptionalNumber(layout.borderWidth)
       if (borderWidth !== undefined) entry.borderWidth = borderWidth
+      const flipH = readOptionalBoolean(layout.flipH)
+      if (flipH !== undefined) entry.flipH = flipH
+      const flipV = readOptionalBoolean(layout.flipV)
+      if (flipV !== undefined) entry.flipV = flipV
       const rotationX = readOptionalNumber(layout.rotationX)
       if (rotationX !== undefined) entry.rotationX = rotationX
       const rotationY = readOptionalNumber(layout.rotationY)

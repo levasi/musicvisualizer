@@ -214,6 +214,10 @@ export interface LayerAspectLayout {
   borderRadius?: number
   /** Color layer border width (px). */
   borderWidth?: number
+  /** Image / video horizontal flip. */
+  flipH?: boolean
+  /** Image / video vertical flip. */
+  flipV?: boolean
   /** 3D layer Euler angles (degrees). */
   rotationX?: number
   rotationY?: number

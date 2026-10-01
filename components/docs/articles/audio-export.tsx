@@ -11,6 +11,7 @@ import {
   DocsTable,
   DocsUl,
 } from '@/components/docs/DocsProse'
+import { copy } from '@/content/copy'
 
 export function AudioArticle() {
   return (
@@ -107,7 +108,8 @@ export function ExportArticle() {
           <DocsStrong>Trim</DocsStrong> — start and end in seconds
         </DocsLi>
         <DocsLi>
-          <DocsStrong>Destination</DocsStrong> — Downloads folder or a file-picker handle
+          <DocsStrong>Destination</DocsStrong> — {copy.editor.export.downloadsFolder} folder or a
+          file-picker handle
         </DocsLi>
       </DocsUl>
 
@@ -116,7 +118,8 @@ export function ExportArticle() {
         WebGL (Pixi) projects prefer <DocsStrong>Remotion on the web</DocsStrong> (
         <DocsInlineCode>@remotion/web-renderer</DocsInlineCode>
         ). Legacy canvas mode uses <DocsStrong>MediaRecorder</DocsStrong> on a captured stream.
-        Cloud / Lambda export is not wired; Download in the header stays on browser render.
+        Cloud / Lambda export is not wired; {copy.common.export} in the header stays on browser
+        render.
       </DocsP>
       <DocsP>
         Last-used form values persist in <DocsInlineCode>mv-export-settings-v1</DocsInlineCode>.

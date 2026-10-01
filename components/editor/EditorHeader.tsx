@@ -1,12 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { AudioWaveform, Download, HelpCircle } from 'lucide-react'
+import { AudioWaveform, HelpCircle, Upload } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { ProjectMenu } from '@/components/visualizer/ProjectMenu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EditorThemeDropdown } from '@/components/editor/EditorThemeDropdown'
+import { copy } from '@/content/copy'
 import { cn } from '@/lib/utils'
 import type { StoredProjectMeta } from '@/utils/projectStore'
 
@@ -41,7 +42,7 @@ interface EditorHeaderProps {
   onSaveAsTemplate?: () => void
   onExportTemplateJson?: () => void
   onStartTour?: () => void
-  onDownload?: () => void
+  onExport?: () => void
 }
 
 export function EditorHeader({
@@ -75,7 +76,7 @@ export function EditorHeader({
   onSaveAsTemplate,
   onExportTemplateJson,
   onStartTour,
-  onDownload,
+  onExport,
 }: EditorHeaderProps) {
   const showSaved =
     authLoaded &&
@@ -83,7 +84,9 @@ export function EditorHeader({
     (currentProjectId || isEditingGalleryTemplate) &&
     !isDirty &&
     !projectBusy
-  const saveLabel = isEditingGalleryTemplate ? 'Save template' : 'Save'
+  const saveLabel = isEditingGalleryTemplate
+    ? copy.editor.header.saveTemplate
+    : copy.common.save
 
   return (
     <header data-editor-chrome className="editor-header">
@@ -93,7 +96,7 @@ export function EditorHeader({
             <span className="editor-header__brand-mark">
               <AudioWaveform aria-hidden />
             </span>
-            <span className="editor-header__brand-name">Music Visualizer</span>
+            <span className="editor-header__brand-name">{copy.brand.name}</span>
           </Link>
         </div>
 
@@ -139,7 +142,7 @@ export function EditorHeader({
             {showSaved ? (
               <span className="editor-header__saved">
                 <span className="editor-header__dot editor-header__dot--saved" aria-hidden />
-                Saved
+                {copy.common.saved}
               </span>
             ) : isLoggedIn ? (
               <Button
@@ -149,13 +152,21 @@ export function EditorHeader({
                 appButton="editor-save"
                 className="editor-header__desktop-only"
                 disabled={projectBusy || !studioReady || !isDirty}
-                title={isDirty ? 'Save (⌘S / Ctrl+S)' : 'No changes to save'}
+                title={
+                  isDirty
+                    ? copy.editor.header.saveShortcutTitle
+                    : copy.editor.header.noChangesToSave
+                }
                 onClick={onSave}
               >
                 {isDirty && !projectBusy && studioReady && (
                   <span className="editor-header__dot editor-header__dot--dirty" aria-hidden />
                 )}
-                {projectBusy ? 'Saving…' : !studioReady ? 'Loading…' : saveLabel}
+                {projectBusy
+                  ? copy.common.saving
+                  : !studioReady
+                    ? copy.common.loading
+                    : saveLabel}
               </Button>
             ) : authLoaded ? (
               <Button
@@ -167,24 +178,24 @@ export function EditorHeader({
                 disabled={!studioReady}
                 onClick={() => onLogin()}
               >
-                Sign in to save
+                {copy.editor.header.signInToSave}
               </Button>
             ) : null}
           </div>
 
-          {onDownload ? (
+          {onExport ? (
             <Button
               type="button"
               variant="cta"
               size="sm"
-              appButton="editor-download"
+              appButton="editor-export"
               data-tour="export-header"
               disabled={!studioReady}
-              aria-label="Download"
-              onClick={onDownload}
+              aria-label={copy.common.export}
+              onClick={onExport}
             >
-              <Download className="editor-header__icon-sm" aria-hidden />
-              <span className="editor-header__desktop-only">Download</span>
+              <Upload className="editor-header__icon-sm" aria-hidden />
+              <span className="editor-header__desktop-only">{copy.common.export}</span>
             </Button>
           ) : null}
 
@@ -198,14 +209,14 @@ export function EditorHeader({
                     variant="ghost"
                     size="icon-sm"
                     appButton="editor-tour-help"
-                    aria-label="Take a tour"
+                    aria-label={copy.editor.header.takeATour}
                     disabled={!studioReady}
                     onClick={onStartTour}
                   >
                     <HelpCircle className="editor-header__icon" aria-hidden />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">Take a tour</TooltipContent>
+                <TooltipContent side="bottom">{copy.editor.header.takeATour}</TooltipContent>
               </Tooltip>
             ) : null}
             <AuthNav variant="text-link" />

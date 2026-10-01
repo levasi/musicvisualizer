@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createShapeLayer, createTextLayer } from '@/types/layers'
+import { createImageLayer, createShapeLayer, createTextLayer } from '@/types/layers'
 import { DEFAULT_SETTINGS, type VisualizerSettings } from '@/types/visualizer'
 import {
   applyAspectLayout,
@@ -132,6 +132,33 @@ describe('aspectLayouts', () => {
     expect(restored.aspectLayouts['1:1']?.layers.s1).toMatchObject({
       cornerRadius: 40,
       strokeWidth: 12,
+    })
+  })
+
+  it('stores image flip H/V per aspect', () => {
+    const layer = createImageLayer({
+      id: 'img1',
+      flipH: false,
+      flipV: true,
+    })
+    let settings = baseSettings({
+      aspectRatio: '16:9',
+      layers: [layer],
+    })
+
+    settings = switchAspectRatio(settings, '9:16')
+    settings = {
+      ...settings,
+      layers: settings.layers.map((entry) =>
+        entry.id === 'img1' ? { ...entry, flipH: true, flipV: false } : entry,
+      ),
+    }
+
+    const restored = switchAspectRatio(settings, '16:9')
+    expect(restored.layers[0]).toMatchObject({ flipH: false, flipV: true })
+    expect(restored.aspectLayouts['9:16']?.layers.img1).toMatchObject({
+      flipH: true,
+      flipV: false,
     })
   })
 

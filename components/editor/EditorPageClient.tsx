@@ -118,7 +118,7 @@ function DesktopEditor({
 }: EditorPageClientProps) {
   const activeTemplateId = projectId || catalogId ? null : templateId
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
-  const [downloadOpen, setDownloadOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const { isAdmin } = useAuth()
 
   const starterProject = useMemo(() => createEmptyProject(), [])
@@ -451,12 +451,12 @@ function DesktopEditor({
           onDelete={(event) => void removeProject(event.id, event.name)}
           onLogin={goToLogin}
           onStartTour={startTour}
-          onDownload={() => setDownloadOpen(true)}
+          onExport={() => setExportOpen(true)}
         />
 
-      <EditorExportDialog
-        open={downloadOpen}
-        onOpenChange={setDownloadOpen}
+        <EditorExportDialog
+          open={exportOpen}
+          onOpenChange={setExportOpen}
         visualizerRef={visualizerRef}
         projectAspectRatio={settings.aspectRatio}
       />

@@ -24,6 +24,7 @@ import { showExportInFolder } from '@/utils/exportReveal'
 import { formatTrackTime } from '@/utils/formatTrackTime'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
+import { copy } from '@/content/copy'
 
 interface EditorExportPanelProps {
   visualizerRef: RefObject<MusicVisualizerHandle | null>
@@ -68,9 +69,7 @@ export function EditorExportPanel({
   const handleShowInFolder = useCallback(async (exportId: string, savedViaPicker: boolean) => {
     setFolderRevealMessage(null)
     if (!savedViaPicker) {
-      setFolderRevealMessage(
-        'Show in folder needs a saved location. Export again and confirm the save dialog.',
-      )
+      setFolderRevealMessage(copy.editor.export.showInFolderNeedsPicker)
       return
     }
     const result = await showExportInFolder(exportId)
@@ -231,12 +230,12 @@ export function EditorExportPanel({
             title={
               form.destination === 'picker' && form.pickerDisplayPath
                 ? form.pickerDisplayPath
-                : 'Downloads'
+                : copy.editor.export.downloadsFolder
             }
           >
             {form.destination === 'picker' && form.pickerDisplayPath
               ? form.pickerDisplayPath
-              : 'Downloads'}
+              : copy.editor.export.downloadsFolder}
           </div>
           {supportsSaveFilePicker() ? (
             <Button
@@ -299,8 +298,8 @@ export function EditorExportPanel({
                     className="size-7 shrink-0"
                     title={
                       entry.savedViaPicker
-                        ? 'Show in folder'
-                        : 'Re-export and confirm the save dialog to enable Show in folder'
+                        ? copy.editor.export.showInFolder
+                        : copy.editor.export.showInFolderReExportHint
                     }
                     disabled={!entry.savedViaPicker}
                     onClick={() =>
@@ -308,7 +307,7 @@ export function EditorExportPanel({
                     }
                   >
                     <FolderOpen className="icon-xs" aria-hidden />
-                    <span className="sr-only">Show in folder</span>
+                    <span className="sr-only">{copy.editor.export.showInFolder}</span>
                   </Button>
                 </li>
               ))}
@@ -318,16 +317,12 @@ export function EditorExportPanel({
             <p className="export-panel__hint export-panel__hint--warn">{folderRevealMessage}</p>
           ) : null}
           {form.cloudRecommended ? (
-            <p className="export-panel__hint">
-              Cloud render (coming soon) will help with tracks over 5 minutes.
-            </p>
+            <p className="export-panel__hint">{copy.editor.export.cloudHint}</p>
           ) : null}
         </div>
 
         {!canExport && !isBusy ? (
-          <p className="export-panel__hint">
-            Load audio and wait for the visualizer to be ready.
-          </p>
+          <p className="export-panel__hint">{copy.editor.export.needAudioReady}</p>
         ) : null}
       </div>
 
@@ -349,7 +344,7 @@ export function EditorExportPanel({
           onClick={() => void handleExport()}
         >
           <Upload className="icon-xs" aria-hidden />
-          {isBusy ? 'Exporting…' : 'Download'}
+          {isBusy ? copy.editor.export.ctaBusy : copy.editor.export.cta}
         </Button>
       </div>
     </div>
