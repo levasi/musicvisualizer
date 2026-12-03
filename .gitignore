@@ -4,7 +4,6 @@ out
 
 # Build artifacts
 dist
-.nuxt
 .output
 tsconfig.tsbuildinfo
 
@@ -36,5 +35,8 @@ Thumbs.db
 .idea
 .vscode/*
 !.vscode/extensions.json
+.agents
+.aider-desk
+skills-lock.json
 .vercel
 .env*
