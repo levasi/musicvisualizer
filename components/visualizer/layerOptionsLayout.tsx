@@ -44,20 +44,5 @@ export const layerColorFieldSwatchClassName = 'layer-color-field__swatch'
 /** Hex input in color field. */
 export const layerColorFieldHexClassName = 'layer-color-field__hex'
 
-/** Upload zone container (alias used by LayersPanel drop targets). */
-export const layerUploadZoneClassName = 'layer-dropzone'
-
-/** Upload zone preview area. */
-export const layerUploadZonePreviewClassName = 'layer-dropzone__preview'
-
-/** Upload zone empty state. */
-export const layerUploadZoneEmptyClassName = 'layer-dropzone__empty'
-
-/** Upload zone footer / actions. */
-export const layerUploadZoneFooterClassName = 'layer-dropzone__actions'
-
-/** Checkbox row. */
-export const layerCheckboxRowClassName = 'layer-checkbox-row'
-
 /** Checkbox label. */
 export const layerCheckboxLabelClassName = 'layer-checkbox-row__label'
