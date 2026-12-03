@@ -27,6 +27,7 @@ export interface VisualizerPixiHandle {
     frequencyData: Uint8Array | null,
     sampleRate?: number,
     fftSize?: number,
+    waveformData?: Uint8Array | null,
   ) => void
 }
 
@@ -115,12 +116,13 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
         getCanvas: () => engineRef.current?.getCanvas() ?? null,
         resize,
         resetView,
-        updateFrame: (audio, frequencyData, sampleRate, fftSize) => {
+        updateFrame: (audio, frequencyData, sampleRate, fftSize, waveformData) => {
           engineRef.current?.setAudio(
             audio,
             frequencyData ?? undefined,
             sampleRate,
             fftSize,
+            waveformData,
           )
         },
       }),

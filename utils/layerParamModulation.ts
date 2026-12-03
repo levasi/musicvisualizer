@@ -520,7 +520,3 @@ export function computeLayerModulationDeltas(
 
   return deltas
 }
-
-export function layerParamKeysForType(layerType: VisualizerLayer['type']): LayerParamKey[] {
-  return LAYER_PARAM_KEYS_BY_TYPE[layerType]
-}

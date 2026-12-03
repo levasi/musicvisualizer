@@ -151,6 +151,7 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
     frames[frame] = {
       reactive,
       frequencyData: new Uint8Array(frequencyData),
+      waveformData: new Uint8Array(waveformData),
     }
 
     if (onProgress && (frame === 0 || frame % 15 === 0 || frame === totalFrames - 1)) {

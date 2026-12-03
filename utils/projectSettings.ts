@@ -4,6 +4,7 @@ import {
   createTextLayer,
   createTimerLayer,
   createCircularBarsLayer,
+  createWaveformLayer,
   createColorLayer,
   createShapeLayer,
   createText3DLayer,
@@ -15,6 +16,7 @@ import {
   type TextLikeLayer,
   type TimerLayer,
   type CircularBarsLayer,
+  type WaveformLayer,
   type ColorLayer,
   type ShapeLayer,
   type ShaderLayer,
@@ -110,6 +112,14 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
     return {
       ...createCircularBarsLayer(bars),
       id: bars.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'waveform') {
+    const wave = layer as WaveformLayer
+    return {
+      ...createWaveformLayer(wave),
+      id: wave.id,
       paramModulations,
     }
   }
@@ -236,6 +246,7 @@ export function mergeLayerTransformsForSave(
       layer.type !== 'text'
       && layer.type !== 'timer'
       && layer.type !== 'circularBars'
+      && layer.type !== 'waveform'
       && layer.type !== 'color'
       && layer.type !== 'shape'
     ) {
@@ -249,6 +260,7 @@ export function mergeLayerTransformsForSave(
         snap.type !== 'text'
         && snap.type !== 'timer'
         && snap.type !== 'circularBars'
+        && snap.type !== 'waveform'
         && snap.type !== 'color'
         && snap.type !== 'shape'
       )
@@ -256,8 +268,8 @@ export function mergeLayerTransformsForSave(
       return layer
     }
 
-    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | ColorLayer | ShapeLayer
-    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | ColorLayer | ShapeLayer
+    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | ColorLayer | ShapeLayer
+    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | ColorLayer | ShapeLayer
     const offsetX = fromSnapshot.offsetX ?? fromEditor.offsetX
     const offsetY = fromSnapshot.offsetY ?? fromEditor.offsetY
     const scale = fromSnapshot.scale ?? fromEditor.scale

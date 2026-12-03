@@ -3,6 +3,8 @@ import type { AudioReactiveState } from '~/types/visualizer'
 export interface BakedAudioFrame {
   reactive: AudioReactiveState
   frequencyData: Uint8Array
+  /** Time-domain samples for waveform layers (optional for older bake caches). */
+  waveformData?: Uint8Array
 }
 
 export interface BakedAudioExport {

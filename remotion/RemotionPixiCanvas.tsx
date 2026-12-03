@@ -124,6 +124,7 @@ export function RemotionPixiCanvas({
         timeSec: entry.reactive.time,
         audio: entry.reactive,
         frequencyData: entry.frequencyData,
+        waveformData: entry.waveformData ?? null,
         sampleRate: baked.sampleRate,
         fftSize: baked.fftSize,
       })

@@ -1,9 +1,8 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
+import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer, WaveformLayer } from '~/types/layers'
 import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey, videoLayerFit } from '~/types/layers'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import type { ShaderPreset } from '~/types/shaderPreset'
-import { migrateText3DLayerToObject3D } from '~/utils/object3dResolve'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
@@ -32,8 +31,10 @@ import {
   type SelectionBounds,
 } from '~/engine/pixi/PixiTextLayerTransform'
 import { PixiCircularSpectrum } from '~/engine/pixi/PixiCircularSpectrum'
-import { PixiObject3DRenderer } from '~/engine/pixi/PixiObject3DRenderer'
-import { PixiShaderLayerRenderer } from '~/engine/pixi/PixiShaderLayerRenderer'
+import { PixiObject3DRenderer } from '@/layers/object3d/Renderer'
+import { PixiShaderLayerRenderer } from '@/layers/shader/Renderer'
+import { PixiWaveformRenderer } from '@/layers/waveform/Renderer'
+import { asObject3DLayer, isObject3DLike, pixelView } from '~/engine/pixi/pixiLayerHelpers'
 import {
   createImageLayerFilterBundle,
   destroyImageLayerFilterBundle,
@@ -64,21 +65,6 @@ interface LayerSpriteEntry {
   pointerDownHandler?: (event: FederatedPointerEvent) => void
 }
 
-function pixelView(size: EngineSize) {
-  return { width: size.width, height: size.height }
-}
-
-
-function asObject3DLayer(layer: VisualizerLayer): Object3DLayer | null {
-  if (layer.type === 'object3d') return layer as Object3DLayer
-  if (layer.type === 'text3d') return migrateText3DLayerToObject3D(layer as Text3DLayer)
-  return null
-}
-
-function isObject3DLike(layer: VisualizerLayer): boolean {
-  return layer.type === 'object3d' || layer.type === 'text3d'
-}
-
 /**
  * Composites user-defined image + text layers with PixiJS (2D editor preview).
  */
@@ -90,9 +76,11 @@ export class PixiLayerCompositor {
   private viewportKey = ''
   private lastCtx: PixiCompositorContext | null = null
   private spectrum: SpectrumDriveSnapshot | null = null
+  private waveformData: Uint8Array | null = null
   private readonly bandHitStore = new SpectrumBandHitTrackerStore()
   private readonly legacyCircularSpectrum: PixiCircularSpectrum
   private readonly circularBarsLayers = new Map<string, PixiCircularSpectrum>()
+  private readonly waveformLayers = new Map<string, PixiWaveformRenderer>()
   private readonly object3dLayers = new Map<string, PixiObject3DRenderer>()
   private readonly shaderLayers = new Map<string, PixiShaderLayerRenderer>()
   private shaderPresets = new Map<string, ShaderPreset>()
@@ -133,6 +121,14 @@ export class PixiLayerCompositor {
         const renderer = this.circularBarsLayers.get(layerId)
         if (renderer) {
           const bounds = renderer.getBoundsRect()
+          return {
+            x: bounds.x + bounds.width / 2,
+            y: bounds.y + bounds.height / 2,
+          }
+        }
+        const waveform = this.waveformLayers.get(layerId)
+        if (waveform) {
+          const bounds = waveform.getBoundsRect()
           return {
             x: bounds.x + bounds.width / 2,
             y: bounds.y + bounds.height / 2,
@@ -194,6 +190,13 @@ export class PixiLayerCompositor {
       return bounds
     }
 
+    const waveform = this.waveformLayers.get(layerId)
+    if (waveform) {
+      const bounds = waveform.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) return null
+      return bounds
+    }
+
     const text3d = this.object3dLayers.get(layerId)
     if (text3d) {
       const bounds = text3d.getBoundsRect()
@@ -234,6 +237,9 @@ export class PixiLayerCompositor {
     for (const [layerId, renderer] of this.circularBarsLayers) {
       this.applyCircularBarsInteractivity(layerId, renderer)
     }
+    for (const [layerId, renderer] of this.waveformLayers) {
+      this.applyWaveformInteractivity(layerId, renderer)
+    }
     for (const [layerId, renderer] of this.object3dLayers) {
       this.applyText3DInteractivity(layerId, renderer)
     }
@@ -263,6 +269,9 @@ export class PixiLayerCompositor {
     }
     for (const [layerId, renderer] of this.circularBarsLayers) {
       this.applyCircularBarsInteractivity(layerId, renderer)
+    }
+    for (const [layerId, renderer] of this.waveformLayers) {
+      this.applyWaveformInteractivity(layerId, renderer)
     }
     for (const [layerId, renderer] of this.object3dLayers) {
       this.applyText3DInteractivity(layerId, renderer)
@@ -295,6 +304,9 @@ export class PixiLayerCompositor {
       for (const renderer of this.circularBarsLayers.values()) {
         if (renderer.containsTarget(current)) return true
       }
+      for (const renderer of this.waveformLayers.values()) {
+        if (renderer.containsTarget(current)) return true
+      }
       for (const renderer of this.object3dLayers.values()) {
         if (renderer.containsTarget(current)) return true
       }
@@ -320,6 +332,7 @@ export class PixiLayerCompositor {
       || layer.type === 'image'
       || layer.type === 'video'
       || layer.type === 'circularBars'
+      || layer.type === 'waveform'
       || layer.type === 'color'
       || layer.type === 'shape'
       || layer.type === 'text3d'
@@ -333,6 +346,10 @@ export class PixiLayerCompositor {
 
   setFrequencyData(data: Uint8Array, sampleRate = 44100, fftSize = 2048) {
     this.spectrum = { data, sampleRate, fftSize }
+  }
+
+  setWaveformData(data: Uint8Array | null) {
+    this.waveformData = data
   }
 
   syncLayers(layers: VisualizerLayer[], ctx: PixiCompositorContext) {
@@ -456,6 +473,16 @@ export class PixiLayerCompositor {
     }, locked)
   }
 
+  private applyWaveformInteractivity(layerId: string, renderer: PixiWaveformRenderer) {
+    if (!this.layerSelectionEnabled) {
+      renderer.setPointerDownHandler(null)
+      return
+    }
+    renderer.setPointerDownHandler((event) => {
+      this.onSelectableLayerPointerDown(layerId, event)
+    })
+  }
+
   private applyText3DInteractivity(layerId: string, renderer: PixiObject3DRenderer) {
     const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
@@ -514,6 +541,7 @@ export class PixiLayerCompositor {
     if (!layer.visible) return false
     if (layer.type === 'specific') return false
     if (layer.type === 'circularBars') return true
+    if (layer.type === 'waveform') return true
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'video') return !!(layer as VideoLayer).videoUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
@@ -634,7 +662,7 @@ export class PixiLayerCompositor {
     let stackIndex = 0
 
     for (const layer of layers) {
-      if (layer.type === 'circularBars') {
+      if (layer.type === 'circularBars' || layer.type === 'waveform') {
         if (layer.visible) stackIndex += 1
         continue
       }
@@ -714,8 +742,30 @@ export class PixiLayerCompositor {
     }
 
     this.reconcileCircularBarsLayers(layers)
+    this.reconcileWaveformLayers(layers)
     this.reconcileText3DLayers(layers)
     this.reconcileShaderLayers(layers)
+  }
+
+  private reconcileWaveformLayers(layers: VisualizerLayer[]) {
+    const wanted = new Set<string>()
+    for (const layer of layers) {
+      if (layer.type !== 'waveform' || !layer.visible) continue
+      wanted.add(layer.id)
+      if (!this.waveformLayers.has(layer.id)) {
+        const renderer = new PixiWaveformRenderer(this.root)
+        this.waveformLayers.set(layer.id, renderer)
+        if (this.layerSelectionEnabled) {
+          this.applyWaveformInteractivity(layer.id, renderer)
+        }
+      }
+    }
+    for (const id of [...this.waveformLayers.keys()]) {
+      if (!wanted.has(id)) {
+        this.waveformLayers.get(id)?.dispose()
+        this.waveformLayers.delete(id)
+      }
+    }
   }
 
   private applyTransform(
@@ -1511,6 +1561,65 @@ export class PixiLayerCompositor {
     }
   }
 
+  private updateWaveformLayers(ctx: PixiCompositorContext) {
+    const { settings, audio, elapsed, size } = ctx
+    const layers = settings.layers ?? []
+    const mix = settings.intensity * audio.intensity
+    const view = pixelView(size)
+
+    for (const layer of layers) {
+      if (layer.type !== 'waveform' || !layer.visible) continue
+      const wave = layer as WaveformLayer
+      const renderer = this.waveformLayers.get(wave.id)
+      if (!renderer) continue
+
+      const deltas = computeLayerModulationDeltas(
+        wave,
+        audio,
+        elapsed,
+        mix,
+        view.width,
+        view.height,
+        settings.frequencyBands ?? [],
+        this.bandHitStore,
+      )
+
+      const preview = this.layerSelectionEnabled
+        ? this.textTransform.getDragPreview(wave.id)
+        : null
+      const effectiveOffsetX = preview?.offsetX ?? wave.offsetX
+      const effectiveOffsetY = preview?.offsetY ?? wave.offsetY
+      const effectiveScale = preview?.scale ?? wave.scale
+      const effectiveScaleX = preview?.scaleX ?? wave.scaleX ?? 1
+      const effectiveScaleY = preview?.scaleY ?? wave.scaleY ?? 1
+
+      const halfW = Math.max(1, view.width * 0.5)
+      const halfH = Math.max(1, view.height * 0.5)
+
+      // Layer offsetY is up-positive in editor space; Pixi Y grows down.
+      renderer.update(
+        wave,
+        size,
+        this.waveformData,
+        elapsed,
+        {
+          offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
+          offsetY: -effectiveOffsetY + deltas.offsetYAdd / halfH,
+          scale: effectiveScale * deltas.scaleMul,
+          scaleX: effectiveScaleX,
+          scaleY: effectiveScaleY,
+          rotation: wave.rotation + deltas.rotationAddDeg,
+          opacity: Math.min(1, wave.opacity + deltas.opacityAdd),
+          zIndex: this.stackIndexForLayer(layers, wave.id),
+        },
+      )
+
+      if (this.layerSelectionEnabled) {
+        this.applyWaveformInteractivity(wave.id, renderer)
+      }
+    }
+  }
+
   private updateText3DLayers(ctx: PixiCompositorContext) {
     const { settings, audio, elapsed, size } = ctx
     const layers = settings.layers ?? []
@@ -1678,6 +1787,7 @@ export class PixiLayerCompositor {
 
     this.applyLayerModulations(ctx)
     this.updateCircularBarsLayers(ctx, dt)
+    this.updateWaveformLayers(ctx)
     this.updateText3DLayers(ctx)
     this.updateShaderLayers(ctx)
     try {
@@ -1724,6 +1834,9 @@ export class PixiLayerCompositor {
         }
         if (l.type === 'circularBars') {
           return `${l.id}:circularBars:${l.visible}`
+        }
+        if (l.type === 'waveform') {
+          return `${l.id}:waveform:${l.visible}`
         }
         if (l.type === 'color') {
           return `${l.id}:color:${l.visible}`
@@ -1796,6 +1909,10 @@ export class PixiLayerCompositor {
       entry.dispose()
     }
     this.circularBarsLayers.clear()
+    for (const entry of this.waveformLayers.values()) {
+      entry.dispose()
+    }
+    this.waveformLayers.clear()
     for (const entry of this.object3dLayers.values()) {
       entry.dispose()
     }

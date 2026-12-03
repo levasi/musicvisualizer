@@ -1,0 +1,329 @@
+import type { LayerParamKey } from '~/types/layerParamModulation'
+import type { LayerType } from '@/layers/shared/base'
+import type { CircularBarsLayer } from '@/layers/circularBars/model'
+import {
+  CIRCULAR_BARS_LAYER_DEFAULTS,
+  CIRCULAR_BARS_LAYER_LABEL,
+  CIRCULAR_BARS_LAYER_PARAM_KEYS,
+  circularBarsLayersMatch,
+  createCircularBarsLayer,
+  isCircularBarsAtFactoryDefaults,
+  resetCircularBarsToFactory,
+} from '@/layers/circularBars/model'
+import type { WaveformLayer } from '@/layers/waveform/model'
+import {
+  WAVEFORM_LAYER_LABEL,
+  WAVEFORM_LAYER_PARAM_KEYS,
+  WAVEFORM_LAYER_DEFAULTS,
+  createWaveformLayer,
+  isWaveformAtFactoryDefaults,
+  resetWaveformToFactory,
+  waveformLayersMatch,
+} from '@/layers/waveform/model'
+import type { ImageLayer } from '@/layers/image/model'
+import {
+  IMAGE_LAYER_DEFAULTS,
+  IMAGE_LAYER_LABEL,
+  IMAGE_LAYER_PARAM_KEYS,
+  createImageLayer,
+  imageLayersMatch,
+  isImageAtFactoryDefaults,
+  resetImageToFactory,
+} from '@/layers/image/model'
+import type { VideoLayer } from '@/layers/video/model'
+import {
+  VIDEO_LAYER_DEFAULTS,
+  VIDEO_LAYER_LABEL,
+  VIDEO_LAYER_PARAM_KEYS,
+  createVideoLayer,
+  isVideoAtFactoryDefaults,
+  resetVideoToFactory,
+  videoLayersMatch,
+} from '@/layers/video/model'
+import type { TextLayer } from '@/layers/text/model'
+import {
+  TEXT_LAYER_DEFAULTS,
+  TEXT_LAYER_LABEL,
+  TEXT_LAYER_PARAM_KEYS,
+  createTextLayer,
+  isTextAtFactoryDefaults,
+  resetTextToFactory,
+  textLayersMatch,
+} from '@/layers/text/model'
+import type { TimerLayer } from '@/layers/timer/model'
+import {
+  TIMER_LAYER_DEFAULTS,
+  TIMER_LAYER_LABEL,
+  TIMER_LAYER_PARAM_KEYS,
+  createTimerLayer,
+  isTimerAtFactoryDefaults,
+  resetTimerToFactory,
+  timerLayersMatch,
+} from '@/layers/timer/model'
+import type { SpecificLayer } from '@/layers/specific/model'
+import {
+  SPECIFIC_LAYER_DEFAULTS,
+  SPECIFIC_LAYER_LABEL,
+  SPECIFIC_LAYER_PARAM_KEYS,
+  createSpecificLayer,
+  isSpecificAtFactoryDefaults,
+  resetSpecificToFactory,
+  specificLayersMatch,
+} from '@/layers/specific/model'
+import type { ColorLayer } from '@/layers/color/model'
+import {
+  COLOR_LAYER_DEFAULTS,
+  COLOR_LAYER_LABEL,
+  COLOR_LAYER_PARAM_KEYS,
+  createColorLayer,
+  colorLayersMatch,
+  isColorAtFactoryDefaults,
+  resetColorToFactory,
+} from '@/layers/color/model'
+import type { ShapeLayer } from '@/layers/shape/model'
+import {
+  SHAPE_LAYER_DEFAULTS,
+  SHAPE_LAYER_LABEL,
+  SHAPE_LAYER_PARAM_KEYS,
+  createShapeLayer,
+  isShapeAtFactoryDefaults,
+  resetShapeToFactory,
+  shapeLayersMatch,
+} from '@/layers/shape/model'
+import type { Text3DLayer } from '@/layers/text3d/model'
+import {
+  TEXT3D_LAYER_DEFAULTS,
+  TEXT3D_LAYER_LABEL,
+  TEXT3D_LAYER_PARAM_KEYS,
+  createText3DLayer,
+  isText3DAtFactoryDefaults,
+  resetText3DToFactory,
+  text3dLayersMatch,
+} from '@/layers/text3d/model'
+import type { Object3DLayer } from '@/layers/object3d/model'
+import {
+  OBJECT3D_LAYER_DEFAULTS,
+  OBJECT3D_LAYER_LABEL,
+  OBJECT3D_LAYER_PARAM_KEYS,
+  createObject3DLayer,
+  isObject3DAtFactoryDefaults,
+  object3dLayersMatch,
+  resetObject3DToFactory,
+} from '@/layers/object3d/model'
+import type { ShaderLayer } from '@/layers/shader/model'
+import {
+  SHADER_LAYER_DEFAULTS,
+  SHADER_LAYER_LABEL,
+  SHADER_LAYER_PARAM_KEYS,
+  createShaderLayer,
+  isShaderAtFactoryDefaults,
+  resetShaderToFactory,
+  shaderLayersMatch,
+} from '@/layers/shader/model'
+
+export type LayerDefinition<T extends LayerType = LayerType> = {
+  type: T
+  label: string
+  paramKeys: readonly LayerParamKey[]
+  defaults: Record<string, unknown>
+  create: (partial?: Record<string, unknown>) => { type: T; id: string }
+  isAtFactoryDefaults: (layer: { type: T }) => boolean
+  matchesBaseline: (layer: { type: T }, baseline: { type: T }) => boolean
+  resetToFactory: (layer: { type: T; id: string }) => { type: T; id: string }
+  mergeTransformsForSave?: boolean
+}
+
+const waveformDefinition = {
+  type: 'waveform' as const,
+  label: WAVEFORM_LAYER_LABEL,
+  paramKeys: WAVEFORM_LAYER_PARAM_KEYS,
+  defaults: WAVEFORM_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createWaveformLayer(partial as Partial<WaveformLayer>),
+  isAtFactoryDefaults: (layer: { type: 'waveform' }) =>
+    isWaveformAtFactoryDefaults(layer as WaveformLayer),
+  matchesBaseline: (layer: { type: 'waveform' }, baseline: { type: 'waveform' }) =>
+    waveformLayersMatch(layer as WaveformLayer, baseline as WaveformLayer),
+  resetToFactory: (layer: { type: 'waveform'; id: string }) =>
+    resetWaveformToFactory(layer as WaveformLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'waveform'>
+
+const circularBarsDefinition = {
+  type: 'circularBars' as const,
+  label: CIRCULAR_BARS_LAYER_LABEL,
+  paramKeys: CIRCULAR_BARS_LAYER_PARAM_KEYS,
+  defaults: CIRCULAR_BARS_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createCircularBarsLayer(partial as Partial<CircularBarsLayer>),
+  isAtFactoryDefaults: (layer: { type: 'circularBars' }) =>
+    isCircularBarsAtFactoryDefaults(layer as CircularBarsLayer),
+  matchesBaseline: (layer: { type: 'circularBars' }, baseline: { type: 'circularBars' }) =>
+    circularBarsLayersMatch(layer as CircularBarsLayer, baseline as CircularBarsLayer),
+  resetToFactory: (layer: { type: 'circularBars'; id: string }) =>
+    resetCircularBarsToFactory(layer as CircularBarsLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'circularBars'>
+
+const imageDefinition = {
+  type: 'image' as const,
+  label: IMAGE_LAYER_LABEL,
+  paramKeys: IMAGE_LAYER_PARAM_KEYS,
+  defaults: IMAGE_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) => createImageLayer(partial as Partial<ImageLayer>),
+  isAtFactoryDefaults: (layer: { type: 'image' }) => isImageAtFactoryDefaults(layer as ImageLayer),
+  matchesBaseline: (layer: { type: 'image' }, baseline: { type: 'image' }) =>
+    imageLayersMatch(layer as ImageLayer, baseline as ImageLayer),
+  resetToFactory: (layer: { type: 'image'; id: string }) => resetImageToFactory(layer as ImageLayer),
+} satisfies LayerDefinition<'image'>
+
+const videoDefinition = {
+  type: 'video' as const,
+  label: VIDEO_LAYER_LABEL,
+  paramKeys: VIDEO_LAYER_PARAM_KEYS,
+  defaults: VIDEO_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) => createVideoLayer(partial as Partial<VideoLayer>),
+  isAtFactoryDefaults: (layer: { type: 'video' }) => isVideoAtFactoryDefaults(layer as VideoLayer),
+  matchesBaseline: (layer: { type: 'video' }, baseline: { type: 'video' }) =>
+    videoLayersMatch(layer as VideoLayer, baseline as VideoLayer),
+  resetToFactory: (layer: { type: 'video'; id: string }) => resetVideoToFactory(layer as VideoLayer),
+} satisfies LayerDefinition<'video'>
+
+const textDefinition = {
+  type: 'text' as const,
+  label: TEXT_LAYER_LABEL,
+  paramKeys: TEXT_LAYER_PARAM_KEYS,
+  defaults: TEXT_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) => createTextLayer(partial as Partial<TextLayer>),
+  isAtFactoryDefaults: (layer: { type: 'text' }) => isTextAtFactoryDefaults(layer as TextLayer),
+  matchesBaseline: (layer: { type: 'text' }, baseline: { type: 'text' }) =>
+    textLayersMatch(layer as TextLayer, baseline as TextLayer),
+  resetToFactory: (layer: { type: 'text'; id: string }) => resetTextToFactory(layer as TextLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'text'>
+
+const timerDefinition = {
+  type: 'timer' as const,
+  label: TIMER_LAYER_LABEL,
+  paramKeys: TIMER_LAYER_PARAM_KEYS,
+  defaults: TIMER_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) => createTimerLayer(partial as Partial<TimerLayer>),
+  isAtFactoryDefaults: (layer: { type: 'timer' }) => isTimerAtFactoryDefaults(layer as TimerLayer),
+  matchesBaseline: (layer: { type: 'timer' }, baseline: { type: 'timer' }) =>
+    timerLayersMatch(layer as TimerLayer, baseline as TimerLayer),
+  resetToFactory: (layer: { type: 'timer'; id: string }) => resetTimerToFactory(layer as TimerLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'timer'>
+
+const specificDefinition = {
+  type: 'specific' as const,
+  label: SPECIFIC_LAYER_LABEL,
+  paramKeys: SPECIFIC_LAYER_PARAM_KEYS,
+  defaults: SPECIFIC_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) => createSpecificLayer(partial as Partial<SpecificLayer>),
+  isAtFactoryDefaults: (layer: { type: 'specific' }) =>
+    isSpecificAtFactoryDefaults(layer as SpecificLayer),
+  matchesBaseline: (layer: { type: 'specific' }, baseline: { type: 'specific' }) =>
+    specificLayersMatch(layer as SpecificLayer, baseline as SpecificLayer),
+  resetToFactory: (layer: { type: 'specific'; id: string }) =>
+    resetSpecificToFactory(layer as SpecificLayer),
+} satisfies LayerDefinition<'specific'>
+
+const colorDefinition = {
+  type: 'color' as const,
+  label: COLOR_LAYER_LABEL,
+  paramKeys: COLOR_LAYER_PARAM_KEYS,
+  defaults: COLOR_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) => createColorLayer(partial as Partial<ColorLayer>),
+  isAtFactoryDefaults: (layer: { type: 'color' }) => isColorAtFactoryDefaults(layer as ColorLayer),
+  matchesBaseline: (layer: { type: 'color' }, baseline: { type: 'color' }) =>
+    colorLayersMatch(layer as ColorLayer, baseline as ColorLayer),
+  resetToFactory: (layer: { type: 'color'; id: string }) => resetColorToFactory(layer as ColorLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'color'>
+
+const shapeDefinition = {
+  type: 'shape' as const,
+  label: SHAPE_LAYER_LABEL,
+  paramKeys: SHAPE_LAYER_PARAM_KEYS,
+  defaults: SHAPE_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) => createShapeLayer(partial as Partial<ShapeLayer>),
+  isAtFactoryDefaults: (layer: { type: 'shape' }) => isShapeAtFactoryDefaults(layer as ShapeLayer),
+  matchesBaseline: (layer: { type: 'shape' }, baseline: { type: 'shape' }) =>
+    shapeLayersMatch(layer as ShapeLayer, baseline as ShapeLayer),
+  resetToFactory: (layer: { type: 'shape'; id: string }) => resetShapeToFactory(layer as ShapeLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'shape'>
+
+const text3dDefinition = {
+  type: 'text3d' as const,
+  label: TEXT3D_LAYER_LABEL,
+  paramKeys: TEXT3D_LAYER_PARAM_KEYS,
+  defaults: TEXT3D_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) => createText3DLayer(partial as Partial<Text3DLayer>),
+  isAtFactoryDefaults: (layer: { type: 'text3d' }) =>
+    isText3DAtFactoryDefaults(layer as Text3DLayer),
+  matchesBaseline: (layer: { type: 'text3d' }, baseline: { type: 'text3d' }) =>
+    text3dLayersMatch(layer as Text3DLayer, baseline as Text3DLayer),
+  resetToFactory: (layer: { type: 'text3d'; id: string }) =>
+    resetText3DToFactory(layer as Text3DLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'text3d'>
+
+const object3dDefinition = {
+  type: 'object3d' as const,
+  label: OBJECT3D_LAYER_LABEL,
+  paramKeys: OBJECT3D_LAYER_PARAM_KEYS,
+  defaults: OBJECT3D_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createObject3DLayer(partial as Partial<Object3DLayer> & { templateId: string }),
+  isAtFactoryDefaults: (layer: { type: 'object3d' }) =>
+    isObject3DAtFactoryDefaults(layer as Object3DLayer),
+  matchesBaseline: (layer: { type: 'object3d' }, baseline: { type: 'object3d' }) =>
+    object3dLayersMatch(layer as Object3DLayer, baseline as Object3DLayer),
+  resetToFactory: (layer: { type: 'object3d'; id: string }) =>
+    resetObject3DToFactory(layer as Object3DLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'object3d'>
+
+const shaderDefinition = {
+  type: 'shader' as const,
+  label: SHADER_LAYER_LABEL,
+  paramKeys: SHADER_LAYER_PARAM_KEYS,
+  defaults: SHADER_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createShaderLayer(partial as Partial<ShaderLayer> & { presetId: string }),
+  isAtFactoryDefaults: (layer: { type: 'shader' }) => isShaderAtFactoryDefaults(layer as ShaderLayer),
+  matchesBaseline: (layer: { type: 'shader' }, baseline: { type: 'shader' }) =>
+    shaderLayersMatch(layer as ShaderLayer, baseline as ShaderLayer),
+  resetToFactory: (layer: { type: 'shader'; id: string }) => resetShaderToFactory(layer as ShaderLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'shader'>
+
+export const LAYER_DEFINITIONS = {
+  waveform: waveformDefinition,
+  circularBars: circularBarsDefinition,
+  image: imageDefinition,
+  video: videoDefinition,
+  text: textDefinition,
+  timer: timerDefinition,
+  specific: specificDefinition,
+  color: colorDefinition,
+  shape: shapeDefinition,
+  text3d: text3dDefinition,
+  object3d: object3dDefinition,
+  shader: shaderDefinition,
+} as const
+
+export type RegisteredLayerType = keyof typeof LAYER_DEFINITIONS
+
+export function getLayerDefinition(type: LayerType): LayerDefinition | undefined {
+  return (LAYER_DEFINITIONS as Record<string, LayerDefinition>)[type]
+}
+
+export function createRegisteredLayer(
+  type: RegisteredLayerType,
+  partial?: Record<string, unknown>,
+) {
+  return LAYER_DEFINITIONS[type].create(partial)
+}

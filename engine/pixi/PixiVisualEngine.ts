@@ -25,6 +25,7 @@ export interface RenderFrameAtTimeParams {
   timeSec: number
   audio: AudioReactiveState
   frequencyData: Uint8Array
+  waveformData?: Uint8Array | null
   sampleRate: number
   fftSize: number
   dt?: number
@@ -242,6 +243,7 @@ export class PixiVisualEngine {
     frequencyData?: Uint8Array,
     sampleRate?: number,
     fftSize?: number,
+    waveformData?: Uint8Array | null,
   ) {
     this.audio = audio
     this.frequencyData = frequencyData ?? null
@@ -252,6 +254,9 @@ export class PixiVisualEngine {
       this.spectrumSampleRate,
       this.spectrumFftSize,
     )
+    if (waveformData !== undefined) {
+      this.compositor.setWaveformData(waveformData)
+    }
     this.maybePaint()
   }
 
@@ -464,13 +469,22 @@ export class PixiVisualEngine {
   renderFrameAtTime(params: RenderFrameAtTimeParams) {
     if (this.disposed || !this.app) return
 
-    const { timeSec, audio, frequencyData, sampleRate, fftSize, dt = 1 / 60 } = params
+    const {
+      timeSec,
+      audio,
+      frequencyData,
+      waveformData = null,
+      sampleRate,
+      fftSize,
+      dt = 1 / 60,
+    } = params
     this.elapsed = timeSec
     this.audio = audio
     this.frequencyData = frequencyData
     this.spectrumSampleRate = sampleRate
     this.spectrumFftSize = fftSize
     this.compositor.setFrequencyData(frequencyData, sampleRate, fftSize)
+    this.compositor.setWaveformData(waveformData)
 
     const size = this.getContainerSize()
     const scaledAudio = {

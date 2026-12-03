@@ -10,10 +10,18 @@ import {
   createTextLayer,
   createTimerLayer,
   createCircularBarsLayer,
+  createWaveformLayer,
   createColorLayer,
   createShapeLayer,
   createShaderLayer,
-  CIRCULAR_BARS_LAYER_DEFAULTS,
+  resetCircularBarsToFactory,
+  resetWaveformToFactory,
+  resetImageToFactory,
+  resetVideoToFactory,
+  resetTextToFactory,
+  resetTimerToFactory,
+  resetColorToFactory,
+  resetShapeToFactory,
   COLOR_LAYER_DEFAULTS,
   SHAPE_LAYER_DEFAULTS,
   SHAPE_KIND_LABELS,
@@ -38,6 +46,7 @@ import {
   type TextTransform,
   type TimerLayer,
   type CircularBarsLayer,
+  type WaveformLayer,
   type ColorLayer,
   type ShapeKind,
   type ShapeLayer,
@@ -58,15 +67,17 @@ import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
 import { useObject3DTemplates } from '@/lib/hooks/useObject3DTemplates'
 import type { Object3DTemplate } from '@/types/object3dTemplate'
 import { createObject3DLayerFromTemplate, migrateText3DLayerToObject3D } from '@/utils/object3dResolve'
-import {
-  TEXT_LAYER_FONT_OPTIONS,
-  TEXT_LAYER_FONT_WEIGHT_OPTIONS,
-} from '@/utils/textLayerFonts'
-import { ensureGoogleFontLoaded, resolveFontSelectValue } from '@/utils/designFonts'
+import { TEXT_LAYER_FONT_WEIGHT_OPTIONS } from '@/utils/textLayerFonts'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import { duplicateLayer, insertLayerAfter, moveLayerToIndex, removeLayer, updateLayer } from '@/utils/layers'
 import { resolveSelectedLayerIds, selectOnlyLayer, toggleLayerInSelection } from '@/utils/layerSelection'
 import { registerImageBlobSource } from '@/utils/layerImageBlobStore'
+import {
+  formatOffsetValue,
+  formatOpacityValue,
+  formatRotationValue,
+  formatScaleValue,
+} from '@/utils/layerParamFormatters'
 import {
   resetLayerParamModulations,
 } from '@/utils/layerParamModulation'
@@ -77,15 +88,22 @@ import {
 } from '@/utils/layerResetBaseline'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
-import { SpecificLayerSettings } from '@/components/visualizer/SpecificLayerSettings'
-import { CircularBarsLayerSettings } from '@/components/visualizer/CircularBarsLayerSettings'
-import { ColorLayerSettings } from '@/components/visualizer/ColorLayerSettings'
-import { ShapeLayerSettings } from '@/components/visualizer/ShapeLayerSettings'
-import { Object3DLayerSettings } from '@/components/visualizer/Object3DLayerSettings'
-import { ShaderLayerSettings } from '@/components/visualizer/ShaderLayerSettings'
+import { SpecificLayerSettings } from '@/layers/specific/Settings'
+import { CircularBarsLayerSettings } from '@/layers/circularBars/Settings'
+import { WaveformLayerSettings } from '@/layers/waveform/Settings'
+import { ColorLayerSettings } from '@/layers/color/Settings'
+import { ShapeLayerSettings } from '@/layers/shape/Settings'
+import { Object3DLayerSettings } from '@/layers/object3d/Settings'
+import { ShaderLayerSettings } from '@/layers/shader/Settings'
 import { ShaderPresetPickerDialog } from '@/components/visualizer/ShaderPresetPickerDialog'
 import { Object3DPresetPickerDialog } from '@/components/visualizer/Object3DPresetPickerDialog'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
+import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
+import {
+  TextStyleColorField,
+  TextStyleFontFamilyField,
+  TextStyleRangeField,
+} from '@/components/visualizer/layerTextStyleFields'
 import {
   LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
@@ -113,7 +131,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { CircleDot, Box, Film, FlaskConical, GripVertical, MoreVertical, Shapes, Trash2, Lock, LockOpen } from 'lucide-react'
+import {
+  AudioWaveform,
+  CircleDot,
+  Box,
+  Film,
+  FlaskConical,
+  GripVertical,
+  MoreVertical,
+  Shapes,
+  Trash2,
+  Lock,
+  LockOpen,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
@@ -139,22 +169,6 @@ export interface LayersPanelProps {
   baselineLayers?: VisualizerLayer[]
 }
 
-function formatScaleValue(value: number) {
-  return value.toFixed(2)
-}
-
-function formatOffsetValue(value: number) {
-  return value.toFixed(2)
-}
-
-function formatRotationValue(value: number) {
-  return `${Math.round(value)}°`
-}
-
-function formatOpacityValue(value: number) {
-  return `${Math.round(value * 100)}%`
-}
-
 function formatEffectAmountValue(value: number) {
   return `${(value * 100).toFixed(2)}%`
 }
@@ -174,167 +188,6 @@ function formatMultiplierValue(value: number) {
 
 function formatPxValue(value: number) {
   return `${Math.round(value)}px`
-}
-
-/** Color swatch + hex input, matching the color field used elsewhere in this panel. */
-function TextStyleColorField({
-  label,
-  value,
-  defaultValue,
-  resetBtnClass,
-  onChange,
-}: {
-  label: string
-  value: string
-  defaultValue: string
-  resetBtnClass: string
-  onChange: (color: string) => void
-}) {
-  return (
-    <div className="layer-field studio-section-label">
-      <span className="layer-field__row">
-        <span>{label}</span>
-        <button
-          type="button"
-          className={resetBtnClass}
-          title="Reset to default"
-          disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
-      </span>
-      <div className="layer-color-field__swatches">
-        <input
-          type="color"
-          className="layer-color-field__swatch"
-          value={toColorInputValue(value, defaultValue)}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <Input
-          type="text"
-          className="layer-color-field__hex"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </div>
-    </div>
-  )
-}
-
-/** Plain (non-audio-modulated) numeric slider with reset, for static style fields. */
-function TextStyleRangeField({
-  label,
-  value,
-  defaultValue,
-  min,
-  max,
-  step,
-  format,
-  resetBtnClass,
-  onChange,
-}: {
-  label: string
-  value: number
-  defaultValue: number
-  min: number
-  max: number
-  step: number
-  format: (value: number) => string
-  resetBtnClass: string
-  onChange: (value: number) => void
-}) {
-  return (
-    <div className="layer-field studio-section-label">
-      <span className="layer-field__row">
-        <span>{label}</span>
-        <button
-          type="button"
-          className={resetBtnClass}
-          title="Reset to default"
-          disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
-      </span>
-      <RangeWithTooltip value={value} min={min} max={max} step={step} format={format} onChange={onChange} />
-    </div>
-  )
-}
-
-/** Font family select (curated list + free-text fallback for custom CSS font stacks). */
-function TextStyleFontFamilyField({
-  label,
-  value,
-  defaultValue,
-  resetBtnClass,
-  onChange,
-}: {
-  label: string
-  value: string
-  defaultValue: string
-  resetBtnClass: string
-  onChange: (fontFamily: string) => void
-}) {
-  const selectValue = resolveFontSelectValue(TEXT_LAYER_FONT_OPTIONS, value)
-
-  return (
-    <div className="layer-field studio-section-label">
-      <span className="layer-field__row">
-        <span>{label}</span>
-        <button
-          type="button"
-          className={resetBtnClass}
-          title="Reset to default"
-          disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
-      </span>
-      <Select
-        value={selectValue}
-        onValueChange={(id) => {
-          if (id === 'custom') return
-          const option = TEXT_LAYER_FONT_OPTIONS.find((entry) => entry.id === id)
-          if (!option) return
-          ensureGoogleFontLoaded(option.googleFontsQuery)
-          onChange(option.family)
-        }}
-      >
-        <SelectTrigger className="layer-select">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {TEXT_LAYER_FONT_OPTIONS.map((option) => (
-            <SelectItem key={option.id} value={option.id}>
-              {option.label}
-            </SelectItem>
-          ))}
-          <SelectItem value="custom">Custom…</SelectItem>
-        </SelectContent>
-      </Select>
-      {selectValue === 'custom' && (
-        <Input
-          type="text"
-          className="layer-color-field__hex"
-          placeholder="e.g. &quot;Bebas Neue&quot;, sans-serif"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )}
-    </div>
-  )
 }
 
 function asImage(layer: VisualizerLayer): ImageLayer {
@@ -359,6 +212,10 @@ function asSpecific(layer: VisualizerLayer): SpecificLayer | null {
 
 function asCircularBars(layer: VisualizerLayer): CircularBarsLayer {
   return layer as CircularBarsLayer
+}
+
+function asWaveform(layer: VisualizerLayer): WaveformLayer {
+  return layer as WaveformLayer
 }
 
 function asColor(layer: VisualizerLayer): ColorLayer {
@@ -393,6 +250,7 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'timer') return true
   if (layer.type === 'specific') return true
   if (layer.type === 'circularBars') return true
+  if (layer.type === 'waveform') return true
   if (layer.type === 'color') return true
   if (layer.type === 'shape') return true
   if (layer.type === 'text3d') return !!asText3D(layer).text.trim()
@@ -866,162 +724,84 @@ function LayersPanelInner({
     (layer: VisualizerLayer, e: React.MouseEvent) => {
       e.stopPropagation()
       if (layer.type === 'image') {
+        const reset = resetImageToFactory(asImage(layer))
         patchLayer(layer.id, {
-          visible: IMAGE_LAYER_DEFAULTS.visible,
-          opacity: IMAGE_LAYER_DEFAULTS.opacity,
-          locked: IMAGE_LAYER_DEFAULTS.locked,
-          fit: IMAGE_LAYER_DEFAULTS.fit,
-          scale: IMAGE_LAYER_DEFAULTS.scale,
-          offsetX: IMAGE_LAYER_DEFAULTS.offsetX,
-          offsetY: IMAGE_LAYER_DEFAULTS.offsetY,
-          rotation: IMAGE_LAYER_DEFAULTS.rotation,
-          flipH: IMAGE_LAYER_DEFAULTS.flipH,
-          flipV: IMAGE_LAYER_DEFAULTS.flipV,
-          tint: IMAGE_LAYER_DEFAULTS.tint,
-          filmGrain: IMAGE_LAYER_DEFAULTS.filmGrain,
-          glitch: IMAGE_LAYER_DEFAULTS.glitch,
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          imageUrl: layer.imageUrl,
           paramModulations: resetLayerParamModulations(layer),
-          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
         return
       }
       if (layer.type === 'video') {
+        const reset = resetVideoToFactory(asVideo(layer))
         patchLayer(layer.id, {
-          visible: VIDEO_LAYER_DEFAULTS.visible,
-          opacity: VIDEO_LAYER_DEFAULTS.opacity,
-          locked: VIDEO_LAYER_DEFAULTS.locked,
-          fit: VIDEO_LAYER_DEFAULTS.fit,
-          scale: VIDEO_LAYER_DEFAULTS.scale,
-          offsetX: VIDEO_LAYER_DEFAULTS.offsetX,
-          offsetY: VIDEO_LAYER_DEFAULTS.offsetY,
-          rotation: VIDEO_LAYER_DEFAULTS.rotation,
-          flipH: VIDEO_LAYER_DEFAULTS.flipH,
-          flipV: VIDEO_LAYER_DEFAULTS.flipV,
-          tint: VIDEO_LAYER_DEFAULTS.tint,
-          filmGrain: VIDEO_LAYER_DEFAULTS.filmGrain,
-          glitch: VIDEO_LAYER_DEFAULTS.glitch,
-          muted: VIDEO_LAYER_DEFAULTS.muted,
-          loop: VIDEO_LAYER_DEFAULTS.loop,
-          syncToAudio: VIDEO_LAYER_DEFAULTS.syncToAudio,
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          videoUrl: layer.videoUrl,
           paramModulations: resetLayerParamModulations(layer),
-          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
         return
       }
       if (layer.type === 'text') {
+        const reset = resetTextToFactory(asText(layer))
         patchLayer(layer.id, {
-          visible: TEXT_LAYER_DEFAULTS.visible,
-          opacity: TEXT_LAYER_DEFAULTS.opacity,
-          locked: TEXT_LAYER_DEFAULTS.locked,
-          text: TEXT_LAYER_DEFAULTS.text,
-          color: TEXT_LAYER_DEFAULTS.color,
-          fontSize: TEXT_LAYER_DEFAULTS.fontSize,
-          fontFamily: TEXT_LAYER_DEFAULTS.fontFamily,
-          fontWeight: TEXT_LAYER_DEFAULTS.fontWeight,
-          textAlign: TEXT_LAYER_DEFAULTS.textAlign,
-          scale: TEXT_LAYER_DEFAULTS.scale,
-          offsetX: TEXT_LAYER_DEFAULTS.offsetX,
-          offsetY: TEXT_LAYER_DEFAULTS.offsetY,
-          rotation: TEXT_LAYER_DEFAULTS.rotation,
+          ...reset,
+          id: layer.id,
+          name: layer.name,
           paramModulations: resetLayerParamModulations(layer),
-          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
         return
       }
       if (layer.type === 'timer') {
+        const reset = resetTimerToFactory(asTimer(layer))
         patchLayer(layer.id, {
-          visible: TIMER_LAYER_DEFAULTS.visible,
-          opacity: TIMER_LAYER_DEFAULTS.opacity,
-          locked: TIMER_LAYER_DEFAULTS.locked,
-          placeholder: TIMER_LAYER_DEFAULTS.placeholder,
-          color: TIMER_LAYER_DEFAULTS.color,
-          fontSize: TIMER_LAYER_DEFAULTS.fontSize,
-          fontFamily: TIMER_LAYER_DEFAULTS.fontFamily,
-          fontWeight: TIMER_LAYER_DEFAULTS.fontWeight,
-          textAlign: TIMER_LAYER_DEFAULTS.textAlign,
-          scale: TIMER_LAYER_DEFAULTS.scale,
-          offsetX: TIMER_LAYER_DEFAULTS.offsetX,
-          offsetY: TIMER_LAYER_DEFAULTS.offsetY,
-          rotation: TIMER_LAYER_DEFAULTS.rotation,
+          ...reset,
+          id: layer.id,
+          name: layer.name,
           paramModulations: resetLayerParamModulations(layer),
-          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
         return
       }
       if (layer.type === 'circularBars') {
+        const reset = resetCircularBarsToFactory(asCircularBars(layer))
         patchLayer(layer.id, {
-          visible: CIRCULAR_BARS_LAYER_DEFAULTS.visible,
-          opacity: CIRCULAR_BARS_LAYER_DEFAULTS.opacity,
-          locked: CIRCULAR_BARS_LAYER_DEFAULTS.locked,
-          innerRadius: CIRCULAR_BARS_LAYER_DEFAULTS.innerRadius,
-          maxBarLength: CIRCULAR_BARS_LAYER_DEFAULTS.maxBarLength,
-          barCount: CIRCULAR_BARS_LAYER_DEFAULTS.barCount,
-          ringCount: CIRCULAR_BARS_LAYER_DEFAULTS.ringCount,
-          barWidth: CIRCULAR_BARS_LAYER_DEFAULTS.barWidth,
-          rotationSpeed: CIRCULAR_BARS_LAYER_DEFAULTS.rotationSpeed,
-          style: CIRCULAR_BARS_LAYER_DEFAULTS.style,
-          scale: CIRCULAR_BARS_LAYER_DEFAULTS.scale,
-          offsetX: CIRCULAR_BARS_LAYER_DEFAULTS.offsetX,
-          offsetY: CIRCULAR_BARS_LAYER_DEFAULTS.offsetY,
-          rotation: CIRCULAR_BARS_LAYER_DEFAULTS.rotation,
-          highPassHz: CIRCULAR_BARS_LAYER_DEFAULTS.highPassHz,
-          lowPassHz: CIRCULAR_BARS_LAYER_DEFAULTS.lowPassHz,
-          primaryColor: CIRCULAR_BARS_LAYER_DEFAULTS.primaryColor,
-          secondaryColor: CIRCULAR_BARS_LAYER_DEFAULTS.secondaryColor,
+          ...reset,
+          id: layer.id,
+          name: layer.name,
           paramModulations: resetLayerParamModulations(layer),
-          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
+        })
+        return
+      }
+      if (layer.type === 'waveform') {
+        const reset = resetWaveformToFactory(asWaveform(layer))
+        patchLayer(layer.id, {
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          paramModulations: resetLayerParamModulations(layer),
         })
         return
       }
       if (layer.type === 'color') {
+        const reset = resetColorToFactory(asColor(layer))
         patchLayer(layer.id, {
-          visible: COLOR_LAYER_DEFAULTS.visible,
-          opacity: COLOR_LAYER_DEFAULTS.opacity,
-          locked: COLOR_LAYER_DEFAULTS.locked,
-          fillType: COLOR_LAYER_DEFAULTS.fillType,
-          solidColor: COLOR_LAYER_DEFAULTS.solidColor,
-          gradientStartColor: COLOR_LAYER_DEFAULTS.gradientStartColor,
-          gradientEndColor: COLOR_LAYER_DEFAULTS.gradientEndColor,
-          gradientAngle: COLOR_LAYER_DEFAULTS.gradientAngle,
-          width: COLOR_LAYER_DEFAULTS.width,
-          height: COLOR_LAYER_DEFAULTS.height,
-          borderWidth: COLOR_LAYER_DEFAULTS.borderWidth,
-          borderColor: COLOR_LAYER_DEFAULTS.borderColor,
-          borderRadius: COLOR_LAYER_DEFAULTS.borderRadius,
-          blur: COLOR_LAYER_DEFAULTS.blur,
-          shadowEnabled: COLOR_LAYER_DEFAULTS.shadowEnabled,
-          shadowBlur: COLOR_LAYER_DEFAULTS.shadowBlur,
-          shadowColor: COLOR_LAYER_DEFAULTS.shadowColor,
-          shadowOffsetX: COLOR_LAYER_DEFAULTS.shadowOffsetX,
-          shadowOffsetY: COLOR_LAYER_DEFAULTS.shadowOffsetY,
-          scale: COLOR_LAYER_DEFAULTS.scale,
-          offsetX: COLOR_LAYER_DEFAULTS.offsetX,
-          offsetY: COLOR_LAYER_DEFAULTS.offsetY,
-          rotation: COLOR_LAYER_DEFAULTS.rotation,
+          ...reset,
+          id: layer.id,
+          name: layer.name,
           paramModulations: resetLayerParamModulations(layer),
-          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
         return
       }
       if (layer.type === 'shape') {
+        const reset = resetShapeToFactory(asShape(layer))
         patchLayer(layer.id, {
-          visible: SHAPE_LAYER_DEFAULTS.visible,
-          opacity: SHAPE_LAYER_DEFAULTS.opacity,
-          locked: SHAPE_LAYER_DEFAULTS.locked,
-          shape: SHAPE_LAYER_DEFAULTS.shape,
-          fillColor: SHAPE_LAYER_DEFAULTS.fillColor,
-          strokeColor: SHAPE_LAYER_DEFAULTS.strokeColor,
-          strokeWidth: SHAPE_LAYER_DEFAULTS.strokeWidth,
-          width: SHAPE_LAYER_DEFAULTS.width,
-          height: SHAPE_LAYER_DEFAULTS.height,
-          cornerRadius: SHAPE_LAYER_DEFAULTS.cornerRadius,
-          starPoints: SHAPE_LAYER_DEFAULTS.starPoints,
-          scale: SHAPE_LAYER_DEFAULTS.scale,
-          offsetX: SHAPE_LAYER_DEFAULTS.offsetX,
-          offsetY: SHAPE_LAYER_DEFAULTS.offsetY,
-          rotation: SHAPE_LAYER_DEFAULTS.rotation,
+          ...reset,
+          id: layer.id,
+          name: layer.name,
           paramModulations: resetLayerParamModulations(layer),
-          audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
         })
         return
       }
@@ -1142,6 +922,18 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertWaveformLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createWaveformLayer({
+        name: clampLayerName(`Waveform ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const insertColorLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createColorLayer({
@@ -1218,6 +1010,11 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertCircularBarsLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertCircularBarsLayerAfter])
+
+  const handleAddWaveformLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertWaveformLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertWaveformLayerAfter])
 
   const handleAddColorLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
@@ -1423,6 +1220,7 @@ function LayersPanelInner({
         onSelectText={handleAddTextLayer}
         onSelectTimer={handleAddTimerLayer}
         onSelectCircularBars={handleAddCircularBarsLayer}
+        onSelectWaveform={handleAddWaveformLayer}
         onSelectColor={handleAddColorLayer}
         onSelectShape={handleAddShapeLayer}
         onSelectText3D={handleAddText3DLayer}
@@ -1469,6 +1267,7 @@ function LayersPanelInner({
           const timer = layer.type === 'timer' ? asTimer(layer) : null
           const specific = layer.type === 'specific' ? asSpecific(layer) : null
           const circularBars = layer.type === 'circularBars' ? asCircularBars(layer) : null
+          const waveform = layer.type === 'waveform' ? asWaveform(layer) : null
           const color = layer.type === 'color' ? asColor(layer) : null
           const shape = layer.type === 'shape' ? asShape(layer) : null
           const text3d = layer.type === 'text3d' ? asText3D(layer) : null
@@ -1598,6 +1397,10 @@ function LayersPanelInner({
                     <span className="layer-accordion__thumb">
                       <CircleDot aria-hidden />
                     </span>
+                  ) : layer.type === 'waveform' ? (
+                    <span className="layer-accordion__thumb">
+                      <AudioWaveform aria-hidden />
+                    </span>
                   ) : layer.type === 'color' ? (
                     <span
                       className="layer-accordion__thumb"
@@ -1643,6 +1446,8 @@ function LayersPanelInner({
                               ? 'Template controls'
                               : layer.type === 'circularBars'
                                 ? 'Radial spectrum'
+                                : layer.type === 'waveform'
+                                  ? 'Pulse ribbon'
                                 : layer.type === 'color'
                                   ? 'Color fill'
                                   : layer.type === 'shape'
@@ -1716,56 +1521,29 @@ function LayersPanelInner({
                   }}
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
-                  <div className={layerOptionsSectionClassName}>
-                    <p className="layer-field studio-section-label">
-                      Image
-                    </p>
-                    <div
-                      className={cn(
-                        'layer-dropzone',
-                        isImageDragging && 'layer-dropzone--active',
-                      )}
-                    >
-                      {img.imageUrl ? (
-                        <div className="layer-dropzone__preview">
-                          <img
-                            src={img.imageUrl}
-                            alt="Layer preview"
-                            className="layer-dropzone__media"
-                          />
-                        </div>
-                      ) : (
-                        <div className="layer-dropzone__empty">
-                          <p className="layer-dropzone__empty-text">
-                            Upload an image to show it on the canvas
-                          </p>
-                        </div>
-                      )}
-                      <div className="layer-dropzone__actions">
-                        <Button
-                          type="button"
-                          variant={isStudio ? 'cta' : 'default'}
-                          appButton="layer-image-upload"
-                          className="layer-dropzone__btn"
-                          onClick={() => triggerUpload(layer.id)}
-                        >
-                          {img.imageUrl ? 'Replace image' : 'Upload image'}
-                        </Button>
-                        {img.imageUrl && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            appButton="layer-image-remove"
-                            className="layer-dropzone__btn-ghost"
-                            onClick={() => patchLayer(layer.id, { imageUrl: null })}
-                          >
-                            Remove
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  <LayerMediaDropzone
+                    label="Image"
+                    emptyText="Upload an image to show it on the canvas"
+                    hasMedia={!!img.imageUrl}
+                    isDragging={isImageDragging}
+                    studio={isStudio}
+                    uploadLabel="Upload image"
+                    replaceLabel="Replace image"
+                    removeLabel="Remove"
+                    uploadAppButton="layer-image-upload"
+                    removeAppButton="layer-image-remove"
+                    onUploadClick={() => triggerUpload(layer.id)}
+                    onRemoveClick={() => patchLayer(layer.id, { imageUrl: null })}
+                    preview={
+                      img.imageUrl ? (
+                        <img
+                          src={img.imageUrl}
+                          alt="Layer preview"
+                          className="layer-dropzone__media"
+                        />
+                      ) : null
+                    }
+                  />
 
                   {img.imageUrl && (
                     <>
@@ -2033,58 +1811,31 @@ function LayersPanelInner({
                   }}
                   onDrop={(e) => onDrop(e, layer.id)}
                 >
-                  <div className={layerOptionsSectionClassName}>
-                    <p className="layer-field studio-section-label">
-                      Video
-                    </p>
-                    <div
-                      className={cn(
-                        'layer-dropzone',
-                        isVideoDragging && 'layer-dropzone--active',
-                      )}
-                    >
-                      {video.videoUrl ? (
-                        <div className="layer-dropzone__preview">
-                          <video
-                            src={video.videoUrl}
-                            muted
-                            playsInline
-                            preload="metadata"
-                            className="layer-dropzone__media"
-                          />
-                        </div>
-                      ) : (
-                        <div className="layer-dropzone__empty">
-                          <p className="layer-dropzone__empty-text">
-                            Upload a video to show it on the canvas
-                          </p>
-                        </div>
-                      )}
-                      <div className="layer-dropzone__actions">
-                        <Button
-                          type="button"
-                          variant={isStudio ? 'cta' : 'default'}
-                          appButton="layer-video-upload"
-                          className="layer-dropzone__btn"
-                          onClick={() => triggerVideoUpload(layer.id)}
-                        >
-                          {video.videoUrl ? 'Replace video' : 'Upload video'}
-                        </Button>
-                        {video.videoUrl && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            appButton="layer-video-remove"
-                            className="layer-dropzone__btn-ghost"
-                            onClick={() => patchLayer(layer.id, { videoUrl: null })}
-                          >
-                            Remove
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  <LayerMediaDropzone
+                    label="Video"
+                    emptyText="Upload a video to show it on the canvas"
+                    hasMedia={!!video.videoUrl}
+                    isDragging={isVideoDragging}
+                    studio={isStudio}
+                    uploadLabel="Upload video"
+                    replaceLabel="Replace video"
+                    removeLabel="Remove"
+                    uploadAppButton="layer-video-upload"
+                    removeAppButton="layer-video-remove"
+                    onUploadClick={() => triggerVideoUpload(layer.id)}
+                    onRemoveClick={() => patchLayer(layer.id, { videoUrl: null })}
+                    preview={
+                      video.videoUrl ? (
+                        <video
+                          src={video.videoUrl}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="layer-dropzone__media"
+                        />
+                      ) : null
+                    }
+                  />
 
                   {video.videoUrl && (
                     <>
@@ -3124,6 +2875,29 @@ function LayersPanelInner({
                     baselineLayer={
                       layerBaseline?.type === 'circularBars'
                         ? (layerBaseline as CircularBarsLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'waveform' && waveform && (
+                <div
+                  className={cn(
+                    'layer-accordion__body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <WaveformLayerSettings
+                    layer={waveform}
+                    baselineLayer={
+                      layerBaseline?.type === 'waveform'
+                        ? (layerBaseline as WaveformLayer)
                         : undefined
                     }
                     frequencyBands={frequencyBands}

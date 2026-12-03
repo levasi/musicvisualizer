@@ -22,7 +22,7 @@ Most browser audio visualizers stop at a few bars bouncing on a canvas. Music Vi
 | Backend | Next.js API routes, SQLite, JWT sessions, Google OAuth |
 | Deploy | Vercel |
 
-Deeper engine notes: [`docs/VISUAL_ENGINE.md`](docs/VISUAL_ENGINE.md) · stack detail: [`TECHNOLOGIES.md`](TECHNOLOGIES.md).
+Deeper engine notes: [`docs/VISUAL_ENGINE.md`](docs/VISUAL_ENGINE.md) · adding a compositor layer: [`docs/ADDING_A_LAYER.md`](docs/ADDING_A_LAYER.md) · stack detail: [`TECHNOLOGIES.md`](TECHNOLOGIES.md).
 
 ## Quick start
 

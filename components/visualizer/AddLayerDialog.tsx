@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import {
+  AudioWaveform,
   Box,
   Circle,
   CircleDot,
@@ -46,6 +47,7 @@ interface AddLayerDialogProps {
   onSelectText: () => void
   onSelectTimer: () => void
   onSelectCircularBars: () => void
+  onSelectWaveform: () => void
   onSelectColor: () => void
   onSelectShape: (shape: ShapeKind) => void
   onSelectText3D: () => void
@@ -145,6 +147,7 @@ export function AddLayerDialog({
   onSelectText,
   onSelectTimer,
   onSelectCircularBars,
+  onSelectWaveform,
   onSelectColor,
   onSelectShape,
   onSelectText3D,
@@ -242,6 +245,16 @@ export function AddLayerDialog({
         onSelect: onSelectCircularBars,
       },
       {
+        id: 'waveform',
+        category: 'spectrum',
+        label: LAYER_TYPE_LABELS.waveform,
+        description: 'Live audio pulse ribbon',
+        keywords: ['waveform', 'pulse', 'ribbon', 'oscilloscope', 'signal'],
+        icon: AudioWaveform,
+        appButton: 'add-layer-waveform',
+        onSelect: onSelectWaveform,
+      },
+      {
         id: 'shader',
         category: 'effects',
         label: LAYER_TYPE_LABELS.shader,
@@ -254,6 +267,7 @@ export function AddLayerDialog({
     ],
     [
       onSelectCircularBars,
+      onSelectWaveform,
       onSelectColor,
       onSelectShape,
       onSelectImage,

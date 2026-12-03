@@ -1,0 +1,28 @@
+---
+description: Checklist for adding a new Pixi compositor layer (layers/<type>/ package, UI, engine, audio).
+globs: layers/**/*,types/layers.ts,types/layerParamModulation.ts,utils/projectSettings.ts,utils/layerResetBaseline.ts,components/visualizer/**/*Layer*,engine/pixi/PixiLayerCompositor.ts,engine/pixi/Pixi*Renderer.ts
+alwaysApply: false
+---
+
+# Adding a Pixi compositor layer
+
+Follow `docs/ADDING_A_LAYER.md`. Use `layers/waveform/` as the reference.
+
+## Required touch points
+
+1. `layers/<type>/model.ts` — type, **defaults** (single home), create, paramKeys, match/reset
+2. `layers/registry.ts` — register the definition
+3. `layers/<type>/Settings.tsx` + `Renderer.ts` (or reuse an existing renderer)
+4. `utils/projectSettings.ts` — `normalizeLayer` (+ `mergeLayerTransformsForSave` if draggable)
+5. `utils/layerResetBaseline.ts` — dispatch to type match helpers (prefer registry)
+6. `AddLayerDialog` + `LayersPanel` insert/settings/`reset*ToFactory`
+7. `PixiLayerCompositor` reconcile/update/selection/modulation
+8. Audio only if not already FFT (`frequencyData`) or waveform (`waveformData`)
+
+## Conventions
+
+- Factory literals live **only** in `layers/<type>/model.ts` defaults
+- Prefer shared `*_PARAM_RANGES` for slider min/max/step and create/runtime clamps
+- Structure signature is `id:type:visible` only — do not re-reconcile on param edits
+- Preview and Remotion share the compositor; do not add a separate Remotion drawer for Pixi layers
+- Apply `computeLayerModulationDeltas` in the per-frame update path

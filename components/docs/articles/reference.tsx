@@ -103,12 +103,31 @@ export function EngineArticle() {
         rows={[
           ['engine/pixi/PixiVisualEngine.ts', 'Stage, ticker, resize, export hooks'],
           ['engine/pixi/PixiLayerCompositor.ts', 'Layer stack, filters, video sync'],
-          ['engine/pixi/PixiText3DRenderer.ts', 'Three.js 3D text into a Pixi texture'],
-          ['engine/pixi/PixiObject3DRenderer.ts', 'Object3D templates (model or code)'],
+          ['engine/pixi/PixiCircularSpectrum.ts', 'Circular bars layers (FFT)'],
+          ['engine/pixi/PixiWaveformRenderer.ts', 'Waveform layers (time-domain)'],
+          ['engine/pixi/PixiObject3DRenderer.ts', 'Object3D / 3D text templates into a Pixi texture'],
           ['engine/pixi/PixiShaderLayerRenderer.ts', 'GLSL preset layers'],
           ['engine/export/', 'MediaRecorder capture and Remotion bake helpers'],
         ]}
       />
+
+      <DocsH2 id="adding-a-layer">Adding a Pixi layer</DocsH2>
+      <DocsP>
+        New compositor layers follow one checklist. Types and factories live in{' '}
+        <DocsInlineCode>types/layers.ts</DocsInlineCode>; modulation keys in{' '}
+        <DocsInlineCode>types/layerParamModulation.ts</DocsInlineCode>; load/save via{' '}
+        <DocsInlineCode>normalizeLayer</DocsInlineCode> in{' '}
+        <DocsInlineCode>utils/projectSettings.ts</DocsInlineCode>; reset baselines in{' '}
+        <DocsInlineCode>utils/layerResetBaseline.ts</DocsInlineCode>; editor insert through{' '}
+        <DocsInlineCode>AddLayerDialog</DocsInlineCode> + <DocsInlineCode>LayersPanel</DocsInlineCode>{' '}
+        and a dedicated <DocsInlineCode>*LayerSettings</DocsInlineCode> panel; drawing through a Pixi
+        renderer owned by <DocsInlineCode>PixiLayerCompositor</DocsInlineCode>. Preview and Remotion
+        share that path — reuse FFT or waveform bake data unless the layer needs a new buffer.
+      </DocsP>
+      <DocsP>
+        Use Circular bars (FFT) and Waveform (time-domain) as references. Contributor detail:{' '}
+        <DocsInlineCode>docs/ADDING_A_LAYER.md</DocsInlineCode>.
+      </DocsP>
 
       <DocsH2 id="three">Where Three.js still runs</DocsH2>
       <DocsUl>

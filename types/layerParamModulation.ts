@@ -1,4 +1,31 @@
-import type { LayerType } from '~/types/layers'
+import type { LayerType } from '@/layers/shared/base'
+import { CIRCULAR_BARS_LAYER_PARAM_KEYS } from '@/layers/circularBars/model'
+import { WAVEFORM_LAYER_PARAM_KEYS } from '@/layers/waveform/model'
+import { IMAGE_LAYER_PARAM_KEYS } from '@/layers/image/model'
+import { VIDEO_LAYER_PARAM_KEYS } from '@/layers/video/model'
+import { TEXT_LAYER_PARAM_KEYS } from '@/layers/text/model'
+import { TIMER_LAYER_PARAM_KEYS } from '@/layers/timer/model'
+import { SPECIFIC_LAYER_PARAM_KEYS } from '@/layers/specific/model'
+import { COLOR_LAYER_PARAM_KEYS } from '@/layers/color/model'
+import { SHAPE_LAYER_PARAM_KEYS } from '@/layers/shape/model'
+import { TEXT3D_LAYER_PARAM_KEYS } from '@/layers/text3d/model'
+import { OBJECT3D_LAYER_PARAM_KEYS } from '@/layers/object3d/model'
+import { SHADER_LAYER_PARAM_KEYS } from '@/layers/shader/model'
+
+export {
+  CIRCULAR_BARS_LAYER_PARAM_KEYS,
+  WAVEFORM_LAYER_PARAM_KEYS,
+  IMAGE_LAYER_PARAM_KEYS,
+  VIDEO_LAYER_PARAM_KEYS,
+  TEXT_LAYER_PARAM_KEYS,
+  TIMER_LAYER_PARAM_KEYS,
+  SPECIFIC_LAYER_PARAM_KEYS,
+  COLOR_LAYER_PARAM_KEYS,
+  SHAPE_LAYER_PARAM_KEYS,
+  TEXT3D_LAYER_PARAM_KEYS,
+  OBJECT3D_LAYER_PARAM_KEYS,
+  SHADER_LAYER_PARAM_KEYS,
+}
 
 /** Layer parameters that support audio / timeline modulation. */
 export type LayerParamKey =
@@ -99,20 +126,6 @@ export const LAYER_PARAM_DRIVER_LABELS: Record<LayerParamDriver, string> = {
 
 export type LayerParamModulations = Partial<Record<LayerParamKey, LayerParamModulation>>
 
-export const LAYER_PARAM_LABELS: Record<LayerParamKey, string> = {
-  opacity: 'Opacity',
-  scale: 'Scale',
-  offsetX: 'Position X',
-  offsetY: 'Position Y',
-  rotation: 'Rotation',
-  intensity: 'Intensity',
-  fontSize: 'Font size',
-  rotationX: 'Rotation X',
-  rotationY: 'Rotation Y',
-  extrudeDepth: 'Extrude depth',
-  emissiveIntensity: 'Glow intensity',
-}
-
 export const LAYER_EASING_LABELS: Record<LayerEasingId, string> = {
   linear: 'Linear',
   easeIn: 'Ease in',
@@ -162,62 +175,6 @@ export const LAYER_EASING_OPTIONS: LayerEasingId[] = [
   'customBezier',
 ]
 
-export const IMAGE_LAYER_PARAM_KEYS: LayerParamKey[] = [
-  'scale',
-  'offsetX',
-  'offsetY',
-  'rotation',
-  'opacity',
-]
-
-export const VIDEO_LAYER_PARAM_KEYS = IMAGE_LAYER_PARAM_KEYS
-
-export const TEXT_LAYER_PARAM_KEYS: LayerParamKey[] = [
-  'fontSize',
-  'scale',
-  'offsetX',
-  'offsetY',
-  'rotation',
-  'opacity',
-]
-
-export const TIMER_LAYER_PARAM_KEYS = TEXT_LAYER_PARAM_KEYS
-
-export const SPECIFIC_LAYER_PARAM_KEYS: LayerParamKey[] = []
-
-export const CIRCULAR_BARS_LAYER_PARAM_KEYS: LayerParamKey[] = [
-  'scale',
-  'offsetX',
-  'offsetY',
-  'rotation',
-  'opacity',
-]
-
-export const COLOR_LAYER_PARAM_KEYS: LayerParamKey[] = CIRCULAR_BARS_LAYER_PARAM_KEYS
-
-export const SHAPE_LAYER_PARAM_KEYS: LayerParamKey[] = CIRCULAR_BARS_LAYER_PARAM_KEYS
-
-export const TEXT3D_LAYER_PARAM_KEYS: LayerParamKey[] = [
-  'scale',
-  'offsetX',
-  'offsetY',
-  'rotation',
-  'rotationX',
-  'rotationY',
-  'extrudeDepth',
-  'emissiveIntensity',
-  'opacity',
-]
-
-export const SHADER_LAYER_PARAM_KEYS: LayerParamKey[] = [
-  'scale',
-  'offsetX',
-  'offsetY',
-  'rotation',
-  'opacity',
-  'intensity',
-]
-
 export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   image: IMAGE_LAYER_PARAM_KEYS,
   video: VIDEO_LAYER_PARAM_KEYS,
@@ -225,10 +182,11 @@ export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   timer: TIMER_LAYER_PARAM_KEYS,
   specific: SPECIFIC_LAYER_PARAM_KEYS,
   circularBars: CIRCULAR_BARS_LAYER_PARAM_KEYS,
+  waveform: WAVEFORM_LAYER_PARAM_KEYS,
   color: COLOR_LAYER_PARAM_KEYS,
   shape: SHAPE_LAYER_PARAM_KEYS,
   text3d: TEXT3D_LAYER_PARAM_KEYS,
-  object3d: TEXT3D_LAYER_PARAM_KEYS,
+  object3d: OBJECT3D_LAYER_PARAM_KEYS,
   shader: SHADER_LAYER_PARAM_KEYS,
 }
 
