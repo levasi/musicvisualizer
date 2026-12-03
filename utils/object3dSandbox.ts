@@ -20,8 +20,6 @@ export interface Object3DSandboxContext {
   audio: Object3DSandboxAudio
 }
 
-export type Object3DSandboxUpdateFn = (time: number, audio: Object3DSandboxAudio) => void
-
 /**
  * Run a Three.js scene snippet. The snippet receives
  * `(THREE, scene, camera, root, options, time, audio)` and should attach

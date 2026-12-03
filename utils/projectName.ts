@@ -44,7 +44,3 @@ export function suggestUniqueProjectName(
 
   return `${normalized} ${Date.now()}`
 }
-
-export function isSameProjectNameAs(a: string, b: string): boolean {
-  return projectNamesMatch(a, b)
-}

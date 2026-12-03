@@ -9,10 +9,6 @@ export function supportsSaveFilePicker(): boolean {
   return typeof window !== 'undefined' && 'showSaveFilePicker' in window
 }
 
-export function supportsDirectoryPicker(): boolean {
-  return typeof window !== 'undefined' && 'showDirectoryPicker' in window
-}
-
 const MIME_BY_FORMAT: Record<ExportFormat, string> = {
   mp4: 'video/mp4',
   webm: 'video/webm',
@@ -27,37 +23,12 @@ export type ExportLocationPick =
       displayPath: string
     }
 
-export type DirectoryPickResult =
-  | { status: 'picked'; handle: FileSystemDirectoryHandle }
-  | { status: 'cancelled' }
-  | { status: 'failed' }
-
 export function formatExportLocationPath(folderLabel: string, filename: string): string {
   const folder = folderLabel.trim()
   const file = filename.trim()
   if (!folder) return file
   if (!file) return folder
   return `${folder}/${file}`
-}
-
-export async function pickExportDirectory(
-  options?: Pick<DirectoryPickerOptions, 'id' | 'mode' | 'startIn'>,
-): Promise<DirectoryPickResult> {
-  if (!supportsDirectoryPicker()) return { status: 'failed' }
-
-  try {
-    const picker = window.showDirectoryPicker
-    if (!picker) return { status: 'failed' }
-    const handle = await picker({
-      id: options?.id ?? 'mv-export',
-      mode: options?.mode ?? 'readwrite',
-      startIn: options?.startIn,
-    })
-    return { status: 'picked', handle }
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') return { status: 'cancelled' }
-    return { status: 'failed' }
-  }
 }
 
 export async function pickSaveFileHandle(

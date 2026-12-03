@@ -34,10 +34,6 @@ export function DocsUl({ children }: { children: ReactNode }) {
   return <ul className="docs-ul">{children}</ul>
 }
 
-export function DocsOl({ children }: { children: ReactNode }) {
-  return <ol className="docs-ol">{children}</ol>
-}
-
 export function DocsLi({ children }: { children: ReactNode }) {
   return <li className="docs-li">{children}</li>
 }

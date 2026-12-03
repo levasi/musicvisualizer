@@ -1,7 +1,6 @@
 import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
 
 export const PROJECT_FILE_VERSION = 1 as const
-export const PROJECT_FILE_EXTENSION = 'mvproj.json'
 
 export interface ProjectAsset {
   mime: string

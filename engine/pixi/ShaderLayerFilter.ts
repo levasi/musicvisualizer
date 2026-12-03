@@ -31,8 +31,6 @@ export type ShaderAudioUniformName = (typeof SHADER_AUDIO_UNIFORM_NAMES)[number]
  */
 export const SHADER_LAYER_OFFSET_UNIFORM_NAMES = ['uOffsetX', 'uOffsetY'] as const
 
-export type ShaderLayerOffsetUniformName = (typeof SHADER_LAYER_OFFSET_UNIFORM_NAMES)[number]
-
 /**
  * Dynamically builds a PixiJS `Filter` from an admin-authored GLSL fragment shader.
  *

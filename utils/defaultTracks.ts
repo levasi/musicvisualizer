@@ -22,9 +22,6 @@ export const PRIMARY_DEFAULT_TRACK = DEFAULT_TRACKS[0]!
 /** @deprecated Use PRIMARY_DEFAULT_TRACK.url */
 export const DEFAULT_TRACK_URL = PRIMARY_DEFAULT_TRACK.url
 
-/** @deprecated Use PRIMARY_DEFAULT_TRACK.name */
-export const DEFAULT_TRACK_NAME = PRIMARY_DEFAULT_TRACK.name
-
 export function getDefaultTrack(id: string): DefaultTrack | undefined {
   return DEFAULT_TRACKS.find((track) => track.id === id)
 }
@@ -37,8 +34,4 @@ export function getDefaultTrackByUrl(url: string): DefaultTrack | undefined {
       normalized.endsWith(track.url) ||
       url.includes(track.url),
   )
-}
-
-export function isDefaultTrackUrl(url: string): boolean {
-  return getDefaultTrackByUrl(url) !== undefined
 }

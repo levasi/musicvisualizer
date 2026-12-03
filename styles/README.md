@@ -61,9 +61,6 @@ styles/
 | Home Footer | `.home-footer`, `__grid`, `__brand`, `__links` |
 | Templates | `.home-templates`, `__header`, `__grid` |
 | Template Card | `.template-card`, `__container`, `__preview`, `__badge`, `__info`, `__admin` |
-| Community | `.home-community`, `.community-card`, `__preview`, `__stats` |
-| Why Creators | `.home-why`, `.why-card`, `__title`, `__description` |
-| Testimonials | `.home-testimonials`, `.testimonial-card`, `__quote`, `__footer` |
 | Aspect Toggle | `.listing-aspect-toggle`, `__group`, `__btn`, `__icon` |
 
 ## Sass setup

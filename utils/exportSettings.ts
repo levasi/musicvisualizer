@@ -79,14 +79,6 @@ export function resolutionShortSide(resolution: ExportResolution): number {
   return EXPORT_RESOLUTION_SHORT_SIDE[resolution]
 }
 
-export function exportAspectForOptions(
-  platformPreset: ExportPlatformPreset,
-  projectAspect: AspectRatio,
-): AspectRatio {
-  if (platformPreset === 'custom') return projectAspect
-  return EXPORT_PLATFORM_PRESETS[platformPreset].aspectRatio
-}
-
 export function applyPlatformPreset(
   preset: ExportPlatformPreset,
   projectAspect: AspectRatio,

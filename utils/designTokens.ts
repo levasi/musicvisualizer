@@ -135,10 +135,6 @@ export const DEFAULT_DARK_TOKENS: DesignTokens = {
   'font-heading': '',
 }
 
-export function isDesignSystemAdmin(email: string | null | undefined): boolean {
-  return email?.toLowerCase() === DESIGN_SYSTEM_ADMIN_EMAIL.toLowerCase()
-}
-
 export function supportsColorPicker(value: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(value) || /^#[0-9a-fA-F]{3}$/.test(value)
 }
@@ -216,11 +212,6 @@ export function loadSavedDesignTokens(): DesignTokens | null {
 export function saveDesignTokens(tokens: DesignTokens): void {
   if (typeof window === 'undefined') return
   window.localStorage.setItem(DESIGN_TOKENS_STORAGE_KEY, JSON.stringify(tokens))
-}
-
-export function clearSavedDesignTokens(): void {
-  if (typeof window === 'undefined') return
-  window.localStorage.removeItem(DESIGN_TOKENS_STORAGE_KEY)
 }
 
 export function loadDesignTokenPresets(): DesignTokenPreset[] {

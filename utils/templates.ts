@@ -169,18 +169,6 @@ export function accountMetaToGalleryTemplate(meta: {
   }
 }
 
-/** @deprecated Use accountMetaToGalleryTemplate for gallery listings. */
-export function accountTemplateToGalleryTemplate(
-  meta: { id: string; name: string; savedAt: string; sourceTemplateId: string | null },
-  project: MusicVisualizerProject,
-): UserStudioTemplate {
-  return {
-    ...accountMetaToGalleryTemplate(meta),
-    preset: project.preset,
-    createProject: () => structuredClone(project),
-  }
-}
-
 export function catalogMetaToGalleryTemplate(
   entry: CatalogTemplateMeta & { settings: VisualizerSettings; preset: VisualizerPreset },
 ): CatalogStudioTemplate {

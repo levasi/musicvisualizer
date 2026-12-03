@@ -12,7 +12,6 @@ import {
   resolveSettingsAssets,
   serializeSettingsAssets,
 } from '~/utils/projectAssets'
-import { downloadBlob, sanitizeFilename } from '~/utils/download'
 import { normalizeVisualizerSettings } from '~/utils/projectSettings'
 
 const MAX_AUDIO_BYTES = 80 * 1024 * 1024
@@ -86,17 +85,6 @@ export async function buildProjectFile(params: {
   }
 }
 
-export function parseProjectFile(json: string): MusicVisualizerProject {
-  const raw = JSON.parse(json) as MusicVisualizerProject
-  if (raw.version !== PROJECT_FILE_VERSION) {
-    throw new Error(`Unsupported project version: ${raw.version}`)
-  }
-  if (!raw.settings || !raw.preset) {
-    throw new Error('Invalid project file')
-  }
-  return raw
-}
-
 export function mergeProjectSettings(project: MusicVisualizerProject): VisualizerSettings {
   const hydrated = resolveSettingsAssets(project.settings, project.assets ?? {})
   return normalizeVisualizerSettings(hydrated)
@@ -105,10 +93,4 @@ export function mergeProjectSettings(project: MusicVisualizerProject): Visualize
 export function projectAudioToFile(audio: ProjectAudio): File {
   const blob = base64ToBlob(audio)
   return new File([blob], audio.name, { type: audio.mime || blob.type })
-}
-
-export function downloadProjectFile(project: MusicVisualizerProject) {
-  const json = JSON.stringify(project, null, 2)
-  const blob = new Blob([json], { type: 'application/json' })
-  downloadBlob(blob, sanitizeFilename(project.name, 'mvproj.json'))
 }

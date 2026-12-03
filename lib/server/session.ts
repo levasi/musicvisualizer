@@ -48,11 +48,6 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   }
 }
 
-export async function setSessionCookie(token: string) {
-  const cookieStore = await cookies()
-  cookieStore.set(COOKIE_NAME, token, SESSION_COOKIE_OPTIONS)
-}
-
 export function applySessionCookie(response: NextResponse, token: string) {
   response.cookies.set(COOKIE_NAME, token, SESSION_COOKIE_OPTIONS)
 }

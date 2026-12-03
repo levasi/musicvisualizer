@@ -134,9 +134,6 @@ export interface LayerTransformCallbacks {
   onTransform: (layerId: string, patch: LayerTransformPatch) => void
 }
 
-/** @deprecated Use LayerTransformCallbacks */
-export type TextLayerTransformCallbacks = LayerTransformCallbacks
-
 export interface SelectionBounds {
   x: number
   y: number

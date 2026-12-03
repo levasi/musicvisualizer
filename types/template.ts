@@ -47,14 +47,6 @@ export interface CatalogTemplateMeta {
   savedAt: string
 }
 
-export interface AccountProjectMeta {
-  id: string
-  name: string
-  savedAt: string
-  kind: ProjectKind
-  sourceTemplateId: string | null
-}
-
 export interface PublishTemplateCatalog {
   description: string
   category: TemplateCategory

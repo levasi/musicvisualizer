@@ -22,9 +22,3 @@ export function appendExportHistory(entry: ExportHistoryEntry): ExportHistoryEnt
   }
   return next
 }
-
-export function clearExportHistory(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem(STORAGE_KEY)
-  }
-}

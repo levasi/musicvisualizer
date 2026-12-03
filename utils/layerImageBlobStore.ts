@@ -9,7 +9,3 @@ export function registerImageBlobSource(url: string, blob: Blob) {
 export function getImageBlobSource(url: string): Blob | undefined {
   return blobsByUrl.get(url)
 }
-
-export function unregisterImageBlobSource(url: string) {
-  blobsByUrl.delete(url)
-}
