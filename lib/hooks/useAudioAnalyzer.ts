@@ -25,9 +25,12 @@ function resolveSmoothing(source: SmoothingSource | undefined): number {
 export function useAudioAnalyzer(options?: {
   fftSize?: number
   smoothing?: SmoothingSource
+  /** When false, skip ChannelSplitter + L/R analysers (mono waveform mirrored). */
+  enableStereo?: boolean | (() => boolean)
 }) {
   const fftSize = options?.fftSize ?? 2048
   const smoothingOption = options?.smoothing
+  const enableStereoOption = options?.enableStereo
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
@@ -93,6 +96,13 @@ export function useAudioAnalyzer(options?: {
     return Math.max(0, Math.min(0.95, s))
   }, [smoothingOption])
 
+  const resolveEnableStereo = useCallback((): boolean => {
+    if (enableStereoOption === undefined) return true
+    return typeof enableStereoOption === 'function'
+      ? enableStereoOption()
+      : enableStereoOption
+  }, [enableStereoOption])
+
   const initAudioGraph = useCallback(
     (audio: HTMLAudioElement) => {
       if (sourceNodeRef.current) return
@@ -102,13 +112,6 @@ export function useAudioAnalyzer(options?: {
       analyserNode.fftSize = fftSize
       analyserNode.smoothingTimeConstant = 0.8
 
-      const analyserL = ctx.createAnalyser()
-      analyserL.fftSize = fftSize
-      analyserL.smoothingTimeConstant = 0.8
-      const analyserR = ctx.createAnalyser()
-      analyserR.fftSize = fftSize
-      analyserR.smoothingTimeConstant = 0.8
-
       const gain = ctx.createGain()
       gain.gain.value = playbackMuted ? 0 : playbackVolume
 
@@ -117,10 +120,20 @@ export function useAudioAnalyzer(options?: {
       source.connect(gain)
       gain.connect(ctx.destination)
 
-      const splitter = ctx.createChannelSplitter(2)
-      source.connect(splitter)
-      splitter.connect(analyserL, 0)
-      splitter.connect(analyserR, 1)
+      let analyserL: AnalyserNode | null = null
+      let analyserR: AnalyserNode | null = null
+      if (resolveEnableStereo()) {
+        analyserL = ctx.createAnalyser()
+        analyserL.fftSize = fftSize
+        analyserL.smoothingTimeConstant = 0.8
+        analyserR = ctx.createAnalyser()
+        analyserR.fftSize = fftSize
+        analyserR.smoothingTimeConstant = 0.8
+        const splitter = ctx.createChannelSplitter(2)
+        source.connect(splitter)
+        splitter.connect(analyserL, 0)
+        splitter.connect(analyserR, 1)
+      }
 
       audioContextRef.current = ctx
       analyserRef.current = analyserNode
@@ -131,10 +144,10 @@ export function useAudioAnalyzer(options?: {
 
       frequencyDataRef.current = new Uint8Array(analyserNode.frequencyBinCount)
       waveformDataRef.current = new Uint8Array(analyserNode.fftSize)
-      waveformDataLRef.current = new Uint8Array(analyserL.fftSize)
-      waveformDataRRef.current = new Uint8Array(analyserR.fftSize)
+      waveformDataLRef.current = new Uint8Array(analyserNode.fftSize)
+      waveformDataRRef.current = new Uint8Array(analyserNode.fftSize)
     },
-    [fftSize, playbackMuted, playbackVolume],
+    [fftSize, playbackMuted, playbackVolume, resolveEnableStereo],
   )
 
   const ensureContextRunning = useCallback(async () => {

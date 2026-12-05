@@ -32,6 +32,10 @@ import { cloneVisualizerSettings } from '@/utils/settingsClone'
 import { useVisualizerSettings } from '@/lib/hooks/useVisualizerSettings'
 import { useAudioAnalyzer } from '@/lib/hooks/useAudioAnalyzer'
 import { useAudioReactive } from '@/lib/hooks/useAudioReactive'
+import {
+  projectLayersNeedReactive,
+  projectLayersNeedStereo,
+} from '@/layers/registry'
 import { useVisualizationExport, type ExportStatus } from '@/lib/hooks/useVisualizationExport'
 import type { VideoExportOptions } from '@/types/export'
 import { useFullscreenPreview } from '@/lib/hooks/useFullscreenPreview'
@@ -132,10 +136,14 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       ...settingsProp,
     })
 
-    const analyzer = useAudioAnalyzer({ smoothing: () => settings.smoothing })
+    const analyzer = useAudioAnalyzer({
+      smoothing: () => settings.smoothing,
+      enableStereo: () => projectLayersNeedStereo(settings.layers ?? []),
+    })
     const audioReactive = useAudioReactive({
       smoothing: () => settings.smoothing,
-      essentiaEnabled: () => settings.essentiaEnabled,
+      essentiaEnabled: () =>
+        settings.essentiaEnabled && projectLayersNeedReactive(settings.layers ?? []),
       essentiaAnalysisHz: () => settings.essentiaAnalysisHz,
       kickSensitivity: () => settings.kickSensitivity,
       kickFrequencyHz: () => settings.kickFrequencyHz,
