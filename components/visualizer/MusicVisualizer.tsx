@@ -420,6 +420,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
             ctx.sampleRate,
             node.fftSize,
             a.waveformData,
+            a.waveformDataL,
+            a.waveformDataR,
           )
           if (!useWebGL) {
             const frame: AnalyserFrame = {
@@ -441,6 +443,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           ctx.sampleRate,
           node.fftSize,
           a.waveformData,
+          a.waveformDataL,
+          a.waveformDataR,
         )
       },
       [useWebGL],

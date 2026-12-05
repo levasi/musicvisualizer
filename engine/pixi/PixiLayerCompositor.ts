@@ -1,5 +1,5 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer, WaveformLayer } from '~/types/layers'
+import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, SnowLayer, ShaderLayer, ShapeLayer, StereoTraceLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer, WaveformLayer } from '~/types/layers'
 import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey, videoLayerFit } from '~/types/layers'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import type { ShaderPreset } from '~/types/shaderPreset'
@@ -34,6 +34,9 @@ import { PixiCircularSpectrum } from '~/engine/pixi/PixiCircularSpectrum'
 import { PixiObject3DRenderer } from '@/layers/object3d/Renderer'
 import { PixiShaderLayerRenderer } from '@/layers/shader/Renderer'
 import { PixiWaveformRenderer } from '@/layers/waveform/Renderer'
+import { PixiStereoTraceRenderer } from '@/layers/stereoTrace/Renderer'
+import { PixiSnowRenderer } from '@/layers/snow/Renderer'
+import { clampSnowParam } from '@/layers/snow/model'
 import { asObject3DLayer, isObject3DLike, pixelView } from '~/engine/pixi/pixiLayerHelpers'
 import {
   createImageLayerFilterBundle,
@@ -77,10 +80,14 @@ export class PixiLayerCompositor {
   private lastCtx: PixiCompositorContext | null = null
   private spectrum: SpectrumDriveSnapshot | null = null
   private waveformData: Uint8Array | null = null
+  private waveformDataL: Uint8Array | null = null
+  private waveformDataR: Uint8Array | null = null
   private readonly bandHitStore = new SpectrumBandHitTrackerStore()
   private readonly legacyCircularSpectrum: PixiCircularSpectrum
   private readonly circularBarsLayers = new Map<string, PixiCircularSpectrum>()
   private readonly waveformLayers = new Map<string, PixiWaveformRenderer>()
+  private readonly stereoTraceLayers = new Map<string, PixiStereoTraceRenderer>()
+  private readonly snowLayers = new Map<string, PixiSnowRenderer>()
   private readonly object3dLayers = new Map<string, PixiObject3DRenderer>()
   private readonly shaderLayers = new Map<string, PixiShaderLayerRenderer>()
   private shaderPresets = new Map<string, ShaderPreset>()
@@ -129,6 +136,22 @@ export class PixiLayerCompositor {
         const waveform = this.waveformLayers.get(layerId)
         if (waveform) {
           const bounds = waveform.getBoundsRect()
+          return {
+            x: bounds.x + bounds.width / 2,
+            y: bounds.y + bounds.height / 2,
+          }
+        }
+        const stereoTrace = this.stereoTraceLayers.get(layerId)
+        if (stereoTrace) {
+          const bounds = stereoTrace.getBoundsRect()
+          return {
+            x: bounds.x + bounds.width / 2,
+            y: bounds.y + bounds.height / 2,
+          }
+        }
+        const snowLayer = this.snowLayers.get(layerId)
+        if (snowLayer) {
+          const bounds = snowLayer.getBoundsRect()
           return {
             x: bounds.x + bounds.width / 2,
             y: bounds.y + bounds.height / 2,
@@ -197,6 +220,20 @@ export class PixiLayerCompositor {
       return bounds
     }
 
+    const stereoTrace = this.stereoTraceLayers.get(layerId)
+    if (stereoTrace) {
+      const bounds = stereoTrace.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) return null
+      return bounds
+    }
+
+    const snowLayer = this.snowLayers.get(layerId)
+    if (snowLayer) {
+      const bounds = snowLayer.getBoundsRect()
+      if (bounds.width <= 0 || bounds.height <= 0) return null
+      return bounds
+    }
+
     const text3d = this.object3dLayers.get(layerId)
     if (text3d) {
       const bounds = text3d.getBoundsRect()
@@ -240,6 +277,12 @@ export class PixiLayerCompositor {
     for (const [layerId, renderer] of this.waveformLayers) {
       this.applyWaveformInteractivity(layerId, renderer)
     }
+    for (const [layerId, renderer] of this.stereoTraceLayers) {
+      this.applyStereoTraceInteractivity(layerId, renderer)
+    }
+    for (const [layerId, renderer] of this.snowLayers) {
+      this.applySnowInteractivity(layerId, renderer)
+    }
     for (const [layerId, renderer] of this.object3dLayers) {
       this.applyText3DInteractivity(layerId, renderer)
     }
@@ -272,6 +315,12 @@ export class PixiLayerCompositor {
     }
     for (const [layerId, renderer] of this.waveformLayers) {
       this.applyWaveformInteractivity(layerId, renderer)
+    }
+    for (const [layerId, renderer] of this.stereoTraceLayers) {
+      this.applyStereoTraceInteractivity(layerId, renderer)
+    }
+    for (const [layerId, renderer] of this.snowLayers) {
+      this.applySnowInteractivity(layerId, renderer)
     }
     for (const [layerId, renderer] of this.object3dLayers) {
       this.applyText3DInteractivity(layerId, renderer)
@@ -307,6 +356,12 @@ export class PixiLayerCompositor {
       for (const renderer of this.waveformLayers.values()) {
         if (renderer.containsTarget(current)) return true
       }
+      for (const renderer of this.stereoTraceLayers.values()) {
+        if (renderer.containsTarget(current)) return true
+      }
+      for (const renderer of this.snowLayers.values()) {
+        if (renderer.containsTarget(current)) return true
+      }
       for (const renderer of this.object3dLayers.values()) {
         if (renderer.containsTarget(current)) return true
       }
@@ -333,6 +388,8 @@ export class PixiLayerCompositor {
       || layer.type === 'video'
       || layer.type === 'circularBars'
       || layer.type === 'waveform'
+      || layer.type === 'stereoTrace'
+      || layer.type === 'snow'
       || layer.type === 'color'
       || layer.type === 'shape'
       || layer.type === 'text3d'
@@ -350,6 +407,11 @@ export class PixiLayerCompositor {
 
   setWaveformData(data: Uint8Array | null) {
     this.waveformData = data
+  }
+
+  setStereoWaveformData(left: Uint8Array | null, right: Uint8Array | null) {
+    this.waveformDataL = left
+    this.waveformDataR = right
   }
 
   syncLayers(layers: VisualizerLayer[], ctx: PixiCompositorContext) {
@@ -483,6 +545,26 @@ export class PixiLayerCompositor {
     })
   }
 
+  private applyStereoTraceInteractivity(layerId: string, renderer: PixiStereoTraceRenderer) {
+    if (!this.layerSelectionEnabled) {
+      renderer.setPointerDownHandler(null)
+      return
+    }
+    renderer.setPointerDownHandler((event) => {
+      this.onSelectableLayerPointerDown(layerId, event)
+    })
+  }
+
+  private applySnowInteractivity(layerId: string, renderer: PixiSnowRenderer) {
+    if (!this.layerSelectionEnabled) {
+      renderer.setPointerDownHandler(null)
+      return
+    }
+    renderer.setPointerDownHandler((event) => {
+      this.onSelectableLayerPointerDown(layerId, event)
+    })
+  }
+
   private applyText3DInteractivity(layerId: string, renderer: PixiObject3DRenderer) {
     const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
@@ -542,6 +624,8 @@ export class PixiLayerCompositor {
     if (layer.type === 'specific') return false
     if (layer.type === 'circularBars') return true
     if (layer.type === 'waveform') return true
+    if (layer.type === 'stereoTrace') return true
+    if (layer.type === 'snow') return true
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'video') return !!(layer as VideoLayer).videoUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
@@ -662,7 +746,12 @@ export class PixiLayerCompositor {
     let stackIndex = 0
 
     for (const layer of layers) {
-      if (layer.type === 'circularBars' || layer.type === 'waveform') {
+      if (
+        layer.type === 'circularBars'
+        || layer.type === 'waveform'
+        || layer.type === 'stereoTrace'
+        || layer.type === 'snow'
+      ) {
         if (layer.visible) stackIndex += 1
         continue
       }
@@ -743,6 +832,8 @@ export class PixiLayerCompositor {
 
     this.reconcileCircularBarsLayers(layers)
     this.reconcileWaveformLayers(layers)
+    this.reconcileStereoTraceLayers(layers)
+    this.reconcileSnowLayers(layers)
     this.reconcileText3DLayers(layers)
     this.reconcileShaderLayers(layers)
   }
@@ -764,6 +855,48 @@ export class PixiLayerCompositor {
       if (!wanted.has(id)) {
         this.waveformLayers.get(id)?.dispose()
         this.waveformLayers.delete(id)
+      }
+    }
+  }
+
+  private reconcileStereoTraceLayers(layers: VisualizerLayer[]) {
+    const wanted = new Set<string>()
+    for (const layer of layers) {
+      if (layer.type !== 'stereoTrace' || !layer.visible) continue
+      wanted.add(layer.id)
+      if (!this.stereoTraceLayers.has(layer.id)) {
+        const renderer = new PixiStereoTraceRenderer(this.root)
+        this.stereoTraceLayers.set(layer.id, renderer)
+        if (this.layerSelectionEnabled) {
+          this.applyStereoTraceInteractivity(layer.id, renderer)
+        }
+      }
+    }
+    for (const id of [...this.stereoTraceLayers.keys()]) {
+      if (!wanted.has(id)) {
+        this.stereoTraceLayers.get(id)?.dispose()
+        this.stereoTraceLayers.delete(id)
+      }
+    }
+  }
+
+  private reconcileSnowLayers(layers: VisualizerLayer[]) {
+    const wanted = new Set<string>()
+    for (const layer of layers) {
+      if (layer.type !== 'snow' || !layer.visible) continue
+      wanted.add(layer.id)
+      if (!this.snowLayers.has(layer.id)) {
+        const renderer = new PixiSnowRenderer(this.root)
+        this.snowLayers.set(layer.id, renderer)
+        if (this.layerSelectionEnabled) {
+          this.applySnowInteractivity(layer.id, renderer)
+        }
+      }
+    }
+    for (const id of [...this.snowLayers.keys()]) {
+      if (!wanted.has(id)) {
+        this.snowLayers.get(id)?.dispose()
+        this.snowLayers.delete(id)
       }
     }
   }
@@ -1600,7 +1733,7 @@ export class PixiLayerCompositor {
       renderer.update(
         wave,
         size,
-        this.waveformData,
+        this.spectrum?.data ?? null,
         elapsed,
         {
           offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
@@ -1612,10 +1745,135 @@ export class PixiLayerCompositor {
           opacity: Math.min(1, wave.opacity + deltas.opacityAdd),
           zIndex: this.stackIndexForLayer(layers, wave.id),
         },
+        this.spectrum
+          ? { sampleRate: this.spectrum.sampleRate, fftSize: this.spectrum.fftSize }
+          : null,
+        settings.sensitivity,
       )
 
       if (this.layerSelectionEnabled) {
         this.applyWaveformInteractivity(wave.id, renderer)
+      }
+    }
+  }
+
+  private updateStereoTraceLayers(ctx: PixiCompositorContext) {
+    const { settings, audio, elapsed, size } = ctx
+    const layers = settings.layers ?? []
+    const mix = settings.intensity * audio.intensity
+    const view = pixelView(size)
+    const left = this.waveformDataL ?? this.waveformData
+    const right = this.waveformDataR ?? this.waveformDataL ?? this.waveformData
+
+    for (const layer of layers) {
+      if (layer.type !== 'stereoTrace' || !layer.visible) continue
+      const trace = layer as StereoTraceLayer
+      const renderer = this.stereoTraceLayers.get(trace.id)
+      if (!renderer) continue
+
+      const deltas = computeLayerModulationDeltas(
+        trace,
+        audio,
+        elapsed,
+        mix,
+        view.width,
+        view.height,
+        settings.frequencyBands ?? [],
+        this.bandHitStore,
+      )
+
+      const preview = this.layerSelectionEnabled
+        ? this.textTransform.getDragPreview(trace.id)
+        : null
+      const effectiveOffsetX = preview?.offsetX ?? trace.offsetX
+      const effectiveOffsetY = preview?.offsetY ?? trace.offsetY
+      const effectiveScale = preview?.scale ?? trace.scale
+      const effectiveScaleX = preview?.scaleX ?? trace.scaleX ?? 1
+      const effectiveScaleY = preview?.scaleY ?? trace.scaleY ?? 1
+
+      const halfW = Math.max(1, view.width * 0.5)
+      const halfH = Math.max(1, view.height * 0.5)
+
+      renderer.update(
+        trace,
+        size,
+        left,
+        right,
+        elapsed,
+        {
+          offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
+          offsetY: -effectiveOffsetY + deltas.offsetYAdd / halfH,
+          scale: effectiveScale * deltas.scaleMul,
+          scaleX: effectiveScaleX,
+          scaleY: effectiveScaleY,
+          rotation: trace.rotation + deltas.rotationAddDeg,
+          opacity: Math.min(1, trace.opacity + deltas.opacityAdd),
+          zIndex: this.stackIndexForLayer(layers, trace.id),
+        },
+      )
+
+      if (this.layerSelectionEnabled) {
+        this.applyStereoTraceInteractivity(trace.id, renderer)
+      }
+    }
+  }
+
+  private updateSnowLayers(ctx: PixiCompositorContext) {
+    const { settings, audio, elapsed, size } = ctx
+    const layers = settings.layers ?? []
+    const mix = settings.intensity * audio.intensity
+    const view = pixelView(size)
+
+    for (const layer of layers) {
+      if (layer.type !== 'snow' || !layer.visible) continue
+      const snow = layer as SnowLayer
+      const renderer = this.snowLayers.get(snow.id)
+      if (!renderer) continue
+
+      const deltas = computeLayerModulationDeltas(
+        snow,
+        audio,
+        elapsed,
+        mix,
+        view.width,
+        view.height,
+        settings.frequencyBands ?? [],
+        this.bandHitStore,
+      )
+
+      const preview = this.layerSelectionEnabled
+        ? this.textTransform.getDragPreview(snow.id)
+        : null
+      const effectiveOffsetX = preview?.offsetX ?? snow.offsetX
+      const effectiveOffsetY = preview?.offsetY ?? snow.offsetY
+      const effectiveScale = preview?.scale ?? snow.scale
+      const effectiveScaleX = preview?.scaleX ?? snow.scaleX ?? 1
+      const effectiveScaleY = preview?.scaleY ?? snow.scaleY ?? 1
+
+      const halfW = Math.max(1, view.width * 0.5)
+      const halfH = Math.max(1, view.height * 0.5)
+
+      renderer.update(
+        snow,
+        size,
+        elapsed,
+        {
+          offsetX: effectiveOffsetX + deltas.offsetXAdd / halfW,
+          offsetY: -effectiveOffsetY + deltas.offsetYAdd / halfH,
+          scale: effectiveScale * deltas.scaleMul,
+          scaleX: effectiveScaleX,
+          scaleY: effectiveScaleY,
+          rotation: snow.rotation + deltas.rotationAddDeg,
+          opacity: Math.min(1, snow.opacity + deltas.opacityAdd),
+          zIndex: this.stackIndexForLayer(layers, snow.id),
+          density: clampSnowParam('density', snow.density),
+          size: clampSnowParam('size', snow.size),
+          speed: clampSnowParam('speed', snow.speed),
+        },
+      )
+
+      if (this.layerSelectionEnabled) {
+        this.applySnowInteractivity(snow.id, renderer)
       }
     }
   }
@@ -1788,6 +2046,8 @@ export class PixiLayerCompositor {
     this.applyLayerModulations(ctx)
     this.updateCircularBarsLayers(ctx, dt)
     this.updateWaveformLayers(ctx)
+    this.updateStereoTraceLayers(ctx)
+    this.updateSnowLayers(ctx)
     this.updateText3DLayers(ctx)
     this.updateShaderLayers(ctx)
     try {
@@ -1837,6 +2097,12 @@ export class PixiLayerCompositor {
         }
         if (l.type === 'waveform') {
           return `${l.id}:waveform:${l.visible}`
+        }
+        if (l.type === 'stereoTrace') {
+          return `${l.id}:stereoTrace:${l.visible}`
+        }
+        if (l.type === 'snow') {
+          return `${l.id}:snow:${l.visible}`
         }
         if (l.type === 'color') {
           return `${l.id}:color:${l.visible}`
@@ -1913,6 +2179,14 @@ export class PixiLayerCompositor {
       entry.dispose()
     }
     this.waveformLayers.clear()
+    for (const entry of this.stereoTraceLayers.values()) {
+      entry.dispose()
+    }
+    this.stereoTraceLayers.clear()
+    for (const entry of this.snowLayers.values()) {
+      entry.dispose()
+    }
+    this.snowLayers.clear()
     for (const entry of this.object3dLayers.values()) {
       entry.dispose()
     }

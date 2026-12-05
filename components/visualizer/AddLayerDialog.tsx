@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import {
+  Activity,
   AudioWaveform,
   Box,
   Circle,
@@ -15,6 +16,7 @@ import {
   Palette,
   Search,
   Shapes,
+  Snowflake,
   Square,
   Star,
   Timer,
@@ -48,10 +50,12 @@ interface AddLayerDialogProps {
   onSelectTimer: () => void
   onSelectCircularBars: () => void
   onSelectWaveform: () => void
+  onSelectStereoTrace: () => void
   onSelectColor: () => void
   onSelectShape: (shape: ShapeKind) => void
   onSelectText3D: () => void
   onSelectShader: () => void
+  onSelectSnow: () => void
 }
 
 interface LayerOption {
@@ -148,10 +152,12 @@ export function AddLayerDialog({
   onSelectTimer,
   onSelectCircularBars,
   onSelectWaveform,
+  onSelectStereoTrace,
   onSelectColor,
   onSelectShape,
   onSelectText3D,
   onSelectShader,
+  onSelectSnow,
 }: AddLayerDialogProps) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<LayerCategoryId>('all')
@@ -255,6 +261,16 @@ export function AddLayerDialog({
         onSelect: onSelectWaveform,
       },
       {
+        id: 'stereoTrace',
+        category: 'spectrum',
+        label: LAYER_TYPE_LABELS.stereoTrace,
+        description: 'Stereo XY scope — left × right as a luminous curve',
+        keywords: ['lissajous', 'stereo', 'scope', 'xy', 'phase', 'oscilloscope'],
+        icon: Activity,
+        appButton: 'add-layer-stereo-trace',
+        onSelect: onSelectStereoTrace,
+      },
+      {
         id: 'shader',
         category: 'effects',
         label: LAYER_TYPE_LABELS.shader,
@@ -264,14 +280,34 @@ export function AddLayerDialog({
         appButton: 'add-layer-shader',
         onSelect: onSelectShader,
       },
+      {
+        id: 'snow',
+        category: 'effects',
+        label: LAYER_TYPE_LABELS.snow,
+        description: 'Soft snowfall overlay for the canvas',
+        keywords: [
+          'snow',
+          'snowflake',
+          'winter',
+          'weather',
+          'atmosphere',
+          'overlay',
+          'particles',
+        ],
+        icon: Snowflake,
+        appButton: 'add-layer-snow',
+        onSelect: onSelectSnow,
+      },
     ],
     [
       onSelectCircularBars,
       onSelectWaveform,
+      onSelectStereoTrace,
       onSelectColor,
       onSelectShape,
       onSelectImage,
       onSelectShader,
+      onSelectSnow,
       onSelectText,
       onSelectText3D,
       onSelectTimer,

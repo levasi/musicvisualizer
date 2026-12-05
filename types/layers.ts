@@ -1,6 +1,7 @@
 import type { SpecificLayer } from '@/layers/specific/model'
 import { CIRCULAR_BARS_LAYER_LABEL } from '@/layers/circularBars/model'
 import { WAVEFORM_LAYER_LABEL } from '@/layers/waveform/model'
+import { STEREO_TRACE_LAYER_LABEL } from '@/layers/stereoTrace/model'
 import { IMAGE_LAYER_LABEL, type ImageLayer } from '@/layers/image/model'
 import { VIDEO_LAYER_LABEL, type VideoLayer } from '@/layers/video/model'
 import { TEXT_LAYER_LABEL, type TextLayer } from '@/layers/text/model'
@@ -10,8 +11,10 @@ import { SHAPE_LAYER_LABEL, type ShapeLayer } from '@/layers/shape/model'
 import { TEXT3D_LAYER_LABEL, type Text3DLayer } from '@/layers/text3d/model'
 import { OBJECT3D_LAYER_LABEL, type Object3DLayer } from '@/layers/object3d/model'
 import { SHADER_LAYER_LABEL, type ShaderLayer } from '@/layers/shader/model'
+import { SNOW_LAYER_LABEL } from '@/layers/snow/model'
 import type { CircularBarsLayer } from '@/layers/circularBars/model'
 import type { WaveformLayer } from '@/layers/waveform/model'
+import type { StereoTraceLayer } from '@/layers/stereoTrace/model'
 import type { LayerType } from '@/layers/shared/base'
 
 export type { SpecificLayer } from '@/layers/specific/model'
@@ -84,6 +87,18 @@ export {
   type WaveformParamRangeKey,
   type WaveformStyle,
 } from '@/layers/waveform/model'
+
+export {
+  STEREO_TRACE_LAYER_DEFAULTS,
+  STEREO_TRACE_PARAM_RANGES,
+  clampStereoTraceParam,
+  createStereoTraceLayer,
+  isStereoTraceAtFactoryDefaults,
+  resetStereoTraceToFactory,
+  stereoTraceLayersMatch,
+  type StereoTraceLayer,
+  type StereoTraceParamRangeKey,
+} from '@/layers/stereoTrace/model'
 
 export {
   IMAGE_LAYER_DEFAULTS,
@@ -187,6 +202,17 @@ export {
   type ShaderLayer,
 } from '@/layers/shader/model'
 
+export {
+  SNOW_LAYER_DEFAULTS,
+  SNOW_LAYER_PARAM_KEYS,
+  createSnowLayer,
+  isSnowAtFactoryDefaults,
+  snowLayersMatch,
+  resetSnowToFactory,
+  type SnowLayer,
+} from '@/layers/snow/model'
+import type { SnowLayer } from '@/layers/snow/model'
+
 export type VisualizerLayer =
   | ImageLayer
   | VideoLayer
@@ -195,11 +221,13 @@ export type VisualizerLayer =
   | SpecificLayer
   | CircularBarsLayer
   | WaveformLayer
+  | StereoTraceLayer
   | ColorLayer
   | ShapeLayer
   | Text3DLayer
   | Object3DLayer
   | ShaderLayer
+  | SnowLayer
 
 export type TextLikeLayer = TextLayer | TimerLayer
 
@@ -211,9 +239,11 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   specific: 'Effect',
   circularBars: CIRCULAR_BARS_LAYER_LABEL,
   waveform: WAVEFORM_LAYER_LABEL,
+  stereoTrace: STEREO_TRACE_LAYER_LABEL,
   color: COLOR_LAYER_LABEL,
   shape: SHAPE_LAYER_LABEL,
   text3d: TEXT3D_LAYER_LABEL,
   object3d: OBJECT3D_LAYER_LABEL,
   shader: SHADER_LAYER_LABEL,
+  snow: SNOW_LAYER_LABEL,
 }

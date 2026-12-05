@@ -32,6 +32,8 @@ export function useAudioAnalyzer(options?: {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
+  const analyserLRef = useRef<AnalyserNode | null>(null)
+  const analyserRRef = useRef<AnalyserNode | null>(null)
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null)
   const gainNodeRef = useRef<GainNode | null>(null)
 
@@ -42,6 +44,8 @@ export function useAudioAnalyzer(options?: {
 
   const frequencyDataRef = useRef(new Uint8Array(fftSize / 2))
   const waveformDataRef = useRef(new Uint8Array(fftSize))
+  const waveformDataLRef = useRef(new Uint8Array(fftSize))
+  const waveformDataRRef = useRef(new Uint8Array(fftSize))
   const floatWaveformDataRef = useRef(new Float32Array(fftSize))
   const bandsRef = useRef<FrequencyBands>({ volume: 0, bass: 0, mids: 0, treble: 0 })
   const smoothedBandsRef = useRef<FrequencyBands>({ volume: 0, bass: 0, mids: 0, treble: 0 })
@@ -98,6 +102,13 @@ export function useAudioAnalyzer(options?: {
       analyserNode.fftSize = fftSize
       analyserNode.smoothingTimeConstant = 0.8
 
+      const analyserL = ctx.createAnalyser()
+      analyserL.fftSize = fftSize
+      analyserL.smoothingTimeConstant = 0.8
+      const analyserR = ctx.createAnalyser()
+      analyserR.fftSize = fftSize
+      analyserR.smoothingTimeConstant = 0.8
+
       const gain = ctx.createGain()
       gain.gain.value = playbackMuted ? 0 : playbackVolume
 
@@ -106,13 +117,22 @@ export function useAudioAnalyzer(options?: {
       source.connect(gain)
       gain.connect(ctx.destination)
 
+      const splitter = ctx.createChannelSplitter(2)
+      source.connect(splitter)
+      splitter.connect(analyserL, 0)
+      splitter.connect(analyserR, 1)
+
       audioContextRef.current = ctx
       analyserRef.current = analyserNode
+      analyserLRef.current = analyserL
+      analyserRRef.current = analyserR
       gainNodeRef.current = gain
       sourceNodeRef.current = source
 
       frequencyDataRef.current = new Uint8Array(analyserNode.frequencyBinCount)
       waveformDataRef.current = new Uint8Array(analyserNode.fftSize)
+      waveformDataLRef.current = new Uint8Array(analyserL.fftSize)
+      waveformDataRRef.current = new Uint8Array(analyserR.fftSize)
     },
     [fftSize, playbackMuted, playbackVolume],
   )
@@ -142,6 +162,25 @@ export function useAudioAnalyzer(options?: {
         floatWaveformDataRef.current = new Float32Array(node.fftSize)
       }
       node.getFloatTimeDomainData(floatWaveformDataRef.current)
+
+      const leftNode = analyserLRef.current
+      const rightNode = analyserRRef.current
+      if (leftNode) {
+        if (waveformDataLRef.current.length !== leftNode.fftSize) {
+          waveformDataLRef.current = new Uint8Array(leftNode.fftSize)
+        }
+        leftNode.getByteTimeDomainData(waveformDataLRef.current)
+      } else {
+        waveformDataLRef.current.set(wave)
+      }
+      if (rightNode) {
+        if (waveformDataRRef.current.length !== rightNode.fftSize) {
+          waveformDataRRef.current = new Uint8Array(rightNode.fftSize)
+        }
+        rightNode.getByteTimeDomainData(waveformDataRRef.current)
+      } else {
+        waveformDataRRef.current.set(waveformDataLRef.current)
+      }
 
       const raw = extractFrequencyBands(freq, ctx.sampleRate, node.fftSize, sensitivity)
       bandsRef.current = raw
@@ -546,6 +585,8 @@ export function useAudioAnalyzer(options?: {
     audioContextRef.current?.close().catch(() => {})
     audioContextRef.current = null
     analyserRef.current = null
+    analyserLRef.current = null
+    analyserRRef.current = null
     sourceNodeRef.current = null
     gainNodeRef.current = null
   }, [pause])
@@ -563,6 +604,12 @@ export function useAudioAnalyzer(options?: {
     },
     get waveformData() {
       return waveformDataRef.current
+    },
+    get waveformDataL() {
+      return waveformDataLRef.current
+    },
+    get waveformDataR() {
+      return waveformDataRRef.current
     },
     get floatWaveformData() {
       return floatWaveformDataRef.current

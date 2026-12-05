@@ -11,11 +11,15 @@ import {
   createTimerLayer,
   createCircularBarsLayer,
   createWaveformLayer,
+  createStereoTraceLayer,
+  createSnowLayer,
   createColorLayer,
   createShapeLayer,
   createShaderLayer,
   resetCircularBarsToFactory,
   resetWaveformToFactory,
+  resetStereoTraceToFactory,
+  resetSnowToFactory,
   resetImageToFactory,
   resetVideoToFactory,
   resetTextToFactory,
@@ -47,6 +51,8 @@ import {
   type TimerLayer,
   type CircularBarsLayer,
   type WaveformLayer,
+  type StereoTraceLayer,
+  type SnowLayer,
   type ColorLayer,
   type ShapeKind,
   type ShapeLayer,
@@ -91,6 +97,8 @@ import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
 import { SpecificLayerSettings } from '@/layers/specific/Settings'
 import { CircularBarsLayerSettings } from '@/layers/circularBars/Settings'
 import { WaveformLayerSettings } from '@/layers/waveform/Settings'
+import { StereoTraceLayerSettings } from '@/layers/stereoTrace/Settings'
+import { SnowLayerSettings } from '@/layers/snow/Settings'
 import { ColorLayerSettings } from '@/layers/color/Settings'
 import { ShapeLayerSettings } from '@/layers/shape/Settings'
 import { Object3DLayerSettings } from '@/layers/object3d/Settings'
@@ -132,6 +140,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
+  Activity,
   AudioWaveform,
   CircleDot,
   Box,
@@ -140,6 +149,7 @@ import {
   GripVertical,
   MoreVertical,
   Shapes,
+  Snowflake,
   Trash2,
   Lock,
   LockOpen,
@@ -218,6 +228,14 @@ function asWaveform(layer: VisualizerLayer): WaveformLayer {
   return layer as WaveformLayer
 }
 
+function asStereoTrace(layer: VisualizerLayer): StereoTraceLayer {
+  return layer as StereoTraceLayer
+}
+
+function asSnow(layer: VisualizerLayer): SnowLayer {
+  return layer as SnowLayer
+}
+
 function asColor(layer: VisualizerLayer): ColorLayer {
   return layer as ColorLayer
 }
@@ -251,6 +269,8 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'specific') return true
   if (layer.type === 'circularBars') return true
   if (layer.type === 'waveform') return true
+  if (layer.type === 'stereoTrace') return true
+  if (layer.type === 'snow') return true
   if (layer.type === 'color') return true
   if (layer.type === 'shape') return true
   if (layer.type === 'text3d') return !!asText3D(layer).text.trim()
@@ -785,6 +805,26 @@ function LayersPanelInner({
         })
         return
       }
+      if (layer.type === 'stereoTrace') {
+        const reset = resetStereoTraceToFactory(asStereoTrace(layer))
+        patchLayer(layer.id, {
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          paramModulations: resetLayerParamModulations(layer),
+        })
+        return
+      }
+      if (layer.type === 'snow') {
+        const reset = resetSnowToFactory(asSnow(layer))
+        patchLayer(layer.id, {
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          paramModulations: resetLayerParamModulations(layer),
+        })
+        return
+      }
       if (layer.type === 'color') {
         const reset = resetColorToFactory(asColor(layer))
         patchLayer(layer.id, {
@@ -934,6 +974,30 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertStereoTraceLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createStereoTraceLayer({
+        name: clampLayerName(`Stereo ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
+  const insertSnowLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createSnowLayer({
+        name: clampLayerName(`Snow ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const insertColorLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createColorLayer({
@@ -1015,6 +1079,16 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertWaveformLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertWaveformLayerAfter])
+
+  const handleAddStereoTraceLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertStereoTraceLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertStereoTraceLayerAfter])
+
+  const handleAddSnowLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertSnowLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertSnowLayerAfter])
 
   const handleAddColorLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
@@ -1221,6 +1295,8 @@ function LayersPanelInner({
         onSelectTimer={handleAddTimerLayer}
         onSelectCircularBars={handleAddCircularBarsLayer}
         onSelectWaveform={handleAddWaveformLayer}
+        onSelectStereoTrace={handleAddStereoTraceLayer}
+        onSelectSnow={handleAddSnowLayer}
         onSelectColor={handleAddColorLayer}
         onSelectShape={handleAddShapeLayer}
         onSelectText3D={handleAddText3DLayer}
@@ -1268,6 +1344,8 @@ function LayersPanelInner({
           const specific = layer.type === 'specific' ? asSpecific(layer) : null
           const circularBars = layer.type === 'circularBars' ? asCircularBars(layer) : null
           const waveform = layer.type === 'waveform' ? asWaveform(layer) : null
+          const stereoTrace = layer.type === 'stereoTrace' ? asStereoTrace(layer) : null
+          const snow = layer.type === 'snow' ? asSnow(layer) : null
           const color = layer.type === 'color' ? asColor(layer) : null
           const shape = layer.type === 'shape' ? asShape(layer) : null
           const text3d = layer.type === 'text3d' ? asText3D(layer) : null
@@ -1401,6 +1479,14 @@ function LayersPanelInner({
                     <span className="layer-accordion__thumb">
                       <AudioWaveform aria-hidden />
                     </span>
+                  ) : layer.type === 'stereoTrace' ? (
+                    <span className="layer-accordion__thumb">
+                      <Activity aria-hidden />
+                    </span>
+                  ) : layer.type === 'snow' ? (
+                    <span className="layer-accordion__thumb">
+                      <Snowflake aria-hidden />
+                    </span>
                   ) : layer.type === 'color' ? (
                     <span
                       className="layer-accordion__thumb"
@@ -1448,6 +1534,10 @@ function LayersPanelInner({
                                 ? 'Radial spectrum'
                                 : layer.type === 'waveform'
                                   ? 'Pulse ribbon'
+                                : layer.type === 'stereoTrace'
+                                  ? 'Stereo XY scope'
+                                : layer.type === 'snow'
+                                  ? 'Snowfall'
                                 : layer.type === 'color'
                                   ? 'Color fill'
                                   : layer.type === 'shape'
@@ -2898,6 +2988,52 @@ function LayersPanelInner({
                     baselineLayer={
                       layerBaseline?.type === 'waveform'
                         ? (layerBaseline as WaveformLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'stereoTrace' && stereoTrace && (
+                <div
+                  className={cn(
+                    'layer-accordion__body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <StereoTraceLayerSettings
+                    layer={stereoTrace}
+                    baselineLayer={
+                      layerBaseline?.type === 'stereoTrace'
+                        ? (layerBaseline as StereoTraceLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'snow' && snow && (
+                <div
+                  className={cn(
+                    'layer-accordion__body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <SnowLayerSettings
+                    layer={snow}
+                    baselineLayer={
+                      layerBaseline?.type === 'snow'
+                        ? (layerBaseline as SnowLayer)
                         : undefined
                     }
                     frequencyBands={frequencyBands}

@@ -7,7 +7,11 @@ import {
 } from '~/utils/audioAnalysis'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_EXPORT_FPS, durationInFrames } from '~/engine/export/exportDimensions'
-import { sampleOfflineAnalyserFrame, createOfflineAnalyserScratch } from '~/engine/export/offlineSpectrum'
+import {
+  sampleOfflineAnalyserFrame,
+  sampleOfflineWaveformBytes,
+  createOfflineAnalyserScratch,
+} from '~/engine/export/offlineSpectrum'
 import type { BakedAudioExport, BakedAudioFrame } from '~/engine/export/exportBakeCache'
 
 export interface AudioBakeOptions {
@@ -77,6 +81,8 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
   const fftSize = 2048
   const sampleRate = audioBuffer.sampleRate
   const channel = audioBuffer.getChannelData(0)
+  const channelR =
+    audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : channel
   const trimStartSec = Math.max(0, options.trimStartSec ?? 0)
   const trimEndSec = Math.min(
     audioBuffer.duration,
@@ -100,6 +106,7 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
 
   const prevWaveform = new Float32Array(fftSize)
   const scratch = createOfflineAnalyserScratch(fftSize)
+  const waveRScratch = new Uint8Array(fftSize)
   let smoothed = createEmptyReactive()
 
   const frames: BakedAudioFrame[] = new Array(totalFrames)
@@ -118,6 +125,7 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
       fftSize,
       scratch,
     )
+    sampleOfflineWaveformBytes(channelR, sampleRate, timeSec, fftSize, waveRScratch)
 
     if (prevWaveform.length !== waveformData.length) {
       prevWaveform.fill(0)
@@ -152,6 +160,8 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
       reactive,
       frequencyData: new Uint8Array(frequencyData),
       waveformData: new Uint8Array(waveformData),
+      waveformDataL: new Uint8Array(waveformData),
+      waveformDataR: new Uint8Array(waveRScratch),
     }
 
     if (onProgress && (frame === 0 || frame % 15 === 0 || frame === totalFrames - 1)) {

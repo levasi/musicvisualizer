@@ -5,6 +5,10 @@ export interface BakedAudioFrame {
   frequencyData: Uint8Array
   /** Time-domain samples for waveform layers (optional for older bake caches). */
   waveformData?: Uint8Array
+  /** Stereo left time-domain samples for Stereo Trace (falls back to waveformData). */
+  waveformDataL?: Uint8Array
+  /** Stereo right time-domain samples for Stereo Trace (falls back to waveformDataL). */
+  waveformDataR?: Uint8Array
 }
 
 export interface BakedAudioExport {

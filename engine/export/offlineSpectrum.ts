@@ -125,3 +125,25 @@ export function sampleOfflineAnalyserFrame(
     floatWaveform: buffers.floatWaveform,
   }
 }
+
+/**
+ * Time-domain byte waveform only (no FFT) — used for stereo L/R bake paths.
+ */
+export function sampleOfflineWaveformBytes(
+  channel: Float32Array,
+  sampleRate: number,
+  timeSec: number,
+  fftSize: number,
+  out: Uint8Array,
+): Uint8Array {
+  const half = fftSize / 2
+  const center = Math.floor(timeSec * sampleRate)
+  const start = Math.max(0, center - half)
+  const last = channel.length - 1
+  const n = Math.min(fftSize, out.length)
+  for (let i = 0; i < n; i++) {
+    const sample = channel[Math.min(start + i, last)] ?? 0
+    out[i] = Math.max(0, Math.min(255, Math.round((sample + 1) * 127.5)))
+  }
+  return out
+}

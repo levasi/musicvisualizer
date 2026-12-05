@@ -1,6 +1,7 @@
 import type { LayerType } from '@/layers/shared/base'
 import { CIRCULAR_BARS_LAYER_PARAM_KEYS } from '@/layers/circularBars/model'
 import { WAVEFORM_LAYER_PARAM_KEYS } from '@/layers/waveform/model'
+import { STEREO_TRACE_LAYER_PARAM_KEYS } from '@/layers/stereoTrace/model'
 import { IMAGE_LAYER_PARAM_KEYS } from '@/layers/image/model'
 import { VIDEO_LAYER_PARAM_KEYS } from '@/layers/video/model'
 import { TEXT_LAYER_PARAM_KEYS } from '@/layers/text/model'
@@ -11,10 +12,12 @@ import { SHAPE_LAYER_PARAM_KEYS } from '@/layers/shape/model'
 import { TEXT3D_LAYER_PARAM_KEYS } from '@/layers/text3d/model'
 import { OBJECT3D_LAYER_PARAM_KEYS } from '@/layers/object3d/model'
 import { SHADER_LAYER_PARAM_KEYS } from '@/layers/shader/model'
+import { SNOW_LAYER_PARAM_KEYS } from '@/layers/snow/model'
 
 export {
   CIRCULAR_BARS_LAYER_PARAM_KEYS,
   WAVEFORM_LAYER_PARAM_KEYS,
+  STEREO_TRACE_LAYER_PARAM_KEYS,
   IMAGE_LAYER_PARAM_KEYS,
   VIDEO_LAYER_PARAM_KEYS,
   TEXT_LAYER_PARAM_KEYS,
@@ -25,6 +28,7 @@ export {
   TEXT3D_LAYER_PARAM_KEYS,
   OBJECT3D_LAYER_PARAM_KEYS,
   SHADER_LAYER_PARAM_KEYS,
+  SNOW_LAYER_PARAM_KEYS,
 }
 
 /** Layer parameters that support audio / timeline modulation. */
@@ -183,11 +187,13 @@ export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   specific: SPECIFIC_LAYER_PARAM_KEYS,
   circularBars: CIRCULAR_BARS_LAYER_PARAM_KEYS,
   waveform: WAVEFORM_LAYER_PARAM_KEYS,
+  stereoTrace: STEREO_TRACE_LAYER_PARAM_KEYS,
   color: COLOR_LAYER_PARAM_KEYS,
   shape: SHAPE_LAYER_PARAM_KEYS,
   text3d: TEXT3D_LAYER_PARAM_KEYS,
   object3d: OBJECT3D_LAYER_PARAM_KEYS,
   shader: SHADER_LAYER_PARAM_KEYS,
+  snow: SNOW_LAYER_PARAM_KEYS,
 }
 
 export const DEFAULT_PARAM_AUDIO: LayerParamAudioBinding = {

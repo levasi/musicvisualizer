@@ -26,6 +26,8 @@ export interface RenderFrameAtTimeParams {
   audio: AudioReactiveState
   frequencyData: Uint8Array
   waveformData?: Uint8Array | null
+  waveformDataL?: Uint8Array | null
+  waveformDataR?: Uint8Array | null
   sampleRate: number
   fftSize: number
   dt?: number
@@ -244,6 +246,8 @@ export class PixiVisualEngine {
     sampleRate?: number,
     fftSize?: number,
     waveformData?: Uint8Array | null,
+    waveformDataL?: Uint8Array | null,
+    waveformDataR?: Uint8Array | null,
   ) {
     this.audio = audio
     this.frequencyData = frequencyData ?? null
@@ -256,6 +260,12 @@ export class PixiVisualEngine {
     )
     if (waveformData !== undefined) {
       this.compositor.setWaveformData(waveformData)
+    }
+    if (waveformDataL !== undefined || waveformDataR !== undefined) {
+      this.compositor.setStereoWaveformData(
+        waveformDataL ?? waveformData ?? null,
+        waveformDataR ?? waveformDataL ?? waveformData ?? null,
+      )
     }
     this.maybePaint()
   }
@@ -474,6 +484,8 @@ export class PixiVisualEngine {
       audio,
       frequencyData,
       waveformData = null,
+      waveformDataL = null,
+      waveformDataR = null,
       sampleRate,
       fftSize,
       dt = 1 / 60,
@@ -485,6 +497,10 @@ export class PixiVisualEngine {
     this.spectrumFftSize = fftSize
     this.compositor.setFrequencyData(frequencyData, sampleRate, fftSize)
     this.compositor.setWaveformData(waveformData)
+    this.compositor.setStereoWaveformData(
+      waveformDataL ?? waveformData,
+      waveformDataR ?? waveformDataL ?? waveformData,
+    )
 
     const size = this.getContainerSize()
     const scaledAudio = {

@@ -5,6 +5,8 @@ import {
   createTimerLayer,
   createCircularBarsLayer,
   createWaveformLayer,
+  createStereoTraceLayer,
+  createSnowLayer,
   createColorLayer,
   createShapeLayer,
   createText3DLayer,
@@ -17,6 +19,8 @@ import {
   type TimerLayer,
   type CircularBarsLayer,
   type WaveformLayer,
+  type StereoTraceLayer,
+  type SnowLayer,
   type ColorLayer,
   type ShapeLayer,
   type ShaderLayer,
@@ -120,6 +124,29 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
     return {
       ...createWaveformLayer(wave),
       id: wave.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'stereoTrace') {
+    const trace = layer as StereoTraceLayer
+    return {
+      ...createStereoTraceLayer(trace),
+      id: trace.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'snow' || (layer as { type?: string }).type === 'particles') {
+    const snow = layer as SnowLayer
+    return {
+      ...createSnowLayer({
+        ...snow,
+        // Migrate legacy Particles layers (any climate) into Snow.
+        type: 'snow',
+        name: snow.name === 'Dust' || snow.name.startsWith('Dust ')
+          ? snow.name.replace(/^Dust/, 'Snow')
+          : snow.name,
+      }),
+      id: snow.id,
       paramModulations,
     }
   }
@@ -247,6 +274,8 @@ export function mergeLayerTransformsForSave(
       && layer.type !== 'timer'
       && layer.type !== 'circularBars'
       && layer.type !== 'waveform'
+      && layer.type !== 'stereoTrace'
+      && layer.type !== 'snow'
       && layer.type !== 'color'
       && layer.type !== 'shape'
     ) {
@@ -261,6 +290,8 @@ export function mergeLayerTransformsForSave(
         && snap.type !== 'timer'
         && snap.type !== 'circularBars'
         && snap.type !== 'waveform'
+        && snap.type !== 'stereoTrace'
+        && snap.type !== 'snow'
         && snap.type !== 'color'
         && snap.type !== 'shape'
       )
@@ -268,8 +299,8 @@ export function mergeLayerTransformsForSave(
       return layer
     }
 
-    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | ColorLayer | ShapeLayer
-    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | ColorLayer | ShapeLayer
+    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | ColorLayer | ShapeLayer
+    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | ColorLayer | ShapeLayer
     const offsetX = fromSnapshot.offsetX ?? fromEditor.offsetX
     const offsetY = fromSnapshot.offsetY ?? fromEditor.offsetY
     const scale = fromSnapshot.scale ?? fromEditor.scale

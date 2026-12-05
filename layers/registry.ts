@@ -120,6 +120,26 @@ import {
   resetShaderToFactory,
   shaderLayersMatch,
 } from '@/layers/shader/model'
+import type { StereoTraceLayer } from '@/layers/stereoTrace/model'
+import {
+  STEREO_TRACE_LAYER_DEFAULTS,
+  STEREO_TRACE_LAYER_LABEL,
+  STEREO_TRACE_LAYER_PARAM_KEYS,
+  createStereoTraceLayer,
+  isStereoTraceAtFactoryDefaults,
+  resetStereoTraceToFactory,
+  stereoTraceLayersMatch,
+} from '@/layers/stereoTrace/model'
+import type { SnowLayer } from '@/layers/snow/model'
+import {
+  SNOW_LAYER_DEFAULTS,
+  SNOW_LAYER_LABEL,
+  SNOW_LAYER_PARAM_KEYS,
+  createSnowLayer,
+  isSnowAtFactoryDefaults,
+  snowLayersMatch,
+  resetSnowToFactory,
+} from '@/layers/snow/model'
 
 export type LayerDefinition<T extends LayerType = LayerType> = {
   type: T
@@ -300,8 +320,42 @@ const shaderDefinition = {
   mergeTransformsForSave: true,
 } satisfies LayerDefinition<'shader'>
 
+const stereoTraceDefinition = {
+  type: 'stereoTrace' as const,
+  label: STEREO_TRACE_LAYER_LABEL,
+  paramKeys: STEREO_TRACE_LAYER_PARAM_KEYS,
+  defaults: STEREO_TRACE_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createStereoTraceLayer(partial as Partial<StereoTraceLayer>),
+  isAtFactoryDefaults: (layer: { type: 'stereoTrace' }) =>
+    isStereoTraceAtFactoryDefaults(layer as StereoTraceLayer),
+  matchesBaseline: (layer: { type: 'stereoTrace' }, baseline: { type: 'stereoTrace' }) =>
+    stereoTraceLayersMatch(layer as StereoTraceLayer, baseline as StereoTraceLayer),
+  resetToFactory: (layer: { type: 'stereoTrace'; id: string }) =>
+    resetStereoTraceToFactory(layer as StereoTraceLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'stereoTrace'>
+
+const snowDefinition = {
+  type: 'snow' as const,
+  label: SNOW_LAYER_LABEL,
+  paramKeys: SNOW_LAYER_PARAM_KEYS,
+  defaults: SNOW_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createSnowLayer(partial as Partial<SnowLayer>),
+  isAtFactoryDefaults: (layer: { type: 'snow' }) =>
+    isSnowAtFactoryDefaults(layer as SnowLayer),
+  matchesBaseline: (layer: { type: 'snow' }, baseline: { type: 'snow' }) =>
+    snowLayersMatch(layer as SnowLayer, baseline as SnowLayer),
+  resetToFactory: (layer: { type: 'snow'; id: string }) =>
+    resetSnowToFactory(layer as SnowLayer),
+  mergeTransformsForSave: true,
+} satisfies LayerDefinition<'snow'>
+
 export const LAYER_DEFINITIONS = {
   waveform: waveformDefinition,
+  stereoTrace: stereoTraceDefinition,
+  snow: snowDefinition,
   circularBars: circularBarsDefinition,
   image: imageDefinition,
   video: videoDefinition,

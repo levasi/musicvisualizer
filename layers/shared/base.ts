@@ -8,11 +8,13 @@ export type LayerType =
   | 'specific'
   | 'circularBars'
   | 'waveform'
+  | 'stereoTrace'
   | 'color'
   | 'shape'
   | 'text3d'
   | 'object3d'
   | 'shader'
+  | 'snow'
 
 /** Live audio signals that can drive layer motion. */
 export type LayerAudioDrive =
