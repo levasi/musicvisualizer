@@ -1,22 +1,20 @@
-# Cinematic Visual Engine
+# Visual engine (current)
 
-GPU-accelerated music visualizer built on **Three.js**, **GLSL shaders**, and a modular post-processing pipeline.
+Studio preview and Remotion export share a **Pixi.js 8** compositor. Layer packages under `layers/<type>/` own model, settings, and draw code.
 
 ## Architecture
 
 ```
 Audio (Web Audio API)
     ↓
-useAudioAnalyzer + useAudioReactive
-    ↓  kick, bass, mids, treble, transients, beat pulse
-VisualEngine (render loop)
+useAudioAnalyzer (+ optional stereo L/R) + useAudioReactive (+ gated Essentia)
     ↓
-CinematicPresetScene (shader + particles + rings)
+MusicVisualizer → VisualizerPixi → PixiVisualEngine (rAF / headless)
     ↓
-EffectComposer
-    → RenderPass
-    → UnrealBloomPass
-    → Trail / Chromatic / Vignette / Grain
+PixiLayerCompositor
+    → sprite path (image / video / text / timer / color / shape / specific)
+    → customLayers via layers/renderRegistry (waveform / snow / stereoTrace)
+    → dedicated maps (circularBars / object3d / shader)
     ↓
 Canvas (export-ready preserveDrawingBuffer)
 ```
@@ -25,58 +23,19 @@ Canvas (export-ready preserveDrawingBuffer)
 
 | Path | Role |
 |------|------|
-| `engine/renderer/VisualEngine.ts` | Main orchestrator, rAF loop, resize |
-| `engine/renderer/PostProcessingPipeline.ts` | EffectComposer stack |
-| `engine/renderer/CameraController.ts` | Orbit, shake, zoom pulses |
-| `engine/renderer/PerformanceManager.ts` | Adaptive quality, tab visibility |
-| `engine/renderer/TimelineAutomation.ts` | Bar-based preset rotation |
-| `engine/shaders/` | GLSL image + post shaders |
-| `engine/materials/` | Audio-reactive ShaderMaterial |
-| `engine/effects/` | Particles, audio ring, starfield |
-| `engine/scenes/` | Preset configs + CinematicPresetScene |
-| `composables/useAudioReactive.ts` | Enhanced analysis API |
+| `engine/pixi/PixiVisualEngine.ts` | App lifecycle, ticker, resize, audio bus |
+| `engine/pixi/PixiLayerCompositor.ts` | Layer stack, selection, modulation |
+| `layers/registry.ts` | Type catalog, create/reset, `audioNeeds`, Add Layer catalog |
+| `layers/renderRegistry.ts` | `LayerRenderer` factories for custom types |
+| `layers/shared/contracts.ts` | `LayerRenderer`, audio-need helpers |
+| `layers/<type>/` | Per-type model + Settings + Renderer |
+| `engine/export/` | Offline bake + Remotion bridge |
+| `remotion/` | Headless Pixi frame composition |
 
-## Audio analysis flow
+## Contributor guide
 
-1. `AnalyserNode.getByteFrequencyData()` + `getByteTimeDomainData()`
-2. `analyzeAudioFrame()` — band energies, RMS, transients
-3. `BeatDetector` — kick/onset, BPM estimate, bar phase
-4. `smoothReactive()` — envelope smoothing
+See [`ADDING_A_LAYER.md`](./ADDING_A_LAYER.md) for the checklist to add a layer without new compositor type switches (custom path).
 
-Utilities: `getBass()`, `getMid()`, `getTreble()`, `getBeatPulse()`, `getSmoothedVolume()`
+## Historical note
 
-## Shader pipeline
-
-- **Image pass**: liquid distortion, RGB split, scanlines, glitch, vignette (fragment shader on artwork plane)
-- **Post stack**: bloom (bass-kick reactive), chromatic aberration (treble), trails (dreamwave), grain, vignette
-
-## Presets (8 cinematic)
-
-Each preset is a row in `PRESET_CONFIGS` controlling shader uniforms, particle behavior, and post multipliers:
-
-- `neon-pulse`, `liquid-bass`, `dark-energy`, `hologram`, `dreamwave`, `trap-nation`, `cyber-glitch`, `cosmic-space`
-
-Switch at runtime via `engine.setPreset(id)` or `window.visualizerAPI.setPreset()`.
-
-## Embed API
-
-```js
-window.visualizerAPI.play()
-window.visualizerAPI.pause()
-window.visualizerAPI.setPreset('liquid-bass')
-window.visualizerAPI.setIntensity(1.5)
-window.visualizerAPI.loadImage('/artwork.jpg')
-window.visualizerAPI.loadAudio('/track.mp3')
-```
-
-## Export (prepared)
-
-- `VisualEngine.captureFrame()` — PNG snapshot
-- `engine/export/ExportRecorder.ts` — MediaRecorder WebM stub for future FFmpeg pipeline
-
-## Performance
-
-- Target 60 FPS with adaptive tier (`high` / `medium` / `low`)
-- Pauses heavy work when `document.hidden`
-- Mobile defaults to `medium` tier
-- Particle count scales with quality tier
+Earlier docs described a Three.js `VisualEngine` + EffectComposer cinematic tree. That path is **removed**. Three.js remains only inside Object3D / home marketing scenes, not as the studio compositor.
