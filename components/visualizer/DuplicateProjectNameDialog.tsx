@@ -47,8 +47,7 @@ export function DuplicateProjectNameDialog() {
         <AlertDialogHeader className="duplicate-name-dialog__header">
           <AlertDialogTitle>{entityTitle} name already in use</AlertDialogTitle>
           <AlertDialogDescription className="duplicate-name-dialog__desc">
-            A {entityLabel} named "{request.existingName}" already exists. Overwrite that{' '}
-            {entityLabel} or save under a different name.
+            {`A ${entityLabel} named "${request.existingName}" already exists. Overwrite that ${entityLabel} or save under a different name.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
 

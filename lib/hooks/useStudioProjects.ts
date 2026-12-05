@@ -359,7 +359,7 @@ export function useStudioProjects(options: {
       setBusy(true)
       setMessage(null)
       try {
-        let knownProjects = await loadKnownProjects()
+        const knownProjects = await loadKnownProjects()
         const duplicate = findDuplicateProjectName(knownProjects, trimmed, { excludeId: id })
         if (duplicate) {
           setMessage(duplicateProjectNameMessage(trimmed), true)

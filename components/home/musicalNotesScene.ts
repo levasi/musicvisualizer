@@ -512,8 +512,8 @@ export class MusicalNotesScene {
     historyX[0] = x
     historyY[0] = y
 
-    let vx = -(0.04 + Math.random() * (0.1 + depth * 0.12))
-    let vy = clickSpawned ? 0 : (Math.random() - 0.5) * (0.05 + depth * 0.08)
+    const vx = -(0.04 + Math.random() * (0.1 + depth * 0.12))
+    const vy = clickSpawned ? 0 : (Math.random() - 0.5) * (0.05 + depth * 0.08)
 
     const yOffset = clickSpawned
       ? 0

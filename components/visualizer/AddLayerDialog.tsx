@@ -399,7 +399,7 @@ export function AddLayerDialog({
           <div className="add-layer-dialog__grid-wrap">
             {filtered.length === 0 ? (
               <p className="add-layer-dialog__empty">
-                No layer types match "{search.trim()}".
+                {`No layer types match "${search.trim()}".`}
               </p>
             ) : (
               <div className="add-layer-dialog__grid">
