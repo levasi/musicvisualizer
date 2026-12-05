@@ -1,0 +1,10 @@
+.next
+out
+build
+coverage
+node_modules
+data
+public/uploads
+package-lock.json
+tsconfig.tsbuildinfo
+*.min.js
