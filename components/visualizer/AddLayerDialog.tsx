@@ -33,11 +33,9 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import {
-  LAYER_TYPE_LABELS,
-  SHAPE_KIND_LABELS,
-  type ShapeKind,
-} from '@/types/layers'
+import { SHAPE_KIND_LABELS, type ShapeKind } from '@/types/layers'
+import { listAddableLayerCatalog } from '@/layers/registry'
+import type { LayerType } from '@/layers/shared/base'
 
 type LayerCategoryId = 'all' | 'media' | 'shapes' | 'text' | '3d' | 'spectrum' | 'effects'
 
@@ -84,6 +82,23 @@ const CATEGORIES: CategoryOption[] = [
   { id: 'spectrum', label: 'Spectrum', icon: CircleDot },
   { id: 'effects', label: 'Effects', icon: FlaskConical },
 ]
+
+const CATALOG_ICONS: Record<
+  string,
+  ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
+> = {
+  image: ImageIcon,
+  video: Film,
+  color: Palette,
+  text: Type,
+  timer: Timer,
+  text3d: Box,
+  circularBars: CircleDot,
+  waveform: AudioWaveform,
+  stereoTrace: Activity,
+  shader: FlaskConical,
+  snow: Snowflake,
+}
 
 const SHAPE_OPTIONS: Array<{
   kind: ShapeKind
@@ -168,152 +183,74 @@ export function AddLayerDialog({
     setCategory('all')
   }, [open])
 
-  const options = useMemo<LayerOption[]>(
-    () => [
-      {
-        id: 'image',
-        category: 'media',
-        label: LAYER_TYPE_LABELS.image,
-        description: 'Upload or link an image asset',
-        keywords: ['photo', 'picture', 'artwork', 'media'],
-        icon: ImageIcon,
-        appButton: 'add-layer-image',
-        onSelect: onSelectImage,
-      },
-      {
-        id: 'video',
-        category: 'media',
-        label: LAYER_TYPE_LABELS.video,
-        description: 'Upload a video clip for the canvas',
-        keywords: ['clip', 'movie', 'mp4', 'media', 'footage'],
-        icon: Film,
-        appButton: 'add-layer-video',
-        onSelect: onSelectVideo,
-      },
-      {
-        id: 'color',
-        category: 'media',
-        label: LAYER_TYPE_LABELS.color,
-        description: 'Solid fills, gradients, borders, and blur',
-        keywords: ['fill', 'gradient', 'background'],
-        icon: Palette,
-        appButton: 'add-layer-color',
-        onSelect: onSelectColor,
-      },
-      ...SHAPE_OPTIONS.map((shape) => ({
-        id: `shape-${shape.kind}` as const,
-        category: 'shapes' as const,
-        label: SHAPE_KIND_LABELS[shape.kind],
-        description: shape.description,
-        keywords: ['shape', shape.kind, ...shape.keywords],
-        icon: shape.icon,
-        appButton: `add-layer-shape-${shape.kind}`,
-        onSelect: () => onSelectShape(shape.kind),
-      })),
-      {
-        id: 'text',
-        category: 'text',
-        label: LAYER_TYPE_LABELS.text,
-        description: 'Add a customizable text layer',
-        keywords: ['title', 'typography', 'label', 'caption'],
-        icon: Type,
-        appButton: 'add-layer-text',
-        onSelect: onSelectText,
-      },
-      {
-        id: 'timer',
-        category: 'text',
-        label: LAYER_TYPE_LABELS.timer,
-        description: 'Live track minutes and seconds',
-        keywords: ['clock', 'time', 'duration', 'countdown'],
-        icon: Timer,
-        appButton: 'add-layer-timer',
-        onSelect: onSelectTimer,
-      },
-      {
-        id: 'text3d',
-        category: '3d',
-        label: LAYER_TYPE_LABELS.object3d,
-        description: 'Text, model, or code from 3D Studio',
-        keywords: ['extrude', 'dimensional', 'title', '3d', 'model', 'gltf'],
-        icon: Box,
-        appButton: 'add-layer-text3d',
-        onSelect: onSelectText3D,
-      },
-      {
-        id: 'circularBars',
-        category: 'spectrum',
-        label: LAYER_TYPE_LABELS.circularBars,
-        description: 'Animated radial frequency bars',
-        keywords: ['audio', 'frequency', 'visualizer', 'bars', 'spectrum'],
-        icon: CircleDot,
-        appButton: 'add-layer-circular-bars',
-        onSelect: onSelectCircularBars,
-      },
-      {
-        id: 'waveform',
-        category: 'spectrum',
-        label: LAYER_TYPE_LABELS.waveform,
-        description: 'Live audio pulse ribbon',
-        keywords: ['waveform', 'pulse', 'ribbon', 'oscilloscope', 'signal'],
-        icon: AudioWaveform,
-        appButton: 'add-layer-waveform',
-        onSelect: onSelectWaveform,
-      },
-      {
-        id: 'stereoTrace',
-        category: 'spectrum',
-        label: LAYER_TYPE_LABELS.stereoTrace,
-        description: 'Stereo XY scope — left × right as a luminous curve',
-        keywords: ['lissajous', 'stereo', 'scope', 'xy', 'phase', 'oscilloscope'],
-        icon: Activity,
-        appButton: 'add-layer-stereo-trace',
-        onSelect: onSelectStereoTrace,
-      },
-      {
-        id: 'shader',
-        category: 'effects',
-        label: LAYER_TYPE_LABELS.shader,
-        description: 'GLSL shader from the preset library',
-        keywords: ['glsl', 'fx', 'effect', 'preset'],
-        icon: FlaskConical,
-        appButton: 'add-layer-shader',
-        onSelect: onSelectShader,
-      },
-      {
-        id: 'snow',
-        category: 'effects',
-        label: LAYER_TYPE_LABELS.snow,
-        description: 'Soft snowfall overlay for the canvas',
-        keywords: [
-          'snow',
-          'snowflake',
-          'winter',
-          'weather',
-          'atmosphere',
-          'overlay',
-          'particles',
-        ],
-        icon: Snowflake,
-        appButton: 'add-layer-snow',
-        onSelect: onSelectSnow,
-      },
-    ],
-    [
-      onSelectCircularBars,
-      onSelectWaveform,
-      onSelectStereoTrace,
-      onSelectColor,
-      onSelectShape,
-      onSelectImage,
-      onSelectShader,
-      onSelectSnow,
-      onSelectText,
-      onSelectText3D,
-      onSelectTimer,
-      onSelectVideo,
-    ],
-  )
+  const options = useMemo<LayerOption[]>(() => {
+    const selectByType: Partial<Record<LayerType, () => void>> = {
+      image: onSelectImage,
+      video: onSelectVideo,
+      color: onSelectColor,
+      text: onSelectText,
+      timer: onSelectTimer,
+      text3d: onSelectText3D,
+      circularBars: onSelectCircularBars,
+      waveform: onSelectWaveform,
+      stereoTrace: onSelectStereoTrace,
+      shader: onSelectShader,
+      snow: onSelectSnow,
+    }
+
+    const fromRegistry: LayerOption[] = listAddableLayerCatalog().flatMap((entry) => {
+      const onSelect = selectByType[entry.type]
+      if (!onSelect) return []
+      const icon = CATALOG_ICONS[entry.catalog.icon] ?? LayoutGrid
+      return [
+        {
+          id: entry.type,
+          category: entry.catalog.category,
+          label: entry.label,
+          description: entry.catalog.description,
+          keywords: entry.catalog.keywords,
+          icon,
+          appButton: entry.catalog.appButton,
+          onSelect,
+        },
+      ]
+    })
+
+    const shapes: LayerOption[] = SHAPE_OPTIONS.map((shape) => ({
+      id: `shape-${shape.kind}`,
+      category: 'shapes',
+      label: SHAPE_KIND_LABELS[shape.kind],
+      description: shape.description,
+      keywords: ['shape', shape.kind, ...shape.keywords],
+      icon: shape.icon,
+      appButton: `add-layer-shape-${shape.kind}`,
+      onSelect: () => onSelectShape(shape.kind),
+    }))
+
+    // Stable UX order: media → shapes → text → 3d → spectrum → effects
+    const order: LayerCategoryId[] = ['media', 'shapes', 'text', '3d', 'spectrum', 'effects']
+    const combined = [...fromRegistry, ...shapes]
+    combined.sort((a, b) => {
+      const ai = order.indexOf(a.category)
+      const bi = order.indexOf(b.category)
+      if (ai !== bi) return ai - bi
+      return a.label.localeCompare(b.label)
+    })
+    return combined
+  }, [
+    onSelectCircularBars,
+    onSelectWaveform,
+    onSelectStereoTrace,
+    onSelectColor,
+    onSelectShape,
+    onSelectImage,
+    onSelectShader,
+    onSelectSnow,
+    onSelectText,
+    onSelectText3D,
+    onSelectTimer,
+    onSelectVideo,
+  ])
 
   const query = search.trim().toLowerCase()
 

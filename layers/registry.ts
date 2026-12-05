@@ -1,5 +1,15 @@
 import type { LayerParamKey } from '~/types/layerParamModulation'
 import type { LayerType } from '@/layers/shared/base'
+import type {
+  LayerAudioNeed,
+  LayerCatalogMeta,
+  LayerRenderMode,
+} from '@/layers/shared/contracts'
+import {
+  collectProjectAudioNeeds,
+  projectNeedsReactive,
+  projectNeedsStereo,
+} from '@/layers/shared/contracts'
 import type { CircularBarsLayer } from '@/layers/circularBars/model'
 import {
   CIRCULAR_BARS_LAYER_DEFAULTS,
@@ -151,6 +161,12 @@ export type LayerDefinition<T extends LayerType = LayerType> = {
   matchesBaseline: (layer: { type: T }, baseline: { type: T }) => boolean
   resetToFactory: (layer: { type: T; id: string }) => { type: T; id: string }
   mergeTransformsForSave?: boolean
+  /** Audio buses this layer reads. Empty = visual-only. */
+  audioNeeds: readonly LayerAudioNeed[]
+  /** sprite = shared compositor sprites; custom = renderRegistry factory. */
+  renderMode: LayerRenderMode
+  /** Add Layer dialog metadata (shapes expand separately). */
+  catalog?: LayerCatalogMeta
 }
 
 const waveformDefinition = {
@@ -167,6 +183,15 @@ const waveformDefinition = {
   resetToFactory: (layer: { type: 'waveform'; id: string }) =>
     resetWaveformToFactory(layer as WaveformLayer),
   mergeTransformsForSave: true,
+  audioNeeds: ['fft', 'reactive'],
+  renderMode: 'custom',
+  catalog: {
+    category: 'spectrum',
+    description: 'Frequency ribbon across the canvas',
+    keywords: ['fft', 'spectrum', 'oscilloscope', 'wave'],
+    icon: 'waveform',
+    appButton: 'add-layer-waveform',
+  },
 } satisfies LayerDefinition<'waveform'>
 
 const circularBarsDefinition = {
@@ -183,6 +208,15 @@ const circularBarsDefinition = {
   resetToFactory: (layer: { type: 'circularBars'; id: string }) =>
     resetCircularBarsToFactory(layer as CircularBarsLayer),
   mergeTransformsForSave: true,
+  audioNeeds: ['fft', 'reactive'],
+  renderMode: 'custom',
+  catalog: {
+    category: 'spectrum',
+    description: 'Radial FFT bars around a center point',
+    keywords: ['circle', 'bars', 'fft', 'radial'],
+    icon: 'circularBars',
+    appButton: 'add-layer-circular-bars',
+  },
 } satisfies LayerDefinition<'circularBars'>
 
 const imageDefinition = {
@@ -195,6 +229,15 @@ const imageDefinition = {
   matchesBaseline: (layer: { type: 'image' }, baseline: { type: 'image' }) =>
     imageLayersMatch(layer as ImageLayer, baseline as ImageLayer),
   resetToFactory: (layer: { type: 'image'; id: string }) => resetImageToFactory(layer as ImageLayer),
+  audioNeeds: [],
+  renderMode: 'sprite',
+  catalog: {
+    category: 'media',
+    description: 'Upload or link an image asset',
+    keywords: ['photo', 'picture', 'artwork', 'media'],
+    icon: 'image',
+    appButton: 'add-layer-image',
+  },
 } satisfies LayerDefinition<'image'>
 
 const videoDefinition = {
@@ -207,6 +250,15 @@ const videoDefinition = {
   matchesBaseline: (layer: { type: 'video' }, baseline: { type: 'video' }) =>
     videoLayersMatch(layer as VideoLayer, baseline as VideoLayer),
   resetToFactory: (layer: { type: 'video'; id: string }) => resetVideoToFactory(layer as VideoLayer),
+  audioNeeds: [],
+  renderMode: 'sprite',
+  catalog: {
+    category: 'media',
+    description: 'Play a video clip on the canvas',
+    keywords: ['movie', 'clip', 'footage', 'media'],
+    icon: 'video',
+    appButton: 'add-layer-video',
+  },
 } satisfies LayerDefinition<'video'>
 
 const textDefinition = {
@@ -220,6 +272,15 @@ const textDefinition = {
     textLayersMatch(layer as TextLayer, baseline as TextLayer),
   resetToFactory: (layer: { type: 'text'; id: string }) => resetTextToFactory(layer as TextLayer),
   mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'sprite',
+  catalog: {
+    category: 'text',
+    description: 'Styled 2D title or lyric line',
+    keywords: ['title', 'font', 'label', 'type'],
+    icon: 'text',
+    appButton: 'add-layer-text',
+  },
 } satisfies LayerDefinition<'text'>
 
 const timerDefinition = {
@@ -233,6 +294,15 @@ const timerDefinition = {
     timerLayersMatch(layer as TimerLayer, baseline as TimerLayer),
   resetToFactory: (layer: { type: 'timer'; id: string }) => resetTimerToFactory(layer as TimerLayer),
   mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'sprite',
+  catalog: {
+    category: 'text',
+    description: 'Elapsed / remaining time readout',
+    keywords: ['clock', 'countdown', 'time'],
+    icon: 'timer',
+    appButton: 'add-layer-timer',
+  },
 } satisfies LayerDefinition<'timer'>
 
 const specificDefinition = {
@@ -247,6 +317,8 @@ const specificDefinition = {
     specificLayersMatch(layer as SpecificLayer, baseline as SpecificLayer),
   resetToFactory: (layer: { type: 'specific'; id: string }) =>
     resetSpecificToFactory(layer as SpecificLayer),
+  audioNeeds: ['fft', 'reactive'],
+  renderMode: 'sprite',
 } satisfies LayerDefinition<'specific'>
 
 const colorDefinition = {
@@ -260,6 +332,15 @@ const colorDefinition = {
     colorLayersMatch(layer as ColorLayer, baseline as ColorLayer),
   resetToFactory: (layer: { type: 'color'; id: string }) => resetColorToFactory(layer as ColorLayer),
   mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'sprite',
+  catalog: {
+    category: 'media',
+    description: 'Solid fills, gradients, borders, and blur',
+    keywords: ['fill', 'gradient', 'background'],
+    icon: 'color',
+    appButton: 'add-layer-color',
+  },
 } satisfies LayerDefinition<'color'>
 
 const shapeDefinition = {
@@ -273,6 +354,9 @@ const shapeDefinition = {
     shapeLayersMatch(layer as ShapeLayer, baseline as ShapeLayer),
   resetToFactory: (layer: { type: 'shape'; id: string }) => resetShapeToFactory(layer as ShapeLayer),
   mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'sprite',
+  // Shape kinds are expanded in AddLayerDialog (rectangle, circle, …)
 } satisfies LayerDefinition<'shape'>
 
 const text3dDefinition = {
@@ -288,6 +372,15 @@ const text3dDefinition = {
   resetToFactory: (layer: { type: 'text3d'; id: string }) =>
     resetText3DToFactory(layer as Text3DLayer),
   mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'custom',
+  catalog: {
+    category: '3d',
+    description: 'Text, model, or code from 3D Studio',
+    keywords: ['extrude', 'dimensional', 'title', '3d', 'model', 'gltf'],
+    icon: 'text3d',
+    appButton: 'add-layer-text3d',
+  },
 } satisfies LayerDefinition<'text3d'>
 
 const object3dDefinition = {
@@ -304,6 +397,9 @@ const object3dDefinition = {
   resetToFactory: (layer: { type: 'object3d'; id: string }) =>
     resetObject3DToFactory(layer as Object3DLayer),
   mergeTransformsForSave: true,
+  audioNeeds: ['reactive'],
+  renderMode: 'custom',
+  // Added via template picker, not the generic Add Layer grid
 } satisfies LayerDefinition<'object3d'>
 
 const shaderDefinition = {
@@ -318,6 +414,15 @@ const shaderDefinition = {
     shaderLayersMatch(layer as ShaderLayer, baseline as ShaderLayer),
   resetToFactory: (layer: { type: 'shader'; id: string }) => resetShaderToFactory(layer as ShaderLayer),
   mergeTransformsForSave: true,
+  audioNeeds: ['fft', 'reactive'],
+  renderMode: 'custom',
+  catalog: {
+    category: 'effects',
+    description: 'GLSL shader preset full-bleed effect',
+    keywords: ['glsl', 'fx', 'shader', 'preset'],
+    icon: 'shader',
+    appButton: 'add-layer-shader',
+  },
 } satisfies LayerDefinition<'shader'>
 
 const stereoTraceDefinition = {
@@ -334,6 +439,15 @@ const stereoTraceDefinition = {
   resetToFactory: (layer: { type: 'stereoTrace'; id: string }) =>
     resetStereoTraceToFactory(layer as StereoTraceLayer),
   mergeTransformsForSave: true,
+  audioNeeds: ['stereo', 'waveform', 'reactive'],
+  renderMode: 'custom',
+  catalog: {
+    category: 'spectrum',
+    description: 'XY stereo oscilloscope trace',
+    keywords: ['stereo', 'lissajous', 'xy', 'scope'],
+    icon: 'stereoTrace',
+    appButton: 'add-layer-stereo-trace',
+  },
 } satisfies LayerDefinition<'stereoTrace'>
 
 const snowDefinition = {
@@ -350,6 +464,15 @@ const snowDefinition = {
   resetToFactory: (layer: { type: 'snow'; id: string }) =>
     resetSnowToFactory(layer as SnowLayer),
   mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'custom',
+  catalog: {
+    category: 'effects',
+    description: 'Falling snow atmosphere with wind and glow',
+    keywords: ['particles', 'winter', 'weather', 'flake'],
+    icon: 'snow',
+    appButton: 'add-layer-snow',
+  },
 } satisfies LayerDefinition<'snow'>
 
 export const LAYER_DEFINITIONS = {
@@ -380,4 +503,37 @@ export function createRegisteredLayer(
   partial?: Record<string, unknown>,
 ) {
   return LAYER_DEFINITIONS[type].create(partial)
+}
+
+export function resolveLayerAudioNeeds(type: LayerType): readonly LayerAudioNeed[] {
+  return getLayerDefinition(type)?.audioNeeds ?? []
+}
+
+export function getProjectAudioNeeds(
+  layers: ReadonlyArray<{ type: string; visible?: boolean }>,
+) {
+  return collectProjectAudioNeeds(layers, resolveLayerAudioNeeds)
+}
+
+export function projectLayersNeedStereo(
+  layers: ReadonlyArray<{ type: string; visible?: boolean }>,
+) {
+  return projectNeedsStereo(layers, resolveLayerAudioNeeds)
+}
+
+export function projectLayersNeedReactive(
+  layers: ReadonlyArray<{ type: string; visible?: boolean }>,
+) {
+  return projectNeedsReactive(layers, resolveLayerAudioNeeds)
+}
+
+/** Catalog entries shown in Add Layer (excludes shape kinds / template pickers). */
+export function listAddableLayerCatalog() {
+  return (Object.values(LAYER_DEFINITIONS) as LayerDefinition[])
+    .filter((def) => def.catalog)
+    .map((def) => ({
+      type: def.type,
+      label: def.label,
+      catalog: def.catalog!,
+    }))
 }

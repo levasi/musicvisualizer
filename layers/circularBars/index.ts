@@ -11,3 +11,4 @@ export {
 } from '@/layers/circularBars/model'
 
 export { CircularBarsLayerSettings } from '@/layers/circularBars/Settings'
+export { PixiCircularSpectrum } from '@/layers/circularBars/Renderer'

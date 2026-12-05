@@ -1,0 +1,129 @@
+import type { Container, FederatedPointerEvent } from 'pixi.js'
+import type { LayerType } from '@/layers/shared/base'
+import type {
+  LayerRenderContext,
+  LayerRenderer,
+  LayerRendererFactory,
+} from '@/layers/shared/contracts'
+import { PixiWaveformRenderer } from '@/layers/waveform/Renderer'
+import type { WaveformLayer } from '@/layers/waveform/model'
+import { PixiSnowRenderer } from '@/layers/snow/Renderer'
+import type { SnowLayer } from '@/layers/snow/model'
+import { PixiStereoTraceRenderer } from '@/layers/stereoTrace/Renderer'
+import type { StereoTraceLayer } from '@/layers/stereoTrace/model'
+
+function wrapPointerBridge(
+  setHandler: (handler: ((event: FederatedPointerEvent) => void) | null) => void,
+): LayerRenderer['setPointerDownHandler'] {
+  return (handler) => setHandler(handler)
+}
+
+function createWaveformRenderer(root: Container): LayerRenderer {
+  const impl = new PixiWaveformRenderer(root)
+  return {
+    update(ctx: LayerRenderContext) {
+      const layer = ctx.layer as WaveformLayer
+      impl.update(
+        layer,
+        { width: ctx.size.width, height: ctx.size.height },
+        ctx.audio.frequencyData,
+        ctx.elapsed,
+        {
+          offsetX: ctx.transform.offsetX,
+          offsetY: ctx.transform.offsetY,
+          scale: ctx.transform.scale,
+          scaleX: ctx.transform.scaleX,
+          scaleY: ctx.transform.scaleY,
+          rotation: ctx.transform.rotation,
+          opacity: ctx.transform.opacity,
+          zIndex: ctx.transform.zIndex,
+        },
+        ctx.audio.sampleRate > 0 && ctx.audio.fftSize > 0
+          ? { sampleRate: ctx.audio.sampleRate, fftSize: ctx.audio.fftSize }
+          : null,
+        ctx.audio.sensitivity,
+      )
+    },
+    dispose: () => impl.dispose(),
+    getContainer: () => impl.getContainer(),
+    getBoundsRect: () => impl.getBoundsRect(),
+    containsTarget: (node) => impl.containsTarget(node),
+    setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+  }
+}
+
+function createSnowRenderer(root: Container): LayerRenderer {
+  const impl = new PixiSnowRenderer(root)
+  return {
+    update(ctx: LayerRenderContext) {
+      const layer = ctx.layer as SnowLayer
+      impl.update(
+        layer,
+        { width: ctx.size.width, height: ctx.size.height },
+        ctx.elapsed,
+        {
+          offsetX: ctx.transform.offsetX,
+          offsetY: ctx.transform.offsetY,
+          scale: ctx.transform.scale,
+          scaleX: ctx.transform.scaleX,
+          scaleY: ctx.transform.scaleY,
+          rotation: ctx.transform.rotation,
+          opacity: ctx.transform.opacity,
+          zIndex: ctx.transform.zIndex,
+          density: layer.density,
+          size: layer.size,
+          speed: layer.speed,
+        },
+      )
+    },
+    dispose: () => impl.dispose(),
+    getContainer: () => impl.getContainer(),
+    getBoundsRect: () => impl.getBoundsRect(),
+    containsTarget: (node) => impl.containsTarget(node),
+    setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+  }
+}
+
+function createStereoTraceRenderer(root: Container): LayerRenderer {
+  const impl = new PixiStereoTraceRenderer(root)
+  return {
+    update(ctx: LayerRenderContext) {
+      const layer = ctx.layer as StereoTraceLayer
+      impl.update(
+        layer,
+        { width: ctx.size.width, height: ctx.size.height },
+        ctx.audio.waveformDataL ?? ctx.audio.waveformData,
+        ctx.audio.waveformDataR ?? ctx.audio.waveformDataL ?? ctx.audio.waveformData,
+        ctx.elapsed,
+        {
+          offsetX: ctx.transform.offsetX,
+          offsetY: ctx.transform.offsetY,
+          scale: ctx.transform.scale,
+          scaleX: ctx.transform.scaleX,
+          scaleY: ctx.transform.scaleY,
+          rotation: ctx.transform.rotation,
+          opacity: ctx.transform.opacity,
+          zIndex: ctx.transform.zIndex,
+        },
+      )
+    },
+    dispose: () => impl.dispose(),
+    getContainer: () => impl.getContainer(),
+    getBoundsRect: () => impl.getBoundsRect(),
+    containsTarget: (node) => impl.containsTarget(node),
+    setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+  }
+}
+
+/** Custom (non-sprite) renderer factories. Compositor-only import. */
+export const LAYER_RENDERER_FACTORIES: Partial<Record<LayerType, LayerRendererFactory>> = {
+  waveform: createWaveformRenderer,
+  snow: createSnowRenderer,
+  stereoTrace: createStereoTraceRenderer,
+}
+
+export function getLayerRendererFactory(
+  type: LayerType,
+): LayerRendererFactory | undefined {
+  return LAYER_RENDERER_FACTORIES[type]
+}

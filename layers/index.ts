@@ -4,9 +4,21 @@ export {
   LAYER_DEFINITIONS,
   createRegisteredLayer,
   getLayerDefinition,
+  getProjectAudioNeeds,
+  listAddableLayerCatalog,
+  projectLayersNeedReactive,
+  projectLayersNeedStereo,
+  resolveLayerAudioNeeds,
   type LayerDefinition,
   type RegisteredLayerType,
 } from '@/layers/registry'
+export type {
+  LayerAudioNeed,
+  LayerCatalogMeta,
+  LayerRenderContext,
+  LayerRenderMode,
+  LayerRenderer,
+} from '@/layers/shared/contracts'
 export * from '@/layers/circularBars'
 export * from '@/layers/waveform'
 export * from '@/layers/stereoTrace'
