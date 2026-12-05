@@ -1,4 +1,4 @@
-import { Container, Graphics, type FederatedPointerEvent } from 'pixi.js'
+import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
 import {
   WAVEFORM_RIBBON_HEIGHT,
@@ -7,6 +7,12 @@ import {
   type WaveformStyle,
 } from '@/layers/waveform/model'
 import { hexToRgb } from '~/utils/frequencyBands'
+import {
+  SPECTRUM_MAX_HZ,
+  SPECTRUM_MIN_HZ,
+  clampSpectrumBandPass,
+  hzToBin,
+} from '~/utils/frequencySpectrum'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface WaveformTransform {
@@ -20,6 +26,11 @@ export interface WaveformTransform {
   zIndex: number
 }
 
+export interface WaveformFftContext {
+  sampleRate: number
+  fftSize: number
+}
+
 const MAX_DRAW_POINTS = 512
 /** Keep a readable density without looking like a jagged FFT dump. */
 const MIN_DRAW_POINTS = 96
@@ -27,48 +38,70 @@ const MIN_DRAW_POINTS = 96
 const PATH_SUBDIVISIONS = 3
 
 /**
- * Downsample time-domain bytes with a peak/average blend per bucket —
- * musical energy without the harsh single-sample spikes of pure peak pick.
+ * Sample FFT bins once across the ribbon: left = low Hz, right = high Hz.
+ * Log-spaced buckets match musical pitch spacing and avoid a repeating oscilloscope.
  */
 function sampleWavePoints(
-  waveformData: Uint8Array | null,
+  frequencyData: Uint8Array | null,
   pointCount: number,
   amplitude: number,
+  sensitivity: number,
   elapsed: number,
+  analysis: WaveformFftContext | null,
   reuse?: Float32Array,
 ): Float32Array {
   const values =
     reuse && reuse.length === pointCount ? reuse : new Float32Array(pointCount)
 
-  if (waveformData && waveformData.length > 1) {
-    const len = waveformData.length
+  if (
+    frequencyData
+    && frequencyData.length > 0
+    && analysis
+    && Number.isFinite(analysis.sampleRate)
+    && Number.isFinite(analysis.fftSize)
+    && analysis.fftSize > 0
+  ) {
+    const { highPassHz: minHz, lowPassHz: maxHz } = clampSpectrumBandPass(
+      SPECTRUM_MIN_HZ,
+      SPECTRUM_MAX_HZ,
+    )
+    const { sampleRate, fftSize } = analysis
+    const ratio = maxHz / minHz
+    const gain = Math.max(0.15, sensitivity)
+
     for (let i = 0; i < pointCount; i++) {
-      const start = Math.floor((i / pointCount) * len)
-      const end = Math.max(start + 1, Math.floor(((i + 1) / pointCount) * len))
+      const hz0 = minHz * ratio ** (i / pointCount)
+      const hz1 = minHz * ratio ** ((i + 1) / pointCount)
+      const b0 = hzToBin(hz0, sampleRate, fftSize)
+      const b1 = hzToBin(hz1, sampleRate, fftSize)
       let peak = 0
       let sum = 0
       let count = 0
-      for (let s = start; s < end; s++) {
-        const centered = ((waveformData[s] ?? 128) / 255 - 0.5) * 2
-        if (Math.abs(centered) > Math.abs(peak)) peak = centered
-        sum += centered
+      for (let b = b0; b <= b1; b++) {
+        const v = (frequencyData[b] ?? 0) / 255
+        if (v > peak) peak = v
+        sum += v
         count++
       }
       const avg = count > 0 ? sum / count : 0
-      // Bias toward average for liquid motion; keep some peak for punch.
-      values[i] = (avg * 0.65 + peak * 0.35) * amplitude
+      // Peak for punch, average so sustained tones still fill the curve.
+      const mag = Math.min(1, (avg * 0.45 + peak * 0.55) * gain)
+      // Mild lift so quieter bands stay readable without flattening drops.
+      values[i] = Math.pow(mag, 0.82) * amplitude
     }
     return values
   }
 
-  // Idle breath — soft, not a debug sine wall
+  // Idle breath — soft spectrum-shaped ridge, not a repeating sine
   for (let i = 0; i < pointCount; i++) {
     const t = pointCount === 1 ? 0 : i / (pointCount - 1)
-    const phase = elapsed * 0.85 + t * Math.PI * 2.2
-    values[i] =
-      (Math.sin(phase) * 0.55 + Math.sin(phase * 2.3 + 0.4) * 0.2)
-      * 0.1
-      * Math.max(0.35, amplitude)
+    const envelope = Math.exp(-Math.pow((t - 0.28) / 0.42, 2)) * 0.55
+      + Math.exp(-Math.pow((t - 0.62) / 0.28, 2)) * 0.28
+    const shimmer =
+      0.55
+      + 0.25 * Math.sin(elapsed * 1.1 + t * Math.PI * 1.4)
+      + 0.12 * Math.sin(elapsed * 2.4 + t * 6.2)
+    values[i] = envelope * shimmer * 0.14 * Math.max(0.35, amplitude)
   }
   return values
 }
@@ -151,25 +184,29 @@ function subdividePolyline(pts: number[], subdivisions = PATH_SUBDIVISIONS): num
 }
 
 /**
- * Horizontal time-domain pulse ribbon for waveform layers.
+ * Horizontal frequency ribbon for waveform layers — low Hz left, high Hz right.
  */
 export class PixiWaveformRenderer {
   private readonly root: Container
   private readonly container: Container
   private readonly glowGraphics: Graphics
   private readonly graphics: Graphics
-  private hitArea: Graphics | null = null
   private selectionBounds = { x: 0, y: 0, width: 1, height: 1 }
   private sampleReuse: Float32Array | null = null
   private smoothReuse: Float32Array | null = null
   private spatialScratch: Float32Array | null = null
   private pointerDownHandler?: (event: FederatedPointerEvent) => void
+  private interactionEnabled = false
 
   constructor(root: Container) {
     this.root = root
     this.container = new Container()
+    this.container.eventMode = 'none'
     this.glowGraphics = new Graphics()
     this.graphics = new Graphics()
+    // Drawn geometry must not steal hits from the container hitArea.
+    this.glowGraphics.eventMode = 'none'
+    this.graphics.eventMode = 'none'
     this.container.addChild(this.glowGraphics)
     this.container.addChild(this.graphics)
     this.root.addChild(this.container)
@@ -178,9 +215,11 @@ export class PixiWaveformRenderer {
   update(
     layer: WaveformLayer,
     size: EngineSize,
-    waveformData: Uint8Array | null,
+    frequencyData: Uint8Array | null,
     elapsed: number,
     transform: WaveformTransform,
+    analysis: WaveformFftContext | null = null,
+    sensitivity = 1,
   ) {
     const viewW = Math.max(1, size.width)
     const viewH = Math.max(1, size.height)
@@ -205,10 +244,12 @@ export class PixiWaveformRenderer {
       Math.max(MIN_DRAW_POINTS, Math.round(ribbonW / 2)),
     )
     const raw = sampleWavePoints(
-      waveformData,
+      frequencyData,
       pointCount,
       clampWaveformParam('amplitude', layer.amplitude),
+      sensitivity,
       elapsed,
+      analysis,
       this.sampleReuse ?? undefined,
     )
     this.sampleReuse = raw
@@ -217,13 +258,12 @@ export class PixiWaveformRenderer {
       this.smoothReuse = new Float32Array(raw)
       this.spatialScratch = new Float32Array(pointCount)
     } else {
-      // Speed = how fast we chase live audio (low = slow motion feel).
-      // Smoothing further damps that chase so the ribbon stays liquid.
+      // Speed = how fast we chase live audio; smoothing damps chatter.
       const speed = clampWaveformParam('speed', layer.speed)
       const smoothing = clampWaveformParam('smoothing', layer.smoothing)
-      // Slightly softer follow curve — less frame-to-frame chatter.
-      const follow = (0.025 + speed * 0.85) * (1 - smoothing * 0.82)
-      smoothToward(this.smoothReuse, raw, Math.max(0.015, follow))
+      // Faster follow so spectrum hits read as music, not lag.
+      const follow = (0.1 + speed * 3.4) * (1 - smoothing * 0.72)
+      smoothToward(this.smoothReuse, raw, Math.max(0.04, Math.min(0.85, follow)))
     }
     if (!this.spatialScratch || this.spatialScratch.length !== pointCount) {
       this.spatialScratch = new Float32Array(pointCount)
@@ -271,26 +311,38 @@ export class PixiWaveformRenderer {
   }
 
   private syncHitArea(width: number, height: number) {
-    if (!this.hitArea) {
-      this.hitArea = new Graphics()
-      this.hitArea.alpha = 0.001
-      this.container.addChildAt(this.hitArea, 0)
+    if (!this.interactionEnabled) {
+      this.container.hitArea = null
+      return
     }
-    if (!safeGraphicsClear(this.hitArea)) return
-    this.hitArea
-      .rect(-width / 2, -height / 2, width, height)
-      .fill({ color: 0xffffff, alpha: 1 })
-    this.hitArea.eventMode = 'static'
-    this.hitArea.cursor = 'move'
+    this.container.hitArea = new Rectangle(-width / 2, -height / 2, width, height)
   }
 
   setPointerDownHandler(handler: ((event: FederatedPointerEvent) => void) | null) {
-    if (this.pointerDownHandler && this.hitArea) {
-      this.hitArea.off('pointerdown', this.pointerDownHandler)
+    if (this.pointerDownHandler) {
+      this.container.off('pointerdown', this.pointerDownHandler)
+      this.pointerDownHandler = undefined
     }
-    this.pointerDownHandler = handler ?? undefined
-    if (handler && this.hitArea) {
-      this.hitArea.on('pointerdown', handler)
+
+    if (!handler) {
+      this.interactionEnabled = false
+      this.container.eventMode = 'none'
+      this.container.interactiveChildren = true
+      this.container.cursor = 'default'
+      this.container.hitArea = null
+      return
+    }
+
+    this.interactionEnabled = true
+    this.pointerDownHandler = handler
+    this.container.on('pointerdown', handler)
+    this.container.eventMode = 'static'
+    // Skip drawn stroke/fill hit tests — use the ribbon rect only.
+    this.container.interactiveChildren = false
+    this.container.cursor = 'move'
+    const { width, height } = this.selectionBounds
+    if (width > 0 && height > 0) {
+      this.syncHitArea(width, height)
     }
   }
 
@@ -306,7 +358,6 @@ export class PixiWaveformRenderer {
         current === this.container
         || current === this.graphics
         || current === this.glowGraphics
-        || current === this.hitArea
       ) {
         return true
       }

@@ -7,13 +7,13 @@ import {
   type BaseLayer,
 } from '@/layers/shared/base'
 
-/** Time-domain pulse ribbon draw mode. */
+/** Frequency ribbon draw mode (low → high Hz across width). */
 export type WaveformStyle = 'line' | 'filled' | 'mirror' | 'bars' | 'dots' | 'ridge'
 
 /** Fixed vertical extent for non-bars styles (fraction of canvas). */
 export const WAVEFORM_RIBBON_HEIGHT = 0.28
 
-/** Horizontal time-domain pulse ribbon (live audio waveform). */
+/** Horizontal frequency ribbon — spectrum once from low to high Hz. */
 export interface WaveformLayer extends BaseLayer {
   type: 'waveform'
   style: WaveformStyle
@@ -27,7 +27,7 @@ export interface WaveformLayer extends BaseLayer {
   barCount: number
   /** Max bar height as a fraction of the canvas when style is bars. */
   barHeight: number
-  /** Visual gain of the pulse (see {@link WAVEFORM_PARAM_RANGES}). */
+  /** Visual gain of the spectrum (see {@link WAVEFORM_PARAM_RANGES}). */
   amplitude: number
   /** How quickly the ribbon tracks live audio (see {@link WAVEFORM_PARAM_RANGES}). */
   speed: number
@@ -104,8 +104,8 @@ export const WAVEFORM_LAYER_DEFAULTS = {
   barHeight: 0.28,
   amplitude: 1.15,
   /** Was 0.22 (above range max); clamped create always produced 0.06. */
-  speed: 0.05,
-  smoothing: 0.48,
+  speed: 0.06,
+  smoothing: 0.32,
   offsetX: 0,
   offsetY: 0,
   scale: 1,

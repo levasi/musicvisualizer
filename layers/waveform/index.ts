@@ -17,4 +17,8 @@ export {
 } from '@/layers/waveform/model'
 
 export { WaveformLayerSettings } from '@/layers/waveform/Settings'
-export { PixiWaveformRenderer, type WaveformTransform } from '@/layers/waveform/Renderer'
+export {
+  PixiWaveformRenderer,
+  type WaveformFftContext,
+  type WaveformTransform,
+} from '@/layers/waveform/Renderer'

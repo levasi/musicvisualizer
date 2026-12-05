@@ -363,7 +363,7 @@ export const CINEMATIC_PRESET_LIST: PresetInfo[] = [
 
 export const LEGACY_PRESET_LIST: PresetInfo[] = [
   { id: 'circular', label: 'Circular Spectrum', description: 'Radial frequency bars', engine: 'canvas', category: 'classic' },
-  { id: 'waveform', label: 'Waveform', description: 'Oscilloscope-style line', engine: 'canvas', category: 'classic' },
+  { id: 'waveform', label: 'Waveform', description: 'Frequency spectrum ribbon', engine: 'canvas', category: 'classic' },
   { id: 'bars', label: 'Bar Spectrum', description: 'Classic vertical bars', engine: 'canvas', category: 'classic' },
   { id: 'particles', label: 'Particle Field', description: 'Reactive particle swarm', engine: 'canvas', category: 'classic' },
   { id: 'album-pulse', label: 'Album Pulse', description: 'Artwork pulse on beat', engine: 'canvas', category: 'classic' },
