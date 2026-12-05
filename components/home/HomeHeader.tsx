@@ -8,7 +8,6 @@ import { DEFAULT_EDITOR_HREF } from '@/utils/templates'
 
 const NAV_LINKS = [
   { href: '/#templates', label: 'Templates' },
-  { href: '/docs', label: 'Docs' },
 ] as const
 
 export function HomeHeader() {
