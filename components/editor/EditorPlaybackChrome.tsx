@@ -1,12 +1,20 @@
 'use client'
 
 import type { RefObject } from 'react'
+import dynamic from 'next/dynamic'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
-import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { useTheme } from '@/lib/providers/theme-provider'
+
+const AudioFrequencyGraph = dynamic(
+  () =>
+    import('@/components/visualizer/AudioFrequencyGraph').then(
+      (m) => m.AudioFrequencyGraph,
+    ),
+  { ssr: false },
+)
 
 interface EditorPlaybackChromeProps {
   visualizerRef: RefObject<MusicVisualizerHandle | null>

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { EditorPageClient } from '@/components/editor/EditorPageClient'
+import { EditorPageLazy } from '@/components/editor/EditorPageLazy'
 
 export const metadata: Metadata = {
   title: 'Editor — Music Visualizer',
@@ -22,7 +22,7 @@ function firstParam(value: string | string[] | undefined): string | null {
 export default async function EditorPage({ searchParams }: EditorPageProps) {
   const params = await searchParams
   return (
-    <EditorPageClient
+    <EditorPageLazy
       templateId={firstParam(params.template)}
       projectId={firstParam(params.project)}
       catalogId={firstParam(params.catalog)}
