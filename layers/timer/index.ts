@@ -10,3 +10,5 @@ export {
   timerLayersMatch,
   type TimerLayer,
 } from '@/layers/timer/model'
+
+export { TimerLayerSettings } from '@/layers/timer/Settings'

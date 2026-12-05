@@ -17,3 +17,4 @@ export type {
   TextTransform,
 } from '@/layers/shared/textFields'
 export { TEXT_TRANSFORM_LABELS } from '@/layers/shared/textFields'
+export { TextLayerSettings } from '@/layers/text/Settings'

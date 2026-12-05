@@ -9,3 +9,5 @@ export {
   videoLayersMatch,
   type VideoLayer,
 } from '@/layers/video/model'
+
+export { VideoLayerSettings } from '@/layers/video/Settings'
