@@ -18,6 +18,15 @@ jobs:
 
       - run: npm ci
 
+      # Warn-only for now: report issues without failing the job.
+      - name: Lint (warn)
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Format check (warn)
+        run: npm run format:check
+        continue-on-error: true
+
       - name: Typecheck
         run: npm run typecheck
 
