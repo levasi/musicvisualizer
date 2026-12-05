@@ -775,13 +775,8 @@ export function useStudioProjects(options: {
 
   const applyDefaultProject = useCallback(async (templateId?: string | null) => {
     const resolvedTemplateId = resolveDefaultEditorTemplateId(templateId)
-    let project: MusicVisualizerProject
-    try {
-      const { project: loaded } = await loadBuiltinTemplateForEdit(resolvedTemplateId)
-      project = loaded
-    } catch {
-      project = createProjectFromTemplate(resolvedTemplateId)
-    }
+    // Prefer the bundled template — avoids a multi‑MB catalog round-trip on editor open.
+    const project = createProjectFromTemplate(resolvedTemplateId)
     setCurrentProjectId(null)
     loadedProjectIdRef.current = null
     setProjectName(project.name)
@@ -792,7 +787,6 @@ export function useStudioProjects(options: {
     setGalleryEditTarget(null)
     syncEditorProjectUrl(null, resolvedTemplateId)
     await optionsRef.current.applyLoadedProject(project)
-    await optionsRef.current.onNewProject?.()
     syncCleanSnapshot(project.preset, mergeProjectSettings(project))
   }, [syncCleanSnapshot])
 

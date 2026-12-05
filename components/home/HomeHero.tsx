@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Plus, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DEFAULT_EDITOR_HREF } from '@/utils/templates'
+import { DEFAULT_EDITOR_HREF, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
 import {
   WavetableLevaControls,
   type HeroBackgroundMode,
@@ -19,7 +19,6 @@ import {
   type WavetableParams,
 } from '@/components/home/wavetableBackgroundTypes'
 import { useHydrated } from '@/hooks/useHydrated'
-import { STUDIO_TEMPLATES } from '@/utils/templates'
 
 const MusicalNotesBackground = dynamic(
   () => import('@/components/home/MusicalNotesBackground'),
@@ -76,7 +75,7 @@ export function HomeHero() {
     )
   }, [backgroundMode])
 
-  const firstTemplate = STUDIO_TEMPLATES[0]?.id ?? 'vinyl-release'
+  const firstTemplate = DEFAULT_TEMPLATE_ID
 
   return (
     <section
