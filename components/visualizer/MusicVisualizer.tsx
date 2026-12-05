@@ -259,7 +259,13 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           (url.split('/').pop() ?? 'Remote track'),
         )
         audioReactiveRef.current.reset()
-        await analyzerRef.current.loadFromUrl(url)
+        await analyzerRef.current.loadFromUrl(url, {
+          cacheName:
+            displayName ??
+            getDefaultTrackByUrl(url)?.name ??
+            url.split('/').pop() ??
+            'Remote track',
+        })
       },
       [],
     )

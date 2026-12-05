@@ -385,9 +385,6 @@ export function useAudioAnalyzer(options?: {
           duration: audio.duration || prev.duration,
           isReady: true,
         }))
-        if (!cachedAudioBlobRef.current) {
-          await cacheAudioFromUrl(url, loadOptions?.cacheName)
-        }
         return
       }
 
@@ -432,18 +429,22 @@ export function useAudioAnalyzer(options?: {
           audio.removeEventListener('error', onError)
         }
 
+        // Metadata is enough to play; avoid waiting on full canplaythrough for large demos.
         audio.addEventListener('loadedmetadata', onReady, { once: true })
-        audio.addEventListener('canplaythrough', onReady, { once: true })
         audio.addEventListener('error', onError, { once: true })
         audio.src = url
         audio.load()
       })
 
-      if (!lastSourceFileRef.current) {
-        await cacheAudioFromUrl(url, loadOptions?.cacheName)
+      // Remember a display name for later caching; don't overwrite a real file blob.
+      if (loadOptions?.cacheName && !(cachedAudioBlobRef.current && cachedAudioBlobRef.current.blob.size > 0)) {
+        cachedAudioBlobRef.current = {
+          blob: new Blob(),
+          name: loadOptions.cacheName,
+        }
       }
     },
-    [waitForAudioElement, initAudioGraph, cacheAudioFromUrl],
+    [waitForAudioElement, initAudioGraph],
   )
 
   const loadFromFile = useCallback(
@@ -544,12 +545,17 @@ export function useAudioAnalyzer(options?: {
     if (lastSourceFileRef.current) {
       return { blob: lastSourceFileRef.current, name: lastSourceFileRef.current.name }
     }
-    if (cachedAudioBlobRef.current) return cachedAudioBlobRef.current
+    if (cachedAudioBlobRef.current && cachedAudioBlobRef.current.blob.size > 0) {
+      return cachedAudioBlobRef.current
+    }
 
     const audio = audioRef.current
     if (!audio?.src) return null
 
-    const cached = await cacheAudioFromUrl(audio.src)
+    const cached = await cacheAudioFromUrl(
+      audio.src,
+      cachedAudioBlobRef.current?.name,
+    )
     return cached ? cachedAudioBlobRef.current : null
   }, [cacheAudioFromUrl])
 

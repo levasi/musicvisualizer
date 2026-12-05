@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerSettings } from '@/types/visualizer'
 import {
-  DEFAULT_TRACK_URL,
   getDefaultTrack,
   PRIMARY_DEFAULT_TRACK,
 } from '@/utils/defaultTracks'
@@ -170,13 +169,35 @@ function DesktopEditor({
   }, [])
 
   const applyDefaultTrack = useCallback(
-    async (trackId: string = PRIMARY_DEFAULT_TRACK.id) => {
+    async (trackId: string = PRIMARY_DEFAULT_TRACK.id, options?: { defer?: boolean }) => {
       const track = getDefaultTrack(trackId) ?? PRIMARY_DEFAULT_TRACK
-      await visualizerRef.current?.loadAudio(track.url)
       setHasAudio(true)
       setIsDefaultAudio(true)
       setActiveDefaultTrackId(track.id)
       setAudioFileName(track.name)
+
+      const load = () => visualizerRef.current?.loadAudio(track.url)
+      if (!options?.defer) {
+        await load()
+        return
+      }
+
+      // Let the editor shell and canvas paint before pulling the large demo MP3.
+      await new Promise<void>((resolve) => {
+        const run = () => {
+          void Promise.resolve(load()).finally(resolve)
+        }
+        const idle = (
+          globalThis as typeof globalThis & {
+            requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+          }
+        ).requestIdleCallback
+        if (typeof idle === 'function') {
+          idle(() => run(), { timeout: 1800 })
+        } else {
+          globalThis.setTimeout(run, 250)
+        }
+      })
     },
     [],
   )
@@ -195,7 +216,7 @@ function DesktopEditor({
         setActiveDefaultTrackId(null)
         setAudioFileName(project.audio.name)
       } else {
-        await applyDefaultTrack()
+        await applyDefaultTrack(PRIMARY_DEFAULT_TRACK.id, { defer: true })
       }
       clearSettingsHistory()
     },
@@ -247,9 +268,6 @@ function DesktopEditor({
     initialProjectId: projectId,
     initialCatalogId: catalogId,
     initialEditTemplate: editTemplate && isAdmin,
-    onNewProject: () => {
-      void applyDefaultTrack()
-    },
   })
 
   const { seen: hasSeenTour, markSeen: markTourSeen } = useEditorTourSeen()
@@ -519,7 +537,7 @@ function DesktopEditor({
                 <div className="studio-canvas-frame__stage">
                   <MusicVisualizer
                     ref={visualizerRef}
-                    audioUrl={DEFAULT_TRACK_URL}
+                    audioUrl={null}
                     preset={preset}
                     settings={settings}
                     showControls={false}
