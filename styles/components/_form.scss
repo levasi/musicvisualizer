@@ -323,8 +323,8 @@
   position: relative;
   z-index: 10;
   display: block;
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 1rem;
+  height: 1rem;
   flex-shrink: 0;
   cursor: pointer;
   border: 2px solid color-mix(in oklch, var(--primary) 75%, transparent);
@@ -335,6 +335,13 @@
     0 0 10px color-mix(in oklch, var(--primary) 35%, transparent);
   transition: box-shadow 150ms ease, border-color 150ms ease, transform 150ms ease;
   user-select: none;
+
+  /* Expand hit target to ~44px without changing the visible thumb. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -0.875rem;
+  }
 
   &:hover {
     transform: scale(1.1);

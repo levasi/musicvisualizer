@@ -258,8 +258,12 @@
 .freq-graph__help {
   margin-top: 0.5rem;
   padding-bottom: 0.125rem;
+  max-width: 36rem;
   font-size: 9px;
   line-height: 1.4;
+  /* Keep help from becoming LCP while the WebGL canvas is still empty. */
+  content-visibility: auto;
+  contain-intrinsic-size: 0 2.5rem;
 
   &--dark {
     color: rgba(255, 255, 255, 0.35);

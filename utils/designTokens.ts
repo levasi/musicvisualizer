@@ -105,7 +105,7 @@ export const DEFAULT_DARK_TOKENS: DesignTokens = {
   popover: '#1a1a20',
   'popover-foreground': '#f4f4f5',
   primary: '#8dba13',
-  'primary-foreground': '#ffffff',
+  'primary-foreground': '#0a0a0c',
   secondary: '#1f1f26',
   'secondary-foreground': '#f4f4f5',
   muted: '#1a1a20',

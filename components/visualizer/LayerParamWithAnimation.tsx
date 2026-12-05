@@ -86,6 +86,7 @@ export function LayerParamWithAnimation({
         max={max}
         step={step}
         format={format}
+        aria-label={label}
         onChange={onValueChange}
       />
       <LayerParamModulationButton

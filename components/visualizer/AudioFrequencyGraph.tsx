@@ -1217,6 +1217,7 @@ export function AudioFrequencyGraph({
                   name={`band-rename-header-${selectedBand.id}`}
                   data-band-rename-input
                   type="text"
+                  aria-label="Band name"
                   value={draftBandName}
                   style={{ width: `${bandNameInputWidthCh}ch` }}
                   className={cn(
@@ -1285,6 +1286,7 @@ export function AudioFrequencyGraph({
             'freq-graph__help',
             isDark && 'freq-graph__help--dark',
           )}
+          aria-hidden="true"
         >
           Log scale · hover for frequency · double-click empty area to add band · click band to select · drag
           to move · edit name and Hz inline · Shift for fine tuning · double-click band label to edit name

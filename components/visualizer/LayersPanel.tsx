@@ -1266,6 +1266,7 @@ function LayersPanelInner({
         type="file"
         accept="image/*"
         className="hidden"
+        aria-label="Upload layer image"
         onChange={onImageSelect}
       />
       <input
@@ -1273,6 +1274,7 @@ function LayersPanelInner({
         type="file"
         accept="video/*"
         className="hidden"
+        aria-label="Upload layer video"
         onChange={onVideoSelect}
       />
 

@@ -11,6 +11,8 @@ interface RangeWithTooltipProps {
   step?: number | string
   format?: (value: number) => string
   inputClass?: string
+  /** Accessible name for the slider thumb(s). */
+  'aria-label'?: string
   onChange: (value: number) => void
 }
 
@@ -21,6 +23,7 @@ export function RangeWithTooltip({
   step = 0.01,
   format,
   inputClass,
+  'aria-label': ariaLabel,
   onChange,
 }: RangeWithTooltipProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -128,6 +131,7 @@ export function RangeWithTooltip({
         value={[value]}
         onValueChange={onValueChange}
         onPointerDown={onPointerDown}
+        aria-label={ariaLabel}
       />
     </div>
   )
