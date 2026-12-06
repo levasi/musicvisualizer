@@ -361,6 +361,8 @@
     display: block;
     height: 100%;
     text-decoration: none;
+    // Prefer vertical scroll over click-delay / gesture capture on the card.
+    touch-action: pan-y;
 
     &:focus-visible {
       outline: none;
@@ -380,6 +382,13 @@
       position: absolute;
       inset: 0;
       z-index: -1;
+      // Decorative listing canvas — don't steal touch (Pixi sets touch-action: none inline).
+      pointer-events: none;
+
+      canvas {
+        pointer-events: none;
+        touch-action: pan-y !important;
+      }
     }
   }
 
