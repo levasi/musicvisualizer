@@ -95,7 +95,13 @@ export function EditorPageClient({
 }: EditorPageClientProps) {
   const { isMobile, isHydrated } = useMobileDetection()
 
-  if (isHydrated && isMobile) {
+  // Wait for hydration before mounting the desktop editor so mobile never
+  // briefly loads MusicVisualizer (and its fullscreen cleanup) then tears it down.
+  if (!isHydrated) {
+    return <EditorProjectLoader />
+  }
+
+  if (isMobile) {
     return <MobileEditorNotice />
   }
 
