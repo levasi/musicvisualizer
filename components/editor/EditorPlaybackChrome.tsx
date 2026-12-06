@@ -1,12 +1,14 @@
 'use client'
 
-import type { RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import dynamic from 'next/dynamic'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { useTheme } from '@/lib/providers/theme-provider'
+
+const PLAYBACK_HEIGHT_VAR = '--editor-playback-height'
 
 const AudioFrequencyGraph = dynamic(
   () =>
@@ -48,10 +50,34 @@ export function EditorPlaybackChrome({
 }: EditorPlaybackChromeProps) {
   const live = useVisualizerPoll(visualizerRef)
   const { appearance } = useTheme()
+  const rootRef = useRef<HTMLDivElement | null>(null)
+
+  // Keep a CSS var in sync so mobile layout can pad around the fixed player.
+  useEffect(() => {
+    const node = rootRef.current
+    if (!node) return
+
+    const shell = node.closest('.studio-shell') as HTMLElement | null
+    const target = shell ?? document.documentElement
+
+    const publish = () => {
+      target.style.setProperty(PLAYBACK_HEIGHT_VAR, `${node.offsetHeight}px`)
+    }
+
+    publish()
+    const observer = new ResizeObserver(publish)
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      target.style.removeProperty(PLAYBACK_HEIGHT_VAR)
+    }
+  }, [live, spectrumVisible])
+
   if (!live) return null
 
   return (
     <div
+      ref={rootRef}
       data-editor-chrome
       data-tour="playback"
       className="editor-playback"

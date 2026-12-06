@@ -135,7 +135,19 @@ function VolumeExpandControl({
   onToggleMute,
 }: VolumeExpandControlProps) {
   const [dragVolume, setDragVolume] = useState<number | null>(null)
+  // Desktop (fine pointer + hover): click mutes. Touch/coarse: tap toggles the rail.
+  const [canHoverMute, setCanHoverMute] = useState(true)
+  const scrubbingRef = useRef(false)
+  const hoverRef = useRef(false)
   const sliderVolume = dragVolume ?? displayVolume
+
+  useEffect(() => {
+    const media = window.matchMedia('(hover: hover) and (pointer: fine)')
+    const sync = () => setCanHoverMute(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
 
   useEffect(() => {
     setDragVolume(null)
@@ -148,6 +160,11 @@ function VolumeExpandControl({
     }
   }, [displayVolume, dragVolume])
 
+  const closeIfIdle = useCallback(() => {
+    if (scrubbingRef.current || hoverRef.current) return
+    setVolumeOpen(false)
+  }, [setVolumeOpen])
+
   const handleVolumeChange = useCallback(
     (values: number[]) => {
       const value = values[0] ?? 0
@@ -157,20 +174,52 @@ function VolumeExpandControl({
     [onVolumeSliderChange],
   )
 
+  const endScrub = useCallback(() => {
+    if (!scrubbingRef.current) return
+    scrubbingRef.current = false
+    closeIfIdle()
+  }, [closeIfIdle])
+
+  useEffect(() => {
+    if (!volumeOpen) return
+    window.addEventListener('pointerup', endScrub)
+    window.addEventListener('pointercancel', endScrub)
+    return () => {
+      window.removeEventListener('pointerup', endScrub)
+      window.removeEventListener('pointercancel', endScrub)
+    }
+  }, [volumeOpen, endScrub])
+
+  const iconLabel = canHoverMute
+    ? muted
+      ? 'Unmute'
+      : 'Mute'
+    : volumeOpen
+      ? 'Close volume'
+      : 'Volume'
+
   return (
     <div
       ref={volumeRootRef}
-      className="audio-player__volume"
-      onMouseEnter={() => isReady && setVolumeOpen(true)}
-      onMouseLeave={() => setVolumeOpen(false)}
+      className={cn('audio-player__volume', volumeOpen && 'audio-player__volume--open')}
+      onMouseEnter={() => {
+        if (!isReady || !canHoverMute) return
+        hoverRef.current = true
+        setVolumeOpen(true)
+      }}
+      onMouseLeave={() => {
+        if (!canHoverMute) return
+        hoverRef.current = false
+        closeIfIdle()
+      }}
     >
       <button
         type="button"
         disabled={!isReady}
         aria-expanded={volumeOpen}
-        aria-pressed={muted}
-        aria-label={muted ? 'Unmute' : 'Mute'}
-        title={muted ? 'Unmute' : 'Mute'}
+        aria-pressed={canHoverMute ? muted : undefined}
+        aria-label={iconLabel}
+        title={iconLabel}
         className={cn(
           appBtn('audio-volume-toggle'),
           'audio-player__volume-btn',
@@ -178,7 +227,12 @@ function VolumeExpandControl({
         )}
         onClick={(e) => {
           e.stopPropagation()
-          if (isReady) onToggleMute()
+          if (!isReady) return
+          if (canHoverMute) {
+            onToggleMute()
+            return
+          }
+          setVolumeOpen((open) => !open)
         }}
       >
         <span
@@ -196,6 +250,10 @@ function VolumeExpandControl({
             volumeOpen && 'audio-player__volume-slider--open',
           )}
           onClick={(e) => e.stopPropagation()}
+          onPointerDown={() => {
+            scrubbingRef.current = true
+            setVolumeOpen(true)
+          }}
         >
           <Slider
             variant="filled"

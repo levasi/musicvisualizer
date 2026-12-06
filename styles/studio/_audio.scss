@@ -309,6 +309,12 @@
   min-width: 0;
   align-items: center;
   gap: 0.5rem;
+
+  // Phones: progress rail gets a full-width lane above the transport controls.
+  @media (max-width: #{$bp-sm - 1px}) {
+    flex-wrap: wrap;
+    row-gap: 0.625rem;
+  }
 }
 
 .audio-player__play {
@@ -333,6 +339,12 @@
 .audio-player__seek {
   min-width: 0;
   flex: 1;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    order: -1;
+    flex: 1 1 100%;
+    width: 100%;
+  }
 }
 
 .audio-player__time {
@@ -399,17 +411,28 @@ html.dark .audio-player__empty p {
   width: 2.25rem;
   height: 2.25rem;
   flex-shrink: 0;
+
+  // Expanded hover hitbox (icon + gap + rail) so the popover stays open while dragging.
+  &--open::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 0;
+    width: 2.25rem;
+    height: calc(2.25rem + 0.5rem + 8.5rem);
+  }
 }
 
 .audio-player__volume-btn {
   position: absolute;
   right: 0;
   bottom: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-end;
-  justify-content: flex-end;
-  overflow: hidden;
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  overflow: visible;
   border: 0;
   border-radius: var(--radius-lg);
   background: transparent;
@@ -421,28 +444,32 @@ html.dark .audio-player__empty p {
     pointer-events: none;
   }
 
-  &:not(.audio-player__volume-btn--open):hover {
+  &:hover,
+  &--open {
     background: var(--accent);
   }
 
   &--open {
     z-index: var(--z-dropdown);
-    gap: 0.5rem;
-    padding: 0.625rem 0 0;
-    background: var(--popover);
-    box-shadow: var(--shadow-lg);
-    box-shadow:
-      var(--shadow-lg),
-      0 0 0 1px var(--border);
+    background: transparent;
   }
 }
 
 .audio-player__volume-icon {
   @include flex-center;
 
+  position: relative;
+  z-index: 1;
   width: 2.25rem;
   height: 2.25rem;
-  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+
+  .audio-player__volume-btn--open & {
+    background: var(--popover);
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 1px var(--border);
+  }
 
   svg {
     width: 1rem;
@@ -456,21 +483,47 @@ html.dark .audio-player__empty p {
 }
 
 .audio-player__volume-slider {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+  // Clear gap above the icon so the muted (bottom) thumb isn't clipped.
+  bottom: calc(100% + 0.5rem);
   display: flex;
-  width: 100%;
+  width: 2.25rem;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  overflow: hidden;
+  justify-content: center;
+  overflow: visible;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  box-shadow: none;
   max-height: 0;
+  padding: 0;
   opacity: 0;
   pointer-events: none;
+  visibility: hidden;
+  transition:
+    max-height 200ms ease-out,
+    opacity 200ms ease-out,
+    padding 200ms ease-out,
+    visibility 200ms ease-out;
 
   &--open {
-    max-height: 10rem;
+    max-height: 12rem;
+    // Vertical padding must fit the 1rem thumb at 0% and 100%.
+    padding: 0.75rem 0;
+    background: var(--popover);
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 1px var(--border);
     opacity: 1;
     pointer-events: auto;
-    transition: all 200ms ease-out;
+    visibility: visible;
+  }
+
+  .ui-slider[data-orientation='vertical'] {
+    min-height: 6rem;
+    height: 6rem;
   }
 }
 
