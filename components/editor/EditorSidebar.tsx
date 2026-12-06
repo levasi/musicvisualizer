@@ -7,6 +7,7 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react'
+import { EditorCanvasSettingsMenu } from '@/components/editor/EditorCanvasSettingsMenu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
@@ -43,23 +44,45 @@ export type EditorSidebarTab = (typeof SIDEBAR_TABS)[number]['id']
 interface EditorSidebarProps {
   children: React.ReactNode
   audioPanel?: React.ReactNode
+  /** Canvas left/right tool rails rendered inside the mobile settings menu. */
+  canvasTools?: React.ReactNode
   tab?: EditorSidebarTab
   onTabChange?: (tab: EditorSidebarTab) => void
+  panelOpen?: boolean
+  onPanelOpenChange?: (open: boolean) => void
 }
 
 export function EditorSidebar({
   children,
   audioPanel,
+  canvasTools,
   tab: controlledTab,
   onTabChange,
+  panelOpen: controlledPanelOpen,
+  onPanelOpenChange,
 }: EditorSidebarProps) {
   const [internalTab, setInternalTab] = useState<EditorSidebarTab>('layers')
+  const [internalPanelOpen, setInternalPanelOpen] = useState(true)
   const rawTab = controlledTab ?? internalTab
   const tab = SIDEBAR_TABS.some((item) => item.id === rawTab) ? rawTab : 'layers'
   const setTab = onTabChange ?? setInternalTab
+  const panelOpen = controlledPanelOpen ?? internalPanelOpen
+  const setPanelOpen = onPanelOpenChange ?? setInternalPanelOpen
+
+  const handleTabClick = (id: EditorSidebarTab) => {
+    if (panelOpen && tab === id) {
+      setPanelOpen(false)
+      return
+    }
+    setTab(id)
+    setPanelOpen(true)
+  }
 
   return (
-    <aside data-editor-chrome className="editor-sidebar">
+    <aside
+      data-editor-chrome
+      className={cn('editor-sidebar', !panelOpen && 'editor-sidebar--collapsed')}
+    >
       <nav className="editor-sidebar__rail" aria-label="Editor sections">
         {SIDEBAR_TABS.map((item) => {
           const Icon = item.icon
@@ -70,13 +93,14 @@ export function EditorSidebar({
                 <button
                   type="button"
                   aria-label={item.label}
-                  aria-current={active ? 'page' : undefined}
+                  aria-current={active && panelOpen ? 'page' : undefined}
+                  aria-expanded={panelOpen && tab === item.id}
                   className={cn(
                     appBtn(`editor-sidebar-${item.id}`),
                     'editor-sidebar__tab',
                     active && 'editor-sidebar__tab--active',
                   )}
-                  onClick={() => setTab(item.id)}
+                  onClick={() => handleTabClick(item.id)}
                 >
                   <Icon aria-hidden />
                 </button>
@@ -88,9 +112,19 @@ export function EditorSidebar({
             </Tooltip>
           )
         })}
+
+        {canvasTools ? (
+          <EditorCanvasSettingsMenu className="editor-sidebar__settings--mobile-only">
+            {canvasTools}
+          </EditorCanvasSettingsMenu>
+        ) : null}
       </nav>
 
-      <div className="editor-sidebar__panel">
+      <div
+        id="editor-sidebar-panel"
+        className="editor-sidebar__panel"
+        aria-hidden={!panelOpen}
+      >
         <div className="editor-sidebar__panel-inner">
           {tab === 'layers' ? (
             <div className="editor-sidebar__slot">{children}</div>

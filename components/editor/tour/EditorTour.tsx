@@ -24,6 +24,7 @@ interface TargetRect {
 interface EditorTourProps {
   open: boolean
   sidebarTab: EditorSidebarTab
+  sidebarPanelOpen: boolean
   onSidebarTabChange: (tab: EditorSidebarTab) => void
   onFinish: () => void
 }
@@ -85,6 +86,7 @@ function computeCardPosition(
 export function EditorTour({
   open,
   sidebarTab,
+  sidebarPanelOpen,
   onSidebarTabChange,
   onFinish,
 }: EditorTourProps) {
@@ -124,12 +126,15 @@ export function EditorTour({
 
   useLayoutEffect(() => {
     if (!open || !step) return
-    if (sidebarTab !== step.sidebarTab) {
+    if (sidebarTab !== step.sidebarTab || !sidebarPanelOpen) {
       onSidebarTabChange(step.sidebarTab)
       return
     }
     measureTarget()
-  }, [open, step, sidebarTab, onSidebarTabChange, measureTarget])
+    // Remeasure after sidebar panel width transition settles.
+    const timeoutId = window.setTimeout(measureTarget, 200)
+    return () => window.clearTimeout(timeoutId)
+  }, [open, step, sidebarTab, sidebarPanelOpen, onSidebarTabChange, measureTarget])
 
   useEffect(() => {
     if (!open) return

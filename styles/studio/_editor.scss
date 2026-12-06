@@ -18,6 +18,47 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
+
+  // Phones: allow the body to scroll so opening menus pushes the preview down
+  // without compressing the canvas.
+  @media (max-width: #{$bp-sm - 1px}) {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+// Desktop: canvas tools live in a fixed right rail.
+.studio-editor__settings-rail {
+  display: none;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--card);
+
+  @include sm {
+    display: flex;
+  }
+
+  .editor-canvas-rail {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .editor-canvas-rail__divider {
+    width: auto;
+    align-self: stretch;
+    height: 1px;
+    margin: 0.125rem 0.375rem;
+  }
 }
 
 .studio-editor__main {
@@ -25,6 +66,14 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+
+  // Phones: sidebar chrome moves to a top bar above the workspace.
+  @media (max-width: #{$bp-sm - 1px}) {
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-height: 100%;
+    overflow: visible;
+  }
 }
 
 .studio-editor__workspace {
@@ -34,6 +83,13 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    // Content-sized workspace: preview height follows aspect ratio; menus scroll it.
+    flex: 1 0 auto;
+    min-height: 0;
+    padding-bottom: var(--editor-playback-height, 4.5rem);
+  }
 }
 
 .studio-canvas-frame {
@@ -42,6 +98,11 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
 }
 
 .studio-canvas-frame__row {
@@ -50,6 +111,12 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    flex: 0 0 auto;
+    justify-content: center;
+    overflow: visible;
+  }
 }
 
 .studio-canvas-frame__stage {
@@ -60,6 +127,30 @@
   background:
     radial-gradient(ellipse 70% 55% at 50% 45%, color-mix(in oklch, var(--primary) 8%, transparent), transparent),
     var(--background);
+
+  // Phones: size the stage to the project aspect ratio (fit width, cap height).
+  @media (max-width: #{$bp-sm - 1px}) {
+    --preview-max-h: calc(100dvh - 6.75rem - var(--editor-playback-height, 4.5rem));
+
+    flex: 0 0 auto;
+    width: min(
+      100%,
+      calc(var(--preview-max-h) * var(--preview-aspect-w, 16) / var(--preview-aspect-h, 9))
+    );
+    max-height: var(--preview-max-h);
+    aspect-ratio: var(--preview-aspect, 16 / 9);
+    height: auto;
+    margin-inline: auto;
+    overflow: hidden;
+
+    .preview-stage,
+    .music-visualizer,
+    .preview-viewport {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+  }
 }
 
 .studio-canvas-frame__stage-skeleton {
@@ -254,6 +345,16 @@
   overflow: hidden;
   border-right: 1px solid var(--border);
   background: var(--card);
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
 }
 
 .editor-sidebar__rail {
@@ -263,6 +364,68 @@
   gap: 0.25rem;
   padding: 0.75rem 0.25rem;
   border-right: 1px solid var(--border);
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    flex-direction: row;
+    width: 100%;
+    padding: 0.25rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.editor-sidebar__settings {
+  margin-top: auto;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  // Desktop: settings lives in the header tools cluster instead.
+  &--mobile-only {
+    @include sm {
+      display: none;
+    }
+  }
+}
+
+.editor-sidebar__settings-menu {
+  display: flex;
+  min-width: min(100vw - 1.5rem, 22rem);
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-lg);
+
+  .editor-canvas-rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: color-mix(in oklch, var(--muted) 55%, transparent);
+  }
+
+  .editor-canvas-rail--left,
+  .editor-canvas-rail--right {
+    border-right: 0;
+    border-left: 0;
+    border-bottom: 0;
+  }
+
+  .editor-canvas-rail__divider {
+    width: 1px;
+    height: auto;
+    align-self: stretch;
+    margin: 0.25rem 0.125rem;
+  }
 }
 
 .editor-sidebar__tab {
@@ -295,19 +458,58 @@
 
 .editor-sidebar__panel {
   display: flex;
+  width: 300px;
+  min-width: 0;
   min-height: 0;
-  flex: 1;
+  flex: 0 0 300px;
   flex-direction: column;
   overflow: hidden;
+  transition: flex-basis 180ms ease, width 180ms ease;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    width: 100%;
+    flex: 0 0 auto;
+    max-height: min(50vh, 24rem);
+    transition: max-height 180ms ease;
+  }
 }
 
 .editor-sidebar__panel-inner {
   display: flex;
+  // Keep a fixed content width while the outer panel clips during collapse.
   width: 300px;
+  min-width: 300px;
   height: 100%;
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    width: 100%;
+    min-width: 0;
+    max-height: min(50vh, 24rem);
+  }
+}
+
+.editor-sidebar--collapsed {
+  .editor-sidebar__panel {
+    flex-basis: 0;
+    width: 0;
+    pointer-events: none;
+
+    @media (max-width: #{$bp-sm - 1px}) {
+      width: 100%;
+      max-height: 0;
+    }
+  }
+
+  .editor-sidebar__rail {
+    border-right: 0;
+
+    @media (max-width: #{$bp-sm - 1px}) {
+      border-bottom: 0;
+    }
+  }
 }
 
 .editor-sidebar__slot {
@@ -356,7 +558,7 @@
   }
 }
 
-// —— Canvas tool rails ——
+// —— Canvas tool rails (desktop right rail + mobile settings menu) ——
 .editor-canvas-rail {
   display: flex;
   flex-shrink: 0;
@@ -364,14 +566,6 @@
   gap: 0.25rem;
   padding: 0.25rem;
   background: color-mix(in oklch, var(--muted) 80%, transparent);
-
-  &--left {
-    border-right: 1px solid var(--border);
-  }
-
-  &--right {
-    border-left: 1px solid var(--border);
-  }
 }
 
 .editor-canvas-tool {
@@ -431,8 +625,10 @@
 }
 
 .editor-canvas-rail__divider {
-  height: 1px;
-  margin: 0.125rem 0.375rem;
+  width: 1px;
+  height: auto;
+  align-self: stretch;
+  margin: 0.25rem 0.125rem;
   background: var(--border);
 }
 
@@ -445,6 +641,15 @@
   max-height: min(34vh, 360px);
   flex-shrink: 0;
   flex-direction: column;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: var(--card);
+    box-shadow: 0 -1px 0 var(--border);
+  }
 }
 
 .editor-playback__spectrum {
@@ -801,53 +1006,4 @@
     font-size: var(--text-sm);
     color: var(--muted-foreground);
   }
-}
-
-// —— Mobile notice ——
-.editor-mobile-notice {
-  @include flex-center;
-
-  height: 100dvh;
-  max-height: 100dvh;
-  padding: 1.5rem;
-  color: var(--foreground);
-}
-
-.editor-mobile-notice__inner {
-  max-width: 28rem;
-  text-align: center;
-}
-
-.editor-mobile-notice__stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.editor-mobile-notice__icon {
-  @include flex-center;
-
-  display: inline-flex;
-  width: 4rem;
-  height: 4rem;
-  margin-bottom: 0.5rem;
-  border-radius: 999px;
-  background: var(--muted);
-  color: var(--muted-foreground);
-
-  svg {
-    width: 2rem;
-    height: 2rem;
-  }
-}
-
-.editor-mobile-notice__title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-.editor-mobile-notice__text {
-  margin: 0;
-  color: var(--muted-foreground);
 }

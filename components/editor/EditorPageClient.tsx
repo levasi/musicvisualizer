@@ -1,6 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerSettings } from '@/types/visualizer'
 import {
@@ -12,6 +19,7 @@ import { createEmptyProject } from '@/utils/defaultProject'
 import { mergeProjectSettings } from '@/utils/projectFile'
 import { mergeVisualizerSettingsPatch } from '@/utils/projectSettings'
 import { switchAspectRatio } from '@/utils/aspectLayouts'
+import { aspectRatioToCss, aspectRatioToParts } from '@/utils/aspectRatio'
 import { updateLayer } from '@/utils/layers'
 import { selectOnlyLayer, toggleLayerInSelection } from '@/utils/layerSelection'
 import { isLayerSelectionOnlyChange } from '@/utils/settingsSelection'
@@ -30,8 +38,8 @@ import { ExportProgressDialog } from '@/components/editor/ExportProgressDialog'
 import { useVisualizerSettings, type VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import { useStudioProjects } from '@/lib/hooks/useStudioProjects'
 import { useSettingsHistory } from '@/lib/hooks/useSettingsHistory'
-import { useMobileDetection } from '@/lib/hooks/useMobileDetection'
 import { useSpectrumPanelVisible } from '@/lib/hooks/useSpectrumPanelVisible'
+import { useSidebarPanelOpen } from '@/lib/hooks/useSidebarPanelOpen'
 import { useThirdsGridVisible } from '@/lib/hooks/useThirdsGridVisible'
 import { useLayerSnapEnabled } from '@/lib/hooks/useLayerSnapEnabled'
 import { useEditorTourSeen } from '@/lib/hooks/useEditorTourSeen'
@@ -56,66 +64,7 @@ export interface EditorPageClientProps {
   editTemplate: boolean
 }
 
-function MobileEditorNotice() {
-  return (
-    <div className="studio-editor studio-shell editor-mobile-notice">
-      <div className="editor-mobile-notice__inner">
-        <div className="editor-mobile-notice__stack">
-          <div className="editor-mobile-notice__icon">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect width="18" height="18" x="3" y="3" rx="2" />
-              <path d="M3 9h18" />
-            </svg>
-          </div>
-          <h1 className="editor-mobile-notice__title">Desktop Only</h1>
-          <p className="editor-mobile-notice__text">
-            The editor is only available on desktop devices. Please visit this page on a desktop computer to access the full editing experience.
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function EditorPageClient({
-  templateId,
-  projectId,
-  catalogId,
-  editTemplate,
-}: EditorPageClientProps) {
-  const { isMobile, isHydrated } = useMobileDetection()
-
-  // Wait for hydration before mounting the desktop editor so mobile never
-  // briefly loads MusicVisualizer (and its fullscreen cleanup) then tears it down.
-  if (!isHydrated) {
-    return <EditorProjectLoader />
-  }
-
-  if (isMobile) {
-    return <MobileEditorNotice />
-  }
-
-  return (
-    <DesktopEditor
-      templateId={templateId}
-      projectId={projectId}
-      catalogId={catalogId}
-      editTemplate={editTemplate}
-    />
-  )
-}
-
-function DesktopEditor({
   templateId,
   projectId,
   catalogId,
@@ -161,8 +110,14 @@ function DesktopEditor({
   const [visualizerReady, setVisualizerReady] = useState(false)
   const [audioFileName, setAudioFileName] = useState('')
   const { visible: spectrumVisible, toggle: toggleSpectrumVisible } = useSpectrumPanelVisible()
+  const { open: sidebarPanelOpen, setOpen: setSidebarPanelOpen } = useSidebarPanelOpen()
   const { visible: thirdsGridVisible, toggle: toggleThirdsGridVisible } = useThirdsGridVisible()
   const { enabled: layerSnapEnabled, toggle: toggleLayerSnapEnabled } = useLayerSnapEnabled()
+
+  const openSidebarTab = useCallback((tab: EditorSidebarTab) => {
+    setSidebarTab(tab)
+    setSidebarPanelOpen(true)
+  }, [setSidebarPanelOpen])
   const {
     recordBeforeChange,
     undo: undoSettings,
@@ -299,8 +254,8 @@ function DesktopEditor({
   const finishTour = useCallback(() => {
     setTourOpen(false)
     markTourSeen()
-    setSidebarTab('layers')
-  }, [markTourSeen])
+    openSidebarTab('layers')
+  }, [markTourSeen, openSidebarTab])
 
   const onFileSelect = useCallback(async (file: File) => {
     setHasAudio(true)
@@ -440,6 +395,36 @@ function DesktopEditor({
 
   const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
 
+  const canvasTools = (
+    <>
+      <EditorCanvasTools
+        value={settings.aspectRatio}
+        aspectLayouts={settings.aspectLayouts}
+        onChange={(aspectRatio) =>
+          onSettingsPatch((prev) => switchAspectRatio(prev, aspectRatio))
+        }
+        visualizerRef={visualizerRef}
+        onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
+        onResetCanvasView={() => visualizerRef.current?.resetCanvasView()}
+      />
+      <EditorCanvasRightTools
+        spectrumVisible={spectrumVisible}
+        onToggleSpectrum={toggleSpectrumVisible}
+        thirdsGridVisible={thirdsGridVisible}
+        onToggleThirdsGrid={toggleThirdsGridVisible}
+        layerSnapEnabled={layerSnapEnabled}
+        onToggleLayerSnap={toggleLayerSnapEnabled}
+      />
+    </>
+  )
+
+  const previewAspectParts = aspectRatioToParts(settings.aspectRatio)
+  const previewAspectStyle = {
+    '--preview-aspect': aspectRatioToCss(settings.aspectRatio),
+    '--preview-aspect-w': String(previewAspectParts.w),
+    '--preview-aspect-h': String(previewAspectParts.h),
+  } as CSSProperties
+
   return (
     <div className="studio-editor studio-shell">
       <EditorHeader
@@ -503,6 +488,9 @@ function DesktopEditor({
           <EditorSidebar
             tab={sidebarTab}
             onTabChange={setSidebarTab}
+            panelOpen={sidebarPanelOpen}
+            onPanelOpenChange={setSidebarPanelOpen}
+            canvasTools={canvasTools}
             audioPanel={
               <EditorAudioPanel
                 hasAudio={hasAudio}
@@ -528,18 +516,12 @@ function DesktopEditor({
           </EditorSidebar>
 
           <section className="studio-editor__workspace">
-            <div data-tour="canvas" className="studio-canvas-frame">
+            <div
+              data-tour="canvas"
+              className="studio-canvas-frame"
+              style={previewAspectStyle}
+            >
               <div className="studio-canvas-frame__row">
-                <EditorCanvasTools
-                  value={settings.aspectRatio}
-                  aspectLayouts={settings.aspectLayouts}
-                  onChange={(aspectRatio) =>
-                    onSettingsPatch((prev) => switchAspectRatio(prev, aspectRatio))
-                  }
-                  visualizerRef={visualizerRef}
-                  onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
-                  onResetCanvasView={() => visualizerRef.current?.resetCanvasView()}
-                />
                 <div className="studio-canvas-frame__stage">
                   <MusicVisualizer
                     ref={visualizerRef}
@@ -565,14 +547,6 @@ function DesktopEditor({
                     }}
                   />
                 </div>
-                <EditorCanvasRightTools
-                  spectrumVisible={spectrumVisible}
-                  onToggleSpectrum={toggleSpectrumVisible}
-                  thirdsGridVisible={thirdsGridVisible}
-                  onToggleThirdsGrid={toggleThirdsGridVisible}
-                  layerSnapEnabled={layerSnapEnabled}
-                  onToggleLayerSnap={toggleLayerSnapEnabled}
-                />
               </div>
             </div>
 
@@ -580,7 +554,7 @@ function DesktopEditor({
               visualizerRef={visualizerRef}
               hasAudio={hasAudio}
               isDefaultAudio={isDefaultAudio}
-              onOpenAudioTab={() => setSidebarTab('audio')}
+              onOpenAudioTab={() => openSidebarTab('audio')}
               getFrame={readFrequencyFrame}
               frequencyBands={settings.frequencyBands}
               onFrequencyBandsChange={onFrequencyBandsChange}
@@ -589,6 +563,13 @@ function DesktopEditor({
               spectrumVisible={spectrumVisible}
             />
           </section>
+
+          <aside
+            className="studio-editor__settings-rail"
+            aria-label="Canvas settings"
+          >
+            {canvasTools}
+          </aside>
         </main>
       </div>
 
@@ -596,7 +577,8 @@ function DesktopEditor({
         key={tourSession}
         open={tourOpen}
         sidebarTab={sidebarTab}
-        onSidebarTabChange={setSidebarTab}
+        sidebarPanelOpen={sidebarPanelOpen}
+        onSidebarTabChange={openSidebarTab}
         onFinish={finishTour}
       />
       <ExportProgressDialog visualizerRef={visualizerRef} />

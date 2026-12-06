@@ -24,6 +24,7 @@ interface EditorCanvasToolsProps {
   isFullscreenSupported?: boolean
   onToggleFullscreen?: () => void
   onResetCanvasView?: () => void
+  className?: string
 }
 
 function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number }) {
@@ -96,6 +97,7 @@ export function EditorCanvasTools({
   isFullscreenSupported = false,
   onToggleFullscreen,
   onResetCanvasView,
+  className,
 }: EditorCanvasToolsProps) {
   const live = useVisualizerPoll(visualizerRef)
   const fullscreen = visualizerRef ? (live?.isFullscreen ?? false) : isFullscreen
@@ -108,7 +110,7 @@ export function EditorCanvasTools({
 
   return (
     <div
-      className="editor-canvas-rail editor-canvas-rail--left"
+      className={cn('editor-canvas-rail editor-canvas-rail--left', className)}
       role="toolbar"
       aria-label="Canvas tools"
     >
@@ -118,7 +120,7 @@ export function EditorCanvasTools({
         return (
           <CanvasToolTooltip
             key={option.value}
-            side="right"
+            side="left"
             label={option.label}
             description={
               active
@@ -152,7 +154,7 @@ export function EditorCanvasTools({
         <>
           <div className="editor-canvas-rail__divider" aria-hidden />
           <CanvasToolTooltip
-            side="right"
+            side="left"
             label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             description={
               fullscreen
@@ -180,7 +182,7 @@ export function EditorCanvasTools({
       )}
 
       <CanvasToolTooltip
-        side="right"
+        side="left"
         label="Reset view"
         description="Reset canvas zoom and position"
       >
