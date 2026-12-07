@@ -147,7 +147,7 @@ export function CassetteLayerSettings({
         <div className="layer-field">
           <span className="layer-field__row studio-section-label">
             <span>
-              Audio
+              Float
               <span className="layer-field__value" aria-hidden="true">
                 {' '}
                 {formatPct(layer.audioReactive)}

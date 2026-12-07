@@ -35,7 +35,7 @@ export interface CassetteLayer extends BaseLayer {
   authorOffsetX: number
   /** Art-local Y offset for the author line. */
   authorOffsetY: number
-  /** How strongly live audio bobs / tilts the cassette (0–1). */
+  /** Float strength: how strongly live audio bobs / tilts the cassette (0–1). */
   audioReactive: number
   offsetX: number
   offsetY: number
@@ -81,7 +81,7 @@ export const CASSETTE_LAYER_DEFAULTS = {
   titleOffsetY: 0,
   authorOffsetX: 0,
   authorOffsetY: 0,
-  audioReactive: 0.35,
+  audioReactive: 0.03,
   offsetX: 0,
   offsetY: 0,
   scale: 0.55,
