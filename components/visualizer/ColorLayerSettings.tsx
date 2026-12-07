@@ -1,1 +1,0 @@
-export { ColorLayerSettings } from '@/layers/color/Settings'

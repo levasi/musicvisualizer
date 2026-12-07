@@ -25,9 +25,6 @@ import {
   resetTimerToFactory,
   resetColorToFactory,
   resetShapeToFactory,
-  COLOR_LAYER_DEFAULTS,
-  SHAPE_LAYER_DEFAULTS,
-  SHAPE_KIND_LABELS,
   IMAGE_LAYER_DEFAULTS,
   VIDEO_LAYER_DEFAULTS,
   LAYER_TYPE_LABELS,
@@ -43,7 +40,6 @@ import {
   type StereoTraceLayer,
   type SnowLayer,
   type ColorLayer,
-  type ShapeKind,
   type ShapeLayer,
   type Object3DLayer,
   type Text3DLayer,
@@ -952,11 +948,9 @@ function LayersPanelInner({
   )
 
   const insertShapeLayerAfter = useCallback(
-    (afterIndex: number, shape: ShapeKind = SHAPE_LAYER_DEFAULTS.shape) => {
-      const label = SHAPE_KIND_LABELS[shape]
+    (afterIndex: number) => {
       const layer = createShapeLayer({
-        name: clampLayerName(`${label} ${layers.length + 1}`),
-        shape,
+        name: clampLayerName(`Shape ${layers.length + 1}`),
       })
       setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
       setExpanded(layer.id, true)
@@ -1036,9 +1030,9 @@ function LayersPanelInner({
     insertColorLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertColorLayerAfter])
 
-  const handleAddShapeLayer = useCallback((shape: ShapeKind) => {
+  const handleAddShapeLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
-    insertShapeLayerAfter(addLayerAfterIndex, shape)
+    insertShapeLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertShapeLayerAfter])
 
   const handleAddText3DLayer = useCallback(() => {

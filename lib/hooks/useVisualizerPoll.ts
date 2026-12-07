@@ -3,7 +3,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 
-export interface VisualizerLiveState {
+interface VisualizerLiveState {
   state: MusicVisualizerHandle['state']
   fileName: string
   playbackVolume: number

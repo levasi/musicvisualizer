@@ -15,7 +15,6 @@ layers/<type>/
        ▼
 layers/registry.ts       ← register definition (audioNeeds, catalog, renderMode)
 layers/renderRegistry.ts ← createRenderer factory (custom layers only)
-layers/settingsRegistry.tsx ← Settings component map (optional host)
        │
        ▼
 AddLayerDialog (from catalog) + LayersPanel + PixiLayerCompositor
@@ -72,7 +71,7 @@ List ops: `@/layers` / `@/layers/shared/listOps` (`insertLayerAfter`, `updateLay
 ## 3. Editor UI
 
 1. **`AddLayerDialog`** — driven by `listAddableLayerCatalog()` (+ shape kind expansion). Wire a select callback for the new type.
-2. **`LayersPanel`** — insert via `create*Layer`, mount Settings (package or `getLayerSettingsComponent`), reset via registry `resetToFactory`.
+2. **`LayersPanel`** — insert via `create*Layer`, mount Settings from `@/layers/<type>/Settings`, reset via registry `resetToFactory`.
 3. Prefer shared UI chrome: `LayerParamWithAnimation`, `LayerColorField`, `LayerMediaDropzone`.
 
 ---

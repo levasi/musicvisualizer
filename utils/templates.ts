@@ -137,38 +137,6 @@ export function resolveDefaultEditorTemplateId(templateId?: string | null): stri
   return DEFAULT_TEMPLATE_ID
 }
 
-const USER_TEMPLATE_PREVIEW =
-  'bg-gradient-to-br from-violet-900/80 via-indigo-950 to-[#050508]'
-
-export function accountMetaToGalleryTemplate(meta: {
-  id: string
-  name: string
-  sourceTemplateId?: string | null
-}): UserStudioTemplate {
-  const sourceName = meta.sourceTemplateId
-    ? getStudioTemplate(meta.sourceTemplateId).name
-    : null
-
-  return {
-    id: `user-${meta.id}`,
-    name: meta.name,
-    description: sourceName ? `Based on ${sourceName}` : 'Your saved template',
-    preset: meta.sourceTemplateId
-      ? getStudioTemplate(meta.sourceTemplateId).preset
-      : getStudioTemplate(DEFAULT_TEMPLATE_ID).preset,
-    previewClass: USER_TEMPLATE_PREVIEW,
-    category: 'minimal',
-    tags: ['My template'],
-    author: 'You',
-    source: 'user',
-    projectId: meta.id,
-    sourceTemplateId: meta.sourceTemplateId ?? null,
-    createProject: () => {
-      throw new Error('Load user templates from the editor or account API')
-    },
-  }
-}
-
 export function catalogMetaToGalleryTemplate(
   entry: CatalogTemplateMeta & { settings: VisualizerSettings; preset: VisualizerPreset },
 ): CatalogStudioTemplate {

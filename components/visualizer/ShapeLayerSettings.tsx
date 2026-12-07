@@ -1,1 +1,0 @@
-export { ShapeLayerSettings } from '@/layers/shape/Settings'

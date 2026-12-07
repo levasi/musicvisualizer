@@ -165,7 +165,7 @@ export type LayerDefinition<T extends LayerType = LayerType> = {
   audioNeeds: readonly LayerAudioNeed[]
   /** sprite = shared compositor sprites; custom = renderRegistry factory. */
   renderMode: LayerRenderMode
-  /** Add Layer dialog metadata (shapes expand separately). */
+  /** Add Layer dialog metadata (omit for template-picker types). */
   catalog?: LayerCatalogMeta
 }
 
@@ -356,7 +356,23 @@ const shapeDefinition = {
   mergeTransformsForSave: true,
   audioNeeds: [],
   renderMode: 'sprite',
-  // Shape kinds are expanded in AddLayerDialog (rectangle, circle, …)
+  catalog: {
+    category: 'shapes',
+    description: 'Rectangle, circle, star, and other vector shapes',
+    keywords: [
+      'shape',
+      'rectangle',
+      'circle',
+      'ellipse',
+      'triangle',
+      'star',
+      'hexagon',
+      'line',
+      'polygon',
+    ],
+    icon: 'shape',
+    appButton: 'add-layer-shape',
+  },
 } satisfies LayerDefinition<'shape'>
 
 const text3dDefinition = {
@@ -527,7 +543,7 @@ export function projectLayersNeedReactive(
   return projectNeedsReactive(layers, resolveLayerAudioNeeds)
 }
 
-/** Catalog entries shown in Add Layer (excludes shape kinds / template pickers). */
+/** Catalog entries shown in Add Layer (excludes template-picker types). */
 export function listAddableLayerCatalog() {
   return (Object.values(LAYER_DEFINITIONS) as LayerDefinition[])
     .filter((def) => def.catalog)

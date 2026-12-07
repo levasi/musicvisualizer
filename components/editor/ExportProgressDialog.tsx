@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
-import type { ExportStatus } from '@/lib/hooks/useRemotionExport'
+import type { ExportStatus } from '@/lib/hooks/useVisualizationExport'
 
 function exportStageLabel(status: ExportStatus | undefined): string {
   switch (status) {

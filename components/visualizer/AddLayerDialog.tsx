@@ -5,22 +5,16 @@ import {
   Activity,
   AudioWaveform,
   Box,
-  Circle,
   CircleDot,
   Film,
   FlaskConical,
-  Hexagon,
   ImageIcon,
   LayoutGrid,
-  Minus,
   Palette,
   Search,
   Shapes,
   Snowflake,
-  Square,
-  Star,
   Timer,
-  Triangle,
   Type,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -33,7 +27,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { SHAPE_KIND_LABELS, type ShapeKind } from '@/types/layers'
 import { listAddableLayerCatalog } from '@/layers/registry'
 import type { LayerType } from '@/layers/shared/base'
 
@@ -50,7 +43,7 @@ interface AddLayerDialogProps {
   onSelectWaveform: () => void
   onSelectStereoTrace: () => void
   onSelectColor: () => void
-  onSelectShape: (shape: ShapeKind) => void
+  onSelectShape: () => void
   onSelectText3D: () => void
   onSelectShader: () => void
   onSelectSnow: () => void
@@ -90,6 +83,7 @@ const CATALOG_ICONS: Record<
   image: ImageIcon,
   video: Film,
   color: Palette,
+  shape: Shapes,
   text: Type,
   timer: Timer,
   text3d: Box,
@@ -99,56 +93,6 @@ const CATALOG_ICONS: Record<
   shader: FlaskConical,
   snow: Snowflake,
 }
-
-const SHAPE_OPTIONS: Array<{
-  kind: ShapeKind
-  description: string
-  keywords: string[]
-  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
-}> = [
-  {
-    kind: 'rectangle',
-    description: 'Rounded or sharp rectangle fill',
-    keywords: ['rect', 'box', 'square', 'rounded'],
-    icon: Square,
-  },
-  {
-    kind: 'circle',
-    description: 'Perfect circle using equal width and height',
-    keywords: ['round', 'dot', 'disc'],
-    icon: Circle,
-  },
-  {
-    kind: 'ellipse',
-    description: 'Stretched oval with independent axes',
-    keywords: ['oval', 'egg'],
-    icon: Circle,
-  },
-  {
-    kind: 'triangle',
-    description: 'Three-sided polygon',
-    keywords: ['polygon', 'delta'],
-    icon: Triangle,
-  },
-  {
-    kind: 'star',
-    description: 'Multi-point star with adjustable points',
-    keywords: ['burst', 'sparkle', 'points'],
-    icon: Star,
-  },
-  {
-    kind: 'hexagon',
-    description: 'Six-sided polygon',
-    keywords: ['hex', 'polygon'],
-    icon: Hexagon,
-  },
-  {
-    kind: 'line',
-    description: 'Straight stroke with thickness control',
-    keywords: ['stroke', 'bar', 'divider'],
-    icon: Minus,
-  },
-]
 
 function matchesSearch(option: LayerOption, query: string) {
   if (!query) return true
@@ -188,6 +132,7 @@ export function AddLayerDialog({
       image: onSelectImage,
       video: onSelectVideo,
       color: onSelectColor,
+      shape: onSelectShape,
       text: onSelectText,
       timer: onSelectTimer,
       text3d: onSelectText3D,
@@ -216,27 +161,15 @@ export function AddLayerDialog({
       ]
     })
 
-    const shapes: LayerOption[] = SHAPE_OPTIONS.map((shape) => ({
-      id: `shape-${shape.kind}`,
-      category: 'shapes',
-      label: SHAPE_KIND_LABELS[shape.kind],
-      description: shape.description,
-      keywords: ['shape', shape.kind, ...shape.keywords],
-      icon: shape.icon,
-      appButton: `add-layer-shape-${shape.kind}`,
-      onSelect: () => onSelectShape(shape.kind),
-    }))
-
     // Stable UX order: media → shapes → text → 3d → spectrum → effects
     const order: LayerCategoryId[] = ['media', 'shapes', 'text', '3d', 'spectrum', 'effects']
-    const combined = [...fromRegistry, ...shapes]
-    combined.sort((a, b) => {
+    fromRegistry.sort((a, b) => {
       const ai = order.indexOf(a.category)
       const bi = order.indexOf(b.category)
       if (ai !== bi) return ai - bi
       return a.label.localeCompare(b.label)
     })
-    return combined
+    return fromRegistry
   }, [
     onSelectCircularBars,
     onSelectWaveform,

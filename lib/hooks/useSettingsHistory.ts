@@ -9,7 +9,7 @@ const DEFAULT_MAX_ENTRIES = 50
 /** Coalesce rapid edits (slider drag, etc.) into one undo step. */
 const COALESCE_MS = 400
 
-export interface SettingsHistoryApi {
+interface SettingsHistoryApi {
   canUndo: boolean
   canRedo: boolean
   /** Call with the current settings *before* applying a user edit. */
