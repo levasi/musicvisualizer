@@ -118,7 +118,9 @@ export class PixiVisualEngine {
     }
     app.canvas.style.touchAction = 'none'
     this.container.appendChild(app.canvas)
+    // Full-screen hitArea so empty-canvas clicks reach the stage (deselect layers).
     app.stage.eventMode = 'static'
+    app.stage.hitArea = app.screen
     this.layerRoot.eventMode = 'static'
     this.layerRoot.interactiveChildren = true
     app.stage.addChild(this.layerRoot)

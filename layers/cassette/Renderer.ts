@@ -658,8 +658,9 @@ export class PixiCassetteRenderer {
     this.hitArea
       .rect(-width / 2, -height / 2, Math.max(1, width), Math.max(1, height))
       .fill({ color: 0xffffff, alpha: 1 })
-    this.hitArea.eventMode = 'static'
-    this.hitArea.cursor = 'move'
+    const interactive = Boolean(this.pointerDownHandler)
+    this.hitArea.eventMode = interactive ? 'static' : 'none'
+    this.hitArea.cursor = interactive ? 'move' : 'default'
   }
 
   setPointerDownHandler(handler: ((event: FederatedPointerEvent) => void) | null) {
@@ -669,8 +670,10 @@ export class PixiCassetteRenderer {
     this.pointerDownHandler = handler ?? undefined
     this.labelsInteractive = Boolean(handler)
     this.syncLabelInteractivity()
-    if (handler && this.hitArea) {
-      this.hitArea.on('pointerdown', handler)
+    if (this.hitArea) {
+      if (handler) this.hitArea.on('pointerdown', handler)
+      this.hitArea.eventMode = handler ? 'static' : 'none'
+      this.hitArea.cursor = handler ? 'move' : 'default'
     }
   }
 

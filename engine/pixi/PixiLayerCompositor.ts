@@ -292,12 +292,17 @@ export class PixiLayerCompositor {
     return true
   }
 
-  /** Deselect when the user clicks the canvas background (not text / selection UI). */
+  /** Deselect when the user clicks the canvas background (not a layer / selection UI). */
   onStagePointerDown(event: FederatedPointerEvent) {
     if (!this.layerSelectionEnabled || !this.lastCtx) return
+    if (event.button !== 0) return
     if (resolveSelectedLayerIds(this.lastCtx.settings).length === 0) return
     if (this.isSelectionPointerTarget(event.target as Container)) return
     this.deselectLayer()
+  }
+
+  private isLayerLocked(layerId: string): boolean {
+    return this.lastCtx?.settings.layers?.find((l) => l.id === layerId)?.locked === true
   }
 
   private isSelectionPointerTarget(node: Container | null): boolean {
@@ -306,19 +311,22 @@ export class PixiLayerCompositor {
     let current: Container | null = node
     while (current && current !== this.root.parent) {
       for (const entry of this.layerSprites.values()) {
-        if (current === entry.sprite) return true
+        if (current === entry.sprite) {
+          // Locked layers are click-through; don't treat them as selection chrome.
+          return !this.isLayerLocked(entry.layerId)
+        }
       }
-      for (const renderer of this.circularBarsLayers.values()) {
-        if (renderer.containsTarget(current)) return true
+      for (const [layerId, renderer] of this.circularBarsLayers) {
+        if (renderer.containsTarget(current)) return !this.isLayerLocked(layerId)
       }
-      for (const renderer of this.customLayers.values()) {
-        if (renderer.containsTarget(current)) return true
+      for (const [layerId, renderer] of this.customLayers) {
+        if (renderer.containsTarget(current)) return !this.isLayerLocked(layerId)
       }
-      for (const renderer of this.object3dLayers.values()) {
-        if (renderer.containsTarget(current)) return true
+      for (const [layerId, renderer] of this.object3dLayers) {
+        if (renderer.containsTarget(current)) return !this.isLayerLocked(layerId)
       }
-      for (const renderer of this.shaderLayers.values()) {
-        if (renderer.containsTarget(current)) return true
+      for (const [layerId, renderer] of this.shaderLayers) {
+        if (renderer.containsTarget(current)) return !this.isLayerLocked(layerId)
       }
       if (this.textTransform.isInteractiveTarget(current)) return true
       current = current.parent
@@ -437,7 +445,11 @@ export class PixiLayerCompositor {
 
   private applySpriteInteractivity(entry: LayerSpriteEntry) {
     const { sprite, layerId } = entry
-    if (this.layerSelectionEnabled) {
+    const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
+    const locked = layer?.locked === true
+
+    // Locked layers skip hit-testing so clicks reach layers underneath.
+    if (this.layerSelectionEnabled && !locked) {
       if (!entry.pointerDownHandler) {
         entry.pointerDownHandler = (event: FederatedPointerEvent) => {
           this.onSelectableLayerPointerDown(layerId, event)
@@ -446,9 +458,7 @@ export class PixiLayerCompositor {
       }
       sprite.eventMode = 'static'
       const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
-      const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
-      const locked = layer?.locked === true
-      sprite.cursor = locked || !selectedIds.includes(layerId) ? 'pointer' : 'move'
+      sprite.cursor = !selectedIds.includes(layerId) ? 'pointer' : 'move'
       return
     }
 
@@ -460,18 +470,11 @@ export class PixiLayerCompositor {
     sprite.cursor = 'default'
   }
 
-  /** Locked layers aren't selectable; clicking one clears the current selection. */
   private onSelectableLayerPointerDown(layerId: string, event: FederatedPointerEvent) {
     if (event.button !== 0) return
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
-    if (layer?.locked === true) {
-      event.stopPropagation()
-      const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
-      if (selectedIds.length > 0 && !selectedIds.includes(layerId)) {
-        this.deselectLayer()
-      }
-      return
-    }
+    // Safety net: locked layers should already be non-interactive.
+    if (layer?.locked === true) return
     this.textTransform.onLayerPointerDown(layerId, event)
   }
 
@@ -479,19 +482,21 @@ export class PixiLayerCompositor {
     const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
     const locked = layer?.locked === true
-    if (!this.layerSelectionEnabled) {
+    if (!this.layerSelectionEnabled || locked) {
       renderer.setSelectionInteractivity(false, false)
       return
     }
 
     renderer.setSelectionInteractivity(true, selectedIds.includes(layerId), (event) => {
       this.onSelectableLayerPointerDown(layerId, event)
-    }, locked)
+    })
   }
 
   private applyCustomLayerInteractivity(layerId: string, renderer: LayerRenderer) {
     renderer.setInvalidateHandler?.(() => this.onInvalidate?.())
-    if (!this.layerSelectionEnabled) {
+    const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
+    const locked = layer?.locked === true
+    if (!this.layerSelectionEnabled || locked) {
       renderer.setPointerDownHandler(null)
       renderer.setLabelTransformHandler?.(null)
       return
@@ -508,28 +513,28 @@ export class PixiLayerCompositor {
     const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
     const locked = layer?.locked === true
-    if (!this.layerSelectionEnabled) {
+    if (!this.layerSelectionEnabled || locked) {
       renderer.setSelectionInteractivity(false, false)
       return
     }
 
     renderer.setSelectionInteractivity(true, selectedIds.includes(layerId), (event) => {
       this.onSelectableLayerPointerDown(layerId, event)
-    }, locked)
+    })
   }
 
   private applyShaderLayerInteractivity(layerId: string, renderer: PixiShaderLayerRenderer) {
     const selectedIds = this.lastCtx ? resolveSelectedLayerIds(this.lastCtx.settings) : []
     const layer = this.lastCtx?.settings.layers?.find((l) => l.id === layerId)
     const locked = layer?.locked === true
-    if (!this.layerSelectionEnabled) {
+    if (!this.layerSelectionEnabled || locked) {
       renderer.setSelectionInteractivity(false, false)
       return
     }
 
     renderer.setSelectionInteractivity(true, selectedIds.includes(layerId), (event) => {
       this.onSelectableLayerPointerDown(layerId, event)
-    }, locked)
+    })
   }
 
   private updateSelectionOverlay(ctx: PixiCompositorContext) {
@@ -538,14 +543,15 @@ export class PixiLayerCompositor {
       return
     }
 
+    // Keep sprite hit-testing in sync with lock state even when nothing is selected.
+    for (const entry of this.layerSprites.values()) {
+      this.applySpriteInteractivity(entry)
+    }
+
     const selectedIds = resolveSelectedLayerIds(ctx.settings)
     if (selectedIds.length === 0) {
       this.textTransform.updateOverlay(null)
       return
-    }
-
-    for (const entry of this.layerSprites.values()) {
-      this.applySpriteInteractivity(entry)
     }
 
     const boundsList: SelectionBounds[] = []

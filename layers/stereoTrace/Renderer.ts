@@ -247,8 +247,9 @@ export class PixiStereoTraceRenderer {
     }
     if (!safeGraphicsClear(this.hitArea)) return
     this.hitArea.rect(-size / 2, -size / 2, size, size).fill({ color: 0xffffff, alpha: 1 })
-    this.hitArea.eventMode = 'static'
-    this.hitArea.cursor = 'move'
+    const interactive = Boolean(this.pointerDownHandler)
+    this.hitArea.eventMode = interactive ? 'static' : 'none'
+    this.hitArea.cursor = interactive ? 'move' : 'default'
   }
 
   setPointerDownHandler(handler: ((event: FederatedPointerEvent) => void) | null) {
@@ -256,8 +257,10 @@ export class PixiStereoTraceRenderer {
       this.hitArea.off('pointerdown', this.pointerDownHandler)
     }
     this.pointerDownHandler = handler ?? undefined
-    if (handler && this.hitArea) {
-      this.hitArea.on('pointerdown', handler)
+    if (this.hitArea) {
+      if (handler) this.hitArea.on('pointerdown', handler)
+      this.hitArea.eventMode = handler ? 'static' : 'none'
+      this.hitArea.cursor = handler ? 'move' : 'default'
     }
   }
 
