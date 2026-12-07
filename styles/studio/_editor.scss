@@ -130,17 +130,25 @@
     radial-gradient(ellipse 70% 55% at 50% 45%, color-mix(in oklch, var(--primary) 8%, transparent), transparent),
     var(--background);
 
-  // Phones: full width of the padded row; height follows project aspect.
-  // Fill children absolutely so percentage chains don't measure 0×0 on first layout.
-  // Keep viewport padding at 0 — inset is on the row, not inside the aspect box.
+  // Phones: full width of the padded row; height from in-flow ::before (not the
+  // stage aspect-ratio alone — WebKit can keep height 0 when all kids are abspos,
+  // which leaves a white preview until hard refresh).
   @media (max-width: #{$bp-sm - 1px}) {
     flex: 0 0 auto;
     width: 100%;
     max-height: none;
-    aspect-ratio: var(--preview-aspect, 16 / 9);
     height: auto;
+    aspect-ratio: auto;
     margin-inline: 0;
     overflow: hidden;
+
+    &::before {
+      content: '';
+      display: block;
+      width: 100%;
+      aspect-ratio: var(--preview-aspect, 16 / 9);
+      pointer-events: none;
+    }
 
     .music-visualizer,
     .preview-stage,

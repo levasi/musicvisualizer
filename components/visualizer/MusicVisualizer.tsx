@@ -296,8 +296,12 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           await loadAudioUrl(audioUrl)
         }
         reloadEngineImages()
+        // Client nav into a template can finish before the mobile stage has size;
+        // remeasure so Pixi mounts instead of staying on a white empty viewport.
+        resizePreview()
+        requestAnimationFrame(() => resizePreview())
       },
-      [audioUrl, loadAudioUrl, onFileSelect, reloadEngineImages],
+      [audioUrl, loadAudioUrl, onFileSelect, reloadEngineImages, resizePreview],
     )
 
     const loadImage = useCallback(

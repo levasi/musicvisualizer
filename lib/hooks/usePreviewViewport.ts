@@ -12,6 +12,8 @@ import { aspectRatioToSize } from '@/utils/frequencyBands'
 import { aspectRatioToParts } from '@/utils/aspectRatio'
 import type { AspectRatio } from '@/types/visualizer'
 
+const LAYOUT_RETRY_MAX = 90
+
 type AspectRatioSource = AspectRatio | (() => AspectRatio)
 
 const MIN_ZOOM = 0.25
@@ -38,6 +40,8 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
   const canvasBoxNodeRef = useRef<HTMLDivElement | null>(null)
   const interactionsCleanupRef = useRef<(() => void) | null>(null)
   const resizeObserverRef = useRef<ResizeObserver | null>(null)
+  const layoutRetryRafRef = useRef(0)
+  const layoutRetryTimersRef = useRef<number[]>([])
 
   const [boxSize, setBoxSize] = useState({ width: 0, height: 0 })
   const [aspect, setAspect] = useState<AspectRatio>(() => resolveAspectRatio(aspectRatio))
@@ -83,18 +87,38 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
     let maxWidth = Math.max(0, viewport.clientWidth - padX - borderX)
     let maxHeight = Math.max(0, viewport.clientHeight - padY - borderY)
 
-    // First mobile layout can report 0 client box while aspect-ratio stage is resolving.
-    if (maxWidth <= 0 || maxHeight <= 0) {
-      const rect = viewport.getBoundingClientRect()
+    const takeRect = (el: Element | null) => {
+      if (!(el instanceof HTMLElement)) return
+      const rect = el.getBoundingClientRect()
       if (maxWidth <= 0) maxWidth = Math.max(0, Math.round(rect.width) - padX - borderX)
       if (maxHeight <= 0) maxHeight = Math.max(0, Math.round(rect.height) - padY - borderY)
     }
+
+    // First mobile layout can report 0 client box while the stage aspect is resolving
+    // (client nav into /editor?template=… before flex + aspect-ratio commit).
+    if (maxWidth <= 0 || maxHeight <= 0) takeRect(viewport)
     if (maxWidth <= 0 || maxHeight <= 0) {
-      const stage = viewport.closest('.studio-canvas-frame__stage')
-      if (stage instanceof HTMLElement) {
-        const stageRect = stage.getBoundingClientRect()
-        if (maxWidth <= 0) maxWidth = Math.max(0, Math.round(stageRect.width) - padX - borderX)
-        if (maxHeight <= 0) maxHeight = Math.max(0, Math.round(stageRect.height) - padY - borderY)
+      takeRect(viewport.closest('.studio-canvas-frame__stage'))
+    }
+    if (maxWidth <= 0 || maxHeight <= 0) {
+      takeRect(viewport.closest('.studio-canvas-frame__row'))
+    }
+    if (maxWidth <= 0) {
+      const frame = viewport.closest('.studio-canvas-frame')
+      if (frame instanceof HTMLElement) {
+        maxWidth = Math.max(0, Math.round(frame.getBoundingClientRect().width) - padX - borderX)
+      }
+    }
+    // Derive height from aspect when width is known but height is still 0.
+    if (maxWidth > 0 && maxHeight <= 0) {
+      const { w, h } = aspectRatioToParts(aspect)
+      maxHeight = Math.max(0, Math.round((maxWidth * h) / w))
+    }
+    if (maxWidth <= 0 && typeof window !== 'undefined') {
+      maxWidth = Math.max(0, Math.round(window.innerWidth) - padX - borderX - 8)
+      if (maxWidth > 0 && maxHeight <= 0) {
+        const { w, h } = aspectRatioToParts(aspect)
+        maxHeight = Math.max(0, Math.round((maxWidth * h) / w))
       }
     }
 
@@ -247,27 +271,60 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
     }
   }, [applyViewTransform])
 
+  const clearLayoutRetries = useCallback(() => {
+    if (layoutRetryRafRef.current) {
+      cancelAnimationFrame(layoutRetryRafRef.current)
+      layoutRetryRafRef.current = 0
+    }
+    for (const id of layoutRetryTimersRef.current) window.clearTimeout(id)
+    layoutRetryTimersRef.current = []
+  }, [])
+
+  const scheduleLayoutRetries = useCallback(() => {
+    clearLayoutRetries()
+    let attempts = 0
+    const tick = () => {
+      const next = applyLayout()
+      if (next.width > 0 && next.height > 0) {
+        layoutRetryRafRef.current = 0
+        return
+      }
+      if (attempts++ >= LAYOUT_RETRY_MAX) {
+        layoutRetryRafRef.current = 0
+        return
+      }
+      layoutRetryRafRef.current = requestAnimationFrame(tick)
+    }
+    layoutRetryRafRef.current = requestAnimationFrame(tick)
+    for (const delay of [50, 150, 400]) {
+      layoutRetryTimersRef.current.push(
+        window.setTimeout(() => {
+          applyLayout()
+        }, delay),
+      )
+    }
+  }, [applyLayout, clearLayoutRetries])
+
   const setViewportNode = useCallback((node: HTMLDivElement | null) => {
     interactionsCleanupRef.current?.()
     interactionsCleanupRef.current = null
     resizeObserverRef.current?.disconnect()
     resizeObserverRef.current = null
+    clearLayoutRetries()
     viewportNodeRef.current = node
     if (!node) return
 
     applyLayout()
-    // Double-rAF matches fullscreen handling — catches post-aspect-ratio layout.
-    requestAnimationFrame(() => {
-      applyLayout()
-      requestAnimationFrame(() => applyLayout())
-    })
+    scheduleLayoutRetries()
     const resizeObserver = new ResizeObserver(() => applyLayout())
     resizeObserver.observe(node)
     const stage = node.closest('.studio-canvas-frame__stage')
     if (stage instanceof Element) resizeObserver.observe(stage)
+    const row = node.closest('.studio-canvas-frame__row')
+    if (row instanceof Element) resizeObserver.observe(row)
     resizeObserverRef.current = resizeObserver
     interactionsCleanupRef.current = bindViewportInteractions(node)
-  }, [applyLayout, bindViewportInteractions])
+  }, [applyLayout, bindViewportInteractions, clearLayoutRetries, scheduleLayoutRetries])
 
   const setCanvasBoxNode = useCallback((node: HTMLDivElement | null) => {
     canvasBoxNodeRef.current = node
@@ -280,13 +337,15 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
       interactionsCleanupRef.current = null
       resizeObserverRef.current?.disconnect()
       resizeObserverRef.current = null
+      clearLayoutRetries()
     }
-  }, [])
+  }, [clearLayoutRetries])
 
   // Re-run layout when aspect-driven applyLayout identity changes.
   useEffect(() => {
     applyLayout()
-  }, [applyLayout])
+    scheduleLayoutRetries()
+  }, [applyLayout, scheduleLayoutRetries])
 
   const parts = useMemo(() => aspectRatioToParts(aspect), [aspect])
 
