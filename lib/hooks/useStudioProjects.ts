@@ -776,6 +776,13 @@ export function useStudioProjects(options: {
   const applyDefaultProject = useCallback(async (templateId?: string | null) => {
     const resolvedTemplateId = resolveDefaultEditorTemplateId(templateId)
     // Prefer the bundled template — avoids a multi‑MB catalog round-trip on editor open.
+    // Yield so soft-nav from a gallery card can tear down listing WebGL before we mount
+    // the editor canvas (admin edit already waits on a fetch, which masks this race).
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        window.setTimeout(resolve, 50)
+      })
+    })
     const project = createProjectFromTemplate(resolvedTemplateId)
     setCurrentProjectId(null)
     loadedProjectIdRef.current = null

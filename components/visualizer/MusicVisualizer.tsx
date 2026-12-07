@@ -296,10 +296,16 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           await loadAudioUrl(audioUrl)
         }
         reloadEngineImages()
-        // Client nav into a template can finish before the mobile stage has size;
-        // remeasure so Pixi mounts instead of staying on a white empty viewport.
+        // Soft-nav from the gallery can leave a dead first WebGL context (card Pixi
+        // apps disposing at the same time) and/or a 0×0 mobile stage. Remeasure and
+        // remount like post-export recovery so the preview isn't stuck white.
         resizePreview()
-        requestAnimationFrame(() => resizePreview())
+        requestAnimationFrame(() => {
+          resizePreview()
+          window.setTimeout(() => {
+            setPreviewEpoch((epoch) => epoch + 1)
+          }, 50)
+        })
       },
       [audioUrl, loadAudioUrl, onFileSelect, reloadEngineImages, resizePreview],
     )

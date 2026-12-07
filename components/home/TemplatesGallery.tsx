@@ -207,6 +207,11 @@ export function TemplatesGallery() {
                   <Link
                     href={getTemplateEditorHref(template)}
                     className="template-card__link"
+                    onClick={() => {
+                      // Stop listing WebGL/audio before the editor mounts a new Pixi context.
+                      setHoveredTemplateId(null)
+                      getListingDemoAudio().pause()
+                    }}
                   >
                     <div
                       className="template-card__preview"
@@ -257,6 +262,10 @@ export function TemplatesGallery() {
                           href={getTemplateEditorHref(template, { edit: true })}
                           title={`Edit “${template.name}”`}
                           aria-label={`Edit “${template.name}”`}
+                          onClick={() => {
+                            setHoveredTemplateId(null)
+                            getListingDemoAudio().pause()
+                          }}
                         >
                           <Pencil aria-hidden />
                         </Link>
