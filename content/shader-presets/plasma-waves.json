@@ -1,0 +1,36 @@
+{
+  "id": "6f325298-ed1b-4114-bcde-cb2cdb1ab332",
+  "name": "Plasma waves",
+  "data": {
+    "fragmentShader": "#define PI 3.14159265359\n\n// Editable uniforms (from the panel \u2014 must match names exactly):\n// uniform float uSpeed;\n// uniform float uIntensity;\n// uniform vec3 uColor;\n// (auto-declared by the engine from Editable properties)\n\nfloat hash21(vec2 p) {\n    p = fract(p * vec2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\n\nfloat noise(vec2 p) {\n    vec2 i = floor(p);\n    vec2 f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n\n    return mix(\n        mix(hash21(i), hash21(i + vec2(1, 0)), f.x),\n        mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1)), f.x),\n        f.y\n    );\n}\n\nmat2 rotate2D(float angle) {\n    float c = cos(angle);\n    float s = sin(angle);\n    return mat2(c, -s, s, c);\n}\n\nfloat fbm(vec2 p) {\n    float value = 0.0;\n    float amplitude = 0.5;\n\n    for (int i = 0; i < 6; i++) {\n        value += noise(p) * amplitude;\n        p = rotate2D(0.55) * p * 2.03;\n        amplitude *= 0.5;\n    }\n\n    return value;\n}\n\nvec3 palette(float t) {\n    vec3 base = vec3(0.48);\n    vec3 amplitude = vec3(0.52);\n    vec3 frequency = vec3(1.0);\n    vec3 phase = vec3(0.02, 0.22, 0.48);\n\n    return base + amplitude *\n        cos(2.0 * PI * (frequency * t + phase));\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (2.0 * fragCoord - iResolution.xy)\n            / iResolution.y;\n\n    // uSpeed: animation rate (try 0.25 \u2026 3)\n    float time = iTime * 0.15 * max(uSpeed, 0.01);\n    vec2 p = rotate2D(sin(time) * 0.15) * uv;\n\n    vec2 warp = vec2(\n        fbm(p * 1.4 + vec2(time, -time)),\n        fbm(p * 1.4 + vec2(5.2, 1.3) - time)\n    );\n\n    float field = fbm(p * 2.1 + warp * 2.8);\n\n    float phase = 11.0 * (\n        p.y +\n        warp.x * 0.42 +\n        field * 0.18\n    ) - iTime * 0.8 * max(uSpeed, 0.01);\n\n    float silk = pow(\n        max(0.0, 1.0 - abs(sin(phase))),\n        7.0\n    );\n\n    vec3 color = palette(field + time * 0.4);\n    color *= 0.35 + field * 1.2;\n\n    // Audio lifts glow; uIntensity scales overall punch\n    float glow = (1.0 + uBass * 0.45 + uKick * 0.35 + uEnergy * 0.2) * max(uIntensity, 0.0);\n    color += silk * vec3(0.25, 1.2, 1.8) * glow;\n    color += pow(silk, 3.0) * vec3(1.2, 0.35, 1.8) * glow;\n\n    float stars = noise(uv * 180.0 + iTime);\n    stars = pow(max(0.0, stars - 0.82) * 5.5, 4.0);\n    color += stars * vec3(0.6, 0.9, 1.0);\n\n    // uColor tints the whole look\n    color *= mix(vec3(1.0), uColor, 0.85);\n\n    float vignette =\n        1.0 - smoothstep(0.25, 1.45, length(uv));\n    color *= 0.3 + vignette * 0.9;\n\n    color += (hash21(fragCoord + iTime) - 0.5) * 0.025;\n    color = pow(max(color, 0.0), vec3(0.85));\n\n    fragColor = vec4(color, 1.0);\n}\n",
+    "uniformDefs": [
+      {
+        "name": "uSpeed",
+        "uniformType": "float",
+        "label": "Speed",
+        "defaultValue": 1,
+        "min": 0.1,
+        "max": 3,
+        "step": 0.05
+      },
+      {
+        "name": "uIntensity",
+        "uniformType": "float",
+        "label": "Intensity",
+        "defaultValue": 1,
+        "min": 0,
+        "max": 3,
+        "step": 0.05
+      },
+      {
+        "name": "uColor",
+        "uniformType": "color",
+        "label": "Tint",
+        "defaultValue": "#468167"
+      }
+    ]
+  },
+  "createdBy": "vasileeduardbogdan@gmail.com",
+  "createdAt": "2026-07-16T18:08:26.903Z",
+  "updatedAt": "2026-07-16T18:54:38.500Z"
+}

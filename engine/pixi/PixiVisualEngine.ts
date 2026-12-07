@@ -562,7 +562,11 @@ export class PixiVisualEngine {
       }
     }
 
-    this.compositor.dispose()
+    try {
+      this.compositor.dispose()
+    } catch {
+      /* ignore teardown races (e.g. Pixi Text texture pool already cleared) */
+    }
 
     if (app) {
       try {

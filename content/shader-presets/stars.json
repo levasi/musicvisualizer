@@ -1,0 +1,60 @@
+{
+  "id": "6bc92cd2-dd0b-4918-b145-93ef71e13d33",
+  "name": "Stars",
+  "data": {
+    "fragmentShader": "#define PI 3.14159265359\n\n// Editable uniforms (from the panel \u2014 must match names exactly):\n// uniform float uSpeed;\n// uniform float uIntensity;\n// uniform float uDensity;\n// uniform float uSize;\n// uniform vec3 uColor;\n// uniform vec3 uBackground;\n// Built-in layer Position X/Y (\u22121\u20261): uOffsetX, uOffsetY\n// (auto-declared by the engine)\n\nfloat hash21(vec2 p) {\n    p = fract(p * vec2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\n\nfloat starLayer(vec2 uv, float scale, float time, float density, float sizeMul) {\n    vec2 grid = uv * scale * density;\n    vec2 id = floor(grid);\n    vec2 cell = fract(grid) - 0.5;\n\n    float random = hash21(id);\n    float size = mix(0.008, 0.09, random) * sizeMul;\n    float star = smoothstep(size, 0.0, length(cell));\n\n    float twinkle = 0.6 + 0.4 *\n        sin(time * (2.0 + random * 5.0) + random * 40.0);\n\n    float threshold = mix(0.992, 0.945, clamp((density - 0.5) / 1.5, 0.0, 1.0));\n    return star * step(threshold, random) * twinkle;\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (2.0 * fragCoord - iResolution.xy)\n            / iResolution.y;\n\n    float aspect = iResolution.x / max(iResolution.y, 1.0);\n    uv -= vec2(uOffsetX * aspect, uOffsetY);\n\n    float speed = max(uSpeed, 0.01);\n    float intensity = max(uIntensity, 0.0);\n    float density = max(uDensity, 0.25);\n    float sizeMul = max(uSize, 0.25);\n    float time = iTime * speed;\n\n    float stars = 0.0;\n    stars += starLayer(uv + time * 0.002, 35.0, time, density, sizeMul);\n    stars += starLayer(uv * 1.7 - time * 0.001, 65.0, time, density * 1.1, sizeMul * 0.9);\n    stars += starLayer(uv * 2.4, 100.0, time, density * 1.2, sizeMul * 0.8);\n\n    float glow = (1.0 + uBass * 0.25 + uKick * 0.2 + uEnergy * 0.15) * intensity;\n    vec3 starColor = mix(vec3(0.65, 0.8, 1.0), uColor, 0.75) * glow;\n\n    vec3 color = uBackground + stars * starColor;\n\n    color = 1.0 - exp(-color * 1.3);\n    color = pow(color, vec3(0.82));\n\n    fragColor = vec4(color, 1.0);\n}\n",
+    "uniformDefs": [
+      {
+        "name": "uSpeed",
+        "uniformType": "float",
+        "label": "Speed",
+        "defaultValue": 1,
+        "min": 0.1,
+        "max": 3,
+        "step": 0.05
+      },
+      {
+        "name": "uIntensity",
+        "uniformType": "float",
+        "label": "Glow",
+        "defaultValue": 1,
+        "min": 0,
+        "max": 2.5,
+        "step": 0.05
+      },
+      {
+        "name": "uDensity",
+        "uniformType": "float",
+        "label": "Density",
+        "defaultValue": 1,
+        "min": 0.5,
+        "max": 2,
+        "step": 0.05
+      },
+      {
+        "name": "uSize",
+        "uniformType": "float",
+        "label": "Star size",
+        "defaultValue": 1,
+        "min": 0.5,
+        "max": 2,
+        "step": 0.05
+      },
+      {
+        "name": "uColor",
+        "uniformType": "color",
+        "label": "Tint",
+        "defaultValue": "#a8c8ff"
+      },
+      {
+        "name": "uBackground",
+        "uniformType": "color",
+        "label": "Background",
+        "defaultValue": "#00050a"
+      }
+    ]
+  },
+  "createdBy": "vasileeduardbogdan@gmail.com",
+  "createdAt": "2026-07-16T19:10:16.885Z",
+  "updatedAt": "2026-07-16T20:21:04.485Z"
+}

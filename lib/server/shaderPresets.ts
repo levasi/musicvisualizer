@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { ShaderPreset, ShaderPresetData } from '@/types/shaderPreset'
 import { ApiError } from './api-error'
+import { getBuiltinShaderPreset, listBuiltinShaderPresets } from './builtinShaderPresets'
 import { getDatabase } from './database'
 
 export interface ShaderPresetRow {
@@ -49,13 +50,20 @@ export function parseShaderPresetPayload(raw: unknown): { name: string; data: Sh
 }
 
 export function listShaderPresets(): ShaderPreset[] {
+  const builtins = listBuiltinShaderPresets()
+  const builtinIds = new Set(builtins.map((preset) => preset.id))
   const rows = getDatabase()
     .prepare('SELECT id, name, data, created_by, created_at, updated_at FROM shader_presets ORDER BY name COLLATE NOCASE')
     .all() as ShaderPresetRow[]
-  return rows.map(rowToPreset)
+  const dbPresets = rows.map(rowToPreset).filter((preset) => !builtinIds.has(preset.id))
+  return [...builtins, ...dbPresets].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+  )
 }
 
 export function getShaderPreset(id: string): ShaderPreset | null {
+  const builtin = getBuiltinShaderPreset(id)
+  if (builtin) return builtin
   const row = getDatabase()
     .prepare('SELECT id, name, data, created_by, created_at, updated_at FROM shader_presets WHERE id = ?')
     .get(id) as ShaderPresetRow | undefined
@@ -63,6 +71,14 @@ export function getShaderPreset(id: string): ShaderPreset | null {
 }
 
 export function assertUniqueShaderPresetName(name: string, excludeId?: string | null): void {
+  const normalized = name.trim().toLowerCase()
+  const builtinCollision = listBuiltinShaderPresets().find(
+    (preset) => preset.name.trim().toLowerCase() === normalized,
+  )
+  if (builtinCollision && builtinCollision.id !== excludeId) {
+    throw new ApiError(409, `A shader preset named "${name}" already exists. Choose a different name.`)
+  }
+
   const row = excludeId
     ? (getDatabase()
         .prepare('SELECT id FROM shader_presets WHERE name = ? COLLATE NOCASE AND id != ? LIMIT 1')
@@ -94,6 +110,9 @@ export function createShaderPreset(name: string, data: ShaderPresetData, created
 }
 
 export function updateShaderPreset(id: string, name: string, data: ShaderPresetData): ShaderPreset {
+  if (getBuiltinShaderPreset(id)) {
+    throw new ApiError(403, 'Built-in shader presets cannot be edited here')
+  }
   assertUniqueShaderPresetName(name, id)
   const now = new Date().toISOString()
 
@@ -109,6 +128,9 @@ export function updateShaderPreset(id: string, name: string, data: ShaderPresetD
 }
 
 export function deleteShaderPreset(id: string): void {
+  if (getBuiltinShaderPreset(id)) {
+    throw new ApiError(403, 'Built-in shader presets cannot be deleted')
+  }
   const result = getDatabase().prepare('DELETE FROM shader_presets WHERE id = ?').run(id)
   if (result.changes === 0) throw new ApiError(404, 'Shader preset not found')
 }
