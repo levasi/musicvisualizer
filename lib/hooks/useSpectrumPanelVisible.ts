@@ -4,7 +4,7 @@ import { useStoredBoolean } from '@/lib/hooks/useStoredBoolean'
 
 const STORAGE_KEY = 'musicvisualizer:spectrum-panel-visible'
 
-export function useSpectrumPanelVisible(defaultVisible = true) {
+export function useSpectrumPanelVisible(defaultVisible = false) {
   const { value: visible, setValue: setVisible, toggle } = useStoredBoolean(
     STORAGE_KEY,
     defaultVisible,
