@@ -216,6 +216,14 @@
   }
 }
 
+.dark .ui-btn--rail[aria-pressed='true'] {
+  color: var(--ring);
+
+  &:hover {
+    color: var(--ring);
+  }
+}
+
 .ui-btn__rail-frame-wrap {
   @include flex-center;
 
