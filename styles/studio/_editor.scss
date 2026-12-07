@@ -113,8 +113,10 @@
   overflow: hidden;
 
   @media (max-width: #{$bp-sm - 1px}) {
+    // 4px inset lives on the row so the stage aspect stays exact (no letterbox drift).
     flex: 0 0 auto;
     justify-content: center;
+    padding: 4px;
     overflow: visible;
   }
 }
@@ -128,13 +130,11 @@
     radial-gradient(ellipse 70% 55% at 50% 45%, color-mix(in oklch, var(--primary) 8%, transparent), transparent),
     var(--background);
 
-  // Phones: size the stage to the project aspect ratio (fit width, cap height).
+  // Phones: full width of the padded row; height follows project aspect.
+  // Fill children absolutely so percentage chains don't measure 0×0 on first layout.
+  // Keep viewport padding at 0 — inset is on the row, not inside the aspect box.
   @media (max-width: #{$bp-sm - 1px}) {
-    --preview-max-h: calc(100dvh - 6.75rem - var(--editor-playback-height, 4.5rem));
-
     flex: 0 0 auto;
-    // Always use full available width on mobile; height will follow `aspect-ratio`.
-    // This avoids leaving horizontal gaps when the selected aspect ratio is tall.
     width: 100%;
     max-height: none;
     aspect-ratio: var(--preview-aspect, 16 / 9);
@@ -142,13 +142,30 @@
     margin-inline: 0;
     overflow: hidden;
 
-    .preview-stage,
     .music-visualizer,
+    .preview-stage,
     .preview-viewport {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       min-height: 0;
+      max-height: none;
     }
+  }
+}
+
+// Flush canvas inside the stage on phones (4px gap is on the row above).
+@media (max-width: #{$bp-sm - 1px}) {
+  .studio-editor .studio-canvas-frame__stage .preview-viewport {
+    padding: 0;
+  }
+
+  .studio-editor .studio-canvas-frame__stage .preview-canvas-box,
+  html:not(.dark) .studio-editor .studio-canvas-frame__stage .preview-canvas-box {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 }
 

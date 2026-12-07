@@ -80,8 +80,24 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
     const borderY =
       parseFloat(boxStyle.borderTopWidth) + parseFloat(boxStyle.borderBottomWidth)
 
-    const maxWidth = Math.max(0, viewport.clientWidth - padX - borderX)
-    const maxHeight = Math.max(0, viewport.clientHeight - padY - borderY)
+    let maxWidth = Math.max(0, viewport.clientWidth - padX - borderX)
+    let maxHeight = Math.max(0, viewport.clientHeight - padY - borderY)
+
+    // First mobile layout can report 0 client box while aspect-ratio stage is resolving.
+    if (maxWidth <= 0 || maxHeight <= 0) {
+      const rect = viewport.getBoundingClientRect()
+      if (maxWidth <= 0) maxWidth = Math.max(0, Math.round(rect.width) - padX - borderX)
+      if (maxHeight <= 0) maxHeight = Math.max(0, Math.round(rect.height) - padY - borderY)
+    }
+    if (maxWidth <= 0 || maxHeight <= 0) {
+      const stage = viewport.closest('.studio-canvas-frame__stage')
+      if (stage instanceof HTMLElement) {
+        const stageRect = stage.getBoundingClientRect()
+        if (maxWidth <= 0) maxWidth = Math.max(0, Math.round(stageRect.width) - padX - borderX)
+        if (maxHeight <= 0) maxHeight = Math.max(0, Math.round(stageRect.height) - padY - borderY)
+      }
+    }
+
     const next = aspectRatioToSize(aspect, maxWidth, maxHeight)
 
     if (next.width > 0 && next.height > 0) {
@@ -240,8 +256,15 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
     if (!node) return
 
     applyLayout()
+    // Double-rAF matches fullscreen handling — catches post-aspect-ratio layout.
+    requestAnimationFrame(() => {
+      applyLayout()
+      requestAnimationFrame(() => applyLayout())
+    })
     const resizeObserver = new ResizeObserver(() => applyLayout())
     resizeObserver.observe(node)
+    const stage = node.closest('.studio-canvas-frame__stage')
+    if (stage instanceof Element) resizeObserver.observe(stage)
     resizeObserverRef.current = resizeObserver
     interactionsCleanupRef.current = bindViewportInteractions(node)
   }, [applyLayout, bindViewportInteractions])
