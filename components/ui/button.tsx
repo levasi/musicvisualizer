@@ -15,6 +15,7 @@ const variantClass: Record<string, string> = {
   avatar: 'ui-btn--avatar',
   destructive: 'ui-btn--destructive',
   link: 'ui-btn--link',
+  rail: 'ui-btn--rail',
 }
 
 const sizeClass: Record<string, string> = {
@@ -28,6 +29,7 @@ const sizeClass: Record<string, string> = {
   'icon-xs': 'ui-btn--icon-xs',
   'icon-sm': 'ui-btn--icon-sm',
   'icon-lg': 'ui-btn--icon-lg',
+  rail: 'ui-btn--rail-size',
 }
 
 export type ButtonVariant = keyof typeof variantClass
@@ -66,14 +68,4 @@ function Button({
   )
 }
 
-/** @deprecated Prefer SCSS BEM classes via Button props — kept for rare className composition. */
-function buttonVariants(opts?: { variant?: ButtonVariant; size?: ButtonSize; className?: string }) {
-  return cn(
-    'ui-btn',
-    variantClass[opts?.variant ?? 'default'],
-    sizeClass[opts?.size ?? 'default'],
-    opts?.className,
-  )
-}
-
-export { Button, buttonVariants }
+export { Button }

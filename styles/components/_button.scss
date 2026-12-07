@@ -181,6 +181,65 @@
   }
 }
 
+.ui-btn--rail {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+
+  &:active:not([aria-haspopup]) {
+    transform: none;
+  }
+
+  svg,
+  .ui-btn__rail-frame-wrap {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover:not([aria-pressed='true']) {
+    color: var(--foreground);
+    background: var(--accent);
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--primary-foreground);
+    background: color-mix(in oklch, var(--primary) 35%, transparent);
+    box-shadow: var(--shadow-sm);
+
+    &:hover {
+      color: var(--primary-foreground);
+      background: color-mix(in oklch, var(--primary) 35%, transparent);
+    }
+  }
+}
+
+.ui-btn__rail-frame-wrap {
+  @include flex-center;
+
+  flex-shrink: 0;
+}
+
+.ui-btn__rail-frame {
+  display: block;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.9;
+}
+
+.ui-btn__rail-dot {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--background) 70%, transparent);
+}
+
 .ui-btn--play {
   // Host styles applied by editor chrome
 }
@@ -263,6 +322,15 @@
 
 .ui-btn--play-size {
   // Host styles
+}
+
+.ui-btn--rail-size {
+  width: auto;
+  height: auto;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
 }
 
 .ui-btn--cta.ui-btn--hero {
