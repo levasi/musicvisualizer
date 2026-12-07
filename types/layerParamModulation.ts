@@ -13,6 +13,7 @@ import { TEXT3D_LAYER_PARAM_KEYS } from '@/layers/text3d/model'
 import { OBJECT3D_LAYER_PARAM_KEYS } from '@/layers/object3d/model'
 import { SHADER_LAYER_PARAM_KEYS } from '@/layers/shader/model'
 import { SNOW_LAYER_PARAM_KEYS } from '@/layers/snow/model'
+import { STARS_LAYER_PARAM_KEYS } from '@/layers/stars/model'
 
 export {
   CIRCULAR_BARS_LAYER_PARAM_KEYS,
@@ -29,6 +30,7 @@ export {
   OBJECT3D_LAYER_PARAM_KEYS,
   SHADER_LAYER_PARAM_KEYS,
   SNOW_LAYER_PARAM_KEYS,
+  STARS_LAYER_PARAM_KEYS,
 }
 
 /** Layer parameters that support audio / timeline modulation. */
@@ -194,6 +196,7 @@ export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   object3d: OBJECT3D_LAYER_PARAM_KEYS,
   shader: SHADER_LAYER_PARAM_KEYS,
   snow: SNOW_LAYER_PARAM_KEYS,
+  stars: STARS_LAYER_PARAM_KEYS,
 }
 
 export const DEFAULT_PARAM_AUDIO: LayerParamAudioBinding = {

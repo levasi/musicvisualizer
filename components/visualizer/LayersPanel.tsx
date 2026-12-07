@@ -12,6 +12,7 @@ import {
   createWaveformLayer,
   createStereoTraceLayer,
   createSnowLayer,
+  createStarsLayer,
   createColorLayer,
   createShapeLayer,
   createShaderLayer,
@@ -19,6 +20,7 @@ import {
   resetWaveformToFactory,
   resetStereoTraceToFactory,
   resetSnowToFactory,
+  resetStarsToFactory,
   resetImageToFactory,
   resetVideoToFactory,
   resetTextToFactory,
@@ -39,6 +41,7 @@ import {
   type WaveformLayer,
   type StereoTraceLayer,
   type SnowLayer,
+  type StarsLayer,
   type ColorLayer,
   type ShapeLayer,
   type Object3DLayer,
@@ -76,6 +79,7 @@ import { CircularBarsLayerSettings } from '@/layers/circularBars/Settings'
 import { WaveformLayerSettings } from '@/layers/waveform/Settings'
 import { StereoTraceLayerSettings } from '@/layers/stereoTrace/Settings'
 import { SnowLayerSettings } from '@/layers/snow/Settings'
+import { StarsLayerSettings } from '@/layers/stars/Settings'
 import { ColorLayerSettings } from '@/layers/color/Settings'
 import { ShapeLayerSettings } from '@/layers/shape/Settings'
 import { Object3DLayerSettings } from '@/layers/object3d/Settings'
@@ -108,6 +112,7 @@ import {
   MoreVertical,
   Shapes,
   Snowflake,
+  Sparkles,
   Trash2,
   Lock,
   LockOpen,
@@ -173,6 +178,10 @@ function asSnow(layer: VisualizerLayer): SnowLayer {
   return layer as SnowLayer
 }
 
+function asStars(layer: VisualizerLayer): StarsLayer {
+  return layer as StarsLayer
+}
+
 function asColor(layer: VisualizerLayer): ColorLayer {
   return layer as ColorLayer
 }
@@ -208,6 +217,7 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'waveform') return true
   if (layer.type === 'stereoTrace') return true
   if (layer.type === 'snow') return true
+  if (layer.type === 'stars') return true
   if (layer.type === 'color') return true
   if (layer.type === 'shape') return true
   if (layer.type === 'text3d') return !!asText3D(layer).text.trim()
@@ -762,6 +772,16 @@ function LayersPanelInner({
         })
         return
       }
+      if (layer.type === 'stars') {
+        const reset = resetStarsToFactory(asStars(layer))
+        patchLayer(layer.id, {
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          paramModulations: resetLayerParamModulations(layer),
+        })
+        return
+      }
       if (layer.type === 'color') {
         const reset = resetColorToFactory(asColor(layer))
         patchLayer(layer.id, {
@@ -935,6 +955,18 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertStarsLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createStarsLayer({
+        name: clampLayerName(`Stars ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const insertColorLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createColorLayer({
@@ -1024,6 +1056,11 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertSnowLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertSnowLayerAfter])
+
+  const handleAddStarsLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertStarsLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertStarsLayerAfter])
 
   const handleAddColorLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
@@ -1232,6 +1269,7 @@ function LayersPanelInner({
         onSelectWaveform={handleAddWaveformLayer}
         onSelectStereoTrace={handleAddStereoTraceLayer}
         onSelectSnow={handleAddSnowLayer}
+        onSelectStars={handleAddStarsLayer}
         onSelectColor={handleAddColorLayer}
         onSelectShape={handleAddShapeLayer}
         onSelectText3D={handleAddText3DLayer}
@@ -1283,6 +1321,7 @@ function LayersPanelInner({
           const waveform = layer.type === 'waveform' ? asWaveform(layer) : null
           const stereoTrace = layer.type === 'stereoTrace' ? asStereoTrace(layer) : null
           const snow = layer.type === 'snow' ? asSnow(layer) : null
+          const stars = layer.type === 'stars' ? asStars(layer) : null
           const color = layer.type === 'color' ? asColor(layer) : null
           const shape = layer.type === 'shape' ? asShape(layer) : null
           const text3d = layer.type === 'text3d' ? asText3D(layer) : null
@@ -1424,6 +1463,10 @@ function LayersPanelInner({
                     <span className="layer-accordion__thumb">
                       <Snowflake aria-hidden />
                     </span>
+                  ) : layer.type === 'stars' ? (
+                    <span className="layer-accordion__thumb">
+                      <Sparkles aria-hidden />
+                    </span>
                   ) : layer.type === 'color' ? (
                     <span
                       className="layer-accordion__thumb"
@@ -1475,6 +1518,8 @@ function LayersPanelInner({
                                   ? 'Stereo XY scope'
                                 : layer.type === 'snow'
                                   ? 'Snowfall'
+                                : layer.type === 'stars'
+                                  ? 'Starfield'
                                 : layer.type === 'color'
                                   ? 'Color fill'
                                   : layer.type === 'shape'
@@ -1712,6 +1757,29 @@ function LayersPanelInner({
                     baselineLayer={
                       layerBaseline?.type === 'snow'
                         ? (layerBaseline as SnowLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'stars' && stars && (
+                <div
+                  className={cn(
+                    'layer-accordion__body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <StarsLayerSettings
+                    layer={stars}
+                    baselineLayer={
+                      layerBaseline?.type === 'stars'
+                        ? (layerBaseline as StarsLayer)
                         : undefined
                     }
                     frequencyBands={frequencyBands}

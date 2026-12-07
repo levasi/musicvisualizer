@@ -7,6 +7,7 @@ import {
   createWaveformLayer,
   createStereoTraceLayer,
   createSnowLayer,
+  createStarsLayer,
   createColorLayer,
   createShapeLayer,
   createText3DLayer,
@@ -21,6 +22,7 @@ import {
   type WaveformLayer,
   type StereoTraceLayer,
   type SnowLayer,
+  type StarsLayer,
   type ColorLayer,
   type ShapeLayer,
   type ShaderLayer,
@@ -150,6 +152,14 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
       paramModulations,
     }
   }
+  if (layer.type === 'stars') {
+    const stars = layer as StarsLayer
+    return {
+      ...createStarsLayer(stars),
+      id: stars.id,
+      paramModulations,
+    }
+  }
   if (layer.type === 'color') {
     const color = layer as ColorLayer
     return {
@@ -276,6 +286,7 @@ export function mergeLayerTransformsForSave(
       && layer.type !== 'waveform'
       && layer.type !== 'stereoTrace'
       && layer.type !== 'snow'
+      && layer.type !== 'stars'
       && layer.type !== 'color'
       && layer.type !== 'shape'
     ) {
@@ -292,6 +303,7 @@ export function mergeLayerTransformsForSave(
         && snap.type !== 'waveform'
         && snap.type !== 'stereoTrace'
         && snap.type !== 'snow'
+        && snap.type !== 'stars'
         && snap.type !== 'color'
         && snap.type !== 'shape'
       )
@@ -299,8 +311,8 @@ export function mergeLayerTransformsForSave(
       return layer
     }
 
-    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | ColorLayer | ShapeLayer
-    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | ColorLayer | ShapeLayer
+    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | StarsLayer | ColorLayer | ShapeLayer
+    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | StarsLayer | ColorLayer | ShapeLayer
     const offsetX = fromSnapshot.offsetX ?? fromEditor.offsetX
     const offsetY = fromSnapshot.offsetY ?? fromEditor.offsetY
     const scale = fromSnapshot.scale ?? fromEditor.scale

@@ -213,6 +213,19 @@ export {
 } from '@/layers/snow/model'
 import type { SnowLayer } from '@/layers/snow/model'
 
+export {
+  STARS_LAYER_DEFAULTS,
+  STARS_LAYER_LABEL,
+  STARS_LAYER_PARAM_KEYS,
+  createStarsLayer,
+  isStarsAtFactoryDefaults,
+  starsLayersMatch,
+  resetStarsToFactory,
+  type StarsLayer,
+} from '@/layers/stars/model'
+import type { StarsLayer } from '@/layers/stars/model'
+import { STARS_LAYER_LABEL } from '@/layers/stars/model'
+
 export type VisualizerLayer =
   | ImageLayer
   | VideoLayer
@@ -228,6 +241,7 @@ export type VisualizerLayer =
   | Object3DLayer
   | ShaderLayer
   | SnowLayer
+  | StarsLayer
 
 export type TextLikeLayer = TextLayer | TimerLayer
 
@@ -246,4 +260,5 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   object3d: OBJECT3D_LAYER_LABEL,
   shader: SHADER_LAYER_LABEL,
   snow: SNOW_LAYER_LABEL,
+  stars: STARS_LAYER_LABEL,
 }

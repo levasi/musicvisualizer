@@ -150,6 +150,16 @@ import {
   snowLayersMatch,
   resetSnowToFactory,
 } from '@/layers/snow/model'
+import type { StarsLayer } from '@/layers/stars/model'
+import {
+  STARS_LAYER_DEFAULTS,
+  STARS_LAYER_LABEL,
+  STARS_LAYER_PARAM_KEYS,
+  createStarsLayer,
+  isStarsAtFactoryDefaults,
+  starsLayersMatch,
+  resetStarsToFactory,
+} from '@/layers/stars/model'
 
 export type LayerDefinition<T extends LayerType = LayerType> = {
   type: T
@@ -491,10 +501,36 @@ const snowDefinition = {
   },
 } satisfies LayerDefinition<'snow'>
 
+const starsDefinition = {
+  type: 'stars' as const,
+  label: STARS_LAYER_LABEL,
+  paramKeys: STARS_LAYER_PARAM_KEYS,
+  defaults: STARS_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createStarsLayer(partial as Partial<StarsLayer>),
+  isAtFactoryDefaults: (layer: { type: 'stars' }) =>
+    isStarsAtFactoryDefaults(layer as StarsLayer),
+  matchesBaseline: (layer: { type: 'stars' }, baseline: { type: 'stars' }) =>
+    starsLayersMatch(layer as StarsLayer, baseline as StarsLayer),
+  resetToFactory: (layer: { type: 'stars'; id: string }) =>
+    resetStarsToFactory(layer as StarsLayer),
+  mergeTransformsForSave: true,
+  audioNeeds: ['reactive'] as const,
+  renderMode: 'custom',
+  catalog: {
+    category: 'effects',
+    description: 'Parallax night sky that breathes with the track',
+    keywords: ['stars', 'space', 'starfield', 'warp', 'parallax', 'cosmos'],
+    icon: 'stars',
+    appButton: 'add-layer-stars',
+  },
+} satisfies LayerDefinition<'stars'>
+
 export const LAYER_DEFINITIONS = {
   waveform: waveformDefinition,
   stereoTrace: stereoTraceDefinition,
   snow: snowDefinition,
+  stars: starsDefinition,
   circularBars: circularBarsDefinition,
   image: imageDefinition,
   video: videoDefinition,

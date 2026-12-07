@@ -9,6 +9,8 @@ import { PixiWaveformRenderer } from '@/layers/waveform/Renderer'
 import type { WaveformLayer } from '@/layers/waveform/model'
 import { PixiSnowRenderer } from '@/layers/snow/Renderer'
 import type { SnowLayer } from '@/layers/snow/model'
+import { PixiStarsRenderer } from '@/layers/stars/Renderer'
+import type { StarsLayer } from '@/layers/stars/model'
 import { PixiStereoTraceRenderer } from '@/layers/stereoTrace/Renderer'
 import type { StereoTraceLayer } from '@/layers/stereoTrace/model'
 
@@ -84,6 +86,40 @@ function createSnowRenderer(root: Container): LayerRenderer {
   }
 }
 
+function createStarsRenderer(root: Container): LayerRenderer {
+  const impl = new PixiStarsRenderer(root)
+  return {
+    update(ctx: LayerRenderContext) {
+      const layer = ctx.layer as StarsLayer
+      impl.update(
+        layer,
+        { width: ctx.size.width, height: ctx.size.height },
+        ctx.elapsed,
+        {
+          offsetX: ctx.transform.offsetX,
+          offsetY: ctx.transform.offsetY,
+          scale: ctx.transform.scale,
+          scaleX: ctx.transform.scaleX,
+          scaleY: ctx.transform.scaleY,
+          rotation: ctx.transform.rotation,
+          opacity: ctx.transform.opacity,
+          zIndex: ctx.transform.zIndex,
+          density: layer.density,
+          size: layer.size,
+          speed: layer.speed,
+          warp: layer.warp,
+        },
+        ctx.audio.analysis,
+      )
+    },
+    dispose: () => impl.dispose(),
+    getContainer: () => impl.getContainer(),
+    getBoundsRect: () => impl.getBoundsRect(),
+    containsTarget: (node) => impl.containsTarget(node),
+    setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+  }
+}
+
 function createStereoTraceRenderer(root: Container): LayerRenderer {
   const impl = new PixiStereoTraceRenderer(root)
   return {
@@ -119,6 +155,7 @@ function createStereoTraceRenderer(root: Container): LayerRenderer {
 export const LAYER_RENDERER_FACTORIES: Partial<Record<LayerType, LayerRendererFactory>> = {
   waveform: createWaveformRenderer,
   snow: createSnowRenderer,
+  stars: createStarsRenderer,
   stereoTrace: createStereoTraceRenderer,
 }
 

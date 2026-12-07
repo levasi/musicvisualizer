@@ -340,6 +340,7 @@ export class PixiLayerCompositor {
       || layer.type === 'waveform'
       || layer.type === 'stereoTrace'
       || layer.type === 'snow'
+      || layer.type === 'stars'
       || layer.type === 'color'
       || layer.type === 'shape'
       || layer.type === 'text3d'
@@ -556,6 +557,7 @@ export class PixiLayerCompositor {
     if (layer.type === 'waveform') return true
     if (layer.type === 'stereoTrace') return true
     if (layer.type === 'snow') return true
+    if (layer.type === 'stars') return true
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'video') return !!(layer as VideoLayer).videoUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
@@ -681,6 +683,7 @@ export class PixiLayerCompositor {
         || layer.type === 'waveform'
         || layer.type === 'stereoTrace'
         || layer.type === 'snow'
+        || layer.type === 'stars'
       ) {
         if (layer.visible) stackIndex += 1
         continue
@@ -1891,6 +1894,9 @@ export class PixiLayerCompositor {
         }
         if (l.type === 'snow') {
           return `${l.id}:snow:${l.visible}`
+        }
+        if (l.type === 'stars') {
+          return `${l.id}:stars:${l.visible}`
         }
         if (l.type === 'color') {
           return `${l.id}:color:${l.visible}`

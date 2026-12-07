@@ -14,6 +14,7 @@ import {
   Search,
   Shapes,
   Snowflake,
+  Sparkles,
   Timer,
   Type,
 } from 'lucide-react'
@@ -47,6 +48,7 @@ interface AddLayerDialogProps {
   onSelectText3D: () => void
   onSelectShader: () => void
   onSelectSnow: () => void
+  onSelectStars: () => void
 }
 
 interface LayerOption {
@@ -92,6 +94,7 @@ const CATALOG_ICONS: Record<
   stereoTrace: Activity,
   shader: FlaskConical,
   snow: Snowflake,
+  stars: Sparkles,
 }
 
 function matchesSearch(option: LayerOption, query: string) {
@@ -117,6 +120,7 @@ export function AddLayerDialog({
   onSelectText3D,
   onSelectShader,
   onSelectSnow,
+  onSelectStars,
 }: AddLayerDialogProps) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<LayerCategoryId>('all')
@@ -141,6 +145,7 @@ export function AddLayerDialog({
       stereoTrace: onSelectStereoTrace,
       shader: onSelectShader,
       snow: onSelectSnow,
+      stars: onSelectStars,
     }
 
     const fromRegistry: LayerOption[] = listAddableLayerCatalog().flatMap((entry) => {
@@ -179,6 +184,7 @@ export function AddLayerDialog({
     onSelectImage,
     onSelectShader,
     onSelectSnow,
+    onSelectStars,
     onSelectText,
     onSelectText3D,
     onSelectTimer,
