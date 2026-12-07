@@ -8,9 +8,9 @@ import {
   Wand2,
 } from 'lucide-react'
 import { EditorCanvasSettingsMenu } from '@/components/editor/EditorCanvasSettingsMenu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { EditorStackedTooltip } from '@/components/editor/EditorStackedTooltip'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { appBtn } from '@/utils/appButton'
 
 const SIDEBAR_TABS = [
   {
@@ -88,28 +88,26 @@ export function EditorSidebar({
           const Icon = item.icon
           const active = tab === item.id
           return (
-            <Tooltip key={item.id} delayDuration={200}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={item.label}
-                  aria-current={active && panelOpen ? 'page' : undefined}
-                  aria-expanded={panelOpen && tab === item.id}
-                  className={cn(
-                    appBtn(`editor-sidebar-${item.id}`),
-                    'editor-sidebar__tab',
-                    active && 'editor-sidebar__tab--active',
-                  )}
-                  onClick={() => handleTabClick(item.id)}
-                >
-                  <Icon aria-hidden />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={8} className="editor-tooltip-stack">
-                <strong>{item.label}</strong>
-                <span>{item.description}</span>
-              </TooltipContent>
-            </Tooltip>
+            <EditorStackedTooltip
+              key={item.id}
+              side="right"
+              label={item.label}
+              description={item.description}
+            >
+              <Button
+                type="button"
+                variant="rail"
+                size="rail"
+                appButton={`editor-sidebar-${item.id}`}
+                aria-label={item.label}
+                aria-current={active && panelOpen ? 'page' : undefined}
+                aria-expanded={panelOpen && tab === item.id}
+                aria-pressed={active}
+                onClick={() => handleTabClick(item.id)}
+              >
+                <Icon aria-hidden />
+              </Button>
+            </EditorStackedTooltip>
           )
         })}
 

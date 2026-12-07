@@ -2,13 +2,13 @@
 
 import { useState } from 'react'
 import { Settings } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { appBtn } from '@/utils/appButton'
 
 interface EditorCanvasSettingsMenuProps {
   children: React.ReactNode
@@ -25,21 +25,19 @@ export function EditorCanvasSettingsMenu({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="rail"
+          size="rail"
+          appButton="editor-sidebar-settings"
           aria-label="Canvas settings"
           title="Canvas settings"
           aria-expanded={open}
-          className={cn(
-            appBtn('editor-sidebar-settings'),
-            'editor-sidebar__tab',
-            'editor-sidebar__settings',
-            open && 'editor-sidebar__tab--active',
-            className,
-          )}
+          aria-pressed={open}
+          className={cn('editor-sidebar__settings', className)}
         >
           <Settings aria-hidden />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="bottom"

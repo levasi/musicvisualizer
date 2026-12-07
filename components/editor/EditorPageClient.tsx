@@ -29,7 +29,7 @@ import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar, type EditorSidebarTab } from '@/components/editor/EditorSidebar'
 import { EditorExportDialog } from '@/components/editor/EditorExportDialog'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
-import { EditorCanvasTools, EditorCanvasRightTools } from '@/components/editor/EditorCanvasTools'
+import { EditorCanvasToolsCluster } from '@/components/editor/EditorCanvasToolsCluster'
 import { EditorPlaybackChrome } from '@/components/editor/EditorPlaybackChrome'
 import { EditorProjectLoader } from '@/components/editor/EditorProjectLoader'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
@@ -43,19 +43,8 @@ import { useSidebarPanelOpen } from '@/lib/hooks/useSidebarPanelOpen'
 import { useThirdsGridVisible } from '@/lib/hooks/useThirdsGridVisible'
 import { useLayerSnapEnabled } from '@/lib/hooks/useLayerSnapEnabled'
 import { useEditorTourSeen } from '@/lib/hooks/useEditorTourSeen'
+import { useEditorKeyboardShortcuts } from '@/lib/hooks/useEditorKeyboardShortcuts'
 import { useAuth } from '@/lib/providers/auth-provider'
-
-function isEditableKeyboardTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false
-  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return true
-  if (target instanceof HTMLSelectElement) return true
-  if (target.isContentEditable) return true
-  return !!target.closest('[contenteditable="true"], [role="dialog"], [data-confirm-dialog]')
-}
-
-function isModKey(event: KeyboardEvent) {
-  return event.metaKey || event.ctrlKey
-}
 
 export interface EditorPageClientProps {
   templateId: string | null
@@ -118,6 +107,7 @@ export function EditorPageClient({
     setSidebarTab(tab)
     setSidebarPanelOpen(true)
   }, [setSidebarPanelOpen])
+
   const {
     recordBeforeChange,
     undo: undoSettings,
@@ -341,34 +331,11 @@ export function EditorPageClient({
     studioReady,
   ])
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!isModKey(event)) return
-      if (isEditableKeyboardTarget(event.target)) return
-
-      const key = event.key.toLowerCase()
-
-      if (key === 's') {
-        event.preventDefault()
-        handleSaveShortcut()
-        return
-      }
-
-      if (key === 'z' && !event.shiftKey && !event.altKey) {
-        event.preventDefault()
-        handleUndo()
-        return
-      }
-
-      if ((key === 'z' && event.shiftKey) || key === 'y') {
-        event.preventDefault()
-        handleRedo()
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleRedo, handleSaveShortcut, handleUndo])
+  useEditorKeyboardShortcuts({
+    onSave: handleSaveShortcut,
+    onUndo: handleUndo,
+    onRedo: handleRedo,
+  })
 
   const onLayerImage = useCallback(({ layerId, url }: { layerId: string; url: string }) => {
     markDirty()
@@ -395,28 +362,19 @@ export function EditorPageClient({
 
   const forkTemplateName = sourceTemplateId ? getStudioTemplate(sourceTemplateId).name : null
 
-  const canvasTools = (
-    <>
-      <EditorCanvasTools
-        value={settings.aspectRatio}
-        aspectLayouts={settings.aspectLayouts}
-        onChange={(aspectRatio) =>
-          onSettingsPatch((prev) => switchAspectRatio(prev, aspectRatio))
-        }
-        visualizerRef={visualizerRef}
-        onToggleFullscreen={() => void visualizerRef.current?.toggleFullscreen()}
-        onResetCanvasView={() => visualizerRef.current?.resetCanvasView()}
-      />
-      <EditorCanvasRightTools
-        spectrumVisible={spectrumVisible}
-        onToggleSpectrum={toggleSpectrumVisible}
-        thirdsGridVisible={thirdsGridVisible}
-        onToggleThirdsGrid={toggleThirdsGridVisible}
-        layerSnapEnabled={layerSnapEnabled}
-        onToggleLayerSnap={toggleLayerSnapEnabled}
-      />
-    </>
-  )
+  const canvasToolsProps = {
+    aspectRatio: settings.aspectRatio,
+    aspectLayouts: settings.aspectLayouts,
+    onAspectRatioChange: (aspectRatio: typeof settings.aspectRatio) =>
+      onSettingsPatch((prev) => switchAspectRatio(prev, aspectRatio)),
+    visualizerRef,
+    spectrumVisible,
+    onToggleSpectrum: toggleSpectrumVisible,
+    thirdsGridVisible,
+    onToggleThirdsGrid: toggleThirdsGridVisible,
+    layerSnapEnabled,
+    onToggleLayerSnap: toggleLayerSnapEnabled,
+  }
 
   const previewAspectParts = aspectRatioToParts(settings.aspectRatio)
   const previewAspectStyle = {
@@ -490,7 +448,7 @@ export function EditorPageClient({
             onTabChange={setSidebarTab}
             panelOpen={sidebarPanelOpen}
             onPanelOpenChange={setSidebarPanelOpen}
-            canvasTools={canvasTools}
+            canvasTools={<EditorCanvasToolsCluster {...canvasToolsProps} />}
             audioPanel={
               <EditorAudioPanel
                 hasAudio={hasAudio}
@@ -568,7 +526,7 @@ export function EditorPageClient({
             className="studio-editor__settings-rail"
             aria-label="Canvas settings"
           >
-            {canvasTools}
+            <EditorCanvasToolsCluster {...canvasToolsProps} />
           </aside>
         </main>
       </div>

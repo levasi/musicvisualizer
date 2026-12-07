@@ -1,19 +1,16 @@
 'use client'
 
-import type { ReactElement, RefObject } from 'react'
+import type { RefObject } from 'react'
 import { Activity, Crosshair, Grid3x3, Magnet } from 'lucide-react'
 import type { AspectLayouts, AspectRatio } from '@/types/visualizer'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { EditorStackedTooltip } from '@/components/editor/EditorStackedTooltip'
+import { AspectFrameIcon } from '@/components/ui/AspectFrameIcon'
+import { Button } from '@/components/ui/button'
 import { ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
 import { aspectHasStoredLayout } from '@/utils/aspectLayouts'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import { cn } from '@/lib/utils'
-import { appBtn } from '@/utils/appButton'
-
-function canvasToolBtnClass(active: boolean) {
-  return cn('editor-canvas-tool', active && 'editor-canvas-tool--active')
-}
 
 interface EditorCanvasToolsProps {
   value: AspectRatio
@@ -25,19 +22,6 @@ interface EditorCanvasToolsProps {
   onToggleFullscreen?: () => void
   onResetCanvasView?: () => void
   className?: string
-}
-
-function AspectFrameIcon({ frameW, frameH }: { frameW: number; frameH: number }) {
-  const max = 14
-  const scale = max / Math.max(frameW, frameH)
-  const w = Math.max(4, Math.round(frameW * scale))
-  const h = Math.max(4, Math.round(frameH * scale))
-
-  return (
-    <span className="editor-canvas-tool__frame-wrap" aria-hidden>
-      <span className="editor-canvas-tool__frame" style={{ width: w, height: h }} />
-    </span>
-  )
 }
 
 function FullscreenIcon({ exit }: { exit: boolean }) {
@@ -66,28 +50,6 @@ function FullscreenIcon({ exit }: { exit: boolean }) {
   )
 }
 
-function CanvasToolTooltip({
-  label,
-  description,
-  side = 'left',
-  children,
-}: {
-  label: string
-  description: string
-  side?: 'left' | 'right'
-  children: ReactElement
-}) {
-  return (
-    <Tooltip delayDuration={200}>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side} sideOffset={8} className="editor-tooltip-stack">
-        <strong>{label}</strong>
-        <span>{description}</span>
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
 export function EditorCanvasTools({
   value,
   aspectLayouts,
@@ -105,7 +67,6 @@ export function EditorCanvasTools({
     ? (live?.isFullscreenSupported ?? false)
     : isFullscreenSupported
 
-  const toolBtnClass = canvasToolBtnClass
   const resetCanvasView = onResetCanvasView ?? (() => visualizerRef?.current?.resetCanvasView())
 
   return (
@@ -118,7 +79,7 @@ export function EditorCanvasTools({
         const active = value === option.value
         const hasLayout = !active && aspectHasStoredLayout(aspectLayouts, option.value)
         return (
-          <CanvasToolTooltip
+          <EditorStackedTooltip
             key={option.value}
             side="left"
             label={option.label}
@@ -130,30 +91,26 @@ export function EditorCanvasTools({
                   : option.description
             }
           >
-            <button
+            <Button
               type="button"
+              variant="rail"
+              size="rail"
+              appButton={`editor-aspect-ratio-${option.value.replace(':', '-')}`}
               aria-pressed={active}
               aria-label={`${option.label} — ${option.description}${hasLayout ? ', custom layout saved' : ''}`}
               onClick={() => onChange(option.value)}
-              className={cn(
-                appBtn(`editor-aspect-ratio-${option.value.replace(':', '-')}`),
-                toolBtnClass(active),
-                hasLayout && 'editor-canvas-tool--has-layout',
-              )}
             >
               <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
-              {hasLayout ? (
-                <span className="editor-canvas-tool__layout-dot" aria-hidden />
-              ) : null}
-            </button>
-          </CanvasToolTooltip>
+              {hasLayout ? <span className="ui-btn__rail-dot" aria-hidden /> : null}
+            </Button>
+          </EditorStackedTooltip>
         )
       })}
 
       {fullscreenSupported && onToggleFullscreen ? (
         <>
           <div className="editor-canvas-rail__divider" aria-hidden />
-          <CanvasToolTooltip
+          <EditorStackedTooltip
             side="left"
             label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             description={
@@ -162,39 +119,40 @@ export function EditorCanvasTools({
                 : 'Expand the preview to fill the screen (F)'
             }
           >
-            <button
+            <Button
               type="button"
+              variant="rail"
+              size="rail"
+              appButton={fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'}
+              className="app-btn--editor-canvas-fullscreen"
               aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
               aria-pressed={fullscreen}
               onClick={onToggleFullscreen}
-              className={cn(
-                appBtn(fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'),
-                appBtn('editor-canvas-fullscreen'),
-                toolBtnClass(fullscreen),
-              )}
             >
               <FullscreenIcon exit={fullscreen} />
-            </button>
-          </CanvasToolTooltip>
+            </Button>
+          </EditorStackedTooltip>
         </>
       ) : (
         <div className="editor-canvas-rail__divider" aria-hidden />
       )}
 
-      <CanvasToolTooltip
+      <EditorStackedTooltip
         side="left"
         label="Reset view"
         description="Reset canvas zoom and position"
       >
-        <button
+        <Button
           type="button"
+          variant="rail"
+          size="rail"
+          appButton="editor-canvas-reset-view"
           aria-label="Reset canvas position"
           onClick={resetCanvasView}
-          className={cn(appBtn('editor-canvas-reset-view'), toolBtnClass(false))}
         >
           <Crosshair aria-hidden />
-        </button>
-      </CanvasToolTooltip>
+        </Button>
+      </EditorStackedTooltip>
     </div>
   )
 }
@@ -225,7 +183,7 @@ export function EditorCanvasRightTools({
       role="toolbar"
       aria-label="Canvas helpers"
     >
-      <CanvasToolTooltip
+      <EditorStackedTooltip
         label="Layer snap"
         description={
           layerSnapEnabled
@@ -233,33 +191,37 @@ export function EditorCanvasRightTools({
             : 'Snap layers to canvas edges and center'
         }
       >
-        <button
+        <Button
           type="button"
+          variant="rail"
+          size="rail"
+          appButton="editor-layer-snap-toggle"
           aria-label={layerSnapEnabled ? 'Disable layer snap' : 'Enable layer snap'}
           aria-pressed={layerSnapEnabled}
           onClick={onToggleLayerSnap}
-          className={cn(appBtn('editor-layer-snap-toggle'), canvasToolBtnClass(layerSnapEnabled))}
         >
           <Magnet aria-hidden />
-        </button>
-      </CanvasToolTooltip>
-      <CanvasToolTooltip
+        </Button>
+      </EditorStackedTooltip>
+      <EditorStackedTooltip
         label="Rule of thirds"
         description={
           thirdsGridVisible ? 'On — click to hide the composition grid' : 'Show a composition grid on the canvas'
         }
       >
-        <button
+        <Button
           type="button"
+          variant="rail"
+          size="rail"
+          appButton="editor-thirds-grid-toggle"
           aria-label={thirdsGridVisible ? 'Hide rule-of-thirds grid' : 'Show rule-of-thirds grid'}
           aria-pressed={thirdsGridVisible}
           onClick={onToggleThirdsGrid}
-          className={cn(appBtn('editor-thirds-grid-toggle'), canvasToolBtnClass(thirdsGridVisible))}
         >
           <Grid3x3 aria-hidden />
-        </button>
-      </CanvasToolTooltip>
-      <CanvasToolTooltip
+        </Button>
+      </EditorStackedTooltip>
+      <EditorStackedTooltip
         label="Frequency spectrum"
         description={
           spectrumVisible
@@ -267,16 +229,18 @@ export function EditorCanvasRightTools({
             : 'Show the audio spectrum under the player'
         }
       >
-        <button
+        <Button
           type="button"
+          variant="rail"
+          size="rail"
+          appButton="editor-spectrum-panel-toggle"
           aria-label={spectrumVisible ? 'Hide frequency spectrum' : 'Show frequency spectrum'}
           aria-pressed={spectrumVisible}
           onClick={onToggleSpectrum}
-          className={cn(appBtn('editor-spectrum-panel-toggle'), canvasToolBtnClass(spectrumVisible))}
         >
           <Activity aria-hidden />
-        </button>
-      </CanvasToolTooltip>
+        </Button>
+      </EditorStackedTooltip>
     </div>
   )
 }
