@@ -8,6 +8,7 @@ import {
   createStereoTraceLayer,
   createSnowLayer,
   createStarsLayer,
+  createCassetteLayer,
   createColorLayer,
   createShapeLayer,
   createText3DLayer,
@@ -23,6 +24,7 @@ import {
   type StereoTraceLayer,
   type SnowLayer,
   type StarsLayer,
+  type CassetteLayer,
   type ColorLayer,
   type ShapeLayer,
   type ShaderLayer,
@@ -160,6 +162,14 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
       paramModulations,
     }
   }
+  if (layer.type === 'cassette') {
+    const cassette = layer as CassetteLayer
+    return {
+      ...createCassetteLayer(cassette),
+      id: cassette.id,
+      paramModulations,
+    }
+  }
   if (layer.type === 'color') {
     const color = layer as ColorLayer
     return {
@@ -287,6 +297,7 @@ export function mergeLayerTransformsForSave(
       && layer.type !== 'stereoTrace'
       && layer.type !== 'snow'
       && layer.type !== 'stars'
+      && layer.type !== 'cassette'
       && layer.type !== 'color'
       && layer.type !== 'shape'
     ) {
@@ -304,6 +315,7 @@ export function mergeLayerTransformsForSave(
         && snap.type !== 'stereoTrace'
         && snap.type !== 'snow'
         && snap.type !== 'stars'
+        && snap.type !== 'cassette'
         && snap.type !== 'color'
         && snap.type !== 'shape'
       )
@@ -311,8 +323,8 @@ export function mergeLayerTransformsForSave(
       return layer
     }
 
-    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | StarsLayer | ColorLayer | ShapeLayer
-    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | StarsLayer | ColorLayer | ShapeLayer
+    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | StarsLayer | CassetteLayer | ColorLayer | ShapeLayer
+    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | StarsLayer | CassetteLayer | ColorLayer | ShapeLayer
     const offsetX = fromSnapshot.offsetX ?? fromEditor.offsetX
     const offsetY = fromSnapshot.offsetY ?? fromEditor.offsetY
     const scale = fromSnapshot.scale ?? fromEditor.scale

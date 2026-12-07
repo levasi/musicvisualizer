@@ -1,5 +1,5 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
+import type { CassetteLayer, CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
 import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey, videoLayerFit } from '~/types/layers'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import type { ShaderPreset } from '~/types/shaderPreset'
@@ -92,6 +92,7 @@ export class PixiLayerCompositor {
   private object3dTemplates = new Map<string, Object3DTemplate>()
   private layerSelectionEnabled = false
   private onLayerSelect?: (layerId: string | null, options?: { additive?: boolean }) => void
+  private onLayerTransform?: (layerId: string, patch: LayerTransformPatch) => void
   private disposed = false
   private lastAudioTime = 0
   private audioSeemsPlaying = false
@@ -226,6 +227,7 @@ export class PixiLayerCompositor {
   ) {
     this.layerSelectionEnabled = enabled
     this.onLayerSelect = enabled ? onSelect : undefined
+    this.onLayerTransform = enabled ? onTransform : undefined
 
     this.textTransform.setEnabled(
       enabled,
@@ -341,6 +343,7 @@ export class PixiLayerCompositor {
       || layer.type === 'stereoTrace'
       || layer.type === 'snow'
       || layer.type === 'stars'
+      || layer.type === 'cassette'
       || layer.type === 'color'
       || layer.type === 'shape'
       || layer.type === 'text3d'
@@ -487,12 +490,17 @@ export class PixiLayerCompositor {
   }
 
   private applyCustomLayerInteractivity(layerId: string, renderer: LayerRenderer) {
+    renderer.setInvalidateHandler?.(() => this.onInvalidate?.())
     if (!this.layerSelectionEnabled) {
       renderer.setPointerDownHandler(null)
+      renderer.setLabelTransformHandler?.(null)
       return
     }
     renderer.setPointerDownHandler((event) => {
       this.onSelectableLayerPointerDown(layerId, event)
+    })
+    renderer.setLabelTransformHandler?.((patch) => {
+      this.onLayerTransform?.(layerId, patch)
     })
   }
 
@@ -558,6 +566,7 @@ export class PixiLayerCompositor {
     if (layer.type === 'stereoTrace') return true
     if (layer.type === 'snow') return true
     if (layer.type === 'stars') return true
+    if (layer.type === 'cassette') return true
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'video') return !!(layer as VideoLayer).videoUrl
     if (layer.type === 'text') return !!(layer as TextLayer).text.trim()
@@ -684,6 +693,7 @@ export class PixiLayerCompositor {
         || layer.type === 'stereoTrace'
         || layer.type === 'snow'
         || layer.type === 'stars'
+        || layer.type === 'cassette'
       ) {
         if (layer.visible) stackIndex += 1
         continue
@@ -789,6 +799,7 @@ export class PixiLayerCompositor {
       if (!factory) continue
       if (!this.customLayers.has(layer.id)) {
         const renderer = factory(this.root)
+        renderer.setInvalidateHandler?.(() => this.onInvalidate?.())
         this.customLayers.set(layer.id, renderer)
         this.customLayerTypes.set(layer.id, layer.type)
         if (this.layerSelectionEnabled) {
@@ -1897,6 +1908,10 @@ export class PixiLayerCompositor {
         }
         if (l.type === 'stars') {
           return `${l.id}:stars:${l.visible}`
+        }
+        if (l.type === 'cassette') {
+          const cassette = l as CassetteLayer
+          return `${l.id}:cassette:${l.visible}:${cassette.styleId}`
         }
         if (l.type === 'color') {
           return `${l.id}:color:${l.visible}`

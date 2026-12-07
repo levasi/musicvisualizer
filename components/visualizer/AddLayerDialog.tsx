@@ -5,6 +5,7 @@ import {
   Activity,
   AudioWaveform,
   Box,
+  CassetteTape,
   CircleDot,
   Film,
   FlaskConical,
@@ -49,6 +50,7 @@ interface AddLayerDialogProps {
   onSelectShader: () => void
   onSelectSnow: () => void
   onSelectStars: () => void
+  onSelectCassette: () => void
 }
 
 interface LayerOption {
@@ -95,6 +97,7 @@ const CATALOG_ICONS: Record<
   shader: FlaskConical,
   snow: Snowflake,
   stars: Sparkles,
+  cassette: CassetteTape,
 }
 
 function matchesSearch(option: LayerOption, query: string) {
@@ -121,6 +124,7 @@ export function AddLayerDialog({
   onSelectShader,
   onSelectSnow,
   onSelectStars,
+  onSelectCassette,
 }: AddLayerDialogProps) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<LayerCategoryId>('all')
@@ -146,6 +150,7 @@ export function AddLayerDialog({
       shader: onSelectShader,
       snow: onSelectSnow,
       stars: onSelectStars,
+      cassette: onSelectCassette,
     }
 
     const fromRegistry: LayerOption[] = listAddableLayerCatalog().flatMap((entry) => {

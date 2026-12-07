@@ -11,6 +11,11 @@ export interface LayerTransformPatch {
   scaleX?: number
   /** Non-uniform vertical scale (1 = none). Set by north/south handles. */
   scaleY?: number
+  /** Cassette sticker label offsets in art-local units. */
+  titleOffsetX?: number
+  titleOffsetY?: number
+  authorOffsetX?: number
+  authorOffsetY?: number
 }
 
 /** @deprecated Use LayerTransformPatch */

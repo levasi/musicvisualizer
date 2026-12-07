@@ -160,6 +160,16 @@ import {
   starsLayersMatch,
   resetStarsToFactory,
 } from '@/layers/stars/model'
+import type { CassetteLayer } from '@/layers/cassette/model'
+import {
+  CASSETTE_LAYER_DEFAULTS,
+  CASSETTE_LAYER_LABEL,
+  CASSETTE_LAYER_PARAM_KEYS,
+  createCassetteLayer,
+  isCassetteAtFactoryDefaults,
+  cassetteLayersMatch,
+  resetCassetteToFactory,
+} from '@/layers/cassette/model'
 
 export type LayerDefinition<T extends LayerType = LayerType> = {
   type: T
@@ -526,11 +536,37 @@ const starsDefinition = {
   },
 } satisfies LayerDefinition<'stars'>
 
+const cassetteDefinition = {
+  type: 'cassette' as const,
+  label: CASSETTE_LAYER_LABEL,
+  paramKeys: CASSETTE_LAYER_PARAM_KEYS,
+  defaults: CASSETTE_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createCassetteLayer(partial as Partial<CassetteLayer>),
+  isAtFactoryDefaults: (layer: { type: 'cassette' }) =>
+    isCassetteAtFactoryDefaults(layer as CassetteLayer),
+  matchesBaseline: (layer: { type: 'cassette' }, baseline: { type: 'cassette' }) =>
+    cassetteLayersMatch(layer as CassetteLayer, baseline as CassetteLayer),
+  resetToFactory: (layer: { type: 'cassette'; id: string }) =>
+    resetCassetteToFactory(layer as CassetteLayer),
+  mergeTransformsForSave: true,
+  audioNeeds: ['reactive'] as const,
+  renderMode: 'custom',
+  catalog: {
+    category: 'effects',
+    description: 'Retro cassette tape that bobs with the track',
+    keywords: ['cassette', 'tape', 'retro', 'audio', 'walkman'],
+    icon: 'cassette',
+    appButton: 'add-layer-cassette',
+  },
+} satisfies LayerDefinition<'cassette'>
+
 export const LAYER_DEFINITIONS = {
   waveform: waveformDefinition,
   stereoTrace: stereoTraceDefinition,
   snow: snowDefinition,
   stars: starsDefinition,
+  cassette: cassetteDefinition,
   circularBars: circularBarsDefinition,
   image: imageDefinition,
   video: videoDefinition,

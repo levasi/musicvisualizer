@@ -16,6 +16,7 @@ export type LayerType =
   | 'shader'
   | 'snow'
   | 'stars'
+  | 'cassette'
 
 /** Live audio signals that can drive layer motion. */
 export type LayerAudioDrive =

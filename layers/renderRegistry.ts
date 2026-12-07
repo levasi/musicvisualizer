@@ -11,6 +11,8 @@ import { PixiSnowRenderer } from '@/layers/snow/Renderer'
 import type { SnowLayer } from '@/layers/snow/model'
 import { PixiStarsRenderer } from '@/layers/stars/Renderer'
 import type { StarsLayer } from '@/layers/stars/model'
+import { PixiCassetteRenderer } from '@/layers/cassette/Renderer'
+import type { CassetteLayer } from '@/layers/cassette/model'
 import { PixiStereoTraceRenderer } from '@/layers/stereoTrace/Renderer'
 import type { StereoTraceLayer } from '@/layers/stereoTrace/model'
 
@@ -120,6 +122,52 @@ function createStarsRenderer(root: Container): LayerRenderer {
   }
 }
 
+function createCassetteRenderer(root: Container): LayerRenderer {
+  const impl = new PixiCassetteRenderer(root)
+  return {
+    update(ctx: LayerRenderContext) {
+      const layer = ctx.layer as CassetteLayer
+      const settings = ctx.settings as {
+        selectedLayerId?: string | null
+        selectedLayerIds?: string[] | null
+      } | null
+      const selectedIds = settings?.selectedLayerIds?.length
+        ? settings.selectedLayerIds
+        : settings?.selectedLayerId
+          ? [settings.selectedLayerId]
+          : []
+      impl.update(
+        layer,
+        { width: ctx.size.width, height: ctx.size.height },
+        ctx.elapsed,
+        {
+          offsetX: ctx.transform.offsetX,
+          offsetY: ctx.transform.offsetY,
+          scale: ctx.transform.scale,
+          scaleX: ctx.transform.scaleX,
+          scaleY: ctx.transform.scaleY,
+          rotation: ctx.transform.rotation,
+          opacity: ctx.transform.opacity,
+          zIndex: ctx.transform.zIndex,
+        },
+        ctx.audio.analysis,
+        { selected: selectedIds.includes(layer.id) },
+      )
+    },
+    dispose: () => impl.dispose(),
+    getContainer: () => impl.getContainer(),
+    getBoundsRect: () => impl.getBoundsRect(),
+    containsTarget: (node) => impl.containsTarget(node),
+    setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+    setLabelTransformHandler: (handler) => {
+      impl.setLabelTransformHandler(handler)
+    },
+    setInvalidateHandler: (handler) => {
+      impl.setInvalidateHandler(handler)
+    },
+  }
+}
+
 function createStereoTraceRenderer(root: Container): LayerRenderer {
   const impl = new PixiStereoTraceRenderer(root)
   return {
@@ -156,6 +204,7 @@ export const LAYER_RENDERER_FACTORIES: Partial<Record<LayerType, LayerRendererFa
   waveform: createWaveformRenderer,
   snow: createSnowRenderer,
   stars: createStarsRenderer,
+  cassette: createCassetteRenderer,
   stereoTrace: createStereoTraceRenderer,
 }
 

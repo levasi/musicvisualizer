@@ -13,6 +13,7 @@ import {
   createStereoTraceLayer,
   createSnowLayer,
   createStarsLayer,
+  createCassetteLayer,
   createColorLayer,
   createShapeLayer,
   createShaderLayer,
@@ -21,6 +22,7 @@ import {
   resetStereoTraceToFactory,
   resetSnowToFactory,
   resetStarsToFactory,
+  resetCassetteToFactory,
   resetImageToFactory,
   resetVideoToFactory,
   resetTextToFactory,
@@ -42,6 +44,7 @@ import {
   type StereoTraceLayer,
   type SnowLayer,
   type StarsLayer,
+  type CassetteLayer,
   type ColorLayer,
   type ShapeLayer,
   type Object3DLayer,
@@ -80,6 +83,7 @@ import { WaveformLayerSettings } from '@/layers/waveform/Settings'
 import { StereoTraceLayerSettings } from '@/layers/stereoTrace/Settings'
 import { SnowLayerSettings } from '@/layers/snow/Settings'
 import { StarsLayerSettings } from '@/layers/stars/Settings'
+import { CassetteLayerSettings } from '@/layers/cassette/Settings'
 import { ColorLayerSettings } from '@/layers/color/Settings'
 import { ShapeLayerSettings } from '@/layers/shape/Settings'
 import { Object3DLayerSettings } from '@/layers/object3d/Settings'
@@ -111,6 +115,7 @@ import {
   GripVertical,
   MoreVertical,
   Shapes,
+  CassetteTape,
   Snowflake,
   Sparkles,
   Trash2,
@@ -182,6 +187,10 @@ function asStars(layer: VisualizerLayer): StarsLayer {
   return layer as StarsLayer
 }
 
+function asCassette(layer: VisualizerLayer): CassetteLayer {
+  return layer as CassetteLayer
+}
+
 function asColor(layer: VisualizerLayer): ColorLayer {
   return layer as ColorLayer
 }
@@ -218,6 +227,7 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'stereoTrace') return true
   if (layer.type === 'snow') return true
   if (layer.type === 'stars') return true
+  if (layer.type === 'cassette') return true
   if (layer.type === 'color') return true
   if (layer.type === 'shape') return true
   if (layer.type === 'text3d') return !!asText3D(layer).text.trim()
@@ -782,6 +792,16 @@ function LayersPanelInner({
         })
         return
       }
+      if (layer.type === 'cassette') {
+        const reset = resetCassetteToFactory(asCassette(layer))
+        patchLayer(layer.id, {
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          paramModulations: resetLayerParamModulations(layer),
+        })
+        return
+      }
       if (layer.type === 'color') {
         const reset = resetColorToFactory(asColor(layer))
         patchLayer(layer.id, {
@@ -967,6 +987,18 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertCassetteLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createCassetteLayer({
+        name: clampLayerName(`Cassette ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const insertColorLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createColorLayer({
@@ -1061,6 +1093,11 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertStarsLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertStarsLayerAfter])
+
+  const handleAddCassetteLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertCassetteLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertCassetteLayerAfter])
 
   const handleAddColorLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
@@ -1270,6 +1307,7 @@ function LayersPanelInner({
         onSelectStereoTrace={handleAddStereoTraceLayer}
         onSelectSnow={handleAddSnowLayer}
         onSelectStars={handleAddStarsLayer}
+        onSelectCassette={handleAddCassetteLayer}
         onSelectColor={handleAddColorLayer}
         onSelectShape={handleAddShapeLayer}
         onSelectText3D={handleAddText3DLayer}
@@ -1322,6 +1360,7 @@ function LayersPanelInner({
           const stereoTrace = layer.type === 'stereoTrace' ? asStereoTrace(layer) : null
           const snow = layer.type === 'snow' ? asSnow(layer) : null
           const stars = layer.type === 'stars' ? asStars(layer) : null
+          const cassette = layer.type === 'cassette' ? asCassette(layer) : null
           const color = layer.type === 'color' ? asColor(layer) : null
           const shape = layer.type === 'shape' ? asShape(layer) : null
           const text3d = layer.type === 'text3d' ? asText3D(layer) : null
@@ -1467,6 +1506,10 @@ function LayersPanelInner({
                     <span className="layer-accordion__thumb">
                       <Sparkles aria-hidden />
                     </span>
+                  ) : layer.type === 'cassette' ? (
+                    <span className="layer-accordion__thumb">
+                      <CassetteTape aria-hidden />
+                    </span>
                   ) : layer.type === 'color' ? (
                     <span
                       className="layer-accordion__thumb"
@@ -1520,6 +1563,8 @@ function LayersPanelInner({
                                   ? 'Snowfall'
                                 : layer.type === 'stars'
                                   ? 'Starfield'
+                                : layer.type === 'cassette'
+                                  ? 'Cassette tape'
                                 : layer.type === 'color'
                                   ? 'Color fill'
                                   : layer.type === 'shape'
@@ -1780,6 +1825,29 @@ function LayersPanelInner({
                     baselineLayer={
                       layerBaseline?.type === 'stars'
                         ? (layerBaseline as StarsLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'cassette' && cassette && (
+                <div
+                  className={cn(
+                    'layer-accordion__body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <CassetteLayerSettings
+                    layer={cassette}
+                    baselineLayer={
+                      layerBaseline?.type === 'cassette'
+                        ? (layerBaseline as CassetteLayer)
                         : undefined
                     }
                     frequencyBands={frequencyBands}

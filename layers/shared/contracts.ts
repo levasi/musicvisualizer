@@ -84,6 +84,12 @@ export interface LayerRenderer {
   setPointerDownHandler(
     handler: ((event: FederatedPointerEvent) => void) | null,
   ): void
+  /** Optional: cassette (and similar) label drag commits. */
+  setLabelTransformHandler?(
+    handler: ((patch: Record<string, number>) => void) | null,
+  ): void
+  /** Optional: request a paint after async work (e.g. cassette style bake). */
+  setInvalidateHandler?(handler: (() => void) | null): void
 }
 
 export type LayerRendererFactory = (root: Container) => LayerRenderer

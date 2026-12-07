@@ -226,6 +226,19 @@ export {
 import type { StarsLayer } from '@/layers/stars/model'
 import { STARS_LAYER_LABEL } from '@/layers/stars/model'
 
+export {
+  CASSETTE_LAYER_DEFAULTS,
+  CASSETTE_LAYER_LABEL,
+  CASSETTE_LAYER_PARAM_KEYS,
+  createCassetteLayer,
+  isCassetteAtFactoryDefaults,
+  cassetteLayersMatch,
+  resetCassetteToFactory,
+  type CassetteLayer,
+} from '@/layers/cassette/model'
+import type { CassetteLayer } from '@/layers/cassette/model'
+import { CASSETTE_LAYER_LABEL } from '@/layers/cassette/model'
+
 export type VisualizerLayer =
   | ImageLayer
   | VideoLayer
@@ -242,6 +255,7 @@ export type VisualizerLayer =
   | ShaderLayer
   | SnowLayer
   | StarsLayer
+  | CassetteLayer
 
 export type TextLikeLayer = TextLayer | TimerLayer
 
@@ -261,4 +275,5 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   shader: SHADER_LAYER_LABEL,
   snow: SNOW_LAYER_LABEL,
   stars: STARS_LAYER_LABEL,
+  cassette: CASSETTE_LAYER_LABEL,
 }
