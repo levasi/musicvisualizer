@@ -1,12 +1,17 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import {
   IMAGE_LAYER_DEFAULTS,
   imageLayerFit,
   type ImageLayer,
 } from '@/layers/image/model'
 import type { ImageFitMode } from '@/layers/shared/media'
-import { IMAGE_FIT_LABELS } from '@/layers/shared/media'
+import {
+  IMAGE_FIT_LABELS,
+  isEditableImageUrl,
+  normalizeExternalImageUrl,
+} from '@/layers/shared/media'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import { toColorInputValue } from '@/utils/colorInput'
@@ -26,6 +31,7 @@ import {
   layerParamGroupClassName,
   studioLayerOptionsSurfaceClassName,
 } from '@/components/visualizer/layerOptionsLayout'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -52,6 +58,7 @@ interface ImageLayerSettingsProps {
   onDragStateChange: (dragging: boolean) => void
   onDrop: (e: React.DragEvent) => void
   onUploadClick: () => void
+  onApplyImageUrl: (url: string) => void
   onPatch: (partial: Partial<ImageLayer>) => void
   onPatchModulations: (mod: LayerParamModulations) => void
 }
@@ -66,11 +73,27 @@ export function ImageLayerSettings({
   onDragStateChange,
   onDrop,
   onUploadClick,
+  onApplyImageUrl,
   onPatch,
   onPatchModulations,
 }: ImageLayerSettingsProps) {
   const resetValue = <T,>(read: (entry: ImageLayer) => T, factoryDefault: T): T =>
     baselineLayer ? read(baselineLayer) : factoryDefault
+
+  const [urlDraft, setUrlDraft] = useState(() =>
+    isEditableImageUrl(layer.imageUrl) ? layer.imageUrl! : '',
+  )
+
+  useEffect(() => {
+    setUrlDraft(isEditableImageUrl(layer.imageUrl) ? layer.imageUrl! : '')
+  }, [layer.imageUrl])
+
+  const commitImageUrl = () => {
+    const next = normalizeExternalImageUrl(urlDraft)
+    if (!next) return
+    setUrlDraft(next)
+    onApplyImageUrl(next)
+  }
 
   return (
     <div
@@ -92,7 +115,7 @@ export function ImageLayerSettings({
     >
                   <LayerMediaDropzone
                     label="Image"
-                    emptyText="Upload an image to show it on the canvas"
+                    emptyText="Upload an image or paste a URL"
                     hasMedia={!!layer.imageUrl}
                     isDragging={isDragging}
                     studio={studio}
@@ -113,6 +136,41 @@ export function ImageLayerSettings({
                       ) : null
                     }
                   />
+
+                  <div className={layerOptionsSectionClassName}>
+                    <div className="layer-field studio-section-label">
+                      <span>Image URL</span>
+                      <div className="layer-inline-row">
+                        <Input
+                          type="url"
+                          className="layer-input"
+                          value={urlDraft}
+                          placeholder="https://…"
+                          spellCheck={false}
+                          autoComplete="off"
+                          onChange={(e) => setUrlDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key !== 'Enter') return
+                            e.preventDefault()
+                            commitImageUrl()
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant={studio ? 'cta' : 'default'}
+                          size="sm"
+                          appButton="layer-image-url-apply"
+                          disabled={!urlDraft.trim()}
+                          onClick={commitImageUrl}
+                        >
+                          Apply
+                        </Button>
+                      </div>
+                      <p className="layer-hint">
+                        Remote hosts must allow CORS for the image to render
+                      </p>
+                    </div>
+                  </div>
 
                   {layer.imageUrl && (
                     <>

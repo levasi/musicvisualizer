@@ -422,6 +422,36 @@ function LayersPanelInner({
     [onLayerImage, onUpdateSettings],
   )
 
+  const applyImageUrlToLayer = useCallback(
+    (layerId: string, url: string) => {
+      onUpdateSettings((prev) => {
+        const currentLayers = prev.layers ?? []
+        const existing = currentLayers.find((l) => l.id === layerId)
+        const imagePatch: Partial<ImageLayer> = { imageUrl: url }
+        if (existing?.type === 'image' && !layerHasContent(existing)) {
+          const pathName = url.split('/').pop()?.split('?')[0]
+          let base = ''
+          if (pathName) {
+            try {
+              base = decodeURIComponent(pathName).replace(/\.[^.]+$/, '')
+            } catch {
+              base = pathName.replace(/\.[^.]+$/, '')
+            }
+          }
+          imagePatch.name = clampLayerName(base || existing.name)
+          imagePatch.fit = IMAGE_LAYER_DEFAULTS.fit
+          imagePatch.scale = IMAGE_LAYER_DEFAULTS.scale
+        }
+        return {
+          layers: updateLayer(currentLayers, layerId, imagePatch) as VisualizerLayer[],
+          ...selectOnlyLayer(layerId),
+        }
+      })
+      onLayerImage({ layerId, url })
+    },
+    [onLayerImage, onUpdateSettings],
+  )
+
   const applyVideoToLayer = useCallback(
     (layerId: string, file: File) => {
       const url = URL.createObjectURL(file)
@@ -1447,7 +1477,11 @@ function LayersPanelInner({
                       'layer-icon-btn',
                       layer.locked && 'layer-icon-btn--primary-active',
                     )}
-                    title={layer.locked ? 'Unlock layer (allow canvas drag)' : 'Lock layer (block canvas drag)'}
+                    title={
+                      layer.locked
+                        ? 'Unlock layer (allow canvas select and drag)'
+                        : 'Lock layer (clicks pass through to layers below)'
+                    }
                     aria-label={layer.locked ? 'Unlock layer' : 'Lock layer'}
                     aria-pressed={layer.locked}
                     onClick={(e) => toggleLock(layer, e)}
@@ -1635,6 +1669,7 @@ function LayersPanelInner({
                   onDragStateChange={setIsImageDragging}
                   onDrop={(e) => onDrop(e, layer.id)}
                   onUploadClick={() => triggerUpload(layer.id)}
+                  onApplyImageUrl={(url) => applyImageUrlToLayer(layer.id, url)}
                   onPatch={(partial) => patchLayer(layer.id, partial)}
                   onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
                 />

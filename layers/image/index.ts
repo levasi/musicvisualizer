@@ -11,5 +11,10 @@ export {
 } from '@/layers/image/model'
 
 export type { ImageFitMode } from '@/layers/shared/media'
-export { IMAGE_FIT_LABELS, normalizeFilmGrain } from '@/layers/shared/media'
+export {
+  IMAGE_FIT_LABELS,
+  isEditableImageUrl,
+  normalizeExternalImageUrl,
+  normalizeFilmGrain,
+} from '@/layers/shared/media'
 export { ImageLayerSettings } from '@/layers/image/Settings'
