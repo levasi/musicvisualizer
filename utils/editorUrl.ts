@@ -41,11 +41,11 @@ export function syncEditorProjectUrl(
   }
 }
 
-/** Post-OAuth return path: stay on the current editor URL (including template/project query). */
+/** Post-OAuth return path: stay on the page where sign-in started (path + query). */
 export function editorLoginRedirect(pathname: string, search = ''): string {
-  if (!pathname.startsWith('/editor')) return '/editor'
+  if (!pathname.startsWith('/') || pathname.startsWith('//')) return '/'
   const query = search.startsWith('?') ? search : search ? `?${search}` : ''
   const next = `${pathname}${query}`
-  if (!next.startsWith('/') || next.startsWith('//')) return '/editor'
+  if (!next.startsWith('/') || next.startsWith('//')) return '/'
   return next
 }
