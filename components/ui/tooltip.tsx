@@ -1,8 +1,25 @@
 'use client'
 
 import * as React from 'react'
+import { useEffect, useState } from 'react'
 import { Tooltip as TooltipPrimitive } from 'radix-ui'
 import { cn } from '@/lib/utils'
+
+const MOBILE_MEDIA = '(max-width: 639px)'
+
+function useIsMobileViewport() {
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_MEDIA)
+    const sync = () => setIsMobile(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+
+  return isMobile
+}
 
 function TooltipProvider({
   delayDuration = 0,
@@ -18,9 +35,20 @@ function TooltipProvider({
 }
 
 function Tooltip({
+  open,
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+  const isMobile = useIsMobileViewport()
+
+  return (
+    <TooltipPrimitive.Root
+      data-slot="tooltip"
+      {...props}
+      open={isMobile ? false : open}
+      onOpenChange={isMobile ? undefined : onOpenChange}
+    />
+  )
 }
 
 function TooltipTrigger({

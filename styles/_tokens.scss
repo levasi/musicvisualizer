@@ -49,8 +49,8 @@
 
   // Dropdowns/portals must sit above modals so Selects in dialogs can open.
   --z-dropdown: 150;
-  --z-modal: 100;
-  --z-toast: 200;
+  --z-modal: 200;
+  --z-toast: 300;
 
   --font-sans: var(--font-sans, system-ui, sans-serif);
   --font-mono: var(--font-mono, ui-monospace, monospace);

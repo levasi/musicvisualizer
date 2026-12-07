@@ -50,6 +50,18 @@ $bp-xl: 1280px;
   justify-content: center;
 }
 
+// Side gutters for centered modals — matches add-layer (0.5rem each side).
+$dialog-gutter: 1rem;
+
+@mixin dialog-frame($max: null) {
+  width: calc(100% - #{$dialog-gutter});
+  @if $max {
+    max-width: min(#{$max}, calc(100% - #{$dialog-gutter}));
+  } @else {
+    max-width: calc(100% - #{$dialog-gutter});
+  }
+}
+
 @mixin visually-hidden {
   position: absolute;
   width: 1px;

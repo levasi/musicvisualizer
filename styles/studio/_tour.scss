@@ -61,6 +61,21 @@
   color: var(--muted-foreground);
 }
 
+.editor-tour__content {
+  padding-bottom: 1.25rem;
+}
+
+.editor-tour__mobile-hint {
+  margin: 0.75rem 0 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in oklch, var(--primary) 28%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
 .editor-tour__footer {
   justify-content: space-between;
   gap: 0.5rem;

@@ -282,8 +282,7 @@
 
 .export-dialog {
   display: flex;
-  width: 100%;
-  max-width: 32rem;
+  @include dialog-frame(32rem);
   max-height: min(90vh, 44rem);
   flex-direction: column;
   gap: 0;
@@ -298,7 +297,7 @@
 }
 
 .export-progress-dialog {
-  max-width: 28rem;
+  @include dialog-frame(28rem);
 }
 
 .layer-select--compact {

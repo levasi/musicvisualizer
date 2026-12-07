@@ -3,15 +3,12 @@
 // —— Design system dialog ——
 .design-dialog {
   display: flex;
+  @include dialog-frame(64rem);
   flex-direction: column;
   gap: 0;
   max-height: min(90vh, 900px);
   overflow: hidden;
   padding: 0;
-
-  @include sm {
-    max-width: 64rem;
-  }
 }
 
 .design-dialog__header {

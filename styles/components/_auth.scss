@@ -124,4 +124,6 @@
   }
 }
 
-.auth-login-dialog { max-width: 28rem; }
+.auth-login-dialog {
+  @include dialog-frame(28rem);
+}

@@ -63,8 +63,7 @@
   left: 50%;
   z-index: var(--z-modal);
   display: grid;
-  width: 100%;
-  max-width: calc(100% - 2rem);
+  @include dialog-frame(24rem);
   gap: var(--space-4);
   padding: var(--space-4);
   border-radius: var(--radius-xl);
@@ -78,10 +77,6 @@
     var(--shadow-lg),
     0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
 
-  @include sm {
-    max-width: 24rem;
-  }
-
   &[data-state='open'] {
     animation: ui-zoom-in 100ms ease-out;
   }
@@ -91,9 +86,7 @@
   }
 
   &--sm {
-    @include sm {
-      max-width: 20rem;
-    }
+    @include dialog-frame(20rem);
   }
 }
 

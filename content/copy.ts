@@ -51,6 +51,8 @@ export const copy = {
     welcome: {
       title: 'Welcome to the studio',
       body: 'Layers, canvas, audio, and export live here. Take a 30-second tour, or skip anytime.',
+      mobileHint:
+        'For a better experience, we recommend using the studio on desktop.',
     },
     layers: {
       title: 'Layers',

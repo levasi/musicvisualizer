@@ -7,29 +7,49 @@
 // ────────────────────────────────────────────────────────────────────────────
 .add-layer-dialog {
   display: flex;
-  width: min(75vw, 56rem);
-  max-width: min(75vw, 56rem);
-  height: min(75vh, 40rem);
+  @include dialog-frame;
+  height: min(92dvh, 40rem);
+  max-height: 92dvh;
   flex-direction: column;
   gap: 0;
   overflow: hidden;
   padding: 0;
 
   @include sm {
-    max-width: min(75vw, 56rem);
+    width: min(75vw, 56rem);
+    max-width: min(75vw, 56rem, calc(100% - #{$dialog-gutter}));
+    height: min(75vh, 40rem);
+    max-height: none;
   }
 }
 
 .add-layer-dialog__header {
   flex-shrink: 0;
-  gap: 0.375rem;
-  padding: 1.25rem 3rem 1rem 1.25rem;
+  gap: 0.25rem;
+  padding: 1rem 2.75rem 0.75rem 1rem;
   border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+
+  [data-slot='dialog-description'] {
+    display: none;
+
+    @include sm {
+      display: block;
+    }
+  }
+
+  @include sm {
+    gap: 0.375rem;
+    padding: 1.25rem 3rem 1rem 1.25rem;
+  }
 }
 
 .add-layer-dialog__search {
   position: relative;
-  margin-top: 0.75rem;
+  margin-top: 0.625rem;
+
+  @include sm {
+    margin-top: 0.75rem;
+  }
 }
 
 .add-layer-dialog__search-icon {
@@ -51,27 +71,55 @@
   display: flex;
   min-height: 0;
   flex: 1;
+  flex-direction: column;
+
+  @include sm {
+    flex-direction: row;
+  }
 }
 
 .add-layer-dialog__nav {
   display: flex;
-  width: 11.5rem;
   flex-shrink: 0;
-  flex-direction: column;
-  gap: 0.25rem;
-  overflow-y: auto;
-  padding: 0.75rem;
-  border-right: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+  flex-direction: row;
+  gap: 0.375rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
   background: color-mix(in oklch, var(--muted) 25%, transparent);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @include sm {
+    width: 11.5rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0.75rem;
+    border-right: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+    border-bottom: 0;
+    scrollbar-width: auto;
+
+    &::-webkit-scrollbar {
+      display: initial;
+    }
+  }
 }
 
 .add-layer-dialog__nav-btn {
   display: inline-flex;
-  width: 100%;
+  width: auto;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.375rem;
   margin: 0;
-  padding: 0.625rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   background: transparent;
@@ -79,6 +127,7 @@
   font-size: var(--text-sm);
   line-height: 1.25;
   text-align: left;
+  white-space: nowrap;
   color: var(--muted-foreground);
   cursor: pointer;
   transition:
@@ -106,6 +155,13 @@
       background: color-mix(in oklch, var(--primary) 20%, transparent);
     }
   }
+
+  @include sm {
+    width: 100%;
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+    white-space: normal;
+  }
 }
 
 .add-layer-dialog__nav-icon {
@@ -116,10 +172,13 @@
 
 .add-layer-dialog__nav-label {
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
   font-weight: 500;
 
-  @include truncate;
+  @include sm {
+    flex: 1;
+    @include truncate;
+  }
 }
 
 .add-layer-dialog__nav-count {
@@ -137,7 +196,12 @@
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 0.75rem;
+  -webkit-overflow-scrolling: touch;
+
+  @include sm {
+    padding: 1rem;
+  }
 }
 
 .add-layer-dialog__empty {
@@ -149,10 +213,11 @@
 
 .add-layer-dialog__grid {
   display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(1, 1fr);
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, 1fr);
 
   @include sm {
+    gap: 0.75rem;
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -167,11 +232,11 @@
   height: auto;
   min-height: 0;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: flex-start;
-  gap: 0.5rem;
-  padding: 1rem 0.875rem;
-  text-align: left;
+  gap: 0.375rem;
+  padding: 0.875rem 0.625rem;
+  text-align: center;
   white-space: normal;
   line-height: 1.35;
 
@@ -183,6 +248,13 @@
       background: var(--accent);
       border-color: color-mix(in oklch, var(--primary) 40%, transparent);
     }
+  }
+
+  @include sm {
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 1rem 0.875rem;
+    text-align: left;
   }
 }
 
@@ -197,21 +269,24 @@
 }
 
 .layer-type-card__desc {
+  display: none;
   width: 100%;
   min-width: 0;
   font-size: var(--text-xs);
   font-weight: 400;
   color: var(--muted-foreground);
   overflow-wrap: break-word;
+
+  @include sm {
+    display: block;
+  }
 }
 
 // ────────────────────────────────────────────────────────────────────────────
 // PRESET PICKER DIALOG (shader / object3d)
 // ────────────────────────────────────────────────────────────────────────────
 .preset-picker-dialog {
-  @include sm {
-    max-width: 32rem;
-  }
+  @include dialog-frame(32rem);
 }
 
 .preset-picker-dialog__empty {
@@ -235,11 +310,7 @@
 // NAME PROMPT DIALOG
 // ────────────────────────────────────────────────────────────────────────────
 .name-prompt-dialog {
-  max-width: 28rem;
-
-  @include sm {
-    max-width: 28rem;
-  }
+  @include dialog-frame(28rem);
 }
 
 .name-prompt-dialog__header {
@@ -270,11 +341,7 @@
 // DUPLICATE PROJECT NAME DIALOG
 // ────────────────────────────────────────────────────────────────────────────
 .duplicate-name-dialog {
-  max-width: 28rem;
-
-  @include sm {
-    max-width: 28rem;
-  }
+  @include dialog-frame(28rem);
 }
 
 .duplicate-name-dialog__header {

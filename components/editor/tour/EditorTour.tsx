@@ -9,10 +9,12 @@ import {
   EDITOR_TOUR_STEPS,
   type EditorTourPlacement,
 } from '@/components/editor/tour/editorTourSteps'
+import { copy } from '@/content/copy'
 
 const HIGHLIGHT_PAD = 8
 const CARD_GAP = 12
 const VIEW_PAD = 16
+const MOBILE_MEDIA = '(max-width: 639px)'
 
 interface TargetRect {
   top: number
@@ -93,6 +95,7 @@ export function EditorTour({
   const [stepIndex, setStepIndex] = useState(0)
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null)
   const [cardPos, setCardPos] = useState<{ top: number; left: number } | null>(null)
+  const [isMobile, setIsMobile] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const descId = useId()
@@ -100,10 +103,19 @@ export function EditorTour({
   const step = EDITOR_TOUR_STEPS[stepIndex]
   const total = EDITOR_TOUR_STEPS.length
   const isLast = stepIndex === total - 1
+  const showMobileHint = isMobile && step?.id === 'welcome'
 
   useEffect(() => {
     if (open) setStepIndex(0)
   }, [open])
+
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_MEDIA)
+    const sync = () => setIsMobile(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
 
   const measureTarget = useCallback(() => {
     if (!step?.selector) {
@@ -153,7 +165,7 @@ export function EditorTour({
     if (!card) return
     const { width, height } = card.getBoundingClientRect()
     setCardPos(computeCardPosition(step.placement, targetRect, width, height))
-  }, [open, step, targetRect, stepIndex])
+  }, [open, step, targetRect, stepIndex, showMobileHint])
 
   useEffect(() => {
     if (!open) return
@@ -242,10 +254,13 @@ export function EditorTour({
               {step.title}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="editor-tour__content">
             <p id={descId} className="editor-tour__body">
               {step.body}
             </p>
+            {showMobileHint ? (
+              <p className="editor-tour__mobile-hint">{copy.tour.welcome.mobileHint}</p>
+            ) : null}
           </CardContent>
           <CardFooter className="editor-tour__footer">
             <Button
