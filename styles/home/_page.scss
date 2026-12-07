@@ -251,11 +251,11 @@
 // Templates Gallery Section
 // ─────────────────────────────────────────────────────────────────────────────
 .home-templates {
-  padding-block: 5rem 5rem;
+  padding-bottom: 5rem;
   background: var(--background);
 
   @include sm {
-    padding-block: 7rem 7rem;
+    padding-bottom: 7rem;
   }
 
   &__inner {
@@ -378,7 +378,7 @@
     // Contain the Pixi canvas so z-index: -1 stays inside the card.
     isolation: isolate;
 
-    > .fill-frame {
+    >.fill-frame {
       position: absolute;
       inset: 0;
       z-index: -1;
