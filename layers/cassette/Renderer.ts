@@ -6,6 +6,7 @@ import {
   Text,
   Texture,
   type FederatedPointerEvent,
+  type TextStyleFontWeight,
 } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState } from '~/types/visualizer'
@@ -190,7 +191,7 @@ export class PixiCassetteRenderer {
   private createLabelHandle(
     kind: LabelKind,
     fontSize: number,
-    fontWeight: string,
+    fontWeight: TextStyleFontWeight,
     letterSpacing: number,
   ): LabelHandle {
     const root = new Container()
