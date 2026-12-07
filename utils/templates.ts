@@ -3,7 +3,9 @@ import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
 import type { CatalogTemplateMeta, TemplateBadge, TemplateCategory } from '~/types/template'
 import { validateTemplateDefinition } from '~/utils/validateTemplate'
 
+import stars from '@/content/templates/stars.json'
 import whiteSnow from '@/content/templates/white-snow.json'
+import winterCassette from '@/content/templates/winter-cassette.json'
 
 export type { TemplateBadge, TemplateCategory } from '~/types/template'
 
@@ -87,7 +89,7 @@ export const DEFAULT_TEMPLATE_ID = 'white-snow'
 /** Homepage Start Creating / Get Started — forks White Snow instead of a blank canvas. */
 export const DEFAULT_EDITOR_HREF = `/editor?template=${DEFAULT_TEMPLATE_ID}`
 
-const BUILTIN_RAW = [whiteSnow] as const
+const BUILTIN_RAW = [whiteSnow, winterCassette, stars] as const
 
 function definitionToStudioTemplate(
   definition: ReturnType<typeof validateTemplateDefinition>,

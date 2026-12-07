@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 1,
+  "id": "stars",
+  "name": "Stars",
+  "description": "Neon title cards over a starfield shader with glowing circular bars.",
+  "category": "neon",
+  "tags": [
+    "Stars",
+    "Neon",
+    "Space"
+  ],
+  "badge": "new",
+  "author": "Wave Studio",
+  "preview": {
+    "gradientClass": "bg-gradient-to-br from-violet-900/80 via-indigo-950 to-[#050508]"
+  },
+  "project": {
+    "version": 1,
+    "name": "Stars",
+    "savedAt": "2026-12-07T18:22:03.497Z",
+    "preset": "neon-pulse",
+    "settings": {
+      "primaryColor": "#ff2d95",
+      "secondaryColor": "#4d9fff",
+      "backgroundColor": "#ffffff",
+      "backgroundImage": null,
+      "artworkImage": null,
+      "layers": [
+        {
+          "id": "28028e43-5431-4bd6-ab8f-51e553f99534",
+          "name": "Stars",
+          "type": "shader",
+          "visible": true,
+          "opacity": 1,
+          "locked": true,
+          "presetId": "6bc92cd2-dd0b-4918-b145-93ef71e13d33",
+          "uniformValues": {
+            "uSpeed": 2.05,
+            "uIntensity": 1.6,
+            "uColor": "#009dff",
+            "uDensity": 1.55,
+            "uSize": 1.75
+          },
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 1,
+          "rotation": 0,
+          "paramModulations": {
+            "intensity": {
+              "audio": {
+                "enabled": true,
+                "drives": [
+                  "bc1271cd-35af-4151-841b-2623925b3f5e"
+                ],
+                "amount": 1.8,
+                "frequency": 1,
+                "reverse": false,
+                "easing": "easeOut",
+                "bezier": [
+                  0,
+                  0,
+                  0.58,
+                  1
+                ]
+              },
+              "timeline": {
+                "enabled": false,
+                "amount": 1,
+                "frequency": 1,
+                "reverse": false,
+                "duration": 2,
+                "delay": 0,
+                "easing": "easeInOut",
+                "bezier": [
+                  0.42,
+                  0,
+                  0.58,
+                  1
+                ],
+                "loop": true,
+                "alternate": false
+              }
+            }
+          },
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        },
+        {
+          "id": "52e449d8-d3d4-4ce5-b4a9-26d5ba61b24a",
+          "name": "Bars 2",
+          "type": "circularBars",
+          "visible": true,
+          "opacity": 0.92,
+          "locked": false,
+          "innerRadius": 0.36,
+          "maxBarLength": 0.23,
+          "barCount": 80,
+          "ringCount": 1,
+          "barWidth": 2.8,
+          "rotationSpeed": 4,
+          "style": "glow",
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 0.85,
+          "rotation": 0,
+          "highPassHz": 3980,
+          "lowPassHz": 5420,
+          "primaryColor": "#ff2d95",
+          "secondaryColor": "#4d9fff",
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        },
+        {
+          "id": "1721f389-c9c9-488a-a9ad-87e0cdec5e49",
+          "name": "Song name",
+          "type": "text",
+          "visible": true,
+          "opacity": 0.94,
+          "locked": false,
+          "text": "Deep bass",
+          "color": "#c88ce8",
+          "fontSize": 40,
+          "fontFamily": "Inter, system-ui, sans-serif",
+          "fontWeight": "600",
+          "fontStyle": "normal",
+          "letterSpacing": 0,
+          "lineHeight": 1.3,
+          "textTransform": "none",
+          "textAlign": "center",
+          "strokeWidth": 0,
+          "strokeColor": "#000000",
+          "shadowEnabled": false,
+          "shadowBlur": 16,
+          "shadowColor": "#00000066",
+          "shadowOffsetX": 0,
+          "shadowOffsetY": 8,
+          "scale": 1.6175337371247271,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        },
+        {
+          "id": "98551937-22a8-48c0-b83f-aa643293a315",
+          "name": "Author",
+          "type": "text",
+          "visible": true,
+          "opacity": 1,
+          "locked": false,
+          "text": "Alex Morgan",
+          "color": "#c085e0",
+          "fontSize": 40,
+          "fontFamily": "Inter, system-ui, sans-serif",
+          "fontWeight": "600",
+          "fontStyle": "normal",
+          "letterSpacing": 0,
+          "lineHeight": 1.3,
+          "textTransform": "none",
+          "textAlign": "center",
+          "strokeWidth": 0,
+          "strokeColor": "#000000",
+          "shadowEnabled": false,
+          "shadowBlur": 16,
+          "shadowColor": "#00000066",
+          "shadowOffsetX": 0,
+          "shadowOffsetY": 8,
+          "scale": 1,
+          "offsetX": 0,
+          "offsetY": -0.11573745265151515,
+          "rotation": 0,
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        }
+      ],
+      "selectedLayerId": null,
+      "sensitivity": 1.2,
+      "smoothing": 0.72,
+      "projectBpm": 0,
+      "glowIntensity": 0.75,
+      "particleCount": 2048,
+      "aspectRatio": "9:16",
+      "intensity": 1,
+      "renderMode": "webgl",
+      "postFX": {
+        "bloom": 0.85,
+        "bloomThreshold": 0.35,
+        "chromaticAberration": 0.35,
+        "vignette": 0.45,
+        "filmGrain": 0.12,
+        "motionBlur": 0.15,
+        "trail": 0.35,
+        "godRays": 0.25
+      },
+      "camera": {
+        "orbitSpeed": 0.15,
+        "zoomPulse": 0.4,
+        "bassShake": 0.6,
+        "parallax": 0.35,
+        "autoOrbit": true
+      },
+      "timeline": {
+        "enabled": false,
+        "sceneChangeBars": 8,
+        "intensityCurve": 0.5,
+        "transitionDuration": 1.2
+      },
+      "embedDisplayMode": "full",
+      "quality": "auto",
+      "essentiaEnabled": true,
+      "essentiaAnalysisHz": 10,
+      "kickSensitivity": 1,
+      "kickFrequencyHz": 60,
+      "kickBandHalfWidthHz": 25,
+      "snareSensitivity": 1,
+      "snareFrequencyHz": 220,
+      "snareBandHalfWidthHz": 100,
+      "frequencyBands": [
+        {
+          "id": "bc1271cd-35af-4151-841b-2623925b3f5e",
+          "name": "Band 1",
+          "centerHz": 445,
+          "sensitivity": 1
+        }
+      ],
+      "spectrumBandHalfWidthLog": 0.0045,
+      "circularSpectrum": {
+        "enabled": false,
+        "zIndex": 0.5,
+        "innerRadius": 0.34,
+        "maxBarLength": 0.12,
+        "barCount": 72,
+        "ringCount": 52,
+        "barWidth": 2.5,
+        "rotationSpeed": 0,
+        "opacity": 0.9,
+        "style": "glow",
+        "highPassHz": 20,
+        "lowPassHz": 16000
+      },
+      "selectedLayerIds": []
+    },
+    "assets": {},
+    "audio": null
+  }
+}

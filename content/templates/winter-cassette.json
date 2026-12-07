@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "id": "winter-cassette",
+  "name": "Winter Cassette",
+  "description": "Retro cassette over a winter mountain backdrop with soft falling snow.",
+  "category": "nature",
+  "tags": [
+    "Winter",
+    "Snow",
+    "Cassette",
+    "Retro"
+  ],
+  "badge": "new",
+  "author": "Wave Studio",
+  "preview": {
+    "gradientClass": "bg-gradient-to-br from-slate-200 via-sky-100 to-slate-400"
+  },
+  "project": {
+    "version": 1,
+    "name": "Winter Cassette",
+    "savedAt": "2026-12-07T18:17:46.012Z",
+    "preset": "neon-pulse",
+    "settings": {
+      "primaryColor": "#6b7c93",
+      "secondaryColor": "#9aa8ba",
+      "backgroundColor": "#e4e9f0",
+      "backgroundImage": null,
+      "artworkImage": null,
+      "layers": [
+        {
+          "id": "252ead06-bf87-45c2-9e6b-d936ae6f2e11",
+          "name": "Winter backdrop",
+          "type": "image",
+          "visible": true,
+          "opacity": 1,
+          "locked": true,
+          "scaleX": 1,
+          "scaleY": 1,
+          "imageUrl": "/images/templates/winter-cassette-artwork.jpg",
+          "fit": "cover",
+          "scale": 1,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "tint": "#ffffff",
+          "filmGrain": 0,
+          "glitch": 0,
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        },
+        {
+          "id": "0e9e9aed-1091-42fd-ba7c-aa725b3aec90",
+          "name": "Cassette 1",
+          "type": "cassette",
+          "visible": true,
+          "opacity": 1,
+          "locked": false,
+          "scaleX": 1,
+          "scaleY": 1,
+          "styleId": "cassette-01-black-red-stripes-60",
+          "title": "Future bass drop",
+          "author": "Alex Morgan",
+          "titleOffsetX": 0,
+          "titleOffsetY": 0,
+          "authorOffsetX": 0,
+          "authorOffsetY": 0,
+          "audioReactive": 0.03,
+          "offsetX": 0,
+          "offsetY": -0.0017526442314495009,
+          "scale": 1.296496435244845,
+          "rotation": 0,
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        },
+        {
+          "id": "62b4fe8b-8b43-4022-8426-2a913b728dbe",
+          "name": "Snow 2",
+          "type": "snow",
+          "visible": true,
+          "opacity": 0.91,
+          "locked": true,
+          "scaleX": 1,
+          "scaleY": 1,
+          "density": 1,
+          "size": 0.37,
+          "speed": 0.79,
+          "wind": 0.18,
+          "sway": 0.12,
+          "glow": 1,
+          "color": "#ffffff",
+          "offsetX": -0.09061377053388091,
+          "offsetY": 0,
+          "scale": 0.6,
+          "rotation": 0,
+          "audioAnimation": {
+            "scale": [],
+            "position": [],
+            "rotation": [],
+            "opacity": []
+          }
+        }
+      ],
+      "selectedLayerId": null,
+      "selectedLayerIds": [],
+      "sensitivity": 1.25,
+      "smoothing": 0.68,
+      "projectBpm": 0,
+      "glowIntensity": 0.2,
+      "particleCount": 1024,
+      "aspectRatio": "9:16",
+      "aspectLayouts": {
+        "16:9": {
+          "layers": {
+            "252ead06-bf87-45c2-9e6b-d936ae6f2e11": {
+              "offsetX": 0,
+              "offsetY": 0,
+              "scale": 1,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0,
+              "flipH": false,
+              "flipV": false
+            },
+            "0e9e9aed-1091-42fd-ba7c-aa725b3aec90": {
+              "offsetX": 1.1672159930350722e-16,
+              "offsetY": -0.0022081801412100403,
+              "scale": 0.9861565145094908,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0
+            },
+            "62b4fe8b-8b43-4022-8426-2a913b728dbe": {
+              "offsetX": -0.09061377053388091,
+              "offsetY": 0,
+              "scale": 0.8,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0
+            }
+          },
+          "circularSpectrum": {
+            "innerRadius": 0.36,
+            "maxBarLength": 0.11
+          }
+        },
+        "9:16": {
+          "layers": {
+            "252ead06-bf87-45c2-9e6b-d936ae6f2e11": {
+              "offsetX": 0,
+              "offsetY": 0,
+              "scale": 1,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0,
+              "flipH": false,
+              "flipV": false
+            },
+            "0e9e9aed-1091-42fd-ba7c-aa725b3aec90": {
+              "offsetX": 0,
+              "offsetY": -0.0012269092437290352,
+              "scale": 0.885654332176606,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0
+            },
+            "62b4fe8b-8b43-4022-8426-2a913b728dbe": {
+              "offsetX": -0.09061377053388091,
+              "offsetY": 0,
+              "scale": 0.6,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0
+            }
+          },
+          "circularSpectrum": {
+            "innerRadius": 0.36,
+            "maxBarLength": 0.11
+          }
+        }
+      },
+      "intensity": 0.85,
+      "renderMode": "webgl",
+      "postFX": {
+        "bloom": 0.12,
+        "bloomThreshold": 0.55,
+        "chromaticAberration": 0.05,
+        "vignette": 0.18,
+        "filmGrain": 0.04,
+        "motionBlur": 0.05,
+        "trail": 0.08,
+        "godRays": 0
+      },
+      "camera": {
+        "orbitSpeed": 0,
+        "zoomPulse": 0,
+        "bassShake": 0,
+        "parallax": 0,
+        "autoOrbit": false
+      },
+      "timeline": {
+        "enabled": false,
+        "sceneChangeBars": 8,
+        "intensityCurve": 0.5,
+        "transitionDuration": 1.2
+      },
+      "embedDisplayMode": "full",
+      "quality": "auto",
+      "essentiaEnabled": true,
+      "essentiaAnalysisHz": 10,
+      "kickSensitivity": 1.1,
+      "kickFrequencyHz": 60,
+      "kickBandHalfWidthHz": 25,
+      "snareSensitivity": 1,
+      "snareFrequencyHz": 220,
+      "snareBandHalfWidthHz": 100,
+      "frequencyBands": [],
+      "spectrumBandHalfWidthLog": 0.0045,
+      "circularSpectrum": {
+        "enabled": false,
+        "zIndex": 0.5,
+        "innerRadius": 0.36,
+        "maxBarLength": 0.11,
+        "barCount": 80,
+        "ringCount": 52,
+        "barWidth": 2.8,
+        "rotationSpeed": 4,
+        "opacity": 0.92,
+        "style": "neumorphic",
+        "highPassHz": 20,
+        "lowPassHz": 16000
+      }
+    },
+    "assets": {},
+    "audio": null
+  }
+}
