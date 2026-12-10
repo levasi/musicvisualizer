@@ -20,8 +20,12 @@ import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/util
 import { resolveSettingsAssets } from '@/utils/projectAssets'
 import { stripLayerSelection } from '@/utils/settingsSelection'
 import type { StoredProjectMeta } from '@/utils/projectStore'
-import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateExport'
-import type { TemplateCategory, PublishTemplateCatalog } from '@/types/template'
+import {
+  buildTemplateDefinition,
+  downloadTemplateJson,
+  type ExportTemplateCatalogInput,
+} from '@/utils/templateExport'
+import type { PublishTemplateCatalog } from '@/types/template'
 import {
   catalogMetaToPublishCatalog,
   fetchBuiltinCatalog,
@@ -53,6 +57,15 @@ function captureProjectSnapshot(preset: VisualizerPreset, settings: VisualizerSe
     // Selection is editor UI state — never marks the project dirty.
     settings: stripLayerSelection(normalizeVisualizerSettings(settings)),
   })
+}
+
+function apiError(err: unknown, fallback: string): string {
+  const data = err as { data?: { statusMessage?: string }; statusMessage?: string }
+  return (
+    data.data?.statusMessage ??
+    data.statusMessage ??
+    (err instanceof Error ? err.message : fallback)
+  )
 }
 
 type VisualizerHandle = {
@@ -112,7 +125,6 @@ export function useStudioProjects(options: {
 
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null)
   const [projectName, setProjectName] = useState(DEFAULT_PROJECT_NAME)
-  const [savedProjectName, setSavedProjectName] = useState<string | null>(null)
   const [isDirty, setIsDirty] = useState(false)
   const [saveAsMode, setSaveAsMode] = useState(false)
   const [sourceTemplateId, setSourceTemplateId] = useState<string | null>(null)
@@ -169,6 +181,26 @@ export function useStudioProjects(options: {
     [],
   )
 
+  /** Switch the editor to a different document (project or template). */
+  const setDocument = useCallback(
+    (doc: {
+      id: string | null
+      name: string
+      kind: 'project' | 'template'
+      sourceTemplateId: string | null
+      galleryEditTarget?: GalleryEditTarget | null
+    }) => {
+      setCurrentProjectId(doc.id)
+      loadedProjectIdRef.current = doc.id
+      setProjectName(doc.name)
+      setSaveAsMode(false)
+      setSourceTemplateId(doc.sourceTemplateId)
+      setCurrentKind(doc.kind)
+      setGalleryEditTarget(doc.galleryEditTarget ?? null)
+    },
+    [],
+  )
+
   const setMessage = useCallback((text: string | null, isError = false) => {
     setMessageState(text)
     if (text && !isError) {
@@ -178,14 +210,11 @@ export function useStudioProjects(options: {
     }
   }, [])
 
-  const apiError = useCallback((err: unknown, fallback: string) => {
-    const data = err as { data?: { statusMessage?: string }; statusMessage?: string }
-    return (
-      data.data?.statusMessage ??
-      data.statusMessage ??
-      (err instanceof Error ? err.message : fallback)
-    )
-  }, [])
+  const requireVisualizer = useCallback((): boolean => {
+    if (optionsRef.current.visualizerRef.current) return true
+    setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
+    return false
+  }, [setMessage])
 
   const requireAuth = useCallback(
     (action: string): boolean => {
@@ -215,7 +244,7 @@ export function useStudioProjects(options: {
     } finally {
       setProjectsLoading(false)
     }
-  }, [isLoggedIn, apiError, setMessage])
+  }, [isLoggedIn, setMessage])
 
   const toggleMenu = useCallback(async () => {
     setMenuOpen((open) => {
@@ -363,25 +392,16 @@ export function useStudioProjects(options: {
         }
       }
 
-      if (!existingId) {
-        const meta = await saveProjectToAccount(project, saveOptions)
-        setCurrentProjectId(meta.id)
-        loadedProjectIdRef.current = meta.id
-        setProjectName(meta.name)
-        setSavedProjectName(meta.name)
-        setCurrentKind(meta.kind ?? 'project')
-        rememberProject(meta.id)
-        syncEditorProjectUrl(meta.id)
-        return meta
-      }
-      const meta = await updateProjectInAccount(existingId, project, saveOptions)
-      setCurrentProjectId(existingId)
-      loadedProjectIdRef.current = existingId
+      const meta = existingId
+        ? await updateProjectInAccount(existingId, project, saveOptions)
+        : await saveProjectToAccount(project, saveOptions)
+      const id = existingId ?? meta.id
+      setCurrentProjectId(id)
+      loadedProjectIdRef.current = id
       setProjectName(meta.name)
-      setSavedProjectName(meta.name)
       setCurrentKind(meta.kind ?? 'project')
-      rememberProject(existingId)
-      syncEditorProjectUrl(existingId)
+      rememberProject(id)
+      syncEditorProjectUrl(id)
       return meta
     },
     [currentProjectId, currentKind, loadKnownProjects, rememberProject, sourceTemplateId],
@@ -405,7 +425,6 @@ export function useStudioProjects(options: {
         const meta = await renameProjectInAccount(id, trimmed)
         if (currentProjectId === id) {
           setProjectName(meta.name)
-          setSavedProjectName(meta.name)
         }
         if (menuOpen) await refreshProjects()
         setMessage(`Renamed to “${meta.name}”.`)
@@ -422,7 +441,6 @@ export function useStudioProjects(options: {
       menuOpen,
       refreshProjects,
       setMessage,
-      apiError,
     ],
   )
 
@@ -441,10 +459,7 @@ export function useStudioProjects(options: {
         setMessage('Project is still loading — wait a moment and try again.', true)
         return
       }
-      if (!options.visualizerRef.current) {
-        setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
-        return
-      }
+      if (!requireVisualizer()) return
 
       const forceNew = asNew || saveAsMode
       // No-op when nothing changed (⌘S / Save should not hit the network).
@@ -503,7 +518,7 @@ export function useStudioProjects(options: {
     },
     [
       requireAuth,
-      options.visualizerRef,
+      requireVisualizer,
       saveAsMode,
       isDirty,
       projectName,
@@ -518,16 +533,12 @@ export function useStudioProjects(options: {
       menuOpen,
       refreshProjects,
       setMessage,
-      apiError,
     ],
   )
 
   const saveAsTemplate = useCallback(async () => {
     if (!requireAuth('save templates')) return
-    if (!options.visualizerRef.current) {
-      setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
-      return
-    }
+    if (!requireVisualizer()) return
 
     const namePrompt = await askName({
       title: 'Save as template',
@@ -587,7 +598,6 @@ export function useStudioProjects(options: {
         )
         await updateBuiltinTemplate(overwriteTarget.id, definition)
         setProjectName(overwriteTarget.name)
-        setSavedProjectName(overwriteTarget.name)
         applySavedProjectState(stripped)
         setSaveAsMode(false)
         setMessage(
@@ -612,7 +622,6 @@ export function useStudioProjects(options: {
 
       setCurrentProjectId(meta.id)
       setProjectName(meta.name)
-      setSavedProjectName(meta.name)
       setCurrentKind('template')
       applySavedProjectState(stripped)
       setSaveAsMode(false)
@@ -630,7 +639,7 @@ export function useStudioProjects(options: {
     }
   }, [
     requireAuth,
-    options.visualizerRef,
+    requireVisualizer,
     askName,
     projectName,
     loadKnownTemplates,
@@ -642,17 +651,13 @@ export function useStudioProjects(options: {
     menuOpen,
     refreshProjects,
     setMessage,
-    apiError,
   ])
 
   const saveGalleryTemplate = useCallback(async () => {
     if (!requireAuth('save templates')) return
     if (!galleryEditTarget) return
     if (!isDirty) return
-    if (!options.visualizerRef.current) {
-      setMessage('Visualizer is not ready yet — wait a moment and try again.', true)
-      return
-    }
+    if (!requireVisualizer()) return
 
     const name = projectName.trim() || 'Untitled template'
     setBusy(true)
@@ -667,7 +672,6 @@ export function useStudioProjects(options: {
         setCurrentProjectId(galleryEditTarget.id)
         loadedProjectIdRef.current = galleryEditTarget.id
         setProjectName(name)
-        setSavedProjectName(name)
         setCurrentKind('template')
         applySavedProjectState(stripped)
         syncEditorProjectUrl(null, null, galleryEditTarget.id, true)
@@ -675,21 +679,11 @@ export function useStudioProjects(options: {
         setMessage(`Updated template “${name}”.`)
       } else {
         const definition = buildTemplateDefinition(
-          {
-            id: galleryEditTarget.id,
-            name,
-            description: galleryEditTarget.catalog.description,
-            category: galleryEditTarget.catalog.category,
-            tags: galleryEditTarget.catalog.tags,
-            gradientClass: galleryEditTarget.catalog.gradientClass,
-            badge: galleryEditTarget.catalog.badge,
-            author: galleryEditTarget.catalog.author,
-          },
+          { id: galleryEditTarget.id, name, ...galleryEditTarget.catalog },
           stripped,
         )
         await updateBuiltinTemplate(galleryEditTarget.id, definition)
         setProjectName(name)
-        setSavedProjectName(name)
         applySavedProjectState(stripped)
         syncEditorProjectUrl(null, galleryEditTarget.id, null, true)
         syncCleanSnapshot(stripped.preset, mergeProjectSettings(stripped))
@@ -704,38 +698,20 @@ export function useStudioProjects(options: {
     requireAuth,
     galleryEditTarget,
     isDirty,
-    options.visualizerRef,
+    requireVisualizer,
     projectName,
     buildCurrentProject,
     applySavedProjectState,
     syncCleanSnapshot,
     setMessage,
-    apiError,
   ])
 
   const exportTemplateJson = useCallback(
-    async (catalog: {
-      id: string
-      description: string
-      category: TemplateCategory
-      tags: string[]
-      gradientClass: string
-      badge?: 'popular' | 'new' | 'hot'
-      author?: string
-    }) => {
+    async (catalog: Omit<ExportTemplateCatalogInput, 'name'>) => {
       const project = await buildCurrentProject(projectName)
       if (!project) return
       const definition = buildTemplateDefinition(
-        {
-          id: catalog.id,
-          name: projectName.trim() || catalog.id,
-          description: catalog.description,
-          category: catalog.category,
-          tags: catalog.tags,
-          gradientClass: catalog.gradientClass,
-          badge: catalog.badge,
-          author: catalog.author,
-        },
+        { ...catalog, name: projectName.trim() || catalog.id },
         { ...project, audio: null },
       )
       downloadTemplateJson(definition)
@@ -764,13 +740,7 @@ export function useStudioProjects(options: {
       try {
         const project = await loadProjectFromAccount(id)
         await options.applyLoadedProject(project)
-        setCurrentProjectId(id)
-        loadedProjectIdRef.current = id
-        setProjectName(project.name)
-        setSavedProjectName(project.name)
-        setSourceTemplateId(null)
-        setCurrentKind('project')
-        setGalleryEditTarget(null)
+        setDocument({ id, name: project.name, kind: 'project', sourceTemplateId: null })
         syncCleanSnapshot(project.preset, mergeProjectSettings(project))
         rememberProject(id)
         syncEditorProjectUrl(id)
@@ -788,11 +758,11 @@ export function useStudioProjects(options: {
       currentProjectId,
       confirm,
       options,
+      setDocument,
       syncCleanSnapshot,
       rememberProject,
       closeMenu,
       setMessage,
-      apiError,
     ],
   )
 
@@ -828,7 +798,6 @@ export function useStudioProjects(options: {
       lastProjectStorageKey,
       refreshProjects,
       setMessage,
-      apiError,
     ],
   )
 
@@ -843,18 +812,16 @@ export function useStudioProjects(options: {
       })
     })
     const project = createProjectFromTemplate(resolvedTemplateId)
-    setCurrentProjectId(null)
-    loadedProjectIdRef.current = null
-    setProjectName(project.name)
-    setSavedProjectName(null)
-    setSaveAsMode(false)
-    setSourceTemplateId(resolvedTemplateId)
-    setCurrentKind('project')
-    setGalleryEditTarget(null)
+    setDocument({
+      id: null,
+      name: project.name,
+      kind: 'project',
+      sourceTemplateId: resolvedTemplateId,
+    })
     syncEditorProjectUrl(null, resolvedTemplateId)
     await optionsRef.current.applyLoadedProject(project)
     syncCleanSnapshot(project.preset, mergeProjectSettings(project))
-  }, [syncCleanSnapshot])
+  }, [setDocument, syncCleanSnapshot])
 
   const createNew = useCallback(async () => {
     if (isDirty) {
@@ -868,14 +835,7 @@ export function useStudioProjects(options: {
       const key = lastProjectStorageKey()
       if (key) localStorage.removeItem(key)
       const project = createEmptyProject()
-      setCurrentProjectId(null)
-      loadedProjectIdRef.current = null
-      setProjectName(project.name)
-      setSavedProjectName(null)
-      setSaveAsMode(false)
-      setSourceTemplateId(null)
-      setCurrentKind('project')
-      setGalleryEditTarget(null)
+      setDocument({ id: null, name: project.name, kind: 'project', sourceTemplateId: null })
       syncEditorProjectUrl(null, null)
       await optionsRef.current.applyLoadedProject(project)
       await optionsRef.current.onNewProject?.()
@@ -885,7 +845,7 @@ export function useStudioProjects(options: {
     } finally {
       setBusy(false)
     }
-  }, [isDirty, confirm, applyDefaultProject, closeMenu, setMessage, lastProjectStorageKey])
+  }, [isDirty, confirm, setDocument, syncCleanSnapshot, closeMenu, setMessage, lastProjectStorageKey])
 
   const initializeStudio = useCallback(async () => {
     if (studioInitialized.current || studioInitInFlight.current || !authLoaded) return
@@ -904,14 +864,12 @@ export function useStudioProjects(options: {
         try {
           const { project } = draft
           await optionsRef.current.applyLoadedProject(project)
-          setCurrentProjectId(null)
-          loadedProjectIdRef.current = null
-          setProjectName(project.name)
-          setSavedProjectName(null)
-          setSaveAsMode(false)
-          setSourceTemplateId(draft.sourceTemplateId)
-          setCurrentKind('project')
-          setGalleryEditTarget(null)
+          setDocument({
+            id: null,
+            name: project.name,
+            kind: 'project',
+            sourceTemplateId: draft.sourceTemplateId,
+          })
           syncEditorProjectUrl(null, draft.sourceTemplateId)
           syncCleanSnapshot(project.preset, mergeProjectSettings(project))
           // Nothing of this is in the account yet — no clean snapshot, so later
@@ -932,26 +890,20 @@ export function useStudioProjects(options: {
           await optionsRef.current.applyLoadedProject(project)
           const editTemplate = Boolean(optionsRef.current.initialEditTemplate)
           if (editTemplate) {
-            setGalleryEditTarget({
-              kind: 'catalog',
+            setDocument({
               id: pendingCatalogId,
-              catalog: catalogMetaToPublishCatalog(template),
+              name: project.name,
+              kind: 'template',
+              sourceTemplateId: null,
+              galleryEditTarget: {
+                kind: 'catalog',
+                id: pendingCatalogId,
+                catalog: catalogMetaToPublishCatalog(template),
+              },
             })
-            setCurrentProjectId(pendingCatalogId)
-            loadedProjectIdRef.current = pendingCatalogId
-            setProjectName(project.name)
-            setSavedProjectName(project.name)
-            setSourceTemplateId(null)
-            setCurrentKind('template')
             syncEditorProjectUrl(null, null, pendingCatalogId, true)
           } else {
-            setCurrentProjectId(null)
-            loadedProjectIdRef.current = null
-            setProjectName(project.name)
-            setSavedProjectName(null)
-            setSourceTemplateId(null)
-            setCurrentKind('project')
-            setGalleryEditTarget(null)
+            setDocument({ id: null, name: project.name, kind: 'project', sourceTemplateId: null })
             syncEditorProjectUrl(null, null, pendingCatalogId)
           }
           syncCleanSnapshot(project.preset, mergeProjectSettings(project))
@@ -967,26 +919,26 @@ export function useStudioProjects(options: {
         try {
           const { project, definition } = await loadBuiltinTemplateForEdit(pendingTemplateId)
           await optionsRef.current.applyLoadedProject(project)
-          setGalleryEditTarget({
-            kind: 'builtin',
-            id: pendingTemplateId,
-            catalog: {
-              description: definition.description,
-              category: definition.category,
-              tags: definition.tags,
-              gradientClass:
-                definition.preview.gradientClass ??
-                getStudioTemplate(pendingTemplateId).previewClass,
-              ...(definition.badge ? { badge: definition.badge } : {}),
-              ...(definition.author ? { author: definition.author } : {}),
+          setDocument({
+            id: null,
+            name: project.name,
+            kind: 'template',
+            sourceTemplateId: pendingTemplateId,
+            galleryEditTarget: {
+              kind: 'builtin',
+              id: pendingTemplateId,
+              catalog: {
+                description: definition.description,
+                category: definition.category,
+                tags: definition.tags,
+                gradientClass:
+                  definition.preview.gradientClass ??
+                  getStudioTemplate(pendingTemplateId).previewClass,
+                ...(definition.badge ? { badge: definition.badge } : {}),
+                ...(definition.author ? { author: definition.author } : {}),
+              },
             },
           })
-          setCurrentProjectId(null)
-          loadedProjectIdRef.current = null
-          setProjectName(project.name)
-          setSavedProjectName(project.name)
-          setSourceTemplateId(pendingTemplateId)
-          setCurrentKind('template')
           syncEditorProjectUrl(null, pendingTemplateId, null, true)
           syncCleanSnapshot(project.preset, mergeProjectSettings(project))
           setMessage(`Editing template “${project.name}”.`)
@@ -1001,12 +953,12 @@ export function useStudioProjects(options: {
         try {
           const { project, meta } = await loadAccountEntry(pendingProjectId)
           await optionsRef.current.applyLoadedProject(project)
-          setCurrentProjectId(meta.id)
-          loadedProjectIdRef.current = meta.id
-          setProjectName(project.name)
-          setSavedProjectName(project.name)
-          setSourceTemplateId(meta.sourceTemplateId ?? null)
-          setCurrentKind(meta.kind === 'template' ? 'template' : 'project')
+          setDocument({
+            id: meta.id,
+            name: project.name,
+            kind: meta.kind === 'template' ? 'template' : 'project',
+            sourceTemplateId: meta.sourceTemplateId ?? null,
+          })
           syncEditorProjectUrl(meta.id)
           syncCleanSnapshot(project.preset, mergeProjectSettings(project))
           setMessage(`Opened “${project.name}”.`)
@@ -1025,12 +977,7 @@ export function useStudioProjects(options: {
             const project = await loadProjectFromAccount(id)
             if (!isBlankStudioProject(project)) {
               await optionsRef.current.applyLoadedProject(project)
-              setCurrentProjectId(id)
-              loadedProjectIdRef.current = id
-              setProjectName(project.name)
-              setSavedProjectName(project.name)
-              setSourceTemplateId(null)
-              setCurrentKind('project')
+              setDocument({ id, name: project.name, kind: 'project', sourceTemplateId: null })
               syncEditorProjectUrl(id)
               syncCleanSnapshot(project.preset, mergeProjectSettings(project))
               setMessage(`Restored “${project.name}”.`)
@@ -1055,6 +1002,7 @@ export function useStudioProjects(options: {
     isLoggedIn,
     user,
     lastProjectStorageKey,
+    setDocument,
     syncCleanSnapshot,
     setMessage,
     applyDefaultProject,
