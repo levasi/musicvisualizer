@@ -362,8 +362,7 @@ export function computeAudioContribution(
     const phase = cycles - Math.floor(cycles)
     // One smooth rise-and-fall per division (sine wave, shaped by the easing curve).
     const wave = (1 - Math.cos(phase * Math.PI * 2)) / 2
-    let shaped = applyEasing(wave, binding.easing, binding.bezier)
-    if (binding.reverse) shaped = easingToBipolar(shaped)
+    const shaped = applyEasing(wave, binding.easing, binding.bezier)
     // Clock-driven: not scaled by audio intensity.
     total += shaped * binding.amount
   }

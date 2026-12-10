@@ -293,6 +293,25 @@ export function LayerParamModulationButton({
                     Add bands on the frequency spectrum graph first.
                   </p>
                 )}
+                {projectBpm && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
+                  <ModField label="BPM">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={200}
+                      step={1}
+                      className="design-input-sm"
+                      value={projectBpm.value}
+                      placeholder="Auto"
+                      onChange={(e) => {
+                        const raw = Number(e.target.value)
+                        projectBpm.onChange(
+                          Number.isFinite(raw) ? Math.max(0, Math.min(200, Math.round(raw))) : 0,
+                        )
+                      }}
+                    />
+                  </ModField>
+                )}
                 {resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
                   <div className="layer-mod-field studio-section-label">
                     <span>Time division</span>
@@ -322,39 +341,6 @@ export function LayerParamModulationButton({
                       })}
                     </div>
                   </div>
-                )}
-                {resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
-                  <ModField label="Offset">
-                    <RangeWithTooltip
-                      value={resolved.audio!.bpmOffset}
-                      min={-1}
-                      max={1}
-                      step={0.01}
-                      format={(value) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}%`}
-                      onChange={(bpmOffset) =>
-                        emitMod({ audio: { ...resolved.audio!, bpmOffset } })
-                      }
-                    />
-                  </ModField>
-                )}
-                {projectBpm && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
-                  <ModField label="BPM">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={200}
-                      step={1}
-                      className="design-input-sm"
-                      value={projectBpm.value}
-                      placeholder="Auto"
-                      onChange={(e) => {
-                        const raw = Number(e.target.value)
-                        projectBpm.onChange(
-                          Number.isFinite(raw) ? Math.max(0, Math.min(200, Math.round(raw))) : 0,
-                        )
-                      }}
-                    />
-                  </ModField>
                 )}
               </div>
             )}
@@ -424,7 +410,20 @@ export function LayerParamModulationButton({
                     />
                   </ModField>
 
-                  {!(driver === 'audio' && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE)) && (
+                  {driver === 'audio' && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) ? (
+                    <ModField label="Offset">
+                      <RangeWithTooltip
+                        value={resolved.audio!.bpmOffset}
+                        min={-1}
+                        max={1}
+                        step={0.01}
+                        format={(value) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}%`}
+                        onChange={(bpmOffset) =>
+                          emitMod({ audio: { ...resolved.audio!, bpmOffset } })
+                        }
+                      />
+                    </ModField>
+                  ) : (
                     <ModField label="Frequency">
                       <RangeWithTooltip
                         value={shared.frequency}
@@ -438,15 +437,17 @@ export function LayerParamModulationButton({
                   )}
                 </div>
 
-                <Label className="layer-checkbox-row-label">
-                  <Checkbox
-                    checked={shared.reverse}
-                    onCheckedChange={(checked) =>
-                      setShared({ reverse: checked === true })
-                    }
-                  />
-                  Reverse (up and down)
-                </Label>
+                {!(driver === 'audio' && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE)) && (
+                  <Label className="layer-checkbox-row-label">
+                    <Checkbox
+                      checked={shared.reverse}
+                      onCheckedChange={(checked) =>
+                        setShared({ reverse: checked === true })
+                      }
+                    />
+                    Reverse (up and down)
+                  </Label>
+                )}
 
                 <EasingSelect
                   value={shared.easing}
