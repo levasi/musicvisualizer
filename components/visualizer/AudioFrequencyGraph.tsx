@@ -27,6 +27,7 @@ import {
   SpectrumBandHitTrackerStore,
 } from '@/utils/spectrumBandHits'
 import { Card, CardContent } from '@/components/ui/card'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   readThemeColor,
   resolveBandOverlayStyle,
@@ -994,26 +995,33 @@ export function AudioFrequencyGraph({
           />
           {frequencyBands.map((band) => (
             <div key={band.id} className="contents">
-              <div
-                data-band-chip
-                data-band-id={band.id}
-                className={cn(
-                  'freq-graph-band-chip',
-                  selectedBandId === band.id && !isDraggingBand && 'freq-graph-band-chip-selected',
-                  isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph-band-chip-dragging',
-                  !isSpectrumBandLive(band, anySolo) && 'freq-graph-band-chip-muted',
-                )}
-                style={customBandLabelStyle(band)}
-                onPointerDown={(event) => onBandPointerDown(event, band)}
-              >
-                <span
-                  data-band-label
-                  draggable={false}
-                  className={customBandLabelClass(band.id)}
-                >
-                  {band.name}
-                </span>
-              </div>
+              <Tooltip open={isDraggingBand ? false : undefined}>
+                <TooltipTrigger asChild>
+                  <div
+                    data-band-chip
+                    data-band-id={band.id}
+                    className={cn(
+                      'freq-graph-band-chip',
+                      selectedBandId === band.id && !isDraggingBand && 'freq-graph-band-chip-selected',
+                      isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph-band-chip-dragging',
+                      !isSpectrumBandLive(band, anySolo) && 'freq-graph-band-chip-muted',
+                    )}
+                    style={customBandLabelStyle(band)}
+                    onPointerDown={(event) => onBandPointerDown(event, band)}
+                  >
+                    <span
+                      data-band-label
+                      draggable={false}
+                      className={customBandLabelClass(band.id)}
+                    >
+                      {band.name}
+                    </span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6} className="layer-tooltip">
+                  Double-click to open
+                </TooltipContent>
+              </Tooltip>
               <div
                 data-band-drag-zone
                 data-band-id={band.id}
