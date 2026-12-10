@@ -50,6 +50,8 @@ export interface LayerTransformOverrides {
   rotation: number
   opacity: number
   zIndex: number
+  /** Audio / timeline `intensity` modulation delta (custom layers that opt in). */
+  intensityAdd?: number
 }
 
 export interface LayerRenderContext {

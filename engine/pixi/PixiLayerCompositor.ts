@@ -1486,7 +1486,7 @@ export class PixiLayerCompositor {
   private applyLayerModulations(ctx: PixiCompositorContext) {
     const { audio, settings, elapsed } = ctx
     const bands = settings.frequencyBands ?? []
-    this.bandHitStore.update(bands, this.spectrum, performance.now(), settings.spectrumBandHalfWidthLog)
+    this.bandHitStore.update(bands, this.spectrum, performance.now())
     const mix = settings.intensity * audio.intensity
     const view = pixelView(ctx.size)
 
@@ -1677,6 +1677,7 @@ export class PixiLayerCompositor {
           rotation: transformLayer.rotation + deltas.rotationAddDeg,
           opacity: Math.min(1, transformLayer.opacity + deltas.opacityAdd),
           zIndex: this.stackIndexForLayer(layers, layer.id),
+          intensityAdd: deltas.intensityAdd,
         },
         audio: audioBus,
         settings,

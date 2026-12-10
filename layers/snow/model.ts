@@ -21,6 +21,8 @@ export interface SnowLayer extends BaseLayer {
   sway: number
   /** Soft glow intensity (0–1). */
   glow: number
+  /** Flake brightness (0–2, 1 = normal). Audio/timeline animatable via `intensity`. */
+  brightness: number
   /** Tint color. */
   color: string
   offsetX: number
@@ -37,6 +39,7 @@ export const SNOW_PARAM_RANGES = {
   wind: { min: -1, max: 1, step: 0.01 },
   sway: { min: 0, max: 1, step: 0.01 },
   glow: { min: 0, max: 1, step: 0.01 },
+  brightness: { min: 0, max: 2, step: 0.01 },
   scale: { min: 0.25, max: 2, step: 0.05 },
   offsetX: { min: -1, max: 1, step: 0.01 },
   offsetY: { min: -1, max: 1, step: 0.01 },
@@ -62,6 +65,7 @@ export const SNOW_LAYER_DEFAULTS = {
   wind: 0.18,
   sway: 0.55,
   glow: 0.42,
+  brightness: 1,
   color: '#f2f7ff',
   offsetX: 0,
   offsetY: 0,
@@ -69,11 +73,17 @@ export const SNOW_LAYER_DEFAULTS = {
   rotation: 0,
 } as const
 
+/**
+ * Shared `intensity` modulation is tiny (scaled by mix twice), so snow boosts it
+ * to make band hits visible. Result is still clamped to the brightness range.
+ */
+export const SNOW_BRIGHTNESS_MOD_GAIN = 10
+
 /** Hard cap for flake pool — keeps preview/export within studio perf budget. */
 export const SNOW_MAX_COUNT = 280
 
-/** Snow has no audio/timeline param modulation UI. */
-export const SNOW_LAYER_PARAM_KEYS: LayerParamKey[] = []
+/** `intensity` drives snow brightness (audio / timeline animatable). */
+export const SNOW_LAYER_PARAM_KEYS: LayerParamKey[] = ['intensity']
 
 export const SNOW_LAYER_LABEL = 'Snow'
 
@@ -92,6 +102,10 @@ export function createSnowLayer(partial?: Partial<SnowLayer>): SnowLayer {
     wind: clampSnowParam('wind', partial?.wind ?? SNOW_LAYER_DEFAULTS.wind),
     sway: clampSnowParam('sway', partial?.sway ?? SNOW_LAYER_DEFAULTS.sway),
     glow: clampSnowParam('glow', partial?.glow ?? SNOW_LAYER_DEFAULTS.glow),
+    brightness: clampSnowParam(
+      'brightness',
+      partial?.brightness ?? SNOW_LAYER_DEFAULTS.brightness,
+    ),
     color: partial?.color ?? SNOW_LAYER_DEFAULTS.color,
     offsetX: clampSnowParam('offsetX', partial?.offsetX ?? SNOW_LAYER_DEFAULTS.offsetX),
     offsetY: clampSnowParam('offsetY', partial?.offsetY ?? SNOW_LAYER_DEFAULTS.offsetY),
@@ -122,6 +136,7 @@ export function isSnowAtFactoryDefaults(layer: SnowLayer): boolean {
     && layer.wind === SNOW_LAYER_DEFAULTS.wind
     && layer.sway === SNOW_LAYER_DEFAULTS.sway
     && layer.glow === SNOW_LAYER_DEFAULTS.glow
+    && layer.brightness === SNOW_LAYER_DEFAULTS.brightness
     && layer.color === SNOW_LAYER_DEFAULTS.color
     && layer.scale === SNOW_LAYER_DEFAULTS.scale
     && layer.offsetX === SNOW_LAYER_DEFAULTS.offsetX
@@ -141,6 +156,7 @@ export function snowLayersMatch(a: SnowLayer, b: SnowLayer): boolean {
     && a.wind === b.wind
     && a.sway === b.sway
     && a.glow === b.glow
+    && a.brightness === b.brightness
     && a.color === b.color
     && a.scale === b.scale
     && a.offsetX === b.offsetX

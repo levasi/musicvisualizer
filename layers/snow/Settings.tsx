@@ -8,6 +8,7 @@ import {
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerColorField } from '@/components/visualizer/LayerColorField'
 import {
   formatOffsetValue,
@@ -40,9 +41,11 @@ function formatPct(v: number) {
 export function SnowLayerSettings({
   layer,
   baselineLayer,
+  frequencyBands,
   layerFieldResetBtnClass,
   studio = false,
   onPatch,
+  onPatchModulations,
 }: SnowLayerSettingsProps) {
   const defaults = SNOW_LAYER_DEFAULTS
   const resetValue = <T,>(read: (entry: SnowLayer) => T, factoryDefault: T): T =>
@@ -149,6 +152,24 @@ export function SnowLayerSettings({
             onChange={(glow) => onPatch({ glow })}
           />
         </div>
+
+        <LayerParamWithAnimation
+          label="Brightness"
+          layer={layer}
+          layerType="snow"
+          paramKey="intensity"
+          frequencyBands={frequencyBands}
+          value={layer.brightness}
+          defaultValue={resetValue((entry) => entry.brightness, defaults.brightness)}
+          min={SNOW_PARAM_RANGES.brightness.min}
+          max={SNOW_PARAM_RANGES.brightness.max}
+          step={SNOW_PARAM_RANGES.brightness.step}
+          format={formatPct}
+          resetBtnClass={layerFieldResetBtnClass}
+          baselineLayer={baselineLayer}
+          onValueChange={(brightness) => onPatch({ brightness })}
+          onPatchModulations={onPatchModulations}
+        />
       </div>
 
       <LayerOptionsSeparator studio={studio} />

@@ -8,7 +8,7 @@ import type {
 import { PixiWaveformRenderer } from '@/layers/waveform/Renderer'
 import type { WaveformLayer } from '@/layers/waveform/model'
 import { PixiSnowRenderer } from '@/layers/snow/Renderer'
-import type { SnowLayer } from '@/layers/snow/model'
+import { SNOW_BRIGHTNESS_MOD_GAIN, type SnowLayer } from '@/layers/snow/model'
 import { PixiStarsRenderer } from '@/layers/stars/Renderer'
 import type { StarsLayer } from '@/layers/stars/model'
 import { PixiCassetteRenderer } from '@/layers/cassette/Renderer'
@@ -77,6 +77,8 @@ function createSnowRenderer(root: Container): LayerRenderer {
           density: layer.density,
           size: layer.size,
           speed: layer.speed,
+          brightness:
+            (layer.brightness ?? 1) + (ctx.transform.intensityAdd ?? 0) * SNOW_BRIGHTNESS_MOD_GAIN,
         },
       )
     },

@@ -20,6 +20,8 @@ export interface SnowTransform {
   density: number
   size: number
   speed: number
+  /** 1 = normal; includes audio / timeline modulation. */
+  brightness: number
 }
 
 interface Flake {
@@ -209,6 +211,7 @@ export class PixiSnowRenderer {
     const wind = clampSnowParam('wind', layer.wind)
     const swayAmt = clampSnowParam('sway', layer.sway)
     const glowAmt = clampSnowParam('glow', layer.glow)
+    const brightness = clampSnowParam('brightness', transform.brightness)
     if (glowAmt > 0.001) {
       this.glowBlur.strength = 4 + glowAmt * 14
       this.glowGraphics.filters = [this.glowBlur]
@@ -293,8 +296,8 @@ export class PixiSnowRenderer {
         radius,
         p.spin,
         snowColor,
-        alpha,
-        glowAmt,
+        Math.min(1, alpha * brightness),
+        glowAmt * brightness,
         p.depth > 0.45 && p.radius > 0.55,
       )
     }
