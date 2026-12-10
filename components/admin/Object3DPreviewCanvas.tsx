@@ -122,7 +122,7 @@ export function Object3DPreviewCanvas({
       if (app) {
         try {
           host.contains(app.canvas) && host.removeChild(app.canvas)
-          app.destroy(true)
+          app.destroy({ removeView: true })
         } catch {
           /* already torn down */
         }

@@ -99,7 +99,7 @@ export class PixiVisualEngine {
 
     if (this.disposed) {
       try {
-        app.destroy(true, { children: true })
+        app.destroy({ removeView: true }, { children: true })
       } catch {
         /* teardown race */
       }
@@ -570,7 +570,7 @@ export class PixiVisualEngine {
 
     if (app) {
       try {
-        app.destroy(true, { children: true })
+        app.destroy({ removeView: true }, { children: true })
       } catch {
         /* ignore teardown races */
       }

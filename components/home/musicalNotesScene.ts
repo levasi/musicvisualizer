@@ -277,7 +277,7 @@ export class MusicalNotesScene {
 
     if (signal?.aborted) {
       try {
-        app.destroy(true, { children: true })
+        app.destroy({ removeView: true }, { children: true })
       } catch {
         /* strict-mode abort */
       }
@@ -847,6 +847,6 @@ export class MusicalNotesScene {
         this.container.removeChild(canvas)
       }
     })
-    this.safeRun(() => this.app.destroy(true, { children: true }))
+    this.safeRun(() => this.app.destroy({ removeView: true }, { children: true }))
   }
 }
