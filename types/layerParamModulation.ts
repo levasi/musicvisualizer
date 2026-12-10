@@ -1,8 +1,8 @@
 import type { LayerType } from '@/layers/shared/base'
 import { CIRCULAR_BARS_LAYER_PARAM_KEYS } from '@/layers/circularBars/model'
-import { WAVEFORM_LAYER_PARAM_KEYS } from '@/layers/waveform/model'
-import { STEREO_TRACE_LAYER_PARAM_KEYS } from '@/layers/stereoTrace/model'
-import { IMAGE_LAYER_PARAM_KEYS } from '@/layers/image/model'
+import { WAVEFORM_LAYER_PARAM_KEYS, WAVEFORM_PARAM_RANGES } from '@/layers/waveform/model'
+import { STEREO_TRACE_LAYER_PARAM_KEYS, STEREO_TRACE_PARAM_RANGES } from '@/layers/stereoTrace/model'
+import { IMAGE_LAYER_PARAM_KEYS, IMAGE_PARAM_RANGES } from '@/layers/image/model'
 import { VIDEO_LAYER_PARAM_KEYS } from '@/layers/video/model'
 import { TEXT_LAYER_PARAM_KEYS } from '@/layers/text/model'
 import { TIMER_LAYER_PARAM_KEYS } from '@/layers/timer/model'
@@ -12,9 +12,9 @@ import { SHAPE_LAYER_PARAM_KEYS } from '@/layers/shape/model'
 import { TEXT3D_LAYER_PARAM_KEYS } from '@/layers/text3d/model'
 import { OBJECT3D_LAYER_PARAM_KEYS } from '@/layers/object3d/model'
 import { SHADER_LAYER_PARAM_KEYS } from '@/layers/shader/model'
-import { SNOW_LAYER_PARAM_KEYS } from '@/layers/snow/model'
-import { STARS_LAYER_PARAM_KEYS } from '@/layers/stars/model'
-import { CASSETTE_LAYER_PARAM_KEYS } from '@/layers/cassette/model'
+import { SNOW_LAYER_PARAM_KEYS, SNOW_PARAM_RANGES } from '@/layers/snow/model'
+import { STARS_LAYER_PARAM_KEYS, STARS_PARAM_RANGES } from '@/layers/stars/model'
+import { CASSETTE_LAYER_PARAM_KEYS, CASSETTE_PARAM_RANGES } from '@/layers/cassette/model'
 
 export {
   CIRCULAR_BARS_LAYER_PARAM_KEYS,
@@ -35,8 +35,65 @@ export {
   CASSETTE_LAYER_PARAM_KEYS,
 }
 
+/**
+ * Numeric param range from a layer's `*_PARAM_RANGES` table. Setting `animate: true`
+ * is all it takes to make the param animatable: the engine swings the layer field
+ * within min–max each frame and `LayerParamWithAnimation` shows the controls.
+ * Only flag params that are cheap to change every frame (no texture/geometry rebuilds).
+ */
+export interface ParamRange {
+  min: number
+  max: number
+  step: number
+  animate?: boolean
+}
+
+export type ParamRanges = Readonly<Record<string, ParamRange>>
+
+/** Every layer's range table — register new `*_PARAM_RANGES` here. */
+export const PARAM_RANGES_BY_TYPE = {
+  image: IMAGE_PARAM_RANGES,
+  snow: SNOW_PARAM_RANGES,
+  stars: STARS_PARAM_RANGES,
+  cassette: CASSETTE_PARAM_RANGES,
+  waveform: WAVEFORM_PARAM_RANGES,
+  stereoTrace: STEREO_TRACE_PARAM_RANGES,
+} as const satisfies Partial<Record<LayerType, ParamRanges>>
+
+type RegisteredRanges = (typeof PARAM_RANGES_BY_TYPE)[keyof typeof PARAM_RANGES_BY_TYPE]
+type AnimatedKeysOf<T> = T extends unknown
+  ? { [K in keyof T]: T[K] extends { animate: true } ? K : never }[keyof T]
+  : never
+
+/** Any key from a registered range table. */
+export type RangeParamKey = Extract<
+  RegisteredRanges extends infer T ? (T extends unknown ? keyof T : never) : never,
+  string
+>
+
+/** Range-table params flagged `animate: true`. */
+export type AnimatedRangeParamKey = Extract<AnimatedKeysOf<RegisteredRanges>, string>
+
+/** Range table for a layer type, if it has one. */
+export function paramRangesFor(type: LayerType): ParamRanges | undefined {
+  return (PARAM_RANGES_BY_TYPE as Partial<Record<LayerType, ParamRanges>>)[type]
+}
+
+/** Keys flagged `animate: true` in a layer type's range table. */
+export function animatedRangeKeys(type: LayerType): AnimatedRangeParamKey[] {
+  const ranges = paramRangesFor(type)
+  if (!ranges) return []
+  return Object.keys(ranges).filter((key) => ranges[key]!.animate) as AnimatedRangeParamKey[]
+}
+
 /** Layer parameters that support audio / timeline modulation. */
-export type LayerParamKey =
+export type LayerParamKey = BuiltinLayerParamKey | AnimatedRangeParamKey
+
+/**
+ * Legacy params with hand-written handling in `computeLayerModulationDeltas`.
+ * New params should use `animate: true` in a range table instead.
+ */
+export type BuiltinLayerParamKey =
   | 'opacity'
   | 'scale'
   | 'offsetX'
@@ -79,7 +136,23 @@ export interface LayerParamAudioBinding {
   reverse: boolean
   easing: LayerEasingId
   bezier?: CubicBezier
+  /** Beats (quarter notes) between BPM-trigger pulses, e.g. 0.5 = 1/8 notes. */
+  bpmDivision: number
+  /** Shifts BPM triggers by this fraction (-1–1) of one division; positive = later. */
+  bpmOffset: number
 }
+
+/** BPM trigger time divisions, in beats (quarter notes) per pulse. */
+export const BPM_DIVISION_OPTIONS: { label: string; beats: number }[] = [
+  { label: '1/1', beats: 4 },
+  { label: '1/2', beats: 2 },
+  { label: '1/4', beats: 1 },
+  { label: '1/8', beats: 0.5 },
+  { label: '1/16', beats: 0.25 },
+]
+
+/** Drive id for the BPM trigger (pulses once per beat at the project BPM). */
+export const BPM_AUDIO_DRIVE = 'beat'
 
 /** Timeline playback style. `spin` is for angular params (continuous one-direction rotation). */
 export type LayerParamTimelineMode = 'modulate' | 'spin'
@@ -183,7 +256,7 @@ export const LAYER_EASING_OPTIONS: LayerEasingId[] = [
   'customBezier',
 ]
 
-export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
+const BUILTIN_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   image: IMAGE_LAYER_PARAM_KEYS,
   video: VIDEO_LAYER_PARAM_KEYS,
   text: TEXT_LAYER_PARAM_KEYS,
@@ -202,6 +275,14 @@ export const LAYER_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   cassette: CASSETTE_LAYER_PARAM_KEYS,
 }
 
+/** Builtin keys plus range-table params flagged `animate: true`. */
+export const LAYER_PARAM_KEYS_BY_TYPE = Object.fromEntries(
+  Object.entries(BUILTIN_PARAM_KEYS_BY_TYPE).map(([type, keys]) => [
+    type,
+    [...keys, ...animatedRangeKeys(type as LayerType)],
+  ]),
+) as Record<LayerType, LayerParamKey[]>
+
 export const DEFAULT_PARAM_AUDIO: LayerParamAudioBinding = {
   enabled: false,
   drives: [],
@@ -210,6 +291,8 @@ export const DEFAULT_PARAM_AUDIO: LayerParamAudioBinding = {
   reverse: false,
   easing: 'easeOut',
   bezier: [0, 0, 0.58, 1],
+  bpmDivision: 1,
+  bpmOffset: 0,
 }
 
 export const DEFAULT_PARAM_TIMELINE: LayerParamTimelineBinding = {

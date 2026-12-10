@@ -3,12 +3,15 @@ import type { AudioReactiveState } from '~/types/visualizer'
 import type { LayerAnimProperty, LayerAudioDrive, LayerType, VisualizerLayer } from '~/types/layers'
 import { LAYER_ANIM_PROPERTIES } from '~/types/layers'
 import {
+  BPM_AUDIO_DRIVE,
   DEFAULT_PARAM_AUDIO,
   DEFAULT_PARAM_TIMELINE,
   IMAGE_LAYER_PARAM_KEYS,
   LAYER_PARAM_KEYS_BY_TYPE,
   TEXT_LAYER_PARAM_KEYS,
+  animatedRangeKeys,
   layerParamSupportsSpin,
+  paramRangesFor,
   type LayerParamAudioBinding,
   type LayerParamDriver,
   type LayerParamKey,
@@ -271,6 +274,8 @@ function audioBindingsEqual(
     && a.frequency === b.frequency
     && a.reverse === b.reverse
     && a.easing === b.easing
+    && a.bpmDivision === b.bpmDivision
+    && a.bpmOffset === b.bpmOffset
   )
 }
 
@@ -341,12 +346,27 @@ export function computeAudioContribution(
   elapsed: number,
   bands: SpectrumFrequencyBand[],
   bandHits: SpectrumBandHitTrackerStore | null,
+  /** Audio tab BPM; 0 = auto-detected track BPM. */
+  projectBpm = 0,
 ): number {
   if (!binding.enabled || !binding.drives.length) return 0
 
   const bandDriveIds = binding.drives.filter(id => bands.some(b => b.id === id))
-  const legacyDriveIds = binding.drives.filter(id => isLegacyAudioDrive(id))
+  const legacyDriveIds = binding.drives.filter(id => id !== BPM_AUDIO_DRIVE && isLegacyAudioDrive(id))
   let total = 0
+
+  if (binding.drives.includes(BPM_AUDIO_DRIVE)) {
+    const bpm = projectBpm > 0 ? projectBpm : audio.bpmEstimate
+    const beats = binding.bpmDivision > 0 ? binding.bpmDivision : 1
+    const cycles = audio.time * Math.max(1, bpm) / 60 / beats - (binding.bpmOffset || 0)
+    const phase = cycles - Math.floor(cycles)
+    // One smooth rise-and-fall per division (sine wave, shaped by the easing curve).
+    const wave = (1 - Math.cos(phase * Math.PI * 2)) / 2
+    let shaped = applyEasing(wave, binding.easing, binding.bezier)
+    if (binding.reverse) shaped = easingToBipolar(shaped)
+    // Clock-driven: not scaled by audio intensity.
+    total += shaped * binding.amount
+  }
 
   if (bandDriveIds.length && bandHits) {
     const drive = combineBandDrives(bandDriveIds, bands, bandHits, audio)
@@ -421,6 +441,50 @@ export interface LayerModulationDeltas {
   emissiveIntensityAdd: number
 }
 
+/**
+ * Applies audio / timeline animation to range-table params flagged `animate: true`.
+ * Returns a copy with the animated field values, or the same layer when nothing animates.
+ */
+export function applyAnimatedParams(
+  layer: VisualizerLayer,
+  audio: AudioReactiveState,
+  elapsed: number,
+  mix: number,
+  bands: SpectrumFrequencyBand[],
+  bandHits: SpectrumBandHitTrackerStore | null,
+  projectBpm = 0,
+): VisualizerLayer {
+  if (!layer.paramModulations) return layer
+  const ranges = paramRangesFor(layer.type)
+  if (!ranges) return layer
+
+  let out: Record<string, unknown> | null = null
+  for (const key of animatedRangeKeys(layer.type)) {
+    if (!layer.paramModulations[key]) continue
+    const base = (layer as unknown as Record<string, unknown>)[key]
+    if (typeof base !== 'number') continue
+
+    const mod = resolveParamModulation(layer, key)
+    const driver = paramModulationDriver(mod)
+    const total =
+      driver === 'audio'
+        ? computeAudioContribution(mod.audio!, audio, mix, elapsed, bands, bandHits, projectBpm)
+        : driver === 'timeline'
+          ? computeTimelineContribution(mod.timeline!, elapsed)
+          : 0
+    if (total === 0) continue
+
+    const { min, max } = ranges[key]!
+    out ??= { ...layer }
+    out[key] = Math.min(max, Math.max(min, base + total * (max - min) * 0.5))
+  }
+  return (out as VisualizerLayer | null) ?? layer
+}
+
+/**
+ * Legacy hand-written handling for builtin keys (wobble, spin, multipliers).
+ * New params should use `animate: true` in a range table instead.
+ */
 export function computeLayerModulationDeltas(
   layer: VisualizerLayer,
   audio: AudioReactiveState,
@@ -430,6 +494,7 @@ export function computeLayerModulationDeltas(
   viewHeight: number,
   bands: SpectrumFrequencyBand[],
   bandHits: SpectrumBandHitTrackerStore | null,
+  projectBpm = 0,
 ): LayerModulationDeltas {
   const mods = resolveAllParamModulations(layer)
   const deltas: LayerModulationDeltas = {
@@ -449,7 +514,10 @@ export function computeLayerModulationDeltas(
   const wobbleSpeedX = 3.2
   const wobbleSpeedY = 2.7
 
+  const ranges = paramRangesFor(layer.type)
   for (const key of LAYER_PARAM_KEYS_BY_TYPE[layer.type]) {
+    // Range-table params are handled by `applyAnimatedParams`.
+    if (ranges?.[key]?.animate) continue
     const mod = mods[key]
     const driver = paramModulationDriver(mod)
     const audioBinding = mod.audio!
@@ -457,7 +525,7 @@ export function computeLayerModulationDeltas(
 
     const audioAmt =
       driver === 'audio'
-        ? computeAudioContribution(audioBinding, audio, mix, elapsed, bands, bandHits)
+        ? computeAudioContribution(audioBinding, audio, mix, elapsed, bands, bandHits, projectBpm)
         : 0
     const timelineAmt =
       driver === 'timeline'
@@ -469,6 +537,9 @@ export function computeLayerModulationDeltas(
         : 0
     const total = audioAmt + timelineAmt
     if (total === 0 && spinDeg === 0) continue
+    // BPM trigger is clock-driven: keep it independent of audio intensity.
+    const keyMix =
+      driver === 'audio' && audioBinding.drives.includes(BPM_AUDIO_DRIVE) ? 1 : mix
 
     const wobbleFreq =
       driver === 'audio'
@@ -481,37 +552,37 @@ export function computeLayerModulationDeltas(
         break
       case 'offsetX': {
         const wobble = Math.sin(elapsed * wobbleSpeedX * wobbleFreq)
-        deltas.offsetXAdd += wobble * total * PARAM_MOD_OFFSET_RANGE * viewWidth * mix
+        deltas.offsetXAdd += wobble * total * PARAM_MOD_OFFSET_RANGE * viewWidth * keyMix
         break
       }
       case 'offsetY': {
         const wobble = Math.cos(elapsed * wobbleSpeedY * wobbleFreq)
-        deltas.offsetYAdd += wobble * total * PARAM_MOD_OFFSET_RANGE * viewHeight * mix
+        deltas.offsetYAdd += wobble * total * PARAM_MOD_OFFSET_RANGE * viewHeight * keyMix
         break
       }
       case 'rotation':
-        deltas.rotationAddDeg += total * PARAM_MOD_ROTATION_DEG * mix + spinDeg
+        deltas.rotationAddDeg += total * PARAM_MOD_ROTATION_DEG * keyMix + spinDeg
         break
       case 'opacity':
-        deltas.opacityAdd += total * PARAM_MOD_OPACITY_FACTOR * mix
+        deltas.opacityAdd += total * PARAM_MOD_OPACITY_FACTOR * keyMix
         break
       case 'intensity':
-        deltas.intensityAdd += total * PARAM_MOD_INTENSITY_FACTOR * mix
+        deltas.intensityAdd += total * PARAM_MOD_INTENSITY_FACTOR * keyMix
         break
       case 'fontSize':
         deltas.fontSizeMul += total * PARAM_MOD_FONT_SIZE_FACTOR
         break
       case 'rotationX':
-        deltas.rotationXAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * mix + spinDeg
+        deltas.rotationXAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * keyMix + spinDeg
         break
       case 'rotationY':
-        deltas.rotationYAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * mix + spinDeg
+        deltas.rotationYAddDeg += total * PARAM_MOD_ROTATION_3D_DEG * keyMix + spinDeg
         break
       case 'extrudeDepth':
         deltas.extrudeDepthMul += total * PARAM_MOD_EXTRUDE_DEPTH_FACTOR
         break
       case 'emissiveIntensity':
-        deltas.emissiveIntensityAdd += total * PARAM_MOD_EMISSIVE_FACTOR * mix
+        deltas.emissiveIntensityAdd += total * PARAM_MOD_EMISSIVE_FACTOR * keyMix
         break
       default:
         break

@@ -47,6 +47,12 @@ export const IMAGE_LAYER_DEFAULTS = {
   glitch: 0,
 } as const
 
+/** Slider ranges; `animate: true` makes a param animatable (see `ParamRange`). */
+export const IMAGE_PARAM_RANGES = {
+  filmGrain: { min: 0, max: 0.2, step: 0.001, animate: true },
+  glitch: { min: 0, max: 0.01, step: 0.0001 },
+} as const
+
 export const IMAGE_LAYER_PARAM_KEYS: LayerParamKey[] = [
   'scale',
   'offsetX',

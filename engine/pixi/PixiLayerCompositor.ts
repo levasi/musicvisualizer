@@ -18,7 +18,7 @@ import { computeTextPlaneSize, referenceViewportHeight } from '~/utils/textLayer
 import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { loadPixiVideoSource } from '~/utils/loadPixiVideoSource'
-import { computeLayerModulationDeltas } from '~/utils/layerParamModulation'
+import { applyAnimatedParams, computeLayerModulationDeltas } from '~/utils/layerParamModulation'
 import { resolveSelectedLayerIds } from '~/utils/layerSelection'
 import { resolveShaderUniformValues } from '~/utils/shaderUniformModulation'
 import { hexToPixiTint } from '~/utils/pixiColor'
@@ -1486,7 +1486,6 @@ export class PixiLayerCompositor {
   private applyLayerModulations(ctx: PixiCompositorContext) {
     const { audio, settings, elapsed } = ctx
     const bands = settings.frequencyBands ?? []
-    this.bandHitStore.update(bands, this.spectrum, performance.now())
     const mix = settings.intensity * audio.intensity
     const view = pixelView(ctx.size)
 
@@ -1513,6 +1512,7 @@ export class PixiLayerCompositor {
         view.height,
         bands,
         this.bandHitStore,
+        settings.projectBpm ?? 0,
       )
 
       const flipH =
@@ -1566,6 +1566,7 @@ export class PixiLayerCompositor {
         view.height,
         settings.frequencyBands ?? [],
         this.bandHitStore,
+        settings.projectBpm ?? 0,
       )
 
       const preview = this.layerSelectionEnabled
@@ -1641,6 +1642,7 @@ export class PixiLayerCompositor {
         view.height,
         settings.frequencyBands ?? [],
         this.bandHitStore,
+        settings.projectBpm ?? 0,
       )
 
       const transformLayer = layer as VisualizerLayer & {
@@ -1710,6 +1712,7 @@ export class PixiLayerCompositor {
         view.height,
         settings.frequencyBands ?? [],
         this.bandHitStore,
+        settings.projectBpm ?? 0,
       )
 
       const preview = this.layerSelectionEnabled
@@ -1784,6 +1787,7 @@ export class PixiLayerCompositor {
         view.height,
         settings.frequencyBands ?? [],
         this.bandHitStore,
+        settings.projectBpm ?? 0,
       )
 
       const preview = this.layerSelectionEnabled
@@ -1831,8 +1835,23 @@ export class PixiLayerCompositor {
     }
   }
 
-  update(ctx: PixiCompositorContext, dt: number) {
+  /** Per-frame ctx whose layers carry animated range-param values (`animate: true`). */
+  private withAnimatedParams(ctx: PixiCompositorContext): PixiCompositorContext {
+    const { audio, settings, elapsed } = ctx
+    const bands = settings.frequencyBands ?? []
+    this.bandHitStore.update(bands, this.spectrum, performance.now())
+    const source = settings.layers ?? []
+    const mix = settings.intensity * audio.intensity
+    const layers = source.map((layer) =>
+      applyAnimatedParams(layer, audio, elapsed, mix, bands, this.bandHitStore, settings.projectBpm ?? 0),
+    )
+    if (layers.every((layer, i) => layer === source[i])) return ctx
+    return { ...ctx, settings: { ...settings, layers } }
+  }
+
+  update(inputCtx: PixiCompositorContext, dt: number) {
     if (this.disposed) return
+    const ctx = this.withAnimatedParams(inputCtx)
     this.lastCtx = ctx
     const audioTime = ctx.audio.time
     this.audioSeemsPlaying = Math.abs(audioTime - this.lastAudioTime) > 0.0005

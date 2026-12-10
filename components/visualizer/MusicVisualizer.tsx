@@ -420,6 +420,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         const ctx = a.audioContext
         const node = a.analyser
         if (!ctx || !node) return
+        // Read the element directly: `state.currentTime` only syncs on timeupdate (~4 Hz).
+        const time = audioElRef.current?.currentTime ?? a.state.currentTime
 
         if (playing) {
           ar.sample(
@@ -435,7 +437,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
             s.snareFrequencyHz ?? 220,
             s.snareBandHalfWidthHz ?? 100,
             s.projectBpm ?? 0,
-            a.state.currentTime,
+            time,
             a.floatWaveformData,
           )
           pixiRef.current?.updateFrame(
@@ -453,7 +455,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
               waveformData: a.waveformData,
               bands: { ...a.smoothedBands },
               reactive: { ...ar.smoothed },
-              time: a.state.currentTime,
+              time,
             }
             currentFrameRef.current = frame
             setCurrentFrame(frame)
@@ -462,7 +464,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         }
 
         pixiRef.current?.updateFrame(
-          { ...ar.smoothed, time: a.state.currentTime },
+          { ...ar.smoothed, time },
           a.frequencyData,
           ctx.sampleRate,
           node.fftSize,

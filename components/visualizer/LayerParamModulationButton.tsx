@@ -1,9 +1,11 @@
 'use client'
 
-import { useMemo, type ReactNode } from 'react'
+import { useContext, useMemo, type ReactNode } from 'react'
 import type { LayerType, VisualizerLayer } from '@/types/layers'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import {
+  BPM_AUDIO_DRIVE,
+  BPM_DIVISION_OPTIONS,
   DEFAULT_PARAM_AUDIO,
   DEFAULT_PARAM_TIMELINE,
   LAYER_EASING_LABELS,
@@ -41,6 +43,7 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
+import { ProjectBpmContext } from '@/components/visualizer/projectBpmContext'
 
 export interface LayerParamModulationButtonProps {
   layer: VisualizerLayer
@@ -113,6 +116,9 @@ function EasingSelect({
   )
 }
 
+/** Legacy full-spectrum level drive, resolved by `getAudioDriveValue`. */
+const OVERALL_DRIVE_ID = 'volume'
+
 const DRIVER_OPTIONS: LayerParamDriver[] = ['off', 'audio', 'timeline']
 
 export function LayerParamModulationButton({
@@ -123,6 +129,7 @@ export function LayerParamModulationButton({
   baselineLayer,
 }: LayerParamModulationButtonProps) {
   const supportsSpin = layerParamSupportsSpin(paramKey)
+  const projectBpm = useContext(ProjectBpmContext)
 
   const resolved = useMemo(() => resolveParamModulation(layer, paramKey), [layer, paramKey])
   const baselineResolved = useMemo(
@@ -168,10 +175,7 @@ export function LayerParamModulationButton({
 
   function toggleBand(bandId: string) {
     const audio = resolved.audio!
-    const list = [...audio.drives]
-    const idx = list.indexOf(bandId)
-    if (idx >= 0) list.splice(idx, 1)
-    else list.push(bandId)
+    const list = audio.drives.includes(bandId) ? [] : [bandId]
     emitMod({
       audio: {
         ...audio,
@@ -259,32 +263,98 @@ export function LayerParamModulationButton({
             {driver === 'audio' && (
               <div className="layer-mod-bands">
                 <p className="studio-section-label">Audio triggers</p>
-                {frequencyBands.length === 0 ? (
+                <div className="layer-mod-bands-list">
+                  {[
+                    { id: OVERALL_DRIVE_ID, name: 'Overall' },
+                    { id: BPM_AUDIO_DRIVE, name: 'BPM' },
+                    ...frequencyBands,
+                  ].map((band) => (
+                    <Badge
+                      key={band.id}
+                      asChild
+                      variant={resolved.audio!.drives.includes(band.id) ? 'default' : 'outline'}
+                      className={cn(
+                        'layer-mod-band-toggle',
+                        resolved.audio!.drives.includes(band.id) && 'layer-mod-band-toggle-active',
+                      )}
+                    >
+                      <button
+                        type="button"
+                        className={appBtn('layer-param-mod-band')}
+                        onClick={() => toggleBand(band.id)}
+                      >
+                        {band.name}
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+                {frequencyBands.length === 0 && (
                   <p className="studio-section-label">
                     Add bands on the frequency spectrum graph first.
                   </p>
-                ) : (
-                  <div className="layer-mod-bands-list">
-                    {frequencyBands.map((band) => (
-                      <Badge
-                        key={band.id}
-                        asChild
-                        variant={resolved.audio!.drives.includes(band.id) ? 'default' : 'outline'}
-                        className={cn(
-                          'layer-mod-band-toggle',
-                          resolved.audio!.drives.includes(band.id) && 'layer-mod-band-toggle-active',
-                        )}
-                      >
-                        <button
-                          type="button"
-                          className={appBtn('layer-param-mod-band')}
-                          onClick={() => toggleBand(band.id)}
-                        >
-                          {band.name}
-                        </button>
-                      </Badge>
-                    ))}
+                )}
+                {resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
+                  <div className="layer-mod-field studio-section-label">
+                    <span>Time division</span>
+                    <div className="layer-mod-bands-list" role="radiogroup" aria-label="Time division">
+                      {BPM_DIVISION_OPTIONS.map(({ label, beats }) => {
+                        const active = resolved.audio!.bpmDivision === beats
+                        return (
+                          <Badge
+                            key={label}
+                            asChild
+                            variant={active ? 'default' : 'outline'}
+                            className={cn('layer-mod-band-toggle', active && 'layer-mod-band-toggle-active')}
+                          >
+                            <button
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              className={appBtn('layer-param-mod-bpm-division')}
+                              onClick={() =>
+                                emitMod({ audio: { ...resolved.audio!, bpmDivision: beats } })
+                              }
+                            >
+                              {label}
+                            </button>
+                          </Badge>
+                        )
+                      })}
+                    </div>
                   </div>
+                )}
+                {resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
+                  <ModField label="Offset">
+                    <RangeWithTooltip
+                      value={resolved.audio!.bpmOffset}
+                      min={-1}
+                      max={1}
+                      step={0.01}
+                      format={(value) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}%`}
+                      onChange={(bpmOffset) =>
+                        emitMod({ audio: { ...resolved.audio!, bpmOffset } })
+                      }
+                    />
+                  </ModField>
+                )}
+                {projectBpm && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
+                  <ModField label="BPM">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={200}
+                      step={1}
+                      className="design-input-sm"
+                      value={projectBpm.value}
+                      placeholder="Auto"
+                      onChange={(e) => {
+                        const raw = Number(e.target.value)
+                        projectBpm.onChange(
+                          Number.isFinite(raw) ? Math.max(0, Math.min(200, Math.round(raw))) : 0,
+                        )
+                      }}
+                    />
+                  </ModField>
                 )}
               </div>
             )}
@@ -354,16 +424,18 @@ export function LayerParamModulationButton({
                     />
                   </ModField>
 
-                  <ModField label="Frequency">
-                    <RangeWithTooltip
-                      value={shared.frequency}
-                      min={0.1}
-                      max={8}
-                      step={0.1}
-                      format={formatModFrequency}
-                      onChange={(frequency) => setShared({ frequency })}
-                    />
-                  </ModField>
+                  {!(driver === 'audio' && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE)) && (
+                    <ModField label="Frequency">
+                      <RangeWithTooltip
+                        value={shared.frequency}
+                        min={0.1}
+                        max={8}
+                        step={0.1}
+                        format={formatModFrequency}
+                        onChange={(frequency) => setShared({ frequency })}
+                      />
+                    </ModField>
+                  )}
                 </div>
 
                 <Label className="layer-checkbox-row-label">

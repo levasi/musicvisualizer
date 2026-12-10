@@ -74,10 +74,10 @@ export const SNOW_LAYER_DEFAULTS = {
 } as const
 
 /**
- * Shared `intensity` modulation is tiny (scaled by mix twice), so snow boosts it
- * to make band hits visible. Result is still clamped to the brightness range.
+ * Maps shared `intensity` modulation to brightness: change amount 1 swings up to
+ * +1 brightness, so pulses fade smoothly instead of clipping at the range limit.
  */
-export const SNOW_BRIGHTNESS_MOD_GAIN = 10
+export const SNOW_BRIGHTNESS_MOD_GAIN = 2
 
 /** Hard cap for flake pool — keeps preview/export within studio perf budget. */
 export const SNOW_MAX_COUNT = 280

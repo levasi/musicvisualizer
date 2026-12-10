@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import type { VisualizerSettings } from '@/types/visualizer'
+import { ProjectBpmContext } from '@/components/visualizer/projectBpmContext'
 import {
   createImageLayer,
   createVideoLayer,
@@ -345,6 +346,11 @@ function LayersPanelInner({
 
   const layers = settings.layers ?? []
   const frequencyBands = settings.frequencyBands ?? []
+  const projectBpm = settings.projectBpm ?? 0
+  const projectBpmContext = useMemo(
+    () => ({ value: projectBpm, onChange: (value: number) => onUpdateSettings({ projectBpm: value }) }),
+    [projectBpm, onUpdateSettings],
+  )
   const selectedId = settings.selectedLayerId
   const selectedIds = resolveSelectedLayerIds(settings)
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds])
@@ -1298,6 +1304,7 @@ function LayersPanelInner({
   const sectionHeaderClass = 'layer-accordion-header'
 
   return (
+    <ProjectBpmContext.Provider value={projectBpmContext}>
     <Card
       data-tour={isStudio ? 'layers-panel' : undefined}
       className={cn(
@@ -2018,6 +2025,7 @@ function LayersPanelInner({
         })}
       </div>
     </Card>
+    </ProjectBpmContext.Provider>
   )
 }
 

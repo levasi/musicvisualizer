@@ -21,14 +21,12 @@ import {
   formatRotationValue,
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
 import {
   LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
-  layerParamGroupClassName,
   studioLayerOptionsSurfaceClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Button } from '@/components/ui/button'
@@ -353,42 +351,25 @@ export function ImageLayerSettings({
 
                         <div className={layerOptionsDivideStackClassName(studio)}>
                           {(['filmGrain', 'glitch'] as const).map((effectKey) => (
-                            <div key={effectKey} className={layerParamGroupClassName}>
-                              <div className="layer-field studio-section-label">
-                                <span className="layer-field-row">
-                                  <span>{effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}</span>
-                                  <button
-                                    type="button"
-                                    className={layerFieldResetBtnClass}
-                                    title="Reset to default"
-                                    disabled={layer[effectKey] === resetValue((entry) => entry[effectKey], IMAGE_LAYER_DEFAULTS[effectKey])}
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      onPatch({
-                                        [effectKey]: resetValue(
-                                          (entry) => entry[effectKey],
-                                          IMAGE_LAYER_DEFAULTS[effectKey],
-                                        ),
-                                      })
-                                    }}
-                                  >
-                                    ↺
-                                  </button>
-                                </span>
-                                <RangeWithTooltip
-                                  value={
-                                    effectKey === 'filmGrain'
-                                      ? (layer.filmGrain <= 0 ? 0.01 : Math.min(layer.filmGrain, 0.20))
-                                      : Math.min(layer.glitch, 0.01)
-                                  }
-                                  min={effectKey === 'glitch' ? 0 : 0.01}
-                                  max={effectKey === 'glitch' ? 0.01 : 0.20}
-                                  step={effectKey === 'glitch' ? 0.0001 : 0.001}
-                                  format={formatEffectAmountValue}
-                                  onChange={(value) => onPatch({ [effectKey]: value })}
-                                />
-                              </div>
-                            </div>
+                            <LayerParamWithAnimation
+                              key={effectKey}
+                              label={effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}
+                              layer={layer}
+                              layerType="image"
+                              paramKey={effectKey}
+                              frequencyBands={frequencyBands}
+                              value={
+                                effectKey === 'filmGrain'
+                                  ? Math.min(layer.filmGrain, 0.20)
+                                  : Math.min(layer.glitch, 0.01)
+                              }
+                              defaultValue={resetValue((entry) => entry[effectKey], IMAGE_LAYER_DEFAULTS[effectKey])}
+                              format={formatEffectAmountValue}
+                              resetBtnClass={layerFieldResetBtnClass}
+                              baselineLayer={baselineLayer}
+                              onValueChange={(value) => onPatch({ [effectKey]: value })}
+                              onPatchModulations={(mod) => onPatchModulations(mod)}
+                            />
                           ))}
                         </div>
                       </div>

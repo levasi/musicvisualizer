@@ -3,7 +3,13 @@
 import { useMemo } from 'react'
 import type { LayerType, VisualizerLayer } from '@/types/layers'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import type { LayerParamKey, LayerParamModulations } from '@/types/layerParamModulation'
+import {
+  LAYER_PARAM_KEYS_BY_TYPE,
+  paramRangesFor,
+  type LayerParamKey,
+  type LayerParamModulations,
+  type RangeParamKey,
+} from '@/types/layerParamModulation'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
 import { layerParamGroupClassName } from '@/components/visualizer/layerOptionsLayout'
@@ -18,13 +24,15 @@ export interface LayerParamWithAnimationProps {
   label: string
   layer: VisualizerLayer
   layerType: LayerType
-  paramKey: LayerParamKey
+  /** Builtin key or a range-table key; animation controls show only for animatable keys. */
+  paramKey: LayerParamKey | RangeParamKey
   frequencyBands: SpectrumFrequencyBand[]
   value: number
   defaultValue: number
-  min: number
-  max: number
-  step: number
+  /** Default to the layer's `*_PARAM_RANGES` entry for `paramKey`. */
+  min?: number
+  max?: number
+  step?: number
   format: (value: number) => string
   resetBtnClass: string
   baselineLayer?: VisualizerLayer
@@ -49,14 +57,17 @@ export function LayerParamWithAnimation({
   onValueChange,
   onPatchModulations,
 }: LayerParamWithAnimationProps) {
-  const resolved = useMemo(() => resolveParamModulation(layer, paramKey), [layer, paramKey])
+  const range = paramRangesFor(layerType)?.[paramKey]
+  const animatable = LAYER_PARAM_KEYS_BY_TYPE[layerType].includes(paramKey as LayerParamKey)
+  const modKey = paramKey as LayerParamKey
+  const resolved = useMemo(() => resolveParamModulation(layer, modKey), [layer, modKey])
   const baselineResolved = useMemo(
-    () => (baselineLayer ? resolveParamModulation(baselineLayer, paramKey) : null),
-    [baselineLayer, paramKey],
+    () => (baselineLayer ? resolveParamModulation(baselineLayer, modKey) : null),
+    [baselineLayer, modKey],
   )
-  const animationActive = baselineResolved
+  const animationActive = animatable && (baselineResolved
     ? !paramModulationEquals(resolved, baselineResolved)
-    : !paramModulationIsDefault(resolved)
+    : !paramModulationIsDefault(resolved))
 
   return (
     <div className={layerParamGroupClassName}>
@@ -82,21 +93,23 @@ export function LayerParamWithAnimation({
       </span>
       <RangeWithTooltip
         value={value}
-        min={min}
-        max={max}
-        step={step}
+        min={min ?? range?.min ?? 0}
+        max={max ?? range?.max ?? 1}
+        step={step ?? range?.step ?? 0.01}
         format={format}
         aria-label={label}
         onChange={onValueChange}
       />
-      <LayerParamModulationButton
-        layer={layer}
-        layerType={layerType}
-        paramKey={paramKey}
-        frequencyBands={frequencyBands}
-        baselineLayer={baselineLayer}
-        onPatch={onPatchModulations}
-      />
+      {animatable && (
+        <LayerParamModulationButton
+          layer={layer}
+          layerType={layerType}
+          paramKey={modKey}
+          frequencyBands={frequencyBands}
+          baselineLayer={baselineLayer}
+          onPatch={onPatchModulations}
+        />
+      )}
     </div>
   )
 }

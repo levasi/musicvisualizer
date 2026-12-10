@@ -5,11 +5,9 @@ export const IMAGE_FIT_LABELS: Record<ImageFitMode, string> = {
   cover: 'Cover canvas',
 }
 
-/** 0 = off; active grain is clamped to 1%–20%. */
+/** 0 = off; clamped to 0%–20%. */
 export function normalizeFilmGrain(value: number | undefined, fallback: number): number {
-  const v = value ?? fallback
-  if (v <= 0) return 0
-  return Math.min(0.2, Math.max(0.01, v))
+  return Math.min(0.2, Math.max(0, value ?? fallback))
 }
 
 export function resolveImageFit(
