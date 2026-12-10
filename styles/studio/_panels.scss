@@ -139,7 +139,6 @@
 
   > * {
     padding-block: 0.75rem;
-    border-bottom: 2px solid color-mix(in oklch, var(--border) 85%, var(--foreground) 15%);
 
     &:last-child {
       // Keep bottom padding so the last param (e.g. Rotation) isn't flush
