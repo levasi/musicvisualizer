@@ -46,8 +46,8 @@ const DEFAULT_LEFT_PIVOT = { x: 40.9995, y: 41 }
 const DEFAULT_RIGHT_PIVOT = { x: 99.9995, y: 41 }
 /** Bake density for the exact SVG. */
 const BAKE_SCALE = 5
-/** Re-rasterize when hubs move at least this many degrees. */
-const HUB_BAKE_STEP_DEG = 4
+/** Extra art-space padding around each baked hub so antialiased edges survive rotation. */
+const HUB_BAKE_PAD = 1
 /** Sticker writing baselines in art-local space (centered sprite). */
 const AUTHOR_BASE = { x: -ART_W / 2 + 34, y: -ART_H / 2 + 13.9 }
 const TITLE_BASE = { x: -ART_W / 2 + 34, y: -ART_H / 2 + 20.9 }
@@ -67,6 +67,20 @@ const LABEL_MAX_RESOLUTION = 12
 type HubPivots = {
   left: { x: number; y: number }
   right: { x: number; y: number }
+}
+
+type WheelSide = 'left' | 'right'
+
+type BakePlan = {
+  body: string
+  /** `size` is the raster size in viewBox units; `drawSize` / x / y are art-local. */
+  wheels: Record<WheelSide, { svg: string; size: number; drawSize: number; x: number; y: number }>
+}
+
+type BakedTextures = {
+  body: Texture
+  left: Texture
+  right: Texture
 }
 
 type LabelKind = 'title' | 'author'
@@ -114,14 +128,18 @@ function destroyTexture(texture: Texture | null | undefined) {
 }
 
 /**
- * Exact cassette SVG as a single browser-rasterized sprite.
- * Hub spin is done inside the SVG (preserving holes / z-order), then re-baked.
+ * Exact cassette SVG, rasterized once per style into three sprites:
+ * the body (hubs removed) plus one sprite per hub. Hubs are the top-most
+ * shapes in every cassette SVG, so spinning them as Pixi sprites keeps the
+ * exact z-order without re-rasterizing the SVG every few degrees.
  * Label text is live Pixi text so it can be dragged independently.
  */
 export class PixiCassetteRenderer {
   private readonly root: Container
   private readonly container: Container
   private readonly sprite: Sprite
+  private readonly leftWheel: Sprite
+  private readonly rightWheel: Sprite
   private readonly authorLabel: LabelHandle
   private readonly titleLabel: LabelHandle
   private hitArea: Graphics | null = null
@@ -143,8 +161,6 @@ export class PixiCassetteRenderer {
     left: { ...DEFAULT_LEFT_PIVOT },
     right: { ...DEFAULT_RIGHT_PIVOT },
   }
-  private hubAngleDeg = 0
-  private bakedHubAngleDeg = Number.NaN
 
   private titleOffsetX = 0
   private titleOffsetY = 0
@@ -168,6 +184,8 @@ export class PixiCassetteRenderer {
     // Sprite must not steal hits from the full-cassette drag target underneath.
     this.sprite.eventMode = 'none'
     this.sprite.zIndex = 0
+    this.leftWheel = this.createWheelSprite()
+    this.rightWheel = this.createWheelSprite()
 
     ensureGoogleFontLoaded(LABEL_FONT_QUERY)
     void document.fonts?.load(`700 8px ${LABEL_FONT}`).then(() => {
@@ -183,9 +201,21 @@ export class PixiCassetteRenderer {
     this.titleLabel.root.zIndex = 2
 
     this.container.addChild(this.sprite)
+    this.container.addChild(this.leftWheel)
+    this.container.addChild(this.rightWheel)
     this.container.addChild(this.authorLabel.root)
     this.container.addChild(this.titleLabel.root)
     this.root.addChild(this.container)
+  }
+
+  private createWheelSprite(): Sprite {
+    const wheel = new Sprite(Texture.EMPTY)
+    wheel.anchor.set(0.5)
+    wheel.eventMode = 'none'
+    // Above the body, below the drag hit area and label chrome.
+    wheel.zIndex = 0.5
+    wheel.visible = false
+    return wheel
   }
 
   private createLabelHandle(
@@ -260,36 +290,71 @@ export class PixiCassetteRenderer {
     this.loadedStyleId = resolved
     this.loadedSourceKey = sourceKey
     this.failedStyleId = null
-    this.bakedHubAngleDeg = Number.NaN
     this.bakeStyleDirty = true
     if (this.pendingBake) return
     this.queueBake(true)
   }
 
-  private svgWithHubRotation(angleDeg: number): string {
+  /** Split the SVG into a hub-less body and one tightly-cropped SVG per hub. */
+  private buildBakePlan(): BakePlan | null {
     const base = this.baseSvgText
-    if (!base) return ''
+    if (!base) return null
 
     const doc = new DOMParser().parseFromString(base, 'image/svg+xml')
     const svg = doc.documentElement
+    const viewBox = (svg.getAttribute('viewBox') ?? '')
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number)
+    const minX = Number.isFinite(viewBox[0]) ? viewBox[0]! : 0
+    const minY = Number.isFinite(viewBox[1]) ? viewBox[1]! : 0
+    const vbW = viewBox[2]! > 0 ? viewBox[2]! : ART_W
+    const vbH = viewBox[3]! > 0 ? viewBox[3]! : ART_H
+    // Mirror the default preserveAspectRatio (xMidYMid meet) the body raster
+    // gets — a few artworks have a viewBox a hair taller than ART_H.
+    const fit = Math.min(ART_W / vbW, ART_H / vbH)
+    const fitX = (ART_W - vbW * fit) / 2
+    const fitY = (ART_H - vbH * fit) / 2
+    const serializer = new XMLSerializer()
+
+    const wheels = {} as BakePlan['wheels']
+    for (const side of ['left', 'right'] as const) {
+      const group = doc.getElementById(`wheel-${side}`)
+      const fallback = this.pivots[side]
+      const cx = Number(group?.getAttribute('data-cx') ?? fallback.x + minX)
+      const cy = Number(group?.getAttribute('data-cy') ?? fallback.y + minY)
+
+      // Path data is absolute M/L/C/Z, so coordinate pairs (incl. control
+      // points) bound the hub — use the farthest one as its radius.
+      let radius = 0
+      group?.querySelectorAll('path').forEach((path) => {
+        const nums = (path.getAttribute('d') ?? '').match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []
+        for (let i = 0; i + 1 < nums.length; i += 2) {
+          radius = Math.max(radius, Math.hypot(Number(nums[i]) - cx, Number(nums[i + 1]) - cy))
+        }
+      })
+      const half = Math.ceil(radius + HUB_BAKE_PAD)
+      const size = half * 2
+      const inner = group ? serializer.serializeToString(group) : ''
+      wheels[side] = {
+        svg:
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
+          `viewBox="${cx - half} ${cy - half} ${size} ${size}" overflow="hidden">${inner}</svg>`,
+        size,
+        drawSize: size * fit,
+        // Hub centre in the centred art-local space the sprites live in.
+        x: fitX + (cx - minX) * fit - ART_W / 2,
+        y: fitY + (cy - minY) * fit - ART_H / 2,
+      }
+      group?.remove()
+    }
+
     svg.setAttribute('width', String(ART_W))
     svg.setAttribute('height', String(ART_H))
-
-    const left = doc.getElementById('wheel-left')
-    const right = doc.getElementById('wheel-right')
-    // Rotate in viewBox space (data-cx / data-cy), not art-local pivots.
-    const lcx = left?.getAttribute('data-cx') ?? String(this.pivots.left.x)
-    const lcy = left?.getAttribute('data-cy') ?? String(this.pivots.left.y)
-    const rcx = right?.getAttribute('data-cx') ?? String(this.pivots.right.x)
-    const rcy = right?.getAttribute('data-cy') ?? String(this.pivots.right.y)
-
-    left?.setAttribute('transform', `rotate(${angleDeg} ${lcx} ${lcy})`)
-    right?.setAttribute('transform', `rotate(${angleDeg} ${rcx} ${rcy})`)
-
-    return new XMLSerializer().serializeToString(svg)
+    return { body: serializer.serializeToString(svg), wheels }
   }
 
-  private async rasterize(svgMarkup: string): Promise<Texture> {
+  private async rasterize(svgMarkup: string, width: number, height: number): Promise<Texture> {
     const blob = new Blob([svgMarkup], { type: 'image/svg+xml' })
     const objectUrl = URL.createObjectURL(blob)
     try {
@@ -302,8 +367,8 @@ export class PixiCassetteRenderer {
       })
       await image.decode().catch(() => undefined)
 
-      const canvasW = Math.ceil(ART_W * BAKE_SCALE)
-      const canvasH = Math.ceil(ART_H * BAKE_SCALE)
+      const canvasW = Math.ceil(width * BAKE_SCALE)
+      const canvasH = Math.ceil(height * BAKE_SCALE)
       const canvas = document.createElement('canvas')
       canvas.width = canvasW
       canvas.height = canvasH
@@ -325,28 +390,50 @@ export class PixiCassetteRenderer {
     }
   }
 
+  private async bakeAll(plan: BakePlan): Promise<BakedTextures> {
+    const results = await Promise.allSettled([
+      this.rasterize(plan.body, ART_W, ART_H),
+      this.rasterize(plan.wheels.left.svg, plan.wheels.left.size, plan.wheels.left.size),
+      this.rasterize(plan.wheels.right.svg, plan.wheels.right.size, plan.wheels.right.size),
+    ])
+    const textures = results.map((r) => (r.status === 'fulfilled' ? r.value : null))
+    const failure = results.find((r) => r.status === 'rejected')
+    if (failure) {
+      textures.forEach((t) => destroyTexture(t))
+      throw (failure as PromiseRejectedResult).reason
+    }
+    return { body: textures[0]!, left: textures[1]!, right: textures[2]! }
+  }
+
+  /** Rasterize the current style once; hub spin afterwards is pure sprite rotation. */
   private queueBake(force = false) {
     if (!this.baseSvgText) return
     if (this.pendingBake) return
+    if (!this.bakeStyleDirty && !force) return
 
-    const stepped =
-      Math.round(this.hubAngleDeg / HUB_BAKE_STEP_DEG) * HUB_BAKE_STEP_DEG
-    const styleForce = this.bakeStyleDirty || force
-    if (!styleForce && stepped === this.bakedHubAngleDeg) return
+    const plan = this.buildBakePlan()
+    if (!plan) return
 
     const generation = this.loadGeneration
-    const angle = stepped
     this.bakeStyleDirty = false
-    this.pendingBake = this.rasterize(this.svgWithHubRotation(angle))
-      .then((texture) => {
+    this.pendingBake = this.bakeAll(plan)
+      .then((baked) => {
         if (generation !== this.loadGeneration) {
-          destroyTexture(texture)
+          destroyTexture(baked.body)
+          destroyTexture(baked.left)
+          destroyTexture(baked.right)
           return
         }
-        const prev = this.sprite.texture
-        this.sprite.texture = texture
-        this.bakedHubAngleDeg = angle
-        destroyTexture(prev)
+        this.swapTexture(this.sprite, baked.body)
+        for (const side of ['left', 'right'] as const) {
+          const wheel = side === 'left' ? this.leftWheel : this.rightWheel
+          const info = plan.wheels[side]
+          this.swapTexture(wheel, baked[side])
+          wheel.position.set(info.x, info.y)
+          wheel.width = info.drawSize
+          wheel.height = info.drawSize
+          wheel.visible = true
+        }
         this.invalidateHandler?.()
       })
       .catch(() => {
@@ -357,9 +444,15 @@ export class PixiCassetteRenderer {
       })
       .finally(() => {
         this.pendingBake = null
-        // Style swap or hub motion may have landed while we were baking.
-        if (this.baseSvgText) this.queueBake(this.bakeStyleDirty)
+        // A style swap may have landed while we were baking.
+        if (this.baseSvgText && this.bakeStyleDirty) this.queueBake(true)
       })
+  }
+
+  private swapTexture(sprite: Sprite, texture: Texture) {
+    const prev = sprite.texture
+    sprite.texture = texture
+    destroyTexture(prev)
   }
 
   private labelFor(kind: LabelKind): LabelHandle {
@@ -614,8 +707,9 @@ export class PixiCassetteRenderer {
 
     // Hubs spin at a steady rate — not audio-driven.
     const revsPerSec = 0.22
-    this.hubAngleDeg = (elapsed * revsPerSec * 360) % 360
-    this.queueBake(false)
+    const hubAngle = ((elapsed * revsPerSec) % 1) * Math.PI * 2
+    this.leftWheel.rotation = hubAngle
+    this.rightWheel.rotation = hubAngle
 
     const fit = Math.min(viewW, viewH) * 0.72
     const base = Math.min(fit / ART_W, fit / ART_H)
@@ -699,6 +793,8 @@ export class PixiCassetteRenderer {
       if (
         current === this.container
         || current === this.sprite
+        || current === this.leftWheel
+        || current === this.rightWheel
         || current === this.hitArea
         || current === this.titleLabel.root
         || current === this.authorLabel.root
@@ -729,8 +825,10 @@ export class PixiCassetteRenderer {
     }
     this.loadGeneration += 1
     this.baseSvgText = null
-    destroyTexture(this.sprite.texture)
-    this.sprite.texture = Texture.EMPTY
+    for (const sprite of [this.sprite, this.leftWheel, this.rightWheel]) {
+      destroyTexture(sprite.texture)
+      sprite.texture = Texture.EMPTY
+    }
     try {
       this.root.removeChild(this.container)
     } catch {
