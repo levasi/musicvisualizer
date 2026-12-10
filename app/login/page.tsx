@@ -8,7 +8,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="login-page">
-          <span className="login-page__loading">Loading…</span>
+          <span className="login-page-loading">Loading…</span>
         </div>
       }
     >

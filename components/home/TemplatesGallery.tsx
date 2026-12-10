@@ -40,9 +40,9 @@ const TemplatePreviewPixi = dynamic(
 )
 
 const BADGE_MODIFIERS = {
-  popular: 'template-card__badge--popular',
-  new: 'template-card__badge--new',
-  hot: 'template-card__badge--hot',
+  popular: 'template-card-badge-popular',
+  new: 'template-card-badge-new',
+  hot: 'template-card-badge-hot',
 } as const
 
 function templatePreviewSettings(template: GalleryTemplate) {
@@ -157,11 +157,11 @@ export function TemplatesGallery() {
 
   return (
     <section id="templates" className="home-templates">
-      <div className="home-templates__inner">
-        <div className="home-templates__header">
+      <div className="home-templates-inner">
+        <div className="home-templates-header">
           <div>
-            <h2 className="home-templates__title">Templates</h2>
-            <p className="home-templates__subtitle">
+            <h2 className="home-templates-title">Templates</h2>
+            <p className="home-templates-subtitle">
               Pick a starting point, then customize layers, frequency bands, and export a video.
             </p>
           </div>
@@ -171,7 +171,7 @@ export function TemplatesGallery() {
           />
         </div>
 
-        <ul className={cn('home-templates__grid', LISTING_TEMPLATE_GRID_CLASS)}>
+        <ul className={cn('home-templates-grid', LISTING_TEMPLATE_GRID_CLASS)}>
           {galleryTemplates.map((template, index) => {
             const previewSettings = previewSettingsById.get(template.id)
             if (!previewSettings) return null
@@ -192,8 +192,8 @@ export function TemplatesGallery() {
                 <div
                   data-template-card
                   className={cn(
-                    'template-card__container',
-                    showAdminControls && 'template-card__container--admin',
+                    'template-card-container',
+                    showAdminControls && 'template-card-container-admin',
                   )}
                   onMouseEnter={() => {
                     setHoveredTemplateId(template.id)
@@ -206,7 +206,7 @@ export function TemplatesGallery() {
                 >
                   <Link
                     href={getTemplateEditorHref(template)}
-                    className="template-card__link"
+                    className="template-card-link"
                     onClick={() => {
                       // Stop listing WebGL/audio before the editor mounts a new Pixi context.
                       setHoveredTemplateId(null)
@@ -214,7 +214,7 @@ export function TemplatesGallery() {
                     }}
                   >
                     <div
-                      className="template-card__preview"
+                      className="template-card-preview"
                       style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
                     >
                       <TemplatePreviewPixi
@@ -223,40 +223,40 @@ export function TemplatesGallery() {
                         aspectRatio={listingAspectRatio}
                         animate={hoveredTemplateId === template.id}
                       />
-                      <div className="template-card__overlay" />
+                      <div className="template-card-overlay" />
                       {template.badge ? (
-                        <span className={cn('template-card__badge', BADGE_MODIFIERS[template.badge])}>
+                        <span className={cn('template-card-badge', BADGE_MODIFIERS[template.badge])}>
                           {template.badge}
                         </span>
                       ) : null}
                       {template.source === 'catalog' ? (
                         <span
                           className={cn(
-                            'template-card__badge template-card__badge--studio',
-                            showAdminControls && 'template-card__badge--admin',
+                            'template-card-badge template-card-badge-studio',
+                            showAdminControls && 'template-card-badge-admin',
                           )}
                         >
                           Studio
                         </span>
                       ) : null}
-                      <span className="template-card__play-icon">
-                        <span className="template-card__play-button">
+                      <span className="template-card-play-icon">
+                        <span className="template-card-play-button">
                           <Play fill="currentColor" aria-hidden />
                         </span>
                       </span>
-                      <div className="template-card__info">
-                        <p className="template-card__name">{template.name}</p>
+                      <div className="template-card-info">
+                        <p className="template-card-name">{template.name}</p>
                       </div>
                     </div>
                   </Link>
 
                   {showAdminControls ? (
-                    <div className="template-card__admin-controls">
+                    <div className="template-card-admin-controls">
                       <Button
                         asChild
                         variant="secondary"
                         size="icon-sm"
-                        className="template-card__admin-btn"
+                        className="template-card-admin-btn"
                       >
                         <Link
                           href={getTemplateEditorHref(template, { edit: true })}
@@ -275,7 +275,7 @@ export function TemplatesGallery() {
                           type="button"
                           variant="destructive"
                           size="icon-sm"
-                          className="template-card__admin-btn template-card__admin-btn--danger"
+                          className="template-card-admin-btn template-card-admin-btn-danger"
                           title={`Delete “${template.name}”`}
                           aria-label={`Delete “${template.name}”`}
                           disabled={deletingId === deleteId}

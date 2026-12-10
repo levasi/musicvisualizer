@@ -701,9 +701,9 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     const rootClassName = [
       'music-visualizer',
       className,
-      embedMode ? 'embed-root music-visualizer--embed' : '',
-      embedMode && settings.embedDisplayMode === 'minimal' ? `music-visualizer--minimal ${styles.minimalEmbed}` : '',
-      transparentEmbed ? 'music-visualizer--transparent' : '',
+      embedMode ? 'embed-root music-visualizer-embed' : '',
+      embedMode && settings.embedDisplayMode === 'minimal' ? `music-visualizer-minimal ${styles.minimalEmbed}` : '',
+      transparentEmbed ? 'music-visualizer-transparent' : '',
     ]
       .filter(Boolean)
       .join(' ')
@@ -711,21 +711,21 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
     const previewClassName = [
       'preview-stage',
       styles.previewStageFullscreen,
-      isFullscreen ? `preview-stage--fs-active ${styles.previewStageFsActive}` : '',
+      isFullscreen ? `preview-stage-fs-active ${styles.previewStageFsActive}` : '',
     ]
       .filter(Boolean)
       .join(' ')
 
     return (
       <div className={rootClassName}>
-        <audio ref={attachAudioElementRef} className="hidden" preload="auto" />
+        <audio ref={attachAudioElementRef} hidden preload="auto" />
 
         <div ref={previewRef} className={previewClassName}>
           {showControls && isSupported ? (
-            <div className="preview-stage__toolbar">
+            <div className="preview-stage-toolbar">
               <PreviewFullscreenButton
                 isFullscreen={isFullscreen}
-                className="preview-stage__toolbar-btn"
+                className="preview-stage-toolbar-btn"
                 onToggle={() => void toggleFullscreen()}
               />
             </div>
@@ -764,19 +764,19 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           )}
 
           {canvasIsBlank && (
-            <div className="preview-stage__blank">
-              <p className="preview-stage__blank-text">
+            <div className="preview-stage-blank">
+              <p className="preview-stage-blank-text">
                 Add an image or text layer in the Layers panel
               </p>
             </div>
           )}
 
           {isFullscreen && (
-            <div className="preview-stage__fs-bar">
+            <div className="preview-stage-fs-bar">
               <Button
                 type="button"
                 appButton="preview-fullscreen-play-pause"
-                className="preview-stage__fs-play"
+                className="preview-stage-fs-play"
                 disabled={!analyzer.state.isReady}
                 onClick={() =>
                   analyzer.state.isPlaying ? analyzer.pause() : void analyzer.play()
@@ -798,7 +798,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
         {showControls && !embedMode && !isFullscreen && (
           children ?? (
-            <div className="music-visualizer__controls">
+            <div className="music-visualizer-controls">
               <AudioPlayer
                 isPlaying={analyzer.state.isPlaying}
                 isReady={analyzer.state.isReady}

@@ -53,7 +53,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         data-size={size}
-        className={cn('ui-dialog', size === 'sm' && 'ui-dialog--sm', className)}
+        className={cn('ui-dialog', size === 'sm' && 'ui-dialog-sm', className)}
         {...props}
       />
     </AlertDialogPortal>
@@ -106,7 +106,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn('ui-dialog__title', className)}
+      className={cn('ui-dialog-title', className)}
       {...props}
     />
   )
@@ -119,7 +119,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn('ui-dialog__description', className)}
+      className={cn('ui-dialog-description', className)}
       {...props}
     />
   )

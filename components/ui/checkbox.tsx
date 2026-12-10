@@ -17,7 +17,7 @@ function Checkbox({
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
-        className="ui-checkbox__indicator"
+        className="ui-checkbox-indicator"
       >
         <CheckIcon />
       </CheckboxPrimitive.Indicator>

@@ -57,7 +57,7 @@ export function DocsCode({ children }: { children: string }) {
 export function DocsCallout({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <aside className="docs-callout">
-      {title ? <p className="docs-callout__title">{title}</p> : null}
+      {title ? <p className="docs-callout-title">{title}</p> : null}
       {children}
     </aside>
   )
@@ -117,17 +117,17 @@ export function DocsPager({
   return (
     <nav className="docs-pager" aria-label="Docs pagination">
       {previous ? (
-        <Link href={previous.href} className="docs-pager__link">
-          <p className="docs-pager__label">Previous</p>
-          <p className="docs-pager__title">{previous.title}</p>
+        <Link href={previous.href} className="docs-pager-link">
+          <p className="docs-pager-label">Previous</p>
+          <p className="docs-pager-title">{previous.title}</p>
         </Link>
       ) : (
         <span />
       )}
       {next ? (
-        <Link href={next.href} className="docs-pager__link docs-pager__link--next">
-          <p className="docs-pager__label">Next</p>
-          <p className="docs-pager__title">{next.title}</p>
+        <Link href={next.href} className="docs-pager-link docs-pager-link-next">
+          <p className="docs-pager-label">Next</p>
+          <p className="docs-pager-title">{next.title}</p>
         </Link>
       ) : null}
     </nav>

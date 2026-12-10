@@ -67,7 +67,7 @@ export function WaveformLayerSettings({
             onPatch({ style: value as WaveformStyle })
           }}
         >
-          <SelectTrigger className="design-input--sm">
+          <SelectTrigger className="design-input-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -82,7 +82,7 @@ export function WaveformLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <LayerColorField
           label="Line color"
           value={layer.primaryColor}
@@ -109,7 +109,7 @@ export function WaveformLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {(
           [
             ['width', 'Width', (v: number) => v.toFixed(2)] as const,
@@ -129,10 +129,10 @@ export function WaveformLayerSettings({
           const range = WAVEFORM_PARAM_RANGES[key]
           return (
             <div key={key} className="layer-field">
-              <span className="layer-field__row studio-section-label">
+              <span className="layer-field-row studio-section-label">
                 <span>
                   {label}
-                  <span className="layer-field__value" aria-hidden="true">
+                  <span className="layer-field-value" aria-hidden="true">
                     {' '}
                     {format(layer[key])}
                   </span>

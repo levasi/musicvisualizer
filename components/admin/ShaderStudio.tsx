@@ -211,20 +211,20 @@ export function ShaderStudio() {
 
   return (
     <div className="studio-admin">
-      <div className="studio-admin__body">
+      <div className="studio-admin-body">
         <Card
           className="shader-library"
           style={{ width: libraryWidth }}
         >
-          <Button type="button" variant="outline" className="shader-library__btn" onClick={startNewShader}>
+          <Button type="button" variant="outline" className="shader-library-btn" onClick={startNewShader}>
             <Plus className="icon-sm" aria-hidden />
             New shader
           </Button>
-          <div className="shader-library__list">
+          <div className="shader-library-list">
             {!loaded ? (
-              <p className="shader-library__hint">Loading…</p>
+              <p className="shader-library-hint">Loading…</p>
             ) : presets.length === 0 ? (
-              <p className="shader-library__hint">No presets yet.</p>
+              <p className="shader-library-hint">No presets yet.</p>
             ) : (
               presets.map((preset) => (
                 <button
@@ -232,8 +232,8 @@ export function ShaderStudio() {
                   type="button"
                   onClick={() => loadPreset(preset)}
                   className={cn(
-                    'shader-library__item',
-                    preset.id === selectedPresetId && 'shader-library__item--active',
+                    'shader-library-item',
+                    preset.id === selectedPresetId && 'shader-library-item-active',
                   )}
                 >
                   {preset.name}
@@ -246,12 +246,12 @@ export function ShaderStudio() {
         <ColumnResizeHandle
           aria-label="Resize shader library"
           onResize={resizeLibrary}
-          className="column-resize-handle--vertical"
+          className="column-resize-handle-vertical"
         />
 
-        <div className="studio-admin__columns">
-          <div className="studio-admin__toolbar">
-            <div className="studio-admin__toolbar-field">
+        <div className="studio-admin-columns">
+          <div className="studio-admin-toolbar">
+            <div className="studio-admin-toolbar-field">
               <Label className="studio-section-label">Preset name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Plasma waves" />
             </div>
@@ -270,10 +270,10 @@ export function ShaderStudio() {
 
           <div
             ref={columnsRef}
-            className="studio-admin__columns"
+            className="studio-admin-columns"
           >
             <div
-              className="studio-admin__column studio-admin__column--shader"
+              className="studio-admin-column studio-admin-column-shader"
               style={
                 shaderWidth != null
                   ? ({ '--shader-col-w': `${shaderWidth}px` } as CSSProperties)
@@ -283,29 +283,29 @@ export function ShaderStudio() {
               <Label className="studio-section-label">
                 Fragment shader (GLSL ES 3.0 — Shadertoy <code>mainImage</code> supported)
               </Label>
-              <div className="shader-studio__code-editor">
+              <div className="shader-studio-code-editor">
                 <CodeMirror
                   value={fragmentShader}
                   height="100%"
-                  className="shader-studio__code-inner"
+                  className="shader-studio-code-inner"
                   theme={oneDark}
                   extensions={[cpp()]}
                   onChange={(value) => setFragmentShader(value)}
                 />
               </div>
               {compileError ? (
-                <pre className="shader-studio__compile-error">{compileError}</pre>
+                <pre className="shader-studio-compile-error">{compileError}</pre>
               ) : null}
             </div>
 
             <ColumnResizeHandle
               aria-label="Resize shader and layer properties"
               onResize={resizeShaderLayerProps}
-              className="column-resize-handle column-resize-handle--vertical column-resize-handle--hidden-until-xl"
+              className="column-resize-handle column-resize-handle-vertical column-resize-handle-hidden-until-xl"
             />
 
             <div
-              className="studio-admin__column studio-admin__column--props"
+              className="studio-admin-column studio-admin-column-props"
               style={
                 layerPropsWidth != null
                   ? ({ '--layer-props-col-w': `${layerPropsWidth}px` } as CSSProperties)
@@ -326,10 +326,10 @@ export function ShaderStudio() {
             <ColumnResizeHandle
               aria-label="Resize layer properties and preview"
               onResize={resizeLayerPropsPreview}
-              className="column-resize-handle column-resize-handle--vertical column-resize-handle--hidden-until-xl"
+              className="column-resize-handle column-resize-handle-vertical column-resize-handle-hidden-until-xl"
             />
 
-            <div className="studio-admin__column">
+            <div className="studio-admin-column">
               <Label className="studio-section-label">Preview</Label>
               <ShaderStudioPreview
                 fragmentShader={fragmentShader}

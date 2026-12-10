@@ -12,8 +12,8 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="docs-shell">
       <header className="docs-header">
-        <div className="docs-header__inner">
-          <div className="docs-header__left">
+        <div className="docs-header-inner">
+          <div className="docs-header-left">
             <Button
               type="button"
               variant="ghost"
@@ -25,14 +25,14 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
             >
               {open ? <X className="icon-sm" /> : <Menu className="icon-sm" />}
             </Button>
-            <Link href="/" className="docs-header__brand">
-              <span className="docs-header__brand-icon">
+            <Link href="/" className="docs-header-brand">
+              <span className="docs-header-brand-icon">
                 <AudioWaveform aria-hidden />
               </span>
-              <span className="docs-header__brand-name">Music Visualizer</span>
+              <span className="docs-header-brand-name">Music Visualizer</span>
             </Link>
-            <span className="docs-header__nav-sep">/</span>
-            <Link href="/docs" className="docs-header__nav-link">
+            <span className="docs-header-nav-sep">/</span>
+            <Link href="/docs" className="docs-header-nav-link">
               Docs
             </Link>
           </div>
@@ -46,11 +46,11 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
         <div className="docs-mobile-nav lg-only-hidden">
           <button
             type="button"
-            className="docs-mobile-nav__backdrop"
+            className="docs-mobile-nav-backdrop"
             aria-label="Close docs navigation"
             onClick={() => setOpen(false)}
           />
-          <aside className="docs-mobile-nav__panel">
+          <aside className="docs-mobile-nav-panel">
             <DocsSidebar onNavigate={() => setOpen(false)} />
           </aside>
         </div>

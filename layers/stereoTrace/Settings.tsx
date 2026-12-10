@@ -51,11 +51,11 @@ export function StereoTraceLayerSettings({
 
   return (
     <div>
-      <p className="px-0 pb-2 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="stereo-trace-hint">
         Left → X, right → Y. Mono or narrow stereo collapses to a thin diagonal.
       </p>
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <LayerColorField
           label="Trace color"
           value={layer.primaryColor}
@@ -74,7 +74,7 @@ export function StereoTraceLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {(
           [
             ['size', 'Size', (v: number) => v.toFixed(2)] as const,
@@ -94,10 +94,10 @@ export function StereoTraceLayerSettings({
           const range = STEREO_TRACE_PARAM_RANGES[key]
           return (
             <div key={key} className="layer-field">
-              <span className="layer-field__row studio-section-label">
+              <span className="layer-field-row studio-section-label">
                 <span>
                   {label}
-                  <span className="layer-field__value" aria-hidden="true">
+                  <span className="layer-field-value" aria-hidden="true">
                     {' '}
                     {format(layer[key])}
                   </span>
@@ -127,7 +127,7 @@ export function StereoTraceLayerSettings({
           )
         })}
 
-        <div className="flex items-center gap-2 pt-1">
+        <div>
           <Checkbox
             id={`stereo-trace-graticule-${layer.id}`}
             checked={layer.showGraticule}
@@ -135,7 +135,7 @@ export function StereoTraceLayerSettings({
           />
           <Label
             htmlFor={`stereo-trace-graticule-${layer.id}`}
-            className="text-xs font-normal text-muted-foreground"
+            className="stereo-trace-graticule-label"
           >
             Show graticule
           </Label>

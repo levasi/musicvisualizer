@@ -20,7 +20,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-header"
-      className={cn('ui-card__header', className)}
+      className={cn('ui-card-header', className)}
       {...props}
     />
   )
@@ -30,7 +30,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-title"
-      className={cn('ui-card__title', className)}
+      className={cn('ui-card-title', className)}
       {...props}
     />
   )
@@ -40,7 +40,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-description"
-      className={cn('ui-card__description', className)}
+      className={cn('ui-card-description', className)}
       {...props}
     />
   )
@@ -50,7 +50,7 @@ function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-action"
-      className={cn('ui-card__action', className)}
+      className={cn('ui-card-action', className)}
       {...props}
     />
   )
@@ -60,7 +60,7 @@ function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-content"
-      className={cn('ui-card__content', className)}
+      className={cn('ui-card-content', className)}
       {...props}
     />
   )
@@ -70,7 +70,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-footer"
-      className={cn('ui-card__footer', className)}
+      className={cn('ui-card-footer', className)}
       {...props}
     />
   )

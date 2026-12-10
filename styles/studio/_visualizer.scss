@@ -1,24 +1,25 @@
 @use '../mixins' as *;
 
 // —— Music Visualizer ——
+
 .music-visualizer {
   display: flex;
   flex-direction: column;
   width: 100%;
   min-height: 0;
   height: 100%;
+}
 
-  &--embed {
-    // embed-specific styling
-  }
+.music-visualizer-embed {
+  // embed-specific styling
+}
 
-  &--minimal {
-    // minimal embed mode
-  }
+.music-visualizer-minimal {
+  // minimal embed mode
+}
 
-  &--transparent {
-    background: transparent;
-  }
+.music-visualizer-transparent {
+  background: transparent;
 }
 
 .preview-stage {
@@ -30,7 +31,7 @@
   overflow: hidden;
 }
 
-.preview-stage__toolbar {
+.preview-stage-toolbar {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
@@ -40,7 +41,7 @@
   gap: 0.5rem;
 }
 
-.preview-stage__toolbar-btn {
+.preview-stage-toolbar-btn {
   border-color: rgba(255, 255, 255, 0.12);
   background: rgba(20, 20, 24, 0.9);
   color: rgba(255, 255, 255, 0.75);
@@ -51,7 +52,7 @@
   }
 }
 
-.preview-stage__fs-bar {
+.preview-stage-fs-bar {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -65,7 +66,7 @@
   background: linear-gradient(to top, color-mix(in oklch, var(--background) 95%, transparent), transparent);
 }
 
-.preview-stage__blank {
+.preview-stage-blank {
   position: absolute;
   inset: 0;
   z-index: 20;
@@ -75,7 +76,7 @@
   pointer-events: none;
 }
 
-.preview-stage__blank-text {
+.preview-stage-blank-text {
   padding: 0.5rem 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -86,6 +87,7 @@
 }
 
 // —— VisualizerPixi viewport ——
+
 .preview-viewport {
   display: flex;
   align-items: center;
@@ -93,34 +95,40 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
 
-  &--transparent {
-    background: transparent;
-  }
+.preview-viewport-transparent {
+  background: transparent;
+}
 
-  &--selectable {
-    // layer selection mode
-  }
+.preview-viewport-selectable {
+  // layer selection mode
+}
 
-  &--panning {
+.preview-viewport-panning {
+  cursor: grabbing !important;
+
+  * {
     cursor: grabbing !important;
-
-    * {
-      cursor: grabbing !important;
-    }
   }
+}
+
+.visualizer-canvas-box {
+  position: relative;
+  flex-shrink: 0;
 }
 
 .preview-canvas-box {
   position: relative;
   flex-shrink: 0;
+}
 
-  &--formatted {
-    // aspect ratio formatted
-  }
+.preview-canvas-box-formatted {
+  // aspect ratio formatted
 }
 
 // —— Thirds grid overlay ——
+
 .thirds-grid {
   position: absolute;
   inset: 0;
@@ -128,49 +136,48 @@
   pointer-events: none;
 }
 
-.thirds-grid__line {
+.thirds-grid-line {
   position: absolute;
   background: color-mix(in oklch, var(--primary) 50%, transparent);
   pointer-events: none;
-
-  &--v {
-    top: 0;
-    bottom: 0;
-    width: 1px;
-  }
-
-  &--h {
-    left: 0;
-    right: 0;
-    height: 1px;
-  }
-
-  &--v1 {
-    left: 33.333%;
-    transform: translateX(-50%);
-  }
-
-  &--v2 {
-    left: 66.666%;
-    transform: translateX(-50%);
-  }
-
-  &--h1 {
-    top: 33.333%;
-    transform: translateY(-50%);
-  }
-
-  &--h2 {
-    top: 66.666%;
-    transform: translateY(-50%);
-  }
 }
 
+.thirds-grid-line-v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
 
-.preview-stage__fs-play {
+.thirds-grid-line-h {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.thirds-grid-line-v1 {
+  left: 33.333%;
+  transform: translateX(-50%);
+}
+
+.thirds-grid-line-v2 {
+  left: 66.666%;
+  transform: translateX(-50%);
+}
+
+.thirds-grid-line-h1 {
+  top: 33.333%;
+  transform: translateY(-50%);
+}
+
+.thirds-grid-line-h2 {
+  top: 66.666%;
+  transform: translateY(-50%);
+}
+
+.preview-stage-fs-play {
   padding-inline: 1.25rem;
 }
 
-.music-visualizer__controls {
+.music-visualizer-controls {
   flex-shrink: 0;
 }

@@ -23,7 +23,7 @@ export function ListingAspectRatioToggle({
       role="group"
       aria-label="Preview aspect ratio"
     >
-      <div className="listing-aspect-toggle__group">
+      <div className="listing-aspect-toggle-group">
         {LISTING_ASPECT_RATIO_OPTIONS.map((option) => {
           const active = value === option.value
           return (
@@ -35,17 +35,17 @@ export function ListingAspectRatioToggle({
               onClick={() => onChange(option.value)}
               className={cn(
                 appBtn(`home-listing-aspect-${option.value.replace(':', '-')}`),
-                'listing-aspect-toggle__btn',
-                active && 'listing-aspect-toggle__btn--active',
+                'listing-aspect-toggle-btn',
+                active && 'listing-aspect-toggle-btn-active',
               )}
             >
               <AspectFrameIcon
                 frameW={option.frameW}
                 frameH={option.frameH}
-                wrapClassName="listing-aspect-toggle__icon"
-                frameClassName="listing-aspect-toggle__frame"
+                wrapClassName="listing-aspect-toggle-icon"
+                frameClassName="listing-aspect-toggle-frame"
               />
-              <span className="listing-aspect-toggle__label">{option.label}</span>
+              <span className="listing-aspect-toggle-label">{option.label}</span>
             </button>
           )
         })}

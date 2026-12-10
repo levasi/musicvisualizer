@@ -27,10 +27,10 @@ export default function EmbedDemoPage() {
 
   return (
     <div className="embed-demo">
-      <h1 className="embed-demo__title">iframe Embed Demo</h1>
-      <p className="embed-demo__subtitle">Parent page controlling the visualizer via postMessage</p>
+      <h1 className="embed-demo-title">iframe Embed Demo</h1>
+      <p className="embed-demo-subtitle">Parent page controlling the visualizer via postMessage</p>
 
-      <div className="embed-demo__controls">
+      <div className="embed-demo-controls">
         <Button type="button" appButton="embed-demo-play" onClick={() => send('play')}>
           Play
         </Button>
@@ -57,7 +57,7 @@ export default function EmbedDemoPage() {
       <iframe
         ref={iframeRef}
         src="/embed/visualizer?preset=bars&bg=%230a0a0f"
-        className="embed-demo__iframe"
+        className="embed-demo-iframe"
         title="Music visualizer embed"
       />
     </div>

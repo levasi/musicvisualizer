@@ -94,7 +94,7 @@ export function ShaderLayerSettings({
               })
             }}
           >
-            <SelectTrigger className="design-input--sm">
+            <SelectTrigger className="design-input-sm">
               <SelectValue placeholder="Choose a shader…" />
             </SelectTrigger>
             <SelectContent>
@@ -116,7 +116,7 @@ export function ShaderLayerSettings({
       {preset && preset.data.uniformDefs.length > 0 ? (
         <>
           {!hidePresetSelect ? <LayerOptionsSeparator studio={studio} /> : null}
-          <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+          <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
             {preset.data.uniformDefs.map((def) => {
               const rawValue = layer.uniformValues[def.name] ?? def.defaultValue
 
@@ -180,7 +180,7 @@ export function ShaderLayerSettings({
               return (
                 <div key={def.name} className="layer-field">
                   <div className="layer-field studio-section-label">
-                    <span className="layer-field__row">
+                    <span className="layer-field-row">
                       <span>{def.label}</span>
                     </span>
                     <RangeWithTooltip
@@ -194,7 +194,7 @@ export function ShaderLayerSettings({
                       }
                     />
                   </div>
-                  <div className="layer-color-field__row">
+                  <div className="layer-color-field-row">
                     <Select
                       value={drive?.drive ?? NO_DRIVE_VALUE}
                       onValueChange={(next) => {
@@ -208,7 +208,7 @@ export function ShaderLayerSettings({
                         })
                       }}
                     >
-                      <SelectTrigger className="layer-select layer-select--compact">
+                      <SelectTrigger className="layer-select layer-select-compact">
                         <SelectValue placeholder="No audio drive" />
                       </SelectTrigger>
                       <SelectContent>
@@ -236,7 +236,7 @@ export function ShaderLayerSettings({
                     {drive ? (
                       <Input
                         type="number"
-                        className="layer-select layer-select--narrow"
+                        className="layer-select layer-select-narrow"
                         value={drive.amount}
                         step={step}
                         onChange={(e) =>

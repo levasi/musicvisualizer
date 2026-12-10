@@ -1,6 +1,7 @@
 @use '../mixins' as *;
 
 // Shared studio panel chrome (sidebar feature panels)
+
 .studio-panel {
   display: flex;
   min-height: 0;
@@ -8,25 +9,25 @@
   gap: 0;
   padding-top: 0;
   padding-bottom: 0;
-
-  &--studio {
-    flex: 1;
-    overflow: hidden;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    color: var(--foreground);
-  }
-
-  &--card {
-    flex: 1;
-    border: 1px solid var(--border);
-    background: var(--card);
-  }
 }
 
-.studio-panel__header {
+.studio-panel-studio {
+  flex: 1;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
+}
+
+.studio-panel-card {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.studio-panel-header {
   position: relative;
   z-index: 20;
   display: flex;
@@ -39,7 +40,7 @@
   border-bottom: 1px solid var(--border);
 }
 
-.studio-panel__title {
+.studio-panel-title {
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -47,7 +48,7 @@
   color: var(--foreground);
 }
 
-.studio-panel__body {
+.studio-panel-body {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
@@ -57,7 +58,7 @@
   gap: 1rem;
 }
 
-.studio-panel__add-fab-wrap {
+.studio-panel-add-fab-wrap {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
@@ -68,7 +69,7 @@
   transform: translateY(50%);
 }
 
-.studio-panel__add-fab {
+.studio-panel-add-fab {
   pointer-events: auto;
   width: 1.5rem;
   height: 1.5rem;
@@ -86,24 +87,25 @@
 }
 
 // Layer options layout tokens (shared by LayersPanel inspectors)
+
 .layer-param-group {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
 
-  &__label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-  }
+.layer-param-group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
 
-  &__dot {
-    width: 0.375rem;
-    height: 0.375rem;
-    flex-shrink: 0;
-    border-radius: 9999px;
-    background: var(--primary);
-  }
+.layer-param-group-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--primary);
 }
 
 .layer-options-section {
@@ -111,19 +113,19 @@
   flex-direction: column;
   gap: 0.75rem;
   padding-block: 0.75rem;
-
-  &--spaced {
-    gap: 0.75rem;
-  }
-
   // Accordion body already has padding; avoid double space at the ends.
-  .layer-accordion__body > &:first-child {
+
+  .layer-accordion-body > &:first-child {
     padding-top: 0;
   }
 
-  .layer-accordion__body > &:last-child {
+  .layer-accordion-body > &:last-child {
     padding-bottom: 0;
   }
+}
+
+.layer-options-section-spaced {
+  gap: 0.75rem;
 }
 
 .layer-options-surface {
@@ -148,7 +150,8 @@
 
   // Only collapse top when this stack is the first block in the accordion
   // (e.g. Scale after Fit separator should keep padding-top).
-  .layer-accordion__body > &:first-child > *:first-child {
+
+  .layer-accordion-body > &:first-child > *:first-child {
     padding-top: 0;
   }
 }
@@ -169,7 +172,7 @@
   gap: 0.5rem;
 }
 
-.layer-field__row {
+.layer-field-row {
   display: flex;
   width: 100%;
   align-items: center;
@@ -177,7 +180,7 @@
   gap: 0.5rem;
 }
 
-.layer-field__reset {
+.layer-field-reset {
   @include flex-center;
 
   width: 1.5rem;
@@ -210,7 +213,8 @@
 }
 
 // Layers accordion chrome
-.layers-panel__list {
+
+.layers-panel-list {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
@@ -221,21 +225,21 @@
   overflow: visible;
   border-bottom: 1px solid var(--border);
   transition: opacity 150ms ease;
-
-  &--active {
-    // selection ring handled on header; keep hook for future
-  }
-
-  &--dragging {
-    opacity: 0.45;
-  }
-
-  &--drop-target {
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 60%, transparent);
-  }
 }
 
-.layer-accordion__header {
+.layer-accordion-active {
+  // selection ring handled on header; keep hook for future
+}
+
+.layer-accordion-dragging {
+  opacity: 0.45;
+}
+
+.layer-accordion-drop-target {
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 60%, transparent);
+}
+
+.layer-accordion-header {
   position: sticky;
   top: 0;
   z-index: 3;
@@ -260,14 +264,14 @@
   &:hover {
     background: color-mix(in oklch, var(--accent) 85%, var(--background));
   }
-
-  &--selected {
-    background: color-mix(in oklch, var(--primary) 12%, var(--background));
-    color: var(--foreground);
-  }
 }
 
-.layer-accordion__meta {
+.layer-accordion-header-selected {
+  background: color-mix(in oklch, var(--primary) 12%, var(--background));
+  color: var(--foreground);
+}
+
+.layer-accordion-meta {
   display: flex;
   min-width: 0;
   flex: 1;
@@ -277,14 +281,14 @@
   letter-spacing: normal;
 }
 
-.layer-accordion__actions {
+.layer-accordion-actions {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: 0.25rem;
 }
 
-.layer-accordion__thumb {
+.layer-accordion-thumb {
   @include flex-center;
 
   position: relative;
@@ -299,11 +303,6 @@
   font-size: 10px;
   font-weight: 600;
 
-  &--dashed {
-    border-style: dashed;
-    color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
-  }
-
   img,
   video {
     width: 100%;
@@ -317,7 +316,16 @@
   }
 }
 
-.layer-accordion__thumb-overlay {
+.layer-accordion-thumb-dashed {
+  border-style: dashed;
+  color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+}
+
+.layer-accordion-thumb-dim {
+  opacity: 0.7;
+}
+
+.layer-accordion-thumb-overlay {
   @include flex-center;
 
   position: absolute;
@@ -331,14 +339,14 @@
   }
 }
 
-.layer-accordion__name {
+.layer-accordion-name {
   display: block;
   min-width: 0;
   flex: 1;
   text-align: left;
 }
 
-.layer-accordion__type {
+.layer-accordion-type {
   display: block;
   font-size: var(--text-xs);
   font-weight: 500;
@@ -347,11 +355,11 @@
   color: var(--muted-foreground);
 }
 
-.layer-accordion__toggle {
+.layer-accordion-toggle {
   color: var(--muted-foreground);
 }
 
-.layer-accordion__body {
+.layer-accordion-body {
   border-top: 1px solid var(--border);
   background: color-mix(in oklch, var(--muted) 50%, transparent);
   padding: 0.75rem;
@@ -360,13 +368,13 @@
   gap: 0;
 }
 
-.layer-color-field__swatches {
+.layer-color-field-swatches {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.layer-color-field__swatch {
+.layer-color-field-swatch {
   width: 3rem;
   height: 2.25rem;
   flex-shrink: 0;
@@ -377,7 +385,7 @@
   cursor: pointer;
 }
 
-.layer-color-field__hex {
+.layer-color-field-hex {
   flex: 1;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -396,6 +404,7 @@
 }
 
 // Range slider value tooltip
+
 .range-tooltip-wrap {
   position: relative;
   width: 100%;
@@ -426,7 +435,7 @@
   gap: 0.5rem;
 }
 
-.double-range__labels {
+.double-range-labels {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -436,23 +445,23 @@
   color: var(--muted-foreground);
 }
 
-.double-range__end {
+.double-range-end {
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: 0.25rem;
-
-  &--right {
-    text-align: right;
-  }
 }
 
-.double-range__caption {
+.double-range-end-right {
+  text-align: right;
+}
+
+.double-range-caption {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.double-range__value {
+.double-range-value {
   font-weight: 500;
   color: var(--foreground);
 }
@@ -460,12 +469,13 @@
 // ────────────────────────────────────────────────────────────────────────────
 // Layer accordion extras
 // ────────────────────────────────────────────────────────────────────────────
+
 .layer-icon-label {
   font-size: var(--text-xs);
+}
 
-  &--muted {
-    opacity: 0.4;
-  }
+.layer-icon-label-muted {
+  opacity: 0.4;
 }
 
 .layer-icon-btn {
@@ -481,10 +491,10 @@
   &:hover {
     color: var(--foreground);
   }
+}
 
-  &--primary-active {
-    color: var(--primary);
-  }
+.layer-icon-btn-primary-active {
+  color: var(--primary);
 }
 
 .layer-drag-handle {
@@ -517,32 +527,33 @@
 }
 
 // Layer dropzone for uploads
+
 .layer-dropzone {
   overflow: hidden;
   border: 1px dashed var(--border);
   border-radius: var(--radius-lg);
   background: color-mix(in oklch, var(--muted) 30%, transparent);
   transition: border-color 150ms ease, background-color 150ms ease;
-
-  &--active {
-    border-color: color-mix(in oklch, var(--primary) 50%, transparent);
-    background: color-mix(in oklch, var(--primary) 5%, transparent);
-  }
 }
 
-.layer-dropzone__preview {
+.layer-dropzone-active {
+  border-color: color-mix(in oklch, var(--primary) 50%, transparent);
+  background: color-mix(in oklch, var(--primary) 5%, transparent);
+}
+
+.layer-dropzone-preview {
   position: relative;
   max-height: 9rem;
   background: var(--muted);
 }
 
-.layer-dropzone__media {
+.layer-dropzone-media {
   width: 100%;
   max-height: 9rem;
   object-fit: contain;
 }
 
-.layer-dropzone__empty {
+.layer-dropzone-empty {
   @include flex-center;
 
   flex-direction: column;
@@ -551,29 +562,30 @@
   min-height: 5rem;
 }
 
-.layer-dropzone__empty-text {
+.layer-dropzone-empty-text {
   font-size: var(--text-sm);
   color: var(--muted-foreground);
   text-align: center;
 }
 
-.layer-dropzone__actions {
+.layer-dropzone-actions {
   display: flex;
   gap: 0.5rem;
   padding: 0.5rem;
   border-top: 1px solid var(--border);
 }
 
-.layer-dropzone__btn {
+.layer-dropzone-btn {
   flex: 1;
   font-size: var(--text-sm);
 }
 
-.layer-dropzone__btn-ghost {
+.layer-dropzone-btn-ghost {
   padding-inline: 0.75rem;
 }
 
 // Layer hint text
+
 .layer-hint {
   margin: 0;
   font-size: var(--text-xs);
@@ -582,7 +594,8 @@
 }
 
 // Layer name input wrapper
-.layer-name-input__label {
+
+.layer-name-input-label {
   display: inline-block;
   min-width: 0;
   overflow: hidden;
@@ -591,50 +604,54 @@
 }
 
 // Layer tooltip
+
 .layer-tooltip {
   font-size: var(--text-xs);
   max-width: 20rem;
 }
 
 // Check row with larger text
+
 .layer-check-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
 
-  &--lg {
-    gap: 0.5rem;
-    font-size: var(--text-sm);
-    font-weight: 400;
-    color: var(--foreground);
-    cursor: pointer;
-  }
+.layer-check-row-lg {
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--foreground);
+  cursor: pointer;
 }
 
 // Stack helpers
+
 .studio-stack {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
 
-  &--xs {
-    gap: 0.25rem;
-  }
+.studio-stack-xs {
+  gap: 0.25rem;
+}
 
-  &--sm {
-    gap: 0.5rem;
-  }
+.studio-stack-sm {
+  gap: 0.5rem;
+}
 
-  &--md {
-    gap: 0.75rem;
-  }
+.studio-stack-md {
+  gap: 0.75rem;
+}
 
-  &--lg {
-    gap: 1rem;
-  }
+.studio-stack-lg {
+  gap: 1rem;
 }
 
 // Layer add-below fab
+
 .layer-add-below-fab-wrap {
   position: absolute;
   inset-inline: 0;
@@ -666,15 +683,16 @@
 }
 
 // Layer textarea
+
 .layer-textarea {
   text-transform: none;
   letter-spacing: normal;
   resize: vertical;
   min-height: 72px;
+}
 
-  &--short {
-    min-height: 56px;
-  }
+.layer-textarea-short {
+  min-height: 56px;
 }
 
 .layer-inline-row {
@@ -685,10 +703,16 @@
 
 .layer-icon-label {
   font-size: var(--text-xs);
+}
 
-  &--muted {
-    opacity: 0.4;
-  }
+.layer-icon-label-muted {
+  opacity: 0.4;
+}
+
+.layer-name-input-truncated {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .layer-name-input {

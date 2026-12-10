@@ -355,15 +355,15 @@ export function AudioFrequencyGraph({
     const isSelected = selectedBandIdRef.current === bandId
 
     if (isHit) {
-      return 'freq-graph__band-label freq-graph__band-label--hit'
+      return 'freq-graph-band-label freq-graph-band-label-hit'
     }
     if (isSelected) {
-      return 'freq-graph__band-label freq-graph__band-label--selected'
+      return 'freq-graph-band-label freq-graph-band-label-selected'
     }
     if (level > 0.12) {
-      return 'freq-graph__band-label freq-graph__band-label--active'
+      return 'freq-graph-band-label freq-graph-band-label-active'
     }
-    return 'freq-graph__band-label freq-graph__band-label--idle'
+    return 'freq-graph-band-label freq-graph-band-label-idle'
   }, [])
 
   const customBandLabelStyle = useCallback(
@@ -1038,16 +1038,16 @@ export function AudioFrequencyGraph({
     <Card
       className={cn(
         'freq-graph',
-        isDark && 'freq-graph--dark',
+        isDark && 'freq-graph-dark',
         className,
       )}
     >
-      <CardContent className="freq-graph__content">
+      <CardContent className="freq-graph-content">
         <div
           ref={wrapRef}
           className={cn(
-            'freq-graph__canvas-wrap',
-            isDark && 'freq-graph__canvas-wrap--dark',
+            'freq-graph-canvas-wrap',
+            isDark && 'freq-graph-canvas-wrap-dark',
           )}
           onPointerDown={onWrapPointerDown}
           onDoubleClick={onWrapDoubleClick}
@@ -1057,7 +1057,7 @@ export function AudioFrequencyGraph({
         >
           <canvas
             ref={canvasRef}
-            className="freq-graph__canvas"
+            className="freq-graph-canvas"
             aria-label="Real-time audio frequency spectrum"
             onPointerMove={onPointerMove}
             onPointerLeave={onPointerLeave}
@@ -1068,9 +1068,9 @@ export function AudioFrequencyGraph({
                 data-band-chip
                 data-band-id={band.id}
                 className={cn(
-                  'freq-graph__band-chip',
-                  selectedBandId === band.id && !isDraggingBand && 'freq-graph__band-chip--selected',
-                  isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph__band-chip--dragging',
+                  'freq-graph-band-chip',
+                  selectedBandId === band.id && !isDraggingBand && 'freq-graph-band-chip-selected',
+                  isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph-band-chip-dragging',
                 )}
                 style={customBandLabelStyle(band)}
                 onPointerDown={(event) => onBandPointerDown(event, band)}
@@ -1092,9 +1092,9 @@ export function AudioFrequencyGraph({
                 data-band-drag-zone
                 data-band-id={band.id}
                 className={cn(
-                  'freq-graph__band-zone',
-                  isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph__band-zone--dragging',
-                  selectedBandId === band.id && !isDraggingBand && 'freq-graph__band-zone--selected',
+                  'freq-graph-band-zone',
+                  isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph-band-zone-dragging',
+                  selectedBandId === band.id && !isDraggingBand && 'freq-graph-band-zone-selected',
                 )}
                 style={customBandDragZoneStyle(band)}
                 aria-hidden="true"
@@ -1104,7 +1104,7 @@ export function AudioFrequencyGraph({
           ))}
           {tooltipHz != null && (
             <div
-              className="freq-graph__tooltip"
+              className="freq-graph-tooltip"
               style={{ left: `${tooltipXCss}px`, top: `${tooltipTopCss}px` }}
             >
               {formatSpectrumHz(tooltipHz)}
@@ -1113,25 +1113,25 @@ export function AudioFrequencyGraph({
         </div>
 
         {selectedBand ? (
-          <div className="freq-graph__controls">
+          <div className="freq-graph-controls">
             <div
               className={cn(
-                'freq-graph__control-row',
-                isDark && 'freq-graph__control-row--dark',
+                'freq-graph-control-row',
+                isDark && 'freq-graph-control-row-dark',
               )}
             >
               <Label
                 htmlFor="spectrum-band-width"
                 className={cn(
-                  'freq-graph__control-label',
-                  isDark && 'freq-graph__control-label--dark',
+                  'freq-graph-control-label',
+                  isDark && 'freq-graph-control-label-dark',
                 )}
               >
                 Band width
               </Label>
               <Slider
                 id="spectrum-band-width"
-                className="freq-graph__slider"
+                className="freq-graph-slider"
                 min={0}
                 max={100}
                 step={1}
@@ -1151,8 +1151,8 @@ export function AudioFrequencyGraph({
               />
               <span
                 className={cn(
-                  'freq-graph__control-value',
-                  isDark && 'freq-graph__control-value--dark',
+                  'freq-graph-control-value',
+                  isDark && 'freq-graph-control-value-dark',
                 )}
               >
                 {spectrumBandWidthPercent(spectrumBandHalfWidthLog, MIN_HZ, MAX_HZ).toFixed(1)}%
@@ -1161,22 +1161,22 @@ export function AudioFrequencyGraph({
 
             <div
               className={cn(
-                'freq-graph__control-row',
-                isDark && 'freq-graph__control-row--dark',
+                'freq-graph-control-row',
+                isDark && 'freq-graph-control-row-dark',
               )}
             >
               <Label
                 htmlFor="spectrum-band-sensitivity"
                 className={cn(
-                  'freq-graph__control-label',
-                  isDark && 'freq-graph__control-label--dark',
+                  'freq-graph-control-label',
+                  isDark && 'freq-graph-control-label-dark',
                 )}
               >
                 Band sensitivity
               </Label>
               <Slider
                 id="spectrum-band-sensitivity"
-                className="freq-graph__slider"
+                className="freq-graph-slider"
                 min={0}
                 max={100}
                 step={1}
@@ -1197,8 +1197,8 @@ export function AudioFrequencyGraph({
               />
               <span
                 className={cn(
-                  'freq-graph__control-value',
-                  isDark && 'freq-graph__control-value--dark',
+                  'freq-graph-control-value',
+                  isDark && 'freq-graph-control-value-dark',
                 )}
               >
                 {`${normalizeBandSensitivity(selectedBand.sensitivity).toFixed(2)}×`}
@@ -1207,11 +1207,11 @@ export function AudioFrequencyGraph({
 
             <div
               className={cn(
-                'freq-graph__band-editor',
-                isDark && 'freq-graph__band-editor--dark',
+                'freq-graph-band-editor',
+                isDark && 'freq-graph-band-editor-dark',
               )}
             >
-              <div className="freq-graph__band-editor-inner">
+              <div className="freq-graph-band-editor-inner">
                 <input
                   id={`band-rename-header-${selectedBand.id}`}
                   name={`band-rename-header-${selectedBand.id}`}
@@ -1221,8 +1221,8 @@ export function AudioFrequencyGraph({
                   value={draftBandName}
                   style={{ width: `${bandNameInputWidthCh}ch` }}
                   className={cn(
-                    'freq-graph__band-input',
-                    isDark && 'freq-graph__band-input--dark',
+                    'freq-graph-band-input',
+                    isDark && 'freq-graph-band-input-dark',
                   )}
                   onChange={(e) => setDraftBandName(e.target.value)}
                   onBlur={commitBandName}
@@ -1249,8 +1249,8 @@ export function AudioFrequencyGraph({
                   value={draftBandHz}
                   style={{ width: `${bandHzInputWidthCh}ch` }}
                   className={cn(
-                    'freq-graph__band-input freq-graph__band-input--tabular',
-                    isDark && 'freq-graph__band-input--dark',
+                    'freq-graph-band-input freq-graph-band-input-tabular',
+                    isDark && 'freq-graph-band-input-dark',
                   )}
                   onChange={(e) => setDraftBandHz(e.target.value)}
                   onBlur={commitBandHz}
@@ -1283,8 +1283,8 @@ export function AudioFrequencyGraph({
 
         <p
           className={cn(
-            'freq-graph__help',
-            isDark && 'freq-graph__help--dark',
+            'freq-graph-help',
+            isDark && 'freq-graph-help-dark',
           )}
           aria-hidden="true"
         >

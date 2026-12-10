@@ -23,19 +23,19 @@
   }
 }
 
-.ui-menu--dropdown {
-  // Prefer content width; callers can set a larger min-width (e.g. auth-nav__menu).
+.ui-menu-dropdown {
+  // Prefer content width; callers can set a larger min-width (e.g. auth-nav-menu).
   min-width: max(8rem, var(--radix-dropdown-menu-trigger-width, 0px));
 }
 
-.ui-menu--sub {
+.ui-menu-sub {
   min-width: 6rem;
   box-shadow:
     var(--shadow-lg),
     0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
 }
 
-.ui-menu__item {
+.ui-menu-item {
   position: relative;
   display: flex;
   width: 100%;
@@ -82,12 +82,12 @@
   }
 }
 
-.ui-menu__item--checkable {
+.ui-menu-item-checkable {
   padding-right: 2rem;
   padding-left: 0.375rem;
 }
 
-.ui-menu__indicator {
+.ui-menu-indicator {
   position: absolute;
   right: 0.5rem;
   display: flex;
@@ -98,7 +98,7 @@
   pointer-events: none;
 }
 
-.ui-menu__label {
+.ui-menu-label {
   padding: 0.375rem 0.5rem;
   font-size: var(--text-xs);
   font-weight: 500;
@@ -109,20 +109,20 @@
   }
 }
 
-.ui-menu__separator {
+.ui-menu-separator {
   margin: 0.25rem -0.25rem;
   height: 1px;
   background: var(--border);
 }
 
-.ui-menu__shortcut {
+.ui-menu-shortcut {
   margin-left: auto;
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   color: var(--muted-foreground);
 }
 
-.ui-menu__chevron {
+.ui-menu-chevron {
   margin-left: auto;
 }
 
@@ -257,7 +257,7 @@
   }
 }
 
-.ui-select-item__indicator {
+.ui-select-item-indicator {
   position: absolute;
   right: 0.5rem;
   display: flex;

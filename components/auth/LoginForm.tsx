@@ -19,7 +19,7 @@ export function LoginForm({
       {!googleAuthConfigured ? <AuthSetupNotice /> : null}
 
       {typeof errorMessage === 'string' && errorMessage ? (
-        <p className="auth-form__error">{errorMessage}</p>
+        <p className="auth-form-error">{errorMessage}</p>
       ) : null}
 
       <GoogleSignInButton
@@ -27,7 +27,7 @@ export function LoginForm({
         onClick={onSignIn}
       />
 
-      <p className="auth-form__hint">
+      <p className="auth-form-hint">
         {googleAuthConfigured
           ? 'New here? Signing in with Google creates your account automatically.'
           : 'The editor still works without sign-in. Cloud save needs Google OAuth.'}

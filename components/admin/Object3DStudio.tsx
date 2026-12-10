@@ -217,35 +217,35 @@ export function Object3DStudio() {
 
   return (
     <div className="studio-3d">
-      <div className="studio-3d__grid">
-        <Card className="studio-3d__library">
-          <div className="studio-3d__library-header">
+      <div className="studio-3d-grid">
+        <Card className="studio-3d-library">
+          <div className="studio-3d-library-header">
             <span>Library</span>
             <Button type="button" size="icon-xs" variant="ghost" onClick={() => startNew()}>
               <Plus className="icon-xs" />
             </Button>
           </div>
-          <div className="studio-3d__library-list">
+          <div className="studio-3d-library-list">
             {!loaded ? (
-              <p className="studio-3d__list-hint">Loading…</p>
+              <p className="studio-3d-list-hint">Loading…</p>
             ) : (
-              <ul className="studio-3d__list">
+              <ul className="studio-3d-list">
                 {templates.map((template) => (
                   <li key={template.id}>
                     <button
                       type="button"
                       className={cn(
-                        'studio-3d__list-item',
+                        'studio-3d-list-item',
                         (selectedId === template.id ||
                           (!selectedId && template.builtin && name.startsWith(template.name))) &&
-                        'studio-3d__list-item--active',
+                        'studio-3d-list-item-active',
                       )}
                       onClick={() => loadTemplate(template)}
                     >
-                      <Box className="studio-3d__list-icon" />
-                      <span className="studio-3d__list-text">
-                        <span className="studio-3d__list-name">{template.name}</span>
-                        <span className="studio-3d__list-meta">
+                      <Box className="studio-3d-list-icon" />
+                      <span className="studio-3d-list-text">
+                        <span className="studio-3d-list-name">{template.name}</span>
+                        <span className="studio-3d-list-meta">
                           {template.data.source}
                           {template.builtin ? ' · built-in' : ''}
                         </span>
@@ -254,7 +254,7 @@ export function Object3DStudio() {
                   </li>
                 ))}
                 {editableTemplates.length === 0 ? (
-                  <p className="studio-3d__list-hint">
+                  <p className="studio-3d-list-hint">
                     Create a template to get started. Built-in Default text is always available.
                   </p>
                 ) : null}
@@ -263,8 +263,8 @@ export function Object3DStudio() {
           </div>
         </Card>
 
-        <div className="studio-3d__form">
-          <div className="studio-3d__form-scroll">
+        <div className="studio-3d-form">
+          <div className="studio-3d-form-scroll">
             <div className="form-field">
               <Label>Name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
@@ -303,7 +303,7 @@ export function Object3DStudio() {
 
             {data.source === 'text' ? (
               <div className="form-grid">
-                <div className="form-field form-field--full">
+                <div className="form-field form-field-full">
                   <Label>Preview text</Label>
                   <Input
                     value={data.previewText ?? ''}
@@ -392,7 +392,7 @@ export function Object3DStudio() {
             ) : null}
           </div>
 
-          <div className="studio-3d__form-fields">
+          <div className="studio-3d-form-fields">
             <div className="form-header">
               <Label>Editable options</Label>
               <Button
@@ -428,12 +428,12 @@ export function Object3DStudio() {
             <div className="form-stack">
               {data.optionDefs.map((def, index) => (
                 <div key={`${def.name}-${index}`} className="option-editor">
-                  <div className="option-editor__row">
+                  <div className="option-editor-row">
                     <Input
                       value={def.name}
                       onChange={(e) => patchOptionDef(index, { name: e.target.value })}
                       placeholder="name"
-                      className="design-input--sm design-input--mono"
+                      className="design-input-sm design-input-mono"
                     />
                     <Input
                       value={def.label}
@@ -456,7 +456,7 @@ export function Object3DStudio() {
                         })
                       }
                     >
-                      <SelectTrigger className="w-28">
+                      <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -489,7 +489,7 @@ export function Object3DStudio() {
             </div>
           </div>
 
-          <div className="studio-3d__form-footer">
+          <div className="studio-3d-form-footer">
             <Button type="button" onClick={() => void save()} disabled={saving || !name.trim()}>
               {saving ? 'Saving…' : selectedId ? 'Save' : 'Create'}
             </Button>
@@ -502,7 +502,7 @@ export function Object3DStudio() {
           </div>
         </div>
 
-        <div className="studio-3d__preview">
+        <div className="studio-3d-preview">
           <Label className="studio-section-label">Preview</Label>
           <Object3DPreviewCanvas
             layer={previewLayer}
@@ -511,7 +511,7 @@ export function Object3DStudio() {
           />
         </div>
 
-        <div className="studio-3d__props">
+        <div className="studio-3d-props">
           <Label className="studio-section-label">Layer properties</Label>
           <Object3DLayerSettings
             layer={previewLayer}

@@ -1,6 +1,6 @@
 # Styles (SCSS)
 
-Custom design system replacing Tailwind over time. **Tailwind remains loaded** until remaining screens are migrated.
+Custom SCSS design system. Tailwind is not used — style elements through descriptive classes.
 
 ## Layout
 
@@ -11,7 +11,7 @@ styles/
   _mixins.scss              # breakpoints, focus-ring, truncate
   _base.scss                # reset + body
   components/
-    _button.scss            # .ui-btn BEM (components/ui/button.tsx)
+    _button.scss            # .ui-btn (components/ui/button.tsx)
     _auth.scss              # login / setup notice
   studio/
     _chrome.scss            # preview viewport, studio chrome
@@ -23,14 +23,15 @@ styles/
 ## Conventions
 
 1. **Tokens first** — use `var(--primary)`, `var(--space-3)`, etc. Do not hard-code theme colors in components.
-2. **BEM for shared primitives** — `.ui-btn`, `.ui-btn--ghost`, `.auth-form__error`.
+2. **No BEM** — short, hyphenated class names: `.ui-btn`, `.ui-btn-ghost`, `.auth-form-error`.
+   Write every class name in full in SCSS (`.ui-btn-ghost { … }`, not `&-ghost` inside `.ui-btn`) so names are greppable.
 3. **CSS modules for local layouts** — colocate `Foo.module.scss` next to the component when styles are not shared.
-4. **No new Tailwind** in files you touch — convert utilities to SCSS in the same PR.
-5. **`cn()`** — still fine for combining BEM class strings; stop relying on `tailwind-merge` behavior for new styles.
+4. **No inline Tailwind utility classes** — give the element a descriptive class and style it in SCSS.
+5. **`cn()`** — still fine for combining class strings; stop relying on `tailwind-merge` behavior for new styles.
 
 ## Button API
 
-`components/ui/button.tsx` maps `variant` / `size` props → `.ui-btn--*` classes (see `_button.scss`).
+`components/ui/button.tsx` maps `variant` / `size` props → `.ui-btn-*` classes (see `_button.scss`).
 
 ## Migration order (suggested)
 
@@ -40,28 +41,28 @@ styles/
 4. Feature panels ✅ (audio, layers, export, tour, inspectors, dialogs)
 5. Home / marketing surface ✅
 6. Admin / docs / design-system ✅
-7. Remove Tailwind packages + `globals.css` Tailwind imports — pending (~28 residual utility classNames)
+7. Remove inline Tailwind utility classNames ✅
 
-### UI BEM map
+### UI class map
 
 | Component | Classes |
 |-----------|---------|
-| Button | `.ui-btn`, `.ui-btn--ghost`, `.ui-btn--sm`, … |
+| Button | `.ui-btn`, `.ui-btn-ghost`, `.ui-btn-sm`, … |
 | Input / Textarea | `.ui-input`, `.ui-textarea` |
 | Label / Checkbox | `.ui-label`, `.ui-checkbox` |
-| Badge | `.ui-badge`, `.ui-badge--outline`, … |
-| Slider | `.ui-slider`, `__track`, `__range`, `__thumb` |
-| Dialog / Alert | `.ui-overlay`, `.ui-dialog`, `__header`, `__footer` |
+| Badge | `.ui-badge`, `.ui-badge-outline`, … |
+| Slider | `.ui-slider`, `-track`, `-range`, `-thumb` |
+| Dialog / Alert | `.ui-overlay`, `.ui-dialog`, `-header`, `-footer` |
 | Tooltip | `.ui-tooltip` |
 | Dropdown / Select | `.ui-menu`, `.ui-select-trigger`, … |
-| Card | `.ui-card`, `__header`, `__title`, … |
-| Home Page | `.home-page`, `__main` |
-| Home Header | `.home-header`, `__logo`, `__nav`, `__actions` |
-| Home Hero | `.home-hero`, `__title`, `__accent`, `__lede`, `__actions`, `__badge` |
-| Home Footer | `.home-footer`, `__grid`, `__brand`, `__links` |
-| Templates | `.home-templates`, `__header`, `__grid` |
-| Template Card | `.template-card`, `__container`, `__preview`, `__badge`, `__info`, `__admin` |
-| Aspect Toggle | `.listing-aspect-toggle`, `__group`, `__btn`, `__icon` |
+| Card | `.ui-card`, `-header`, `-title`, … |
+| Home Page | `.home-page`, `-main` |
+| Home Header | `.home-header`, `-logo`, `-nav`, `-actions` |
+| Home Hero | `.home-hero`, `-title`, `-accent`, `-lede`, `-actions`, `-badge` |
+| Home Footer | `.home-footer`, `-grid`, `-brand`, `-links` |
+| Templates | `.home-templates`, `-header`, `-grid` |
+| Template Card | `.template-card`, `-container`, `-preview`, `-badge`, `-info`, `-admin` |
+| Aspect Toggle | `.listing-aspect-toggle`, `-group`, `-btn`, `-icon` |
 
 ## Sass setup
 

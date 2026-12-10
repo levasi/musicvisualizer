@@ -55,8 +55,8 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
     <div
       className={cn(
         'audio-uploader',
-        compact && 'audio-uploader--compact',
-        isDragging && 'audio-uploader--dragging',
+        compact && 'audio-uploader-compact',
+        isDragging && 'audio-uploader-dragging',
       )}
       onClick={openPicker}
       onDrop={onDrop}
@@ -67,12 +67,12 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
         ref={fileInputRef}
         type="file"
         accept={AUDIO_ACCEPTED_EXT}
-        className="hidden"
+        hidden
         onChange={(e) => handleFiles(e.target.files)}
       />
 
-      <div className="audio-uploader__inner">
-        <svg className="audio-uploader__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <div className="audio-uploader-inner">
+        <svg className="audio-uploader-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -80,11 +80,11 @@ export function AudioUploader({ compact = false, onSelect }: AudioUploaderProps)
             d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
           />
         </svg>
-        <p className="audio-uploader__title">Drop audio here or click to upload</p>
-        <p className="audio-uploader__hint">MP3, WAV, OGG</p>
+        <p className="audio-uploader-title">Drop audio here or click to upload</p>
+        <p className="audio-uploader-hint">MP3, WAV, OGG</p>
       </div>
 
-      {error ? <p className="audio-uploader__error">{error}</p> : null}
+      {error ? <p className="audio-uploader-error">{error}</p> : null}
     </div>
   )
 }

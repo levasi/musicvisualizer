@@ -108,7 +108,7 @@ function SeekScrubSlider({
 
 function loopToggleButtonClass(loopEnabled: boolean, variant: 'studio' | 'default') {
   if (!loopEnabled) return undefined
-  return variant === 'studio' ? 'audio-player__loop--on' : 'audio-player__loop--on-default'
+  return variant === 'studio' ? 'audio-player-loop-on' : 'audio-player-loop-on-default'
 }
 
 interface VolumeExpandControlProps {
@@ -201,7 +201,7 @@ function VolumeExpandControl({
   return (
     <div
       ref={volumeRootRef}
-      className={cn('audio-player__volume', volumeOpen && 'audio-player__volume--open')}
+      className={cn('audio-player-volume', volumeOpen && 'audio-player-volume-open')}
       onMouseEnter={() => {
         if (!isReady || !canHoverMute) return
         hoverRef.current = true
@@ -222,8 +222,8 @@ function VolumeExpandControl({
         title={iconLabel}
         className={cn(
           appBtn('audio-volume-toggle'),
-          'audio-player__volume-btn',
-          volumeOpen && 'audio-player__volume-btn--open',
+          'audio-player-volume-btn',
+          volumeOpen && 'audio-player-volume-btn-open',
         )}
         onClick={(e) => {
           e.stopPropagation()
@@ -237,8 +237,8 @@ function VolumeExpandControl({
       >
         <span
           className={cn(
-            'audio-player__volume-icon',
-            variant === 'default' && 'audio-player__volume-icon--lg',
+            'audio-player-volume-icon',
+            variant === 'default' && 'audio-player-volume-icon-lg',
           )}
         >
           {muted || displayVolume < 0.5 ? <VolumeX /> : <Volume2 />}
@@ -246,8 +246,8 @@ function VolumeExpandControl({
 
         <div
           className={cn(
-            'audio-player__volume-slider',
-            volumeOpen && 'audio-player__volume-slider--open',
+            'audio-player-volume-slider',
+            volumeOpen && 'audio-player-volume-slider-open',
           )}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={() => {
@@ -258,7 +258,6 @@ function VolumeExpandControl({
           <Slider
             variant="filled"
             orientation="vertical"
-            className="h-24"
             min={0}
             max={100}
             step={0.1}
@@ -325,14 +324,14 @@ export function AudioPlayer({
 
     return (
       <div className={cn('audio-player', className)}>
-        <div className="audio-player__row">
+        <div className="audio-player-row">
           <Button
             type="button"
             variant="onDark"
             size="icon"
             appButton="audio-play-pause"
             disabled={controlsDisabled}
-            className="audio-player__play"
+            className="audio-player-play"
             title={isPlaying ? 'Pause' : 'Play'}
             aria-label={isPlaying ? 'Pause' : 'Play'}
             onClick={isPlaying ? onPause : onPlay}
@@ -343,7 +342,7 @@ export function AudioPlayer({
           {hasAudio ? (
             <>
               <SeekScrubSlider
-                className="audio-player__seek"
+                className="audio-player-seek"
                 isReady={isReady}
                 progress={progress}
                 onSeek={onSeek}
@@ -356,7 +355,6 @@ export function AudioPlayer({
                   variant="cta"
                   size="sm"
                   appButton="audio-upload-open-tab"
-                  className="shrink-0"
                   onClick={onUploadAudio}
                 >
                   <Music className="icon-xs" aria-hidden />
@@ -365,14 +363,13 @@ export function AudioPlayer({
               ) : null}
             </>
           ) : (
-            <div className="audio-player__empty" role="status">
+            <div className="audio-player-empty" role="status">
               <p>Upload an audio track to start the visualizer</p>
               <Button
                 type="button"
                 variant="cta"
                 size="sm"
                 appButton="audio-upload-open-tab"
-                className="shrink-0"
                 onClick={onUploadAudio}
               >
                 <Music className="icon-xs" aria-hidden />
@@ -381,7 +378,7 @@ export function AudioPlayer({
             </div>
           )}
 
-          <span className="audio-player__time">
+          <span className="audio-player-time">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
 
@@ -394,7 +391,7 @@ export function AudioPlayer({
             title={loopEnabled ? 'Disable loop' : 'Enable loop'}
             aria-pressed={loopEnabled}
             aria-label={loopEnabled ? 'Loop enabled' : 'Loop disabled'}
-            className={cn('text-foreground', loopToggleButtonClass(loopEnabled, 'studio'))}
+            className={loopToggleButtonClass(loopEnabled, 'studio')}
             onClick={onToggleLoop}
           >
             <Repeat className="icon-sm" />
@@ -417,15 +414,15 @@ export function AudioPlayer({
   }
 
   return (
-    <Card className={cn('audio-player--card', className)}>
-      <div className="audio-player__card-row">
+    <Card className={cn('audio-player-card', className)}>
+      <div className="audio-player-card-row">
         {fileName ? (
-          <p className="studio-section-label audio-player__filename" title={fileName}>
+          <p className="studio-section-label audio-player-filename" title={fileName}>
             {fileName}
           </p>
         ) : null}
         <SeekScrubSlider
-          className="audio-player__seek"
+          className="audio-player-seek"
           isReady={isReady}
           progress={progress}
           onSeek={onSeek}
@@ -434,7 +431,7 @@ export function AudioPlayer({
         />
       </div>
 
-      <div className="audio-player__card-controls">
+      <div className="audio-player-card-controls">
         <Button
           type="button"
           variant="ghost"
@@ -453,11 +450,11 @@ export function AudioPlayer({
         <Button
           type="button"
           appButton="audio-play-pause"
-          className="audio-player__play-label"
+          className="audio-player-play-label"
           disabled={!isReady}
           onClick={isPlaying ? onPause : onPlay}
         >
-          {isPlaying ? <Pause className="icon-sm shrink-0" /> : <Play className="icon-sm shrink-0" />}
+          {isPlaying ? <Pause className="icon-sm" /> : <Play className="icon-sm" />}
           <span>{isPlaying ? 'Pause' : 'Play'}</span>
         </Button>
 

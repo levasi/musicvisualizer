@@ -42,16 +42,16 @@ function Slider({
       className={cn('ui-slider', className)}
       {...props}
     >
-      <SliderPrimitive.Track data-slot="slider-track" className="ui-slider__track">
+      <SliderPrimitive.Track data-slot="slider-track" className="ui-slider-track">
         {variant === 'filled' ? (
-          <SliderPrimitive.Range data-slot="slider-range" className="ui-slider__range" />
+          <SliderPrimitive.Range data-slot="slider-range" className="ui-slider-range" />
         ) : null}
       </SliderPrimitive.Track>
       {Array.from({ length: _values.length }, (_, index) => (
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
-          className="ui-slider__thumb"
+          className="ui-slider-thumb"
         />
       ))}
     </SliderPrimitive.Root>

@@ -8,11 +8,6 @@
   box-shadow: none;
 }
 
-.previewStageFullscreen:fullscreen :global(.preview-stage-toolbar) {
-  top: 1rem;
-  right: 1rem;
-}
-
 .previewStageFsActive:fullscreen :global(.preview-viewport) {
   width: 100%;
   height: 100%;

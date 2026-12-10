@@ -29,7 +29,7 @@ export function PreviewFullscreenButton({
       onClick={onToggle}
     >
       {!isFullscreen ? (
-        <svg className="preview-fullscreen-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="preview-fullscreen-btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -38,7 +38,7 @@ export function PreviewFullscreenButton({
           />
         </svg>
       ) : (
-        <svg className="preview-fullscreen-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="preview-fullscreen-btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -47,7 +47,7 @@ export function PreviewFullscreenButton({
           />
         </svg>
       )}
-      <span className="preview-fullscreen-btn__label">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+      <span className="preview-fullscreen-btn-label">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
     </Button>
   )
 }

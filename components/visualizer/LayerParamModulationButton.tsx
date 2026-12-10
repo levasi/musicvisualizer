@@ -81,7 +81,7 @@ function ModField({
   children: ReactNode
 }) {
   return (
-    <label className="layer-mod__field studio-section-label">
+    <label className="layer-mod-field studio-section-label">
       <span>{label}</span>
       {children}
     </label>
@@ -98,7 +98,7 @@ function EasingSelect({
   return (
     <ModField label="Easing curve">
       <Select value={value} onValueChange={(next) => onChange(next as LayerEasingId)}>
-        <SelectTrigger className="layer-mod__select">
+        <SelectTrigger className="layer-mod-select">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -209,13 +209,13 @@ export function LayerParamModulationButton({
 
   return (
     <div className={cn('layer-mod', isActive && 'is-active')}>
-      <div className="layer-mod__driver-row">
+      <div className="layer-mod-driver-row">
         <ModField label="Animation">
           <Select
             value={driver}
             onValueChange={(next) => setDriver(next as LayerParamDriver)}
           >
-            <SelectTrigger className="layer-mod__select">
+            <SelectTrigger className="layer-mod-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -232,7 +232,7 @@ export function LayerParamModulationButton({
           variant="ghost"
           size="icon-sm"
           appButton="layer-param-mod-reset"
-          className="layer-mod__reset"
+          className="layer-mod-reset"
           title="Reset animation"
           disabled={!isActive}
           onClick={(e) => {
@@ -245,25 +245,25 @@ export function LayerParamModulationButton({
       </div>
 
       {driver !== 'off' && (
-        <div className="layer-mod__details">
-          <section className="layer-mod__section">
+        <div className="layer-mod-details">
+          <section className="layer-mod-section">
             {driver === 'audio' && (
-              <div className="layer-mod__bands">
+              <div className="layer-mod-bands">
                 <p className="studio-section-label">Audio triggers</p>
                 {frequencyBands.length === 0 ? (
                   <p className="studio-section-label">
                     Add bands on the frequency spectrum graph first.
                   </p>
                 ) : (
-                  <div className="layer-mod__bands-list">
+                  <div className="layer-mod-bands-list">
                     {frequencyBands.map((band) => (
                       <Badge
                         key={band.id}
                         asChild
                         variant={resolved.audio!.drives.includes(band.id) ? 'default' : 'outline'}
                         className={cn(
-                          'layer-mod__band-toggle',
-                          resolved.audio!.drives.includes(band.id) && 'layer-mod__band-toggle--active',
+                          'layer-mod-band-toggle',
+                          resolved.audio!.drives.includes(band.id) && 'layer-mod-band-toggle-active',
                         )}
                       >
                         <button
@@ -281,7 +281,7 @@ export function LayerParamModulationButton({
             )}
 
             {driver === 'timeline' && supportsSpin && (
-              <Label className="layer-checkbox-row__label">
+              <Label className="layer-checkbox-row-label">
                 <Checkbox
                   checked={timelineSpin}
                   onCheckedChange={(checked) =>
@@ -293,7 +293,7 @@ export function LayerParamModulationButton({
             )}
 
             {driver === 'timeline' && timelineSpin && (
-              <div className="layer-mod__section">
+              <div className="layer-mod-section">
                 <ModField label="Spin speed">
                   <RangeWithTooltip
                     value={resolved.timeline!.spinSpeed}
@@ -316,7 +316,7 @@ export function LayerParamModulationButton({
                     min={0}
                     max={60}
                     step={0.1}
-                    className="design-input--sm"
+                    className="design-input-sm"
                     value={resolved.timeline!.delay}
                     onChange={(e) =>
                       emitMod({
@@ -333,7 +333,7 @@ export function LayerParamModulationButton({
 
             {showShared && (
               <>
-                <div className="layer-mod__section">
+                <div className="layer-mod-section">
                   <ModField label="Change amount">
                     <RangeWithTooltip
                       value={shared.amount}
@@ -357,7 +357,7 @@ export function LayerParamModulationButton({
                   </ModField>
                 </div>
 
-                <Label className="layer-checkbox-row__label">
+                <Label className="layer-checkbox-row-label">
                   <Checkbox
                     checked={shared.reverse}
                     onCheckedChange={(checked) =>
@@ -376,7 +376,7 @@ export function LayerParamModulationButton({
                   <ModField label="Bezier (x1, y1, x2, y2)">
                     <Input
                       type="text"
-                      className="design-input--sm design-input--mono"
+                      className="design-input-sm design-input-mono"
                       value={bezierString(shared.bezier)}
                       placeholder="0.42, 0, 0.58, 1"
                       onChange={(e) =>
@@ -393,14 +393,14 @@ export function LayerParamModulationButton({
 
             {driver === 'timeline' && !timelineSpin && (
               <>
-                <div className="layer-mod__grid">
+                <div className="layer-mod-grid">
                   <ModField label="Duration (s)">
                     <Input
                       type="number"
                       min={0.1}
                       max={60}
                       step={0.1}
-                      className="design-input--sm"
+                      className="design-input-sm"
                       value={resolved.timeline!.duration}
                       onChange={(e) =>
                         emitMod({
@@ -419,7 +419,7 @@ export function LayerParamModulationButton({
                       min={0}
                       max={60}
                       step={0.1}
-                      className="design-input--sm"
+                      className="design-input-sm"
                       value={resolved.timeline!.delay}
                       onChange={(e) =>
                         emitMod({
@@ -433,8 +433,8 @@ export function LayerParamModulationButton({
                   </ModField>
                 </div>
 
-                <div className="layer-mod__row">
-                  <Label className="layer-checkbox-row__label">
+                <div className="layer-mod-row">
+                  <Label className="layer-checkbox-row-label">
                     <Checkbox
                       checked={resolved.timeline!.loop}
                       onCheckedChange={(checked) =>
@@ -443,7 +443,7 @@ export function LayerParamModulationButton({
                     />
                     Loop
                   </Label>
-                  <Label className="layer-checkbox-row__label">
+                  <Label className="layer-checkbox-row-label">
                     <Checkbox
                       checked={resolved.timeline!.alternate}
                       onCheckedChange={(checked) =>

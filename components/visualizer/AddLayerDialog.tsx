@@ -228,29 +228,29 @@ export function AddLayerDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="add-layer-dialog">
-        <DialogHeader className="add-layer-dialog__header">
+        <DialogHeader className="add-layer-dialog-header">
           <DialogTitle>Add layer</DialogTitle>
           <DialogDescription>Choose a layer type to add to your project.</DialogDescription>
-          <div className="add-layer-dialog__search">
+          <div className="add-layer-dialog-search">
             <Search
-              className="add-layer-dialog__search-icon"
+              className="add-layer-dialog-search-icon"
               aria-hidden
             />
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search layer types…"
-              className="add-layer-dialog__search-input"
+              className="add-layer-dialog-search-input"
               aria-label="Search layer types"
               autoFocus
             />
           </div>
         </DialogHeader>
 
-        <div className="add-layer-dialog__body">
+        <div className="add-layer-dialog-body">
           <nav
             aria-label="Layer categories"
-            className="add-layer-dialog__nav"
+            className="add-layer-dialog-nav"
           >
             {CATEGORIES.map((item) => {
               const Icon = item.icon
@@ -261,15 +261,15 @@ export function AddLayerDialog({
                   key={item.id}
                   type="button"
                   className={cn(
-                    'add-layer-dialog__nav-btn',
-                    active && 'add-layer-dialog__nav-btn--active',
+                    'add-layer-dialog-nav-btn',
+                    active && 'add-layer-dialog-nav-btn-active',
                   )}
                   aria-pressed={active}
                   onClick={() => setCategory(item.id)}
                 >
-                  <Icon className="add-layer-dialog__nav-icon" aria-hidden />
-                  <span className="add-layer-dialog__nav-label">{item.label}</span>
-                  <span className="add-layer-dialog__nav-count">
+                  <Icon className="add-layer-dialog-nav-icon" aria-hidden />
+                  <span className="add-layer-dialog-nav-label">{item.label}</span>
+                  <span className="add-layer-dialog-nav-count">
                     {count}
                   </span>
                 </button>
@@ -277,13 +277,13 @@ export function AddLayerDialog({
             })}
           </nav>
 
-          <div className="add-layer-dialog__grid-wrap">
+          <div className="add-layer-dialog-grid-wrap">
             {filtered.length === 0 ? (
-              <p className="add-layer-dialog__empty">
+              <p className="add-layer-dialog-empty">
                 {`No layer types match "${search.trim()}".`}
               </p>
             ) : (
-              <div className="add-layer-dialog__grid">
+              <div className="add-layer-dialog-grid">
                 {filtered.map((option) => {
                   const Icon = option.icon
                   return (
@@ -295,9 +295,9 @@ export function AddLayerDialog({
                       className="layer-type-card"
                       onClick={option.onSelect}
                     >
-                      <Icon className="layer-type-card__icon" aria-hidden />
-                      <span className="layer-type-card__name">{option.label}</span>
-                      <span className="layer-type-card__desc">
+                      <Icon className="layer-type-card-icon" aria-hidden />
+                      <span className="layer-type-card-name">{option.label}</span>
+                      <span className="layer-type-card-desc">
                         {option.description}
                       </span>
                     </Button>

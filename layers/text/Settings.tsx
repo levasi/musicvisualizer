@@ -87,7 +87,7 @@ export function TextLayerSettings({
     <div>
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
-                      <span className="layer-field__row">
+                      <span className="layer-field-row">
                         <span>Text</span>
                         <button
                           type="button"
@@ -117,7 +117,7 @@ export function TextLayerSettings({
 
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
-                      <span className="layer-field__row">
+                      <span className="layer-field-row">
                         <span>Color</span>
                         <button
                           type="button"
@@ -137,13 +137,13 @@ export function TextLayerSettings({
                       <div className="layer-inline-row">
                         <input
                           type="color"
-                          className="layer-color-field__swatch"
+                          className="layer-color-field-swatch"
                           value={toColorInputValue(layer.color, '#ffffff')}
                           onChange={(e) => onPatch({ color: e.target.value })}
                         />
                         <Input
                           type="text"
-                          className="layer-color-field__hex"
+                          className="layer-color-field-hex"
                           value={layer.color}
                           onChange={(e) => onPatch({ color: e.target.value })}
                         />
@@ -155,7 +155,7 @@ export function TextLayerSettings({
 
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
-                      <span className="layer-field__row">
+                      <span className="layer-field-row">
                         <span>Align</span>
                         <button
                           type="button"
@@ -202,7 +202,7 @@ export function TextLayerSettings({
                     />
 
                     <div className="layer-field studio-section-label">
-                      <span className="layer-field__row">
+                      <span className="layer-field-row">
                         <span>Weight</span>
                         <button
                           type="button"
@@ -236,7 +236,7 @@ export function TextLayerSettings({
                       </Select>
                     </div>
 
-                    <Label className="layer-check-row layer-check-row--lg">
+                    <Label className="layer-check-row layer-check-row-lg">
                       <Checkbox
                         checked={layer.fontStyle === 'italic'}
                         onCheckedChange={(checked) =>
@@ -273,7 +273,7 @@ export function TextLayerSettings({
                       onChange={(lineHeight) => onPatch({ lineHeight })}
                     />
                     <div className="layer-field studio-section-label">
-                      <span className="layer-field__row">
+                      <span className="layer-field-row">
                         <span>Transform</span>
                         <button
                           type="button"
@@ -339,8 +339,8 @@ export function TextLayerSettings({
                   <LayerOptionsSeparator studio={studio} />
 
                   <div className={cn(layerOptionsSectionClassName)}>
-                    <div className="layer-field__row">
-                      <Label className="layer-check-row layer-check-row--lg">
+                    <div className="layer-field-row">
+                      <Label className="layer-check-row layer-check-row-lg">
                         <Checkbox
                           checked={layer.shadowEnabled}
                           onCheckedChange={(checked) => onPatch({ shadowEnabled: checked === true })}

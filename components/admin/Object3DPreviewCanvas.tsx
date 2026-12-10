@@ -131,9 +131,9 @@ export function Object3DPreviewCanvas({
   }, [])
 
   return (
-    <div ref={hostRef} className={cn('studio-3d__preview-canvas', className)}>
+    <div ref={hostRef} className={cn('studio-3d-preview-canvas', className)}>
       {codeError ? (
-        <div className="studio-3d__preview-error">{codeError}</div>
+        <div className="studio-3d-preview-error">{codeError}</div>
       ) : null}
     </div>
   )

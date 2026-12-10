@@ -15,7 +15,7 @@ const DRAFT_PRESET_ID = '__draft__'
 
 const layerFieldResetBtnClass = cn(
   appBtn('layer-field-reset'),
-  'shrink-0 w-6 h-6 flex items-center justify-center rounded text-sm leading-none text-primary hover:text-primary hover:bg-primary/15 transition-colors disabled:opacity-25 disabled:pointer-events-none disabled:text-muted-foreground disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
+  'shader-studio-reset-btn',
 )
 
 function syncUniformValues(
@@ -111,12 +111,12 @@ export function ShaderStudioLayerProperties({
   }, [])
 
   return (
-    <div className={cn('shader-studio__layer-props', className)}>
+    <div className={cn('shader-studio-layer-props', className)}>
       <Label className="studio-section-label">Layer properties</Label>
-      <p className="shader-studio__layer-hint">
+      <p className="shader-studio-layer-hint">
         Exact controls users get when this shader is added as a layer.
       </p>
-      <div className="shader-studio__layer-props-scroll">
+      <div className="shader-studio-layer-props-scroll">
         <ShaderLayerSettings
           layer={layer}
           presets={[draftPreset]}

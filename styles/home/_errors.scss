@@ -1,6 +1,7 @@
 @use '../mixins' as *;
 
 // —— Error pages ——
+
 .error-page {
   display: flex;
   flex-direction: column;
@@ -13,14 +14,14 @@
   text-align: center;
 }
 
-.error-page__title {
+.error-page-title {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 700;
   color: var(--foreground);
 }
 
-.error-page__message {
+.error-page-message {
   margin: 0;
   max-width: 28rem;
   font-size: var(--text-sm);
@@ -28,6 +29,7 @@
 }
 
 // —— Login page ——
+
 .login-page {
   display: flex;
   align-items: center;
@@ -37,38 +39,39 @@
   background: var(--background);
 }
 
-.login-page__loading {
+.login-page-loading {
   font-size: var(--text-sm);
   color: var(--muted-foreground);
 }
 
 // —— Embed demo ——
+
 .embed-demo {
   min-height: 100vh;
   padding: 2rem;
   background: var(--background);
 }
 
-.embed-demo__title {
+.embed-demo-title {
   margin-bottom: 1rem;
   font-size: 1.5rem;
   font-weight: 700;
 }
 
-.embed-demo__subtitle {
+.embed-demo-subtitle {
   margin-bottom: 1.5rem;
   font-size: var(--text-sm);
   color: var(--muted-foreground);
 }
 
-.embed-demo__controls {
+.embed-demo-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
 
-.embed-demo__iframe {
+.embed-demo-iframe {
   width: 100%;
   height: 480px;
   border: 1px solid var(--border);
@@ -76,12 +79,13 @@
 }
 
 // —— Embed visualizer ——
+
 .embed-visualizer {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
+}
 
-  &--transparent {
-    background: transparent;
-  }
+.embed-visualizer-transparent {
+  background: transparent;
 }

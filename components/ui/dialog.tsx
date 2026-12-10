@@ -65,7 +65,7 @@ function DialogContent({
             <Button
               variant="ghost"
               appButton="dialog-close"
-              className="ui-dialog__close"
+              className="ui-dialog-close"
               size="icon-sm"
             >
               <XIcon />
@@ -82,7 +82,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn('ui-dialog__header', className)}
+      className={cn('ui-dialog-header', className)}
       {...props}
     />
   )
@@ -99,7 +99,7 @@ function DialogFooter({
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('ui-dialog__footer', className)}
+      className={cn('ui-dialog-footer', className)}
       {...props}
     >
       {children}
@@ -121,7 +121,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('ui-dialog__title', className)}
+      className={cn('ui-dialog-title', className)}
       {...props}
     />
   )
@@ -134,7 +134,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('ui-dialog__description', className)}
+      className={cn('ui-dialog-description', className)}
       {...props}
     />
   )

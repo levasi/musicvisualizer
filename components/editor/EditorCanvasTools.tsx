@@ -71,7 +71,7 @@ export function EditorCanvasTools({
 
   return (
     <div
-      className={cn('editor-canvas-rail editor-canvas-rail--left', className)}
+      className={cn('editor-canvas-rail editor-canvas-rail-left', className)}
       role="toolbar"
       aria-label="Canvas tools"
     >
@@ -101,7 +101,7 @@ export function EditorCanvasTools({
               onClick={() => onChange(option.value)}
             >
               <AspectFrameIcon frameW={option.frameW} frameH={option.frameH} />
-              {hasLayout ? <span className="ui-btn__rail-dot" aria-hidden /> : null}
+              {hasLayout ? <span className="ui-btn-rail-dot" aria-hidden /> : null}
             </Button>
           </EditorStackedTooltip>
         )
@@ -109,7 +109,7 @@ export function EditorCanvasTools({
 
       {fullscreenSupported && onToggleFullscreen ? (
         <>
-          <div className="editor-canvas-rail__divider" aria-hidden />
+          <div className="editor-canvas-rail-divider" aria-hidden />
           <EditorStackedTooltip
             side="left"
             label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
@@ -124,7 +124,7 @@ export function EditorCanvasTools({
               variant="rail"
               size="rail"
               appButton={fullscreen ? 'preview-fullscreen-exit' : 'preview-fullscreen-enter'}
-              className="app-btn--editor-canvas-fullscreen"
+              className="app-btn-editor-canvas-fullscreen"
               aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
               aria-pressed={fullscreen}
               onClick={onToggleFullscreen}
@@ -134,7 +134,7 @@ export function EditorCanvasTools({
           </EditorStackedTooltip>
         </>
       ) : (
-        <div className="editor-canvas-rail__divider" aria-hidden />
+        <div className="editor-canvas-rail-divider" aria-hidden />
       )}
 
       <EditorStackedTooltip
@@ -179,7 +179,7 @@ export function EditorCanvasRightTools({
 }: EditorCanvasRightToolsProps) {
   return (
     <div
-      className={cn('editor-canvas-rail editor-canvas-rail--right', className)}
+      className={cn('editor-canvas-rail editor-canvas-rail-right', className)}
       role="toolbar"
       aria-label="Canvas helpers"
     >

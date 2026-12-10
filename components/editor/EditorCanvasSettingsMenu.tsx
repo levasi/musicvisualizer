@@ -34,7 +34,7 @@ export function EditorCanvasSettingsMenu({
           title="Canvas settings"
           aria-expanded={open}
           aria-pressed={open}
-          className={cn('editor-sidebar__settings', className)}
+          className={cn('editor-sidebar-settings', className)}
         >
           <Settings aria-hidden />
         </Button>
@@ -43,7 +43,7 @@ export function EditorCanvasSettingsMenu({
         side="bottom"
         align="end"
         sideOffset={8}
-        className="editor-sidebar__settings-menu"
+        className="editor-sidebar-settings-menu"
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         {children}

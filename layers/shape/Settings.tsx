@@ -59,7 +59,7 @@ function ShapeRangeField({
 }) {
   return (
     <div className="layer-field studio-section-label">
-      <span className="layer-field__row">
+      <span className="layer-field-row">
         <span>{label}</span>
         <button
           type="button"
@@ -122,7 +122,7 @@ export function ShapeLayerSettings({
           value={layer.shape}
           onValueChange={(value) => onPatch({ shape: value as ShapeKind })}
         >
-          <SelectTrigger className="design-input--sm">
+          <SelectTrigger className="design-input-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -137,7 +137,7 @@ export function ShapeLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {showFill && (
           <LayerColorField
             label="Fill"

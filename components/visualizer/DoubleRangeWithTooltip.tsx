@@ -2,7 +2,6 @@
 
 import { useCallback } from 'react'
 import { Slider, type SliderVariant } from '@/components/ui/slider'
-import { cn } from '@/lib/utils'
 
 interface DoubleRangeWithTooltipProps {
   values: [number, number]
@@ -59,18 +58,18 @@ export function DoubleRangeWithTooltip({
 
   return (
     <div className="double-range">
-      <div className="double-range__labels">
-        <span className="double-range__end">
-          <span className="double-range__caption">{startLabel}</span>
-          <span className="double-range__value">{formatValue(low)}</span>
+      <div className="double-range-labels">
+        <span className="double-range-end">
+          <span className="double-range-caption">{startLabel}</span>
+          <span className="double-range-value">{formatValue(low)}</span>
         </span>
-        <span className="double-range__end double-range__end--right">
-          <span className="double-range__caption">{endLabel}</span>
-          <span className="double-range__value">{formatValue(high)}</span>
+        <span className="double-range-end double-range-end-right">
+          <span className="double-range-caption">{endLabel}</span>
+          <span className="double-range-value">{formatValue(high)}</span>
         </span>
       </div>
       <Slider
-        className={cn('w-full', inputClass)}
+        className={inputClass}
         variant={variant}
         min={minValue}
         max={maxValue}

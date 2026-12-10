@@ -175,12 +175,12 @@ export function ShaderStudioAudioChrome({ audio, className }: ShaderStudioAudioC
       data-editor-chrome
       className={cn('editor-playback', className)}
     >
-      <audio ref={audioElRef} playsInline preload="auto" className="hidden" />
+      <audio ref={audioElRef} playsInline preload="auto" hidden />
       <input
         ref={fileInputRef}
         type="file"
         accept="audio/*"
-        className="hidden"
+        hidden
         onChange={onFileSelected}
       />
 
@@ -208,7 +208,7 @@ export function ShaderStudioAudioChrome({ audio, className }: ShaderStudioAudioC
         onUploadAudio={onUploadAudio}
       />
 
-      <div className="editor-playback__spectrum">
+      <div className="editor-playback-spectrum">
         <AudioFrequencyGraph
           theme="dark"
           getFrame={getFrequencyFrame}

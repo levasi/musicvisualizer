@@ -126,7 +126,7 @@ export function Object3DLayerSettings({
     const num = typeof value === 'number' ? value : Number(def.defaultValue) || 0
     return (
       <div key={def.name} className="layer-field">
-        <div className="layer-field__row studio-section-label">
+        <div className="layer-field-row studio-section-label">
           <span>{def.label}</span>
           <button
             type="button"
@@ -201,7 +201,7 @@ export function Object3DLayerSettings({
       {optionDefs.length > 0 ? (
         <>
           <LayerOptionsSeparator />
-          <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+          <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
             {optionDefs.map(renderOption)}
           </div>
         </>
@@ -209,7 +209,7 @@ export function Object3DLayerSettings({
 
       <LayerOptionsSeparator />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <LayerParamWithAnimation
           label="Scale"
           layerType="object3d"

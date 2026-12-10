@@ -29,7 +29,7 @@ export function TextStyleColorField({
 }) {
   return (
     <div className="layer-field studio-section-label">
-      <span className="layer-field__row">
+      <span className="layer-field-row">
         <span>{label}</span>
         <button
           type="button"
@@ -44,16 +44,16 @@ export function TextStyleColorField({
           ↺
         </button>
       </span>
-      <div className="layer-color-field__swatches">
+      <div className="layer-color-field-swatches">
         <input
           type="color"
-          className="layer-color-field__swatch"
+          className="layer-color-field-swatch"
           value={toColorInputValue(value, defaultValue)}
           onChange={(e) => onChange(e.target.value)}
         />
         <Input
           type="text"
-          className="layer-color-field__hex"
+          className="layer-color-field-hex"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -86,7 +86,7 @@ export function TextStyleRangeField({
 }) {
   return (
     <div className="layer-field studio-section-label">
-      <span className="layer-field__row">
+      <span className="layer-field-row">
         <span>{label}</span>
         <button
           type="button"
@@ -124,7 +124,7 @@ export function TextStyleFontFamilyField({
 
   return (
     <div className="layer-field studio-section-label">
-      <span className="layer-field__row">
+      <span className="layer-field-row">
         <span>{label}</span>
         <button
           type="button"
@@ -164,7 +164,7 @@ export function TextStyleFontFamilyField({
       {selectValue === 'custom' && (
         <Input
           type="text"
-          className="layer-color-field__hex"
+          className="layer-color-field-hex"
           placeholder='e.g. "Bebas Neue", sans-serif'
           value={value}
           onChange={(e) => onChange(e.target.value)}

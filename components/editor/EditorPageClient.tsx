@@ -440,9 +440,9 @@ export function EditorPageClient({
         }}
       />
 
-      <div className="studio-editor__body">
+      <div className="studio-editor-body">
         {!studioReady ? <EditorProjectLoader /> : null}
-        <main className="studio-editor__main">
+        <main className="studio-editor-main">
           <EditorSidebar
             tab={sidebarTab}
             onTabChange={setSidebarTab}
@@ -466,28 +466,26 @@ export function EditorPageClient({
             <LayersPanel
               settings={settings}
               variant="studio"
-              className="min-h-0"
               baselineLayers={baselineSettings?.layers}
               onUpdateSettings={onSettingsPatch}
               onLayerImage={onLayerImage}
             />
           </EditorSidebar>
 
-          <section className="studio-editor__workspace">
+          <section className="studio-editor-workspace">
             <div
               data-tour="canvas"
               className="studio-canvas-frame"
               style={previewAspectStyle}
             >
-              <div className="studio-canvas-frame__row">
-                <div className="studio-canvas-frame__stage">
+              <div className="studio-canvas-frame-row">
+                <div className="studio-canvas-frame-stage">
                   <MusicVisualizer
                     ref={visualizerRef}
                     audioUrl={null}
                     preset={preset}
                     settings={settings}
                     showControls={false}
-                    className="h-full min-h-0"
                     showThirdsGrid={thirdsGridVisible}
                     layerSnapEnabled={layerSnapEnabled}
                     onReady={() => setVisualizerReady(true)}
@@ -523,7 +521,7 @@ export function EditorPageClient({
           </section>
 
           <aside
-            className="studio-editor__settings-rail"
+            className="studio-editor-settings-rail"
             aria-label="Canvas settings"
           >
             <EditorCanvasToolsCluster {...canvasToolsProps} />

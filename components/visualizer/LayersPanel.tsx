@@ -125,7 +125,7 @@ import {
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
-const layerFieldResetBtnClass = cn(appBtn('layer-field-reset'), 'layer-field__reset')
+const layerFieldResetBtnClass = cn(appBtn('layer-field-reset'), 'layer-field-reset')
 
 const BEFORE_FIRST_LAYER_INDEX = -1
 const LAYER_REORDER_MIME = 'application/x-mv-layer-id'
@@ -269,7 +269,7 @@ function LayerNameInput({
   const input = (
     <Input
       type="text"
-      className={cn(layerNameInputClassName, showFullNameTooltip && !isFocused && 'truncate')}
+      className={cn(layerNameInputClassName, showFullNameTooltip && !isFocused && 'layer-name-input-truncated')}
       style={{
         width: `${visibleChars}ch`,
         maxWidth: `${visibleMaxCh}ch`,
@@ -303,7 +303,7 @@ function LayerNameInput({
     <Tooltip>
       <TooltipTrigger asChild>
         <span
-          className="layer-name-input__label"
+          className="layer-name-input-label"
           style={{ maxWidth: `${LAYER_NAME_DISPLAY_MAX_LENGTH}ch` }}
         >
           {input}
@@ -1295,26 +1295,26 @@ function LayersPanelInner({
     })
   }, [layerIdSignature, layers.length])
 
-  const sectionHeaderClass = 'layer-accordion__header'
+  const sectionHeaderClass = 'layer-accordion-header'
 
   return (
     <Card
       data-tour={isStudio ? 'layers-panel' : undefined}
       className={cn(
         'studio-panel',
-        isStudio ? 'studio-panel--studio' : 'studio-panel--card',
+        isStudio ? 'studio-panel-studio' : 'studio-panel-card',
         className,
       )}
     >
-      <CardHeader className="studio-panel__header">
-        <CardTitle className="studio-panel__title">Layers</CardTitle>
-        <div className="studio-panel__add-fab-wrap">
+      <CardHeader className="studio-panel-header">
+        <CardTitle className="studio-panel-title">Layers</CardTitle>
+        <div className="studio-panel-add-fab-wrap">
           <Button
             type="button"
             variant="outline"
             size="icon-xs"
             appButton="layers-add"
-            className="studio-panel__add-fab"
+            className="studio-panel-add-fab"
             title="Add layer"
             onClick={(e) => toggleAddMenu(BEFORE_FIRST_LAYER_INDEX, e)}
           >
@@ -1365,7 +1365,7 @@ function LayersPanelInner({
         ref={imageInputRef}
         type="file"
         accept="image/*"
-        className="hidden"
+        hidden
         aria-label="Upload layer image"
         onChange={onImageSelect}
       />
@@ -1373,12 +1373,12 @@ function LayersPanelInner({
         ref={videoInputRef}
         type="file"
         accept="video/*"
-        className="hidden"
+        hidden
         aria-label="Upload layer video"
         onChange={onVideoSelect}
       />
 
-      <div ref={scrollContainerRef} className="layers-panel__list studio-sidebar-scroll">
+      <div ref={scrollContainerRef} className="layers-panel-list studio-sidebar-scroll">
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const video = layer.type === 'video' ? asVideo(layer) : null
@@ -1408,12 +1408,12 @@ function LayersPanelInner({
               data-layer-id={layer.id}
               className={cn(
                 'layer-accordion',
-                selectedIdSet.has(layer.id) && 'layer-accordion--active',
-                selectedId === layer.id && 'layer-accordion--primary',
-                reorderDragId === layer.id && 'layer-accordion--dragging',
+                selectedIdSet.has(layer.id) && 'layer-accordion-active',
+                selectedId === layer.id && 'layer-accordion-primary',
+                reorderDragId === layer.id && 'layer-accordion-dragging',
                 reorderDropIndex === index &&
                 reorderDragId !== layer.id &&
-                'layer-accordion--drop-target',
+                'layer-accordion-drop-target',
               )}
               onDragOver={(e) => handleReorderDragOver(e, index)}
               onDrop={(e) => handleReorderDrop(e, index)}
@@ -1428,7 +1428,7 @@ function LayersPanelInner({
                 tabIndex={0}
                 className={cn(
                   sectionHeaderClass,
-                  selectedIdSet.has(layer.id) && 'layer-accordion__header--selected',
+                  selectedIdSet.has(layer.id) && 'layer-accordion-header-selected',
                 )}
                 onClick={(e) => {
                   if (e.shiftKey) {
@@ -1445,7 +1445,7 @@ function LayersPanelInner({
                   }
                 }}
               >
-                <span className="layer-accordion__meta">
+                <span className="layer-accordion-meta">
                   <button
                     type="button"
                     draggable
@@ -1467,7 +1467,7 @@ function LayersPanelInner({
                     {layer.visible ? (
                       <span className="layer-icon-label">👁</span>
                     ) : (
-                      <span className="layer-icon-label layer-icon-label--muted">👁‍🗨</span>
+                      <span className="layer-icon-label layer-icon-label-muted">👁‍🗨</span>
                     )}
                   </button>
                   <button
@@ -1475,7 +1475,7 @@ function LayersPanelInner({
                     className={cn(
                       appBtn('layer-toggle-lock'),
                       'layer-icon-btn',
-                      layer.locked && 'layer-icon-btn--primary-active',
+                      layer.locked && 'layer-icon-btn-primary-active',
                     )}
                     title={
                       layer.locked
@@ -1493,60 +1493,60 @@ function LayersPanelInner({
                     )}
                   </button>
                   {layer.type === 'image' && img?.imageUrl ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <img src={img.imageUrl} alt="" />
                     </span>
                   ) : layer.type === 'video' && video?.videoUrl ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <video
                         src={video.videoUrl}
                         muted
                         playsInline
                         preload="metadata"
                       />
-                      <span className="layer-accordion__thumb-overlay">
+                      <span className="layer-accordion-thumb-overlay">
                         <Film aria-hidden />
                       </span>
                     </span>
                   ) : layer.type === 'video' ? (
-                    <span className="layer-accordion__thumb">
-                      <Film className="opacity-70" aria-hidden />
+                    <span className="layer-accordion-thumb">
+                      <Film className="layer-accordion-thumb-dim" aria-hidden />
                     </span>
                   ) : layer.type === 'text' ? (
-                    <span className="layer-accordion__thumb">Aa</span>
+                    <span className="layer-accordion-thumb">Aa</span>
                   ) : layer.type === 'timer' ? (
-                    <span className="layer-accordion__thumb" style={{ fontFamily: 'ui-monospace, monospace' }}>
+                    <span className="layer-accordion-thumb" style={{ fontFamily: 'ui-monospace, monospace' }}>
                       0:00
                     </span>
                   ) : layer.type === 'specific' ? (
-                    <span className="layer-accordion__thumb">◎</span>
+                    <span className="layer-accordion-thumb">◎</span>
                   ) : layer.type === 'circularBars' ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <CircleDot aria-hidden />
                     </span>
                   ) : layer.type === 'waveform' ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <AudioWaveform aria-hidden />
                     </span>
                   ) : layer.type === 'stereoTrace' ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <Activity aria-hidden />
                     </span>
                   ) : layer.type === 'snow' ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <Snowflake aria-hidden />
                     </span>
                   ) : layer.type === 'stars' ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <Sparkles aria-hidden />
                     </span>
                   ) : layer.type === 'cassette' ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <CassetteTape aria-hidden />
                     </span>
                   ) : layer.type === 'color' ? (
                     <span
-                      className="layer-accordion__thumb"
+                      className="layer-accordion-thumb"
                       style={{
                         background:
                           color?.fillType === 'solid'
@@ -1556,29 +1556,29 @@ function LayersPanelInner({
                     />
                   ) : layer.type === 'shape' ? (
                     <span
-                      className="layer-accordion__thumb"
+                      className="layer-accordion-thumb"
                       style={{ background: shape?.fillColor ?? '#8dba13' }}
                     >
-                      <Shapes className="opacity-90" aria-hidden />
+                      <Shapes aria-hidden />
                     </span>
                   ) : layer.type === 'text3d' || layer.type === 'object3d' ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <Box aria-hidden />
                     </span>
                   ) : layer.type === 'shader' ? (
-                    <span className="layer-accordion__thumb">
+                    <span className="layer-accordion-thumb">
                       <FlaskConical aria-hidden />
                     </span>
                   ) : (
-                    <span className="layer-accordion__thumb layer-accordion__thumb--dashed">?</span>
+                    <span className="layer-accordion-thumb layer-accordion-thumb-dashed">?</span>
                   )}
-                  <span className="layer-accordion__name">
+                  <span className="layer-accordion-name">
                     <LayerNameInput
                       layerId={layer.id}
                       value={layer.name}
                       onCommit={(name) => patchLayer(layer.id, { name })}
                     />
-                    <span className="layer-accordion__type">
+                    <span className="layer-accordion-type">
                       {layerHasContent(layer)
                         ? layerLabel(layer)
                         : layer.type === 'text'
@@ -1611,7 +1611,7 @@ function LayersPanelInner({
                     </span>
                   </span>
                 </span>
-                <span className="layer-accordion__actions">
+                <span className="layer-accordion-actions">
                   <button
                     type="button"
                     className={cn(appBtn('layer-clear-settings'), layerFieldResetBtnClass)}
@@ -1650,7 +1650,7 @@ function LayersPanelInner({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <span className="layer-accordion__toggle">{expanded ? '−' : '+'}</span>
+                  <span className="layer-accordion-toggle">{expanded ? '−' : '+'}</span>
                 </span>
               </div>
 
@@ -1698,7 +1698,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'text' && text && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1721,7 +1721,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'timer' && timer && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1744,7 +1744,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'specific' && specific && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1759,7 +1759,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'circularBars' && circularBars && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1782,7 +1782,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'waveform' && waveform && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1805,7 +1805,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'stereoTrace' && stereoTrace && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1828,7 +1828,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'snow' && snow && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1851,7 +1851,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'stars' && stars && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1874,7 +1874,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'cassette' && cassette && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1897,7 +1897,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'color' && color && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1920,7 +1920,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'shape' && shape && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1943,7 +1943,7 @@ function LayersPanelInner({
               {expanded && object3d && (layer.type === 'object3d' || layer.type === 'text3d') && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -1979,7 +1979,7 @@ function LayersPanelInner({
               {expanded && layer.type === 'shader' && shader && (
                 <div
                   className={cn(
-                    'layer-accordion__body',
+                    'layer-accordion-body',
                     studioLayerOptionsSurfaceClassName,
                   )}
                 >
@@ -2000,13 +2000,13 @@ function LayersPanelInner({
                 </div>
               )}
 
-              <div className="studio-panel__add-fab-wrap">
+              <div className="studio-panel-add-fab-wrap">
                 <Button
                   type="button"
                   variant="outline"
                   size="icon-xs"
                   appButton="layer-insert-below"
-                  className="studio-panel__add-fab"
+                  className="studio-panel-add-fab"
                   title="Add layer below"
                   onClick={(e) => toggleAddMenu(index, e)}
                 >

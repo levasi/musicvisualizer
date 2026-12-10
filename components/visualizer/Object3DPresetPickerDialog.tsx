@@ -34,11 +34,11 @@ export function Object3DPresetPickerDialog({
           </DialogDescription>
         </DialogHeader>
         {templates.length === 0 ? (
-          <p className="preset-picker-dialog__empty">
+          <p className="preset-picker-dialog-empty">
             No 3D templates yet. An admin can create one from the account menu&apos;s 3D Studio page.
           </p>
         ) : (
-          <div className="preset-picker-dialog__grid">
+          <div className="preset-picker-dialog-grid">
             {templates.map((template) => (
               <Button
                 key={template.id}
@@ -47,9 +47,9 @@ export function Object3DPresetPickerDialog({
                 className="layer-type-card"
                 onClick={() => onSelect(template)}
               >
-                <Box className="layer-type-card__icon" aria-hidden />
-                <span className="layer-type-card__name">{template.name}</span>
-                <span className="layer-type-card__desc">
+                <Box className="layer-type-card-icon" aria-hidden />
+                <span className="layer-type-card-name">{template.name}</span>
+                <span className="layer-type-card-desc">
                   {template.data.source}
                   {template.data.optionDefs.length > 0
                     ? ` · ${template.data.optionDefs.length} option${template.data.optionDefs.length === 1 ? '' : 's'}`

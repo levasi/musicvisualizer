@@ -140,12 +140,12 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
     return (
       <div
         ref={viewportRef}
-        className={`preview-viewport preview-viewport--size-container visualizer-canvas-container ${isPanning ? 'preview-viewport--panning' : ''} ${className ?? ''}`}
+        className={`preview-viewport preview-viewport-size-container visualizer-canvas-container ${isPanning ? 'preview-viewport-panning' : ''} ${className ?? ''}`}
       >
-        <div ref={canvasBoxRef} className="relative shrink-0" style={viewTransformStyle}>
+        <div ref={canvasBoxRef} className="visualizer-canvas-box" style={viewTransformStyle}>
           <div
             ref={boxRef}
-            className="preview-canvas-box preview-canvas-box--formatted"
+            className="preview-canvas-box preview-canvas-box-formatted"
             style={{
               ...boxStyle,
               backgroundColor: settings.backgroundColor,
@@ -156,7 +156,7 @@ export const VisualizerCanvas = forwardRef<VisualizerCanvasHandle, VisualizerCan
               backgroundPosition: 'center',
             }}
           >
-            <canvas ref={canvasRef} className="block w-full h-full" aria-label="Music visualizer canvas" />
+            <canvas ref={canvasRef} aria-label="Music visualizer canvas" />
           </div>
           {showThirdsGrid ? <CanvasThirdsGrid /> : null}
         </div>

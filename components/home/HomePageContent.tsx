@@ -14,7 +14,7 @@ export function HomePageContent() {
   return (
     <div className="home-page">
       <HomeHeader />
-      <main className="home-page__main">
+      <main className="home-page-main">
         <HomeHero />
         <TemplatesGallery />
       </main>

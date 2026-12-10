@@ -8,10 +8,10 @@ interface CanvasThirdsGridProps {
 export function CanvasThirdsGrid({ className }: CanvasThirdsGridProps) {
   return (
     <div className={cn('thirds-grid', className)} aria-hidden>
-      <div className="thirds-grid__line thirds-grid__line--v thirds-grid__line--v1" />
-      <div className="thirds-grid__line thirds-grid__line--v thirds-grid__line--v2" />
-      <div className="thirds-grid__line thirds-grid__line--h thirds-grid__line--h1" />
-      <div className="thirds-grid__line thirds-grid__line--h thirds-grid__line--h2" />
+      <div className="thirds-grid-line thirds-grid-line-v thirds-grid-line-v1" />
+      <div className="thirds-grid-line thirds-grid-line-v thirds-grid-line-v2" />
+      <div className="thirds-grid-line thirds-grid-line-h thirds-grid-line-h1" />
+      <div className="thirds-grid-line thirds-grid-line-h thirds-grid-line-h2" />
     </div>
   )
 }

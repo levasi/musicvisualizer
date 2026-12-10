@@ -1,6 +1,7 @@
 @use '../mixins' as *;
 
 // —— Design system dialog ——
+
 .design-dialog {
   display: flex;
   @include dialog-frame(64rem);
@@ -11,14 +12,14 @@
   padding: 0;
 }
 
-.design-dialog__header {
+.design-dialog-header {
   flex-shrink: 0;
   padding: 1rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
-.design-dialog__body {
+.design-dialog-body {
   display: grid;
   flex: 1;
   min-height: 0;
@@ -28,7 +29,7 @@
   }
 }
 
-.design-dialog__sidebar {
+.design-dialog-sidebar {
   min-height: 0;
   overflow-y: auto;
   padding: 1rem;
@@ -41,13 +42,13 @@
   }
 }
 
-.design-dialog__main {
+.design-dialog-main {
   min-height: 0;
   overflow-y: auto;
   padding: 1rem;
 }
 
-.design-dialog__footer {
+.design-dialog-footer {
   display: flex;
   flex-direction: column-reverse;
   flex-shrink: 0;
@@ -62,7 +63,7 @@
   }
 }
 
-.design-dialog__footer-actions {
+.design-dialog-footer-actions {
   display: flex;
   flex-direction: column-reverse;
   gap: 0.5rem;
@@ -73,25 +74,26 @@
 }
 
 // —— Preset list ——
+
 .design-presets {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.design-presets__list {
+.design-presets-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.design-presets__item {
+.design-presets-item {
   display: flex;
   align-items: center;
   gap: 0.25rem;
 }
 
-.design-presets__btn {
+.design-presets-btn {
   width: 100%;
   padding: 0.5rem 0.625rem;
   border: 0;
@@ -105,14 +107,14 @@
   &:hover {
     background: var(--accent);
   }
-
-  &--active {
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
 }
 
-.design-presets__btn-name {
+.design-presets-btn-active {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.design-presets-btn-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -120,7 +122,7 @@
   font-weight: 500;
 }
 
-.design-presets__btn-desc {
+.design-presets-btn-desc {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -129,18 +131,19 @@
   color: var(--muted-foreground);
 }
 
-.design-presets__save-row {
+.design-presets-save-row {
   display: flex;
   gap: 0.5rem;
 }
 
-.design-presets__empty {
+.design-presets-empty {
   padding: 0.5rem 0.625rem;
   font-size: 11px;
   color: var(--muted-foreground);
 }
 
 // —— Token preview ——
+
 .design-preview {
   padding: 1rem;
   border: 1px solid var(--border);
@@ -148,32 +151,32 @@
   background: var(--background);
 }
 
-.design-preview__heading {
+.design-preview-heading {
   font-family: var(--font-heading);
   font-size: var(--text-base);
   font-weight: 500;
   color: var(--foreground);
 }
 
-.design-preview__body {
+.design-preview-body {
   font-size: var(--text-sm);
   color: var(--foreground);
 }
 
-.design-preview__mono {
+.design-preview-mono {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 
-.design-preview__buttons {
+.design-preview-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
 
-.design-preview__card {
+.design-preview-card {
   margin-top: 0.75rem;
   padding: 0.75rem;
   border: 1px solid var(--border);
@@ -181,25 +184,26 @@
   background: var(--card);
 }
 
-.design-preview__card-title {
+.design-preview-card-title {
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--card-foreground);
 }
 
-.design-preview__card-text {
+.design-preview-card-text {
   margin-top: 0.25rem;
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 
 // —— Token sections ——
+
 .design-section {
   margin-top: 1rem;
 }
 
-.design-section__body {
+.design-section-body {
   padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -207,6 +211,7 @@
 }
 
 // —— Token row ——
+
 .design-token-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -219,7 +224,7 @@
   }
 }
 
-.design-token-row__label {
+.design-token-row-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -228,14 +233,14 @@
   color: var(--muted-foreground);
 }
 
-.design-token-row__input-group {
+.design-token-row-input-group {
   display: flex;
   align-items: center;
   gap: 0.375rem;
   min-width: 0;
 }
 
-.design-token-row__swatch {
+.design-token-row-swatch {
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
@@ -246,7 +251,7 @@
   cursor: pointer;
 }
 
-.design-token-row__preview {
+.design-token-row-preview {
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
@@ -255,6 +260,7 @@
 }
 
 // —— Font token row ——
+
 .design-font-row {
   margin-bottom: 0.5rem;
 
@@ -263,7 +269,7 @@
   }
 }
 
-.design-font-row__label {
+.design-font-row-label {
   display: block;
   margin-bottom: 0.25rem;
   font-size: var(--text-xs);
@@ -271,73 +277,77 @@
 }
 
 // —— Dialog title with icon ——
-.design-dialog__title {
+
+.design-dialog-title {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.design-dialog__title-icon {
+.design-dialog-title-icon {
   width: 1rem;
   height: 1rem;
   color: var(--primary);
 }
 
 // —— Preview inline classes ——
-.design-preview__stack {
+
+.design-preview-stack {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.design-preview__text--heading {
+.design-preview-text-heading {
   font-family: var(--font-heading);
   font-size: var(--text-base);
   font-weight: 500;
   color: var(--foreground);
 }
 
-.design-preview__text--body {
+.design-preview-text-body {
   font-size: var(--text-sm);
   color: var(--foreground);
 }
 
-.design-preview__text--mono {
+.design-preview-text-mono {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 
 // —— Form rows ——
+
 .design-form-row {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-
-  &--grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.5rem;
-    align-items: center;
-  }
 }
 
-.design-input--sm {
+.design-form-row-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.design-input-sm {
   height: 2rem;
   font-size: var(--text-xs);
 }
 
-.design-input--mono {
+.design-input-mono {
   font-family: var(--font-mono);
 }
 
 // —— Delete button visibility ——
-.design-presets__delete-btn {
+
+.design-presets-delete-btn {
   flex-shrink: 0;
   opacity: 0;
   transition: opacity 150ms ease;
 
-  .design-presets__item:hover &,
+  .design-presets-item:hover &,
   &:focus-visible {
     opacity: 1;
   }

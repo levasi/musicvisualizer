@@ -81,9 +81,9 @@ export function EditorSidebar({
   return (
     <aside
       data-editor-chrome
-      className={cn('editor-sidebar', !panelOpen && 'editor-sidebar--collapsed')}
+      className={cn('editor-sidebar', !panelOpen && 'editor-sidebar-collapsed')}
     >
-      <nav className="editor-sidebar__rail" aria-label="Editor sections">
+      <nav className="editor-sidebar-rail" aria-label="Editor sections">
         {SIDEBAR_TABS.map((item) => {
           const Icon = item.icon
           const active = tab === item.id
@@ -112,7 +112,7 @@ export function EditorSidebar({
         })}
 
         {canvasTools ? (
-          <EditorCanvasSettingsMenu className="editor-sidebar__settings--mobile-only">
+          <EditorCanvasSettingsMenu className="editor-sidebar-settings-mobile-only">
             {canvasTools}
           </EditorCanvasSettingsMenu>
         ) : null}
@@ -120,22 +120,22 @@ export function EditorSidebar({
 
       <div
         id="editor-sidebar-panel"
-        className="editor-sidebar__panel"
+        className="editor-sidebar-panel"
         aria-hidden={!panelOpen}
       >
-        <div className="editor-sidebar__panel-inner">
+        <div className="editor-sidebar-panel-inner">
           {tab === 'layers' ? (
-            <div className="editor-sidebar__slot">{children}</div>
+            <div className="editor-sidebar-slot">{children}</div>
           ) : null}
           {tab === 'audio' && audioPanel ? (
-            <div className="editor-sidebar__slot">{audioPanel}</div>
+            <div className="editor-sidebar-slot">{audioPanel}</div>
           ) : null}
           {tab !== 'layers' && tab !== 'audio' ? (
-            <div className="editor-sidebar__placeholder studio-sidebar-scroll">
-              <p className="editor-sidebar__placeholder-title">
+            <div className="editor-sidebar-placeholder studio-sidebar-scroll">
+              <p className="editor-sidebar-placeholder-title">
                 {SIDEBAR_TABS.find((t) => t.id === tab)?.label}
               </p>
-              <p className="editor-sidebar__placeholder-body">
+              <p className="editor-sidebar-placeholder-body">
                 More controls for this section are coming soon.
               </p>
             </div>

@@ -60,11 +60,11 @@ export function LayerParamWithAnimation({
 
   return (
     <div className={layerParamGroupClassName}>
-      <span className="layer-field__row studio-section-label">
-        <Label className="studio-section-label layer-param-group__label">
+      <span className="layer-field-row studio-section-label">
+        <Label className="studio-section-label layer-param-group-label">
           {label}
           {animationActive ? (
-            <span className="layer-param-group__dot" aria-label="Animation active" />
+            <span className="layer-param-group-dot" aria-label="Animation active" />
           ) : null}
         </Label>
         <button

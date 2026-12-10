@@ -48,7 +48,7 @@ export function ShaderStudioPreview({
         layerTransform={layerTransform}
         onCompileError={onCompileError}
         getAudioFrame={getAudioFrame}
-        className="h-full w-full"
+        className="shader-studio-preview-canvas"
       />
     </div>
   )

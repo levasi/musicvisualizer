@@ -89,7 +89,7 @@ export function TimerLayerSettings({
                       <span>Idle placeholder</span>
                       <Input
                         type="text"
-                        className="normal-case tracking-normal font-mono"
+                        className="timer-placeholder-input"
                         value={layer.placeholder}
                         placeholder="0:00"
                         onChange={(e) => onPatch({ placeholder: e.target.value })}
@@ -105,13 +105,13 @@ export function TimerLayerSettings({
                       <div className="layer-inline-row">
                         <input
                           type="color"
-                          className="layer-color-field__swatch"
+                          className="layer-color-field-swatch"
                           value={toColorInputValue(layer.color, '#ffffff')}
                           onChange={(e) => onPatch({ color: e.target.value })}
                         />
                         <Input
                           type="text"
-                          className="layer-color-field__hex"
+                          className="layer-color-field-hex"
                           value={layer.color}
                           onChange={(e) => onPatch({ color: e.target.value })}
                         />
@@ -154,7 +154,7 @@ export function TimerLayerSettings({
                     />
 
                     <div className="layer-field studio-section-label">
-                      <span className="layer-field__row">
+                      <span className="layer-field-row">
                         <span>Weight</span>
                         <button
                           type="button"
@@ -188,7 +188,7 @@ export function TimerLayerSettings({
                       </Select>
                     </div>
 
-                    <Label className="layer-check-row layer-check-row--lg">
+                    <Label className="layer-check-row layer-check-row-lg">
                       <Checkbox
                         checked={layer.fontStyle === 'italic'}
                         onCheckedChange={(checked) =>
@@ -225,7 +225,7 @@ export function TimerLayerSettings({
                       onChange={(lineHeight) => onPatch({ lineHeight })}
                     />
                     <div className="layer-field studio-section-label">
-                      <span className="layer-field__row">
+                      <span className="layer-field-row">
                         <span>Transform</span>
                         <button
                           type="button"
@@ -291,8 +291,8 @@ export function TimerLayerSettings({
                   <LayerOptionsSeparator studio={studio} />
 
                   <div className={cn(layerOptionsSectionClassName)}>
-                    <div className="layer-field__row">
-                      <Label className="layer-check-row layer-check-row--lg">
+                    <div className="layer-field-row">
+                      <Label className="layer-check-row layer-check-row-lg">
                         <Checkbox
                           checked={layer.shadowEnabled}
                           onCheckedChange={(checked) => onPatch({ shadowEnabled: checked === true })}

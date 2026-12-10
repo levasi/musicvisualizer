@@ -218,12 +218,12 @@ export function EditorTour({
 
   return (
     <div className="editor-tour" role="presentation">
-      <div className="editor-tour__hit-layer" aria-hidden />
+      <div className="editor-tour-hit-layer" aria-hidden />
 
       {targetRect ? (
         <div
           aria-hidden
-          className="editor-tour__spotlight"
+          className="editor-tour-spotlight"
           style={{
             top: targetRect.top,
             left: targetRect.left,
@@ -232,7 +232,7 @@ export function EditorTour({
           }}
         />
       ) : (
-        <div className="editor-tour__scrim" aria-hidden />
+        <div className="editor-tour-scrim" aria-hidden />
       )}
 
       <div
@@ -242,27 +242,27 @@ export function EditorTour({
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        className="editor-tour__card-wrap"
+        className="editor-tour-card-wrap"
         style={cardStyle}
       >
-        <Card className="editor-tour__card">
-          <CardHeader className="editor-tour__header">
-            <p className="editor-tour__step">
+        <Card className="editor-tour-card">
+          <CardHeader className="editor-tour-header">
+            <p className="editor-tour-step">
               {stepIndex + 1} / {total}
             </p>
-            <CardTitle id={titleId} className="editor-tour__title">
+            <CardTitle id={titleId} className="editor-tour-title">
               {step.title}
             </CardTitle>
           </CardHeader>
-          <CardContent className="editor-tour__content">
-            <p id={descId} className="editor-tour__body">
+          <CardContent className="editor-tour-content">
+            <p id={descId} className="editor-tour-body">
               {step.body}
             </p>
             {showMobileHint ? (
-              <p className="editor-tour__mobile-hint">{copy.tour.welcome.mobileHint}</p>
+              <p className="editor-tour-mobile-hint">{copy.tour.welcome.mobileHint}</p>
             ) : null}
           </CardContent>
-          <CardFooter className="editor-tour__footer">
+          <CardFooter className="editor-tour-footer">
             <Button
               type="button"
               variant="ghost"
@@ -272,7 +272,7 @@ export function EditorTour({
             >
               Skip
             </Button>
-            <div className="editor-tour__nav">
+            <div className="editor-tour-nav">
               <Button
                 type="button"
                 variant="outline"

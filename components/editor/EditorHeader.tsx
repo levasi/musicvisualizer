@@ -90,29 +90,29 @@ export function EditorHeader({
 
   return (
     <header data-editor-chrome className="editor-header">
-      <div className="editor-header__inner">
-        <div className="editor-header__brand">
-          <Link href="/" className="editor-header__brand-link">
-            <span className="editor-header__brand-mark">
+      <div className="editor-header-inner">
+        <div className="editor-header-brand">
+          <Link href="/" className="editor-header-brand-link">
+            <span className="editor-header-brand-mark">
               <AudioWaveform aria-hidden />
             </span>
-            <span className="editor-header__brand-name">{copy.brand.name}</span>
+            <span className="editor-header-brand-name">{copy.brand.name}</span>
           </Link>
         </div>
 
-        <div className="editor-header__actions">
+        <div className="editor-header-actions">
           {statusMessage ? (
             <span
               className={cn(
-                'editor-header__status',
-                statusTone === 'error' && 'editor-header__status--error',
-                statusTone === 'warn' && 'editor-header__status--warn',
+                'editor-header-status',
+                statusTone === 'error' && 'editor-header-status-error',
+                statusTone === 'warn' && 'editor-header-status-warn',
               )}
             >
               {statusMessage}
             </span>
           ) : null}
-          <div data-tour="project-save" className="editor-header__project">
+          <div data-tour="project-save" className="editor-header-project">
             <ProjectMenu
               open={menuOpen}
               onOpenChange={onOpenChange}
@@ -140,8 +140,8 @@ export function EditorHeader({
             />
 
             {showSaved ? (
-              <span className="editor-header__saved">
-                <span className="editor-header__dot editor-header__dot--saved" aria-hidden />
+              <span className="editor-header-saved">
+                <span className="editor-header-dot editor-header-dot-saved" aria-hidden />
                 {copy.common.saved}
               </span>
             ) : isLoggedIn ? (
@@ -150,7 +150,7 @@ export function EditorHeader({
                 variant="ghost"
                 size="sm"
                 appButton="editor-save"
-                className="editor-header__desktop-only"
+                className="editor-header-desktop-only"
                 disabled={projectBusy || !studioReady || !isDirty}
                 title={
                   isDirty
@@ -160,7 +160,7 @@ export function EditorHeader({
                 onClick={onSave}
               >
                 {isDirty && !projectBusy && studioReady && (
-                  <span className="editor-header__dot editor-header__dot--dirty" aria-hidden />
+                  <span className="editor-header-dot editor-header-dot-dirty" aria-hidden />
                 )}
                 {projectBusy
                   ? copy.common.saving
@@ -174,7 +174,7 @@ export function EditorHeader({
                 variant="ghost"
                 size="sm"
                 appButton="editor-sign-in-to-save"
-                className="editor-header__desktop-only"
+                className="editor-header-desktop-only"
                 disabled={!studioReady}
                 onClick={() => onLogin()}
               >
@@ -194,12 +194,12 @@ export function EditorHeader({
               aria-label={copy.common.export}
               onClick={onExport}
             >
-              <Upload className="editor-header__icon-sm" aria-hidden />
-              <span className="editor-header__desktop-only">{copy.common.export}</span>
+              <Upload className="editor-header-icon-sm" aria-hidden />
+              <span className="editor-header-desktop-only">{copy.common.export}</span>
             </Button>
           ) : null}
 
-          <div className="editor-header__tools">
+          <div className="editor-header-tools">
             <EditorThemeDropdown />
             {onStartTour ? (
               <Tooltip>
@@ -213,7 +213,7 @@ export function EditorHeader({
                     disabled={!studioReady}
                     onClick={onStartTour}
                   >
-                    <HelpCircle className="editor-header__icon" aria-hidden />
+                    <HelpCircle className="editor-header-icon" aria-hidden />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">{copy.editor.header.takeATour}</TooltipContent>

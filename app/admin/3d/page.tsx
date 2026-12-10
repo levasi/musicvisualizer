@@ -11,7 +11,7 @@ export default function AdminObject3DPage() {
     return (
       <div className="admin-page">
         <HomeHeader />
-        <div className="admin-page__loading">Loading…</div>
+        <div className="admin-page-loading">Loading…</div>
       </div>
     )
   }
@@ -20,10 +20,10 @@ export default function AdminObject3DPage() {
     return (
       <div className="admin-page">
         <HomeHeader />
-        <div className="admin-page__unauthorized">
-          <div className="admin-page__unauthorized-inner">
-            <h1 className="error-page__title">Not authorized</h1>
-            <p className="error-page__message">This page is only available to admins.</p>
+        <div className="admin-page-unauthorized">
+          <div className="admin-page-unauthorized-inner">
+            <h1 className="error-page-title">Not authorized</h1>
+            <p className="error-page-message">This page is only available to admins.</p>
           </div>
         </div>
       </div>
@@ -31,9 +31,9 @@ export default function AdminObject3DPage() {
   }
 
   return (
-    <div className="admin-page admin-page__body">
+    <div className="admin-page admin-page-body">
       <HomeHeader />
-      <header className="admin-page__header">
+      <header className="admin-page-header">
         <h1>3D Studio</h1>
       </header>
       <div className="studio-3d">

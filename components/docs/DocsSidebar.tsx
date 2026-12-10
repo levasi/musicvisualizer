@@ -12,18 +12,18 @@ export function DocsSidebar({ onNavigate }: { onNavigate?: () => void }) {
     <nav aria-label="Documentation" className="docs-nav">
       {DOCS_NAV.map((group) => (
         <div key={group.title}>
-          <p className="docs-nav__group-title">{group.title}</p>
-          <ul className="docs-nav__list">
+          <p className="docs-nav-group-title">{group.title}</p>
+          <ul className="docs-nav-list">
             {group.items.map((item) => {
               const active = pathname === item.href
               return (
-                <li key={item.href} className="docs-nav__item">
+                <li key={item.href} className="docs-nav-item">
                   <Link
                     href={item.href}
                     onClick={onNavigate}
                     className={cn(
-                      'docs-nav__link',
-                      active && 'docs-nav__link--active',
+                      'docs-nav-link',
+                      active && 'docs-nav-link-active',
                     )}
                     aria-current={active ? 'page' : undefined}
                   >

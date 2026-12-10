@@ -98,10 +98,10 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
     // (client nav into /editor?template=… before flex + aspect-ratio commit).
     if (maxWidth <= 0 || maxHeight <= 0) takeRect(viewport)
     if (maxWidth <= 0 || maxHeight <= 0) {
-      takeRect(viewport.closest('.studio-canvas-frame__stage'))
+      takeRect(viewport.closest('.studio-canvas-frame-stage'))
     }
     if (maxWidth <= 0 || maxHeight <= 0) {
-      takeRect(viewport.closest('.studio-canvas-frame__row'))
+      takeRect(viewport.closest('.studio-canvas-frame-row'))
     }
     if (maxWidth <= 0) {
       const frame = viewport.closest('.studio-canvas-frame')
@@ -318,9 +318,9 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
     scheduleLayoutRetries()
     const resizeObserver = new ResizeObserver(() => applyLayout())
     resizeObserver.observe(node)
-    const stage = node.closest('.studio-canvas-frame__stage')
+    const stage = node.closest('.studio-canvas-frame-stage')
     if (stage instanceof Element) resizeObserver.observe(stage)
-    const row = node.closest('.studio-canvas-frame__row')
+    const row = node.closest('.studio-canvas-frame-row')
     if (row instanceof Element) resizeObserver.observe(row)
     resizeObserverRef.current = resizeObserver
     interactionsCleanupRef.current = bindViewportInteractions(node)

@@ -60,9 +60,9 @@ export function CassetteLayerSettings({
 
   return (
     <div>
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <div className="layer-field studio-section-label">
-          <span className="layer-field__row">
+          <span className="layer-field-row">
             <span>Style</span>
             <button
               type="button"
@@ -95,7 +95,7 @@ export function CassetteLayerSettings({
         </div>
 
         <div className="layer-field studio-section-label">
-          <span className="layer-field__row">
+          <span className="layer-field-row">
             <span>Author</span>
             <button
               type="button"
@@ -120,7 +120,7 @@ export function CassetteLayerSettings({
         </div>
 
         <div className="layer-field studio-section-label">
-          <span className="layer-field__row">
+          <span className="layer-field-row">
             <span>Title</span>
             <button
               type="button"
@@ -145,10 +145,10 @@ export function CassetteLayerSettings({
         </div>
 
         <div className="layer-field">
-          <span className="layer-field__row studio-section-label">
+          <span className="layer-field-row studio-section-label">
             <span>
               Float
-              <span className="layer-field__value" aria-hidden="true">
+              <span className="layer-field-value" aria-hidden="true">
                 {' '}
                 {formatPct(layer.audioReactive)}
               </span>
@@ -206,10 +206,10 @@ export function CassetteLayerSettings({
           const range = CASSETTE_PARAM_RANGES[key]
           return (
             <div key={key} className="layer-field">
-              <span className="layer-field__row studio-section-label">
+              <span className="layer-field-row studio-section-label">
                 <span>
                   {label}
-                  <span className="layer-field__value" aria-hidden="true">
+                  <span className="layer-field-value" aria-hidden="true">
                     {' '}
                     {format(layer[key])}
                   </span>

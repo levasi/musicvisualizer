@@ -177,7 +177,7 @@ export function ProjectMenu({
       <Input
         ref={editInputRef}
         type="text"
-        className={cn('project-menu__edit-input', compact && 'project-menu__edit-input--compact')}
+        className={cn('project-menu-edit-input', compact && 'project-menu-edit-input-compact')}
         value={draftName}
         placeholder="Project name"
         disabled={busy}
@@ -190,7 +190,7 @@ export function ProjectMenu({
         variant="ghost"
         size="icon-sm"
         appButton="project-rename-apply"
-        className="project-menu__edit-action"
+        className="project-menu-edit-action"
         title="Apply name"
         disabled={busy}
         onMouseDown={(e) => {
@@ -216,7 +216,7 @@ export function ProjectMenu({
         variant="ghost"
         size="icon-sm"
         appButton="project-rename-cancel"
-        className="project-menu__edit-action text-muted-foreground"
+        className="project-menu-edit-action"
         title="Cancel"
         disabled={busy}
         onMouseDown={(e) => {
@@ -246,7 +246,7 @@ export function ProjectMenu({
         variant="ghost"
         size="sm"
         appButton="project-menu-trigger"
-        className={cn('project-menu__trigger', triggerClassName)}
+        className={cn('project-menu-trigger', triggerClassName)}
         aria-haspopup="menu"
         aria-expanded={open}
         title="Project"
@@ -256,11 +256,11 @@ export function ProjectMenu({
         }}
       >
         {isDirty && (
-          <span className="project-menu__trigger-dot" aria-hidden="true" />
+          <span className="project-menu-trigger-dot" aria-hidden="true" />
         )}
         <span>Project</span>
         <svg
-          className={cn('project-menu__chevron', open && 'project-menu__chevron--open')}
+          className={cn('project-menu-chevron', open && 'project-menu-chevron-open')}
           viewBox="0 0 20 20"
           fill="currentColor"
           aria-hidden="true"
@@ -275,46 +275,46 @@ export function ProjectMenu({
 
       {open && (
         <div
-          className="project-menu__panel"
+          className="project-menu-panel"
           role="menu"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="project-menu__section">
+          <div className="project-menu-section">
             <p className="studio-section-label">Project</p>
             {!authLoaded && (
-              <p className="project-menu__hint">Checking account…</p>
+              <p className="project-menu-hint">Checking account…</p>
             )}
             {authLoaded && isLoggedIn && saveAsMode && (
-              <p className="project-menu__hint project-menu__hint--warn">
+              <p className="project-menu-hint project-menu-hint-warn">
                 Save as new — next save creates a separate project.
               </p>
             )}
             {authLoaded && isLoggedIn && !saveAsMode && isDirty && (
-              <p className="project-menu__hint">Unsaved changes</p>
+              <p className="project-menu-hint">Unsaved changes</p>
             )}
             {isForkedBuiltinTemplate && (
-              <p className="project-menu__hint project-menu__hint--fork">
+              <p className="project-menu-hint project-menu-hint-fork">
                 {isLoggedIn
                   ? `Editing a copy of ${forkTemplateName ?? 'this template'} — save to keep it in your account.`
                   : `Editing a copy of ${forkTemplateName ?? 'this template'} — sign in to save it to your account.`}
               </p>
             )}
             {authLoaded && !isLoggedIn && !isForkedBuiltinTemplate && (
-              <p className="project-menu__hint">
+              <p className="project-menu-hint">
                 Sign in to save this project to your account.
               </p>
             )}
           </div>
 
-          <div className="project-menu__section project-menu__section--name">
+          <div className="project-menu-section project-menu-section-name">
             <p className="studio-section-label">Name</p>
             {isEditingCurrent ? (
-              <div className="project-menu__edit-row">
+              <div className="project-menu-edit-row">
                 {renderEditControls()}
               </div>
             ) : (
-              <div className="project-menu__name-row">
-                <p className="project-menu__name" title={projectName}>
+              <div className="project-menu-name-row">
+                <p className="project-menu-name" title={projectName}>
                   {projectName}
                 </p>
                 <Button
@@ -322,7 +322,7 @@ export function ProjectMenu({
                   variant="ghost"
                   size="icon-sm"
                   appButton="project-rename-current"
-                  className="project-menu__edit-action text-muted-foreground"
+                  className="project-menu-edit-action"
                   title="Rename"
                   disabled={busy}
                   onClick={(e) => startRename(renameKeyForCurrentProject(), projectName, e)}
@@ -339,14 +339,14 @@ export function ProjectMenu({
             )}
           </div>
 
-          <div className="project-menu__section project-menu__section--actions">
+          <div className="project-menu-section project-menu-section-actions">
             {authLoaded && !isLoggedIn ? (
               <Button
                 type="button"
                 variant="ghost"
                 role="menuitem"
                 appButton="project-sign-in-to-save"
-                className="project-menu__menu-btn project-menu__sign-in"
+                className="project-menu-menu-btn project-menu-sign-in"
                 onClick={() => {
                   onLogin()
                   closeMenu()
@@ -361,7 +361,7 @@ export function ProjectMenu({
                 variant="ghost"
                 role="menuitem"
                 appButton="project-create-new"
-                className="project-menu__menu-btn"
+                className="project-menu-menu-btn"
                 disabled={busy}
                 onClick={() => {
                   onCreateNew()
@@ -377,7 +377,7 @@ export function ProjectMenu({
                 variant="ghost"
                 role="menuitem"
                 appButton="project-save-as"
-                className="project-menu__menu-btn"
+                className="project-menu-menu-btn"
                 disabled={busy}
                 onClick={onSaveAsClick}
               >
@@ -390,7 +390,7 @@ export function ProjectMenu({
                 variant="ghost"
                 role="menuitem"
                 appButton="project-save-as-template"
-                className="project-menu__menu-btn"
+                className="project-menu-menu-btn"
                 disabled={busy}
                 onClick={() => {
                   onSaveAsTemplate()
@@ -406,7 +406,7 @@ export function ProjectMenu({
                 variant="ghost"
                 role="menuitem"
                 appButton="project-export-template-json"
-                className="project-menu__menu-btn"
+                className="project-menu-menu-btn"
                 disabled={busy}
                 onClick={() => {
                   onExportTemplateJson()
@@ -418,16 +418,16 @@ export function ProjectMenu({
           </div>
 
           {isLoggedIn && (
-            <div className="project-menu__projects">
+            <div className="project-menu-projects">
               <p className="studio-section-label">Your projects</p>
-              {projectsLoading && <p className="project-menu__hint">Loading…</p>}
+              {projectsLoading && <p className="project-menu-hint">Loading…</p>}
               {!projectsLoading && projects.length === 0 && (
-                <p className="project-menu__hint">No saved projects yet.</p>
+                <p className="project-menu-hint">No saved projects yet.</p>
               )}
               {!projectsLoading && projects.length > 0 && (
-                <ul className="project-menu__list studio-sidebar-scroll">
+                <ul className="project-menu-list studio-sidebar-scroll">
                   {projects.map((item) => (
-                    <li key={item.id} className="project-menu__item">
+                    <li key={item.id} className="project-menu-item">
                       {editingKey === item.id ? (
                         <>
                           {renderEditControls(true)}
@@ -439,21 +439,20 @@ export function ProjectMenu({
                             variant="ghost"
                             appButton="project-open"
                             className={cn(
-                              'project-menu__open',
-                              item.id === currentProjectId && 'project-menu__open--active',
+                              'project-menu-open',
+                              item.id === currentProjectId && 'project-menu-open-active',
                             )}
                             disabled={busy}
                             onClick={() => onOpenProject(item.id)}
                           >
-                            <span className="project-menu__open-name">{item.name}</span>
-                            <span className="project-menu__open-meta">{formatWhen(item.savedAt)}</span>
+                            <span className="project-menu-open-name">{item.name}</span>
+                            <span className="project-menu-open-meta">{formatWhen(item.savedAt)}</span>
                           </Button>
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon-sm"
                             appButton="project-rename-saved"
-                            className="shrink-0 text-muted-foreground"
                             disabled={busy}
                             title="Rename"
                             onClick={(e) => startRename(item.id, item.name, e)}
@@ -471,7 +470,6 @@ export function ProjectMenu({
                             variant="ghost"
                             size="icon-sm"
                             appButton="project-delete-saved"
-                            className="shrink-0 text-destructive-muted"
                             disabled={busy}
                             title="Delete"
                             onClick={(e) => {

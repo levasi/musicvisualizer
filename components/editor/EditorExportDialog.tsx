@@ -28,7 +28,7 @@ export function EditorExportDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="export-dialog">
-        <DialogHeader className="export-dialog__header">
+        <DialogHeader className="export-dialog-header">
           <DialogTitle>{copy.editor.export.dialogTitle}</DialogTitle>
           <DialogDescription>{copy.editor.export.dialogDescription}</DialogDescription>
         </DialogHeader>

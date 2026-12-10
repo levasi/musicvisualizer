@@ -42,7 +42,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         align={align}
-        className={cn('ui-menu ui-menu--dropdown', className)}
+        className={cn('ui-menu ui-menu-dropdown', className)}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>
@@ -71,7 +71,7 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
-      className={cn('ui-menu__item', className)}
+      className={cn('ui-menu-item', className)}
       {...props}
     />
   )
@@ -90,11 +90,11 @@ function DropdownMenuCheckboxItem({
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
-      className={cn('ui-menu__item ui-menu__item--checkable', className)}
+      className={cn('ui-menu-item ui-menu-item-checkable', className)}
       checked={checked}
       {...props}
     >
-      <span className="ui-menu__indicator" data-slot="dropdown-menu-checkbox-item-indicator">
+      <span className="ui-menu-indicator" data-slot="dropdown-menu-checkbox-item-indicator">
         <DropdownMenuPrimitive.ItemIndicator>
           <CheckIcon />
         </DropdownMenuPrimitive.ItemIndicator>
@@ -127,10 +127,10 @@ function DropdownMenuRadioItem({
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
-      className={cn('ui-menu__item ui-menu__item--checkable', className)}
+      className={cn('ui-menu-item ui-menu-item-checkable', className)}
       {...props}
     >
-      <span className="ui-menu__indicator" data-slot="dropdown-menu-radio-item-indicator">
+      <span className="ui-menu-indicator" data-slot="dropdown-menu-radio-item-indicator">
         <DropdownMenuPrimitive.ItemIndicator>
           <CheckIcon />
         </DropdownMenuPrimitive.ItemIndicator>
@@ -151,7 +151,7 @@ function DropdownMenuLabel({
     <DropdownMenuPrimitive.Label
       data-slot="dropdown-menu-label"
       data-inset={inset}
-      className={cn('ui-menu__label', className)}
+      className={cn('ui-menu-label', className)}
       {...props}
     />
   )
@@ -164,7 +164,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn('ui-menu__separator', className)}
+      className={cn('ui-menu-separator', className)}
       {...props}
     />
   )
@@ -177,7 +177,7 @@ function DropdownMenuShortcut({
   return (
     <span
       data-slot="dropdown-menu-shortcut"
-      className={cn('ui-menu__shortcut', className)}
+      className={cn('ui-menu-shortcut', className)}
       {...props}
     />
   )
@@ -201,11 +201,11 @@ function DropdownMenuSubTrigger({
     <DropdownMenuPrimitive.SubTrigger
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
-      className={cn('ui-menu__item', className)}
+      className={cn('ui-menu-item', className)}
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ui-menu__chevron" />
+      <ChevronRightIcon className="ui-menu-chevron" />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }
@@ -217,7 +217,7 @@ function DropdownMenuSubContent({
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
-      className={cn('ui-menu ui-menu--sub', className)}
+      className={cn('ui-menu ui-menu-sub', className)}
       {...props}
     />
   )

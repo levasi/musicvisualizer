@@ -26,23 +26,23 @@ export function LayerOptionsSeparator({ studio: _studio = false }: { studio?: bo
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BEM class names for layer field components (used by layer settings)
+// Class names for layer field components (used by layer settings)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Color field container. */
 export const layerColorFieldClassName = 'layer-color-field studio-section-label'
 
 /** Color field label row (with reset). */
-export const layerColorFieldLabelClassName = 'layer-color-field__label'
+export const layerColorFieldLabelClassName = 'layer-color-field-label'
 
 /** Color field input row (swatch + hex). */
-export const layerColorFieldRowClassName = 'layer-color-field__row'
+export const layerColorFieldRowClassName = 'layer-color-field-row'
 
 /** Color swatch input. */
-export const layerColorFieldSwatchClassName = 'layer-color-field__swatch'
+export const layerColorFieldSwatchClassName = 'layer-color-field-swatch'
 
 /** Hex input in color field. */
-export const layerColorFieldHexClassName = 'layer-color-field__hex'
+export const layerColorFieldHexClassName = 'layer-color-field-hex'
 
 /** Checkbox label. */
-export const layerCheckboxLabelClassName = 'layer-checkbox-row__label'
+export const layerCheckboxLabelClassName = 'layer-checkbox-row-label'

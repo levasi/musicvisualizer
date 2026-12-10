@@ -51,7 +51,7 @@ export function SnowLayerSettings({
 
   return (
     <div>
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <Label className="studio-section-label">Snowfall</Label>
 
         {(
@@ -72,10 +72,10 @@ export function SnowLayerSettings({
           const range = SNOW_PARAM_RANGES[key]
           return (
             <div key={key} className="layer-field">
-              <span className="layer-field__row studio-section-label">
+              <span className="layer-field-row studio-section-label">
                 <span>
                   {label}
-                  <span className="layer-field__value" aria-hidden="true">
+                  <span className="layer-field-value" aria-hidden="true">
                     {' '}
                     {format(layer[key])}
                   </span>
@@ -108,7 +108,7 @@ export function SnowLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <Label className="studio-section-label">Look</Label>
         <LayerColorField
           label="Color"
@@ -119,10 +119,10 @@ export function SnowLayerSettings({
         />
 
         <div className="layer-field">
-          <span className="layer-field__row studio-section-label">
+          <span className="layer-field-row studio-section-label">
             <span>
               Glow
-              <span className="layer-field__value" aria-hidden="true">
+              <span className="layer-field-value" aria-hidden="true">
                 {' '}
                 {formatPct(layer.glow)}
               </span>
@@ -172,10 +172,10 @@ export function SnowLayerSettings({
           const range = SNOW_PARAM_RANGES[key]
           return (
             <div key={key} className="layer-field">
-              <span className="layer-field__row studio-section-label">
+              <span className="layer-field-row studio-section-label">
                 <span>
                   {label}
-                  <span className="layer-field__value" aria-hidden="true">
+                  <span className="layer-field-value" aria-hidden="true">
                     {' '}
                     {format(layer[key])}
                   </span>

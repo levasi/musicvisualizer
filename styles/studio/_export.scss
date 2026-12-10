@@ -7,7 +7,7 @@
   flex-direction: column;
 }
 
-.export-panel__body {
+.export-panel-body {
   display: flex;
   min-height: 0;
   flex: 1;
@@ -17,30 +17,31 @@
   padding: 1rem;
 }
 
-.export-panel__field {
+.export-panel-field {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
 }
 
-.export-panel__label {
+.export-panel-label {
+  flex-shrink: 0;
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 
-.export-panel__grid {
+.export-panel-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
-.export-panel__warn {
+.export-panel-warn {
   margin: 0;
   font-size: var(--text-xs);
   color: color-mix(in oklch, #fbbf24 90%, transparent);
 }
 
-.export-panel__box {
+.export-panel-box {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -50,14 +51,14 @@
   background: color-mix(in oklch, var(--muted) 20%, transparent);
 }
 
-.export-panel__box-head {
+.export-panel-box-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
 
-.export-panel__reset {
+.export-panel-reset {
   @include flex-center;
 
   width: 1.5rem;
@@ -84,7 +85,7 @@
   }
 }
 
-.export-panel__dest {
+.export-panel-dest {
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -92,7 +93,7 @@
   border-bottom: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
 }
 
-.export-panel__dest-path {
+.export-panel-dest-path {
   min-width: 0;
   flex: 1;
   overflow: hidden;
@@ -106,13 +107,13 @@
   font-size: var(--text-xs);
 }
 
-.export-panel__checks {
+.export-panel-checks {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.export-panel__check {
+.export-panel-check {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -123,7 +124,7 @@
   }
 }
 
-.export-panel__history {
+.export-panel-history {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -131,7 +132,7 @@
   border-top: 1px solid var(--border);
 }
 
-.export-panel__history-toggle {
+.export-panel-history-toggle {
   display: flex;
   width: 100%;
   align-items: center;
@@ -152,7 +153,7 @@
   }
 }
 
-.export-panel__history-list {
+.export-panel-history-list {
   max-height: 9rem;
   margin: 0;
   padding: 0.5rem;
@@ -164,7 +165,7 @@
   font-size: 11px;
 }
 
-.export-panel__history-item {
+.export-panel-history-item {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -174,7 +175,7 @@
   }
 }
 
-.export-panel__history-name {
+.export-panel-history-name {
   min-width: 0;
   flex: 1;
   overflow: hidden;
@@ -182,24 +183,24 @@
   white-space: nowrap;
 }
 
-.export-panel__history-meta {
+.export-panel-history-meta {
   flex-shrink: 0;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
 
-.export-panel__hint {
+.export-panel-hint {
   margin: 0;
   font-size: 11px;
   line-height: 1.5;
   color: var(--muted-foreground);
-
-  &--warn {
-    color: color-mix(in oklch, #fbbf24 90%, transparent);
-  }
 }
 
-.export-panel__footer {
+.export-panel-hint-warn {
+  color: color-mix(in oklch, #fbbf24 90%, transparent);
+}
+
+.export-panel-footer {
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
@@ -209,7 +210,7 @@
   background: color-mix(in oklch, var(--muted) 50%, transparent);
 }
 
-.export-panel__estimate {
+.export-panel-estimate {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
@@ -239,7 +240,7 @@
   gap: 0.5rem;
 }
 
-.export-progress__meta {
+.export-progress-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -248,33 +249,33 @@
   color: var(--muted-foreground);
 }
 
-.export-progress__track {
+.export-progress-track {
   height: 0.375rem;
   overflow: hidden;
   border-radius: 999px;
   background: var(--muted);
 }
 
-.export-progress__fill {
+.export-progress-fill {
   height: 100%;
   background: var(--primary);
   transition: width 150ms ease;
 }
 
-.export-progress__spin {
+.export-progress-spin {
   width: 1rem;
   height: 1rem;
   color: var(--primary);
   animation: ui-spin 0.8s linear infinite;
 }
 
-.export-progress__ok {
+.export-progress-ok {
   width: 1rem;
   height: 1rem;
   color: #10b981;
 }
 
-.export-progress__title {
+.export-progress-title {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -290,7 +291,7 @@
   padding: 0;
 }
 
-.export-dialog__header {
+.export-dialog-header {
   flex-shrink: 0;
   padding: 0.75rem 3rem 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
@@ -300,17 +301,34 @@
   @include dialog-frame(28rem);
 }
 
-.layer-select--compact {
+.layer-select-compact {
   height: 1.75rem;
   flex: 1;
   font-size: 11px;
 }
 
-.layer-select--narrow {
+.layer-select-narrow {
   width: 5rem;
   height: 1.75rem;
   font-size: 11px;
 }
 
-.audio-panel__replace { flex: 1; font-size: var(--text-sm); }
-.audio-panel__remove { padding-inline: 0.75rem; }
+.audio-panel-replace {
+  flex: 1; font-size: var(--text-sm); 
+}
+
+.audio-panel-remove {
+  padding-inline: 0.75rem; 
+}
+
+.export-panel-submit {
+  width: 100%;
+}
+
+.export-progress-stop {
+  justify-self: start;
+}
+
+.export-progress-close {
+  justify-self: end;
+}

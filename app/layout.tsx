@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={cn('dark font-sans', geist.variable, geistMono.variable)}
+      className={cn('dark', geist.variable, geistMono.variable)}
       suppressHydrationWarning
     >
       <body>

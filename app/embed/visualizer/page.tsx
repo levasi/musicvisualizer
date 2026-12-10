@@ -8,7 +8,7 @@ export default function EmbedVisualizerPage() {
     <Suspense
       fallback={
         <div className="embed-visualizer login-page">
-          <span className="login-page__loading">Loading…</span>
+          <span className="login-page-loading">Loading…</span>
         </div>
       }
     >

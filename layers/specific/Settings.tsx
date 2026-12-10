@@ -38,7 +38,7 @@ function SpecificControlField({
   if (control.input === 'toggle') {
     const checked = rawValue === true
     return (
-      <Label className="layer-checkbox-row__label">
+      <Label className="layer-checkbox-row-label">
         <Checkbox
           checked={checked}
           onCheckedChange={(next) => patch(next === true)}
@@ -55,7 +55,7 @@ function SpecificControlField({
         <Label className="studio-section-label">{control.label}</Label>
         <Input
           type="color"
-          className="layer-color-field__swatch layer-color-field__swatch--wide"
+          className="layer-color-field-swatch layer-color-field-swatch-wide"
           value={toColorInputValue(color)}
           onChange={(e) => patch(e.target.value)}
         />
@@ -90,7 +90,7 @@ export function SpecificLayerSettings({
 }: SpecificLayerSettingsProps) {
   if (layer.controls.length === 0) {
     return (
-      <p className="specific-layer-controls__empty">
+      <p className="specific-layer-controls-empty">
         No template controls defined for this layer.
       </p>
     )

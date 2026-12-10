@@ -13,28 +13,28 @@ const NAV_LINKS = [
 export function HomeHeader() {
   return (
     <header className="home-header">
-      <div className="home-header__inner">
-        <div className="home-header__brand-group">
-          <Link href="/" className="home-header__logo">
-            <span className="home-header__logo-icon">
+      <div className="home-header-inner">
+        <div className="home-header-brand-group">
+          <Link href="/" className="home-header-logo">
+            <span className="home-header-logo-icon">
               <AudioWaveform aria-hidden />
             </span>
-            <span className="home-header__logo-text">Music Visualizer</span>
+            <span className="home-header-logo-text">Music Visualizer</span>
           </Link>
-          <nav className="home-header__nav" aria-label="Main">
+          <nav className="home-header-nav" aria-label="Main">
             {NAV_LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className="home-header__nav-link">
+              <Link key={link.href} href={link.href} className="home-header-nav-link">
                 {link.label}
               </Link>
             ))}
           </nav>
         </div>
-        <div className="home-header__actions">
+        <div className="home-header-actions">
           <Button
             variant="cta"
             size="sm"
             appButton="home-header-get-started"
-            className="home-header__cta"
+            className="home-header-cta"
             asChild
           >
             <Link href={DEFAULT_EDITOR_HREF}>Get Started</Link>

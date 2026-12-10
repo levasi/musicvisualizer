@@ -1,38 +1,39 @@
 @use '../mixins' as *;
 
 // —— Frequency Graph ——
+
 .freq-graph {
   flex-shrink: 0;
   gap: 0;
   padding-top: 0;
   padding-bottom: 0;
-
-  &--dark {
-    border-color: rgba(255, 255, 255, 0.08);
-    background: rgba(18, 18, 24, 0.9);
-    color: #fff;
-  }
 }
 
-.freq-graph__content {
+.freq-graph-dark {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(18, 18, 24, 0.9);
+  color: #fff;
+}
+
+.freq-graph-content {
   padding: 0.75rem;
   padding-top: 0.625rem;
 }
 
-.freq-graph__canvas-wrap {
+.freq-graph-canvas-wrap {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   touch-action: none;
   user-select: none;
-
-  &--dark {
-    border-color: rgba(255, 255, 255, 0.08);
-  }
 }
 
-.freq-graph__canvas {
+.freq-graph-canvas-wrap-dark {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.freq-graph-canvas {
   position: relative;
   z-index: 0;
   display: block;
@@ -46,7 +47,8 @@
 }
 
 // Band chips
-.freq-graph__band-chip {
+
+.freq-graph-band-chip {
   position: absolute;
   z-index: 20;
   touch-action: none;
@@ -57,17 +59,17 @@
   &:active {
     cursor: grabbing;
   }
-
-  &--selected {
-    z-index: 30;
-  }
-
-  &--dragging {
-    z-index: 40;
-  }
 }
 
-.freq-graph__band-label {
+.freq-graph-band-chip-selected {
+  z-index: 30;
+}
+
+.freq-graph-band-chip-dragging {
+  z-index: 40;
+}
+
+.freq-graph-band-label {
   display: inline-block;
   min-width: 2.75rem;
   padding: 0.25rem 0.5rem;
@@ -84,38 +86,39 @@
   &:active {
     cursor: grabbing;
   }
+}
 
-  &--idle {
-    border-color: color-mix(in oklch, var(--primary) 40%, transparent);
-    background: var(--popover);
-    color: var(--muted-foreground);
-  }
+.freq-graph-band-label-idle {
+  border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+  background: var(--popover);
+  color: var(--muted-foreground);
+}
 
-  &--active {
-    border-color: color-mix(in oklch, var(--primary) 65%, transparent);
-    background: var(--popover);
-    color: var(--primary);
-  }
+.freq-graph-band-label-active {
+  border-color: color-mix(in oklch, var(--primary) 65%, transparent);
+  background: var(--popover);
+  color: var(--primary);
+}
 
-  &--selected {
-    border-color: var(--primary);
-    background: var(--popover);
-    color: var(--primary);
-  }
+.freq-graph-band-label-selected {
+  border-color: var(--primary);
+  background: var(--popover);
+  color: var(--primary);
+}
 
-  &--hit {
-    border-color: var(--primary);
-    background: var(--popover);
-    color: var(--primary-foreground);
-    box-shadow:
-      0 12px 40px color-mix(in oklch, var(--primary) 50%, transparent);
-    ring: 1px solid color-mix(in oklch, var(--primary) 70%, transparent);
-    transition: box-shadow 75ms ease;
-  }
+.freq-graph-band-label-hit {
+  border-color: var(--primary);
+  background: var(--popover);
+  color: var(--primary-foreground);
+  box-shadow:
+    0 12px 40px color-mix(in oklch, var(--primary) 50%, transparent);
+  ring: 1px solid color-mix(in oklch, var(--primary) 70%, transparent);
+  transition: box-shadow 75ms ease;
 }
 
 // Band drag zone
-.freq-graph__band-zone {
+
+.freq-graph-band-zone {
   position: absolute;
   z-index: 10;
   border-radius: var(--radius-sm);
@@ -130,19 +133,20 @@
   &:active {
     cursor: grabbing;
   }
+}
 
-  &--dragging {
-    z-index: 40;
-    background: color-mix(in oklch, var(--primary) 20%, transparent);
-  }
+.freq-graph-band-zone-dragging {
+  z-index: 40;
+  background: color-mix(in oklch, var(--primary) 20%, transparent);
+}
 
-  &--selected {
-    z-index: 30;
-  }
+.freq-graph-band-zone-selected {
+  z-index: 30;
 }
 
 // Tooltip
-.freq-graph__tooltip {
+
+.freq-graph-tooltip {
   position: absolute;
   z-index: 10;
   padding: 0.125rem 0.5rem;
@@ -159,14 +163,15 @@
 }
 
 // Controls
-.freq-graph__controls {
+
+.freq-graph-controls {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
 
-.freq-graph__control-row {
+.freq-graph-control-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -174,37 +179,38 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: color-mix(in oklch, var(--muted) 50%, transparent);
-
-  &--dark {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-  }
 }
 
-.freq-graph__control-label {
+.freq-graph-control-row-dark {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.freq-graph-control-label {
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 500;
-
-  &--dark {
-    color: rgba(255, 255, 255, 0.55);
-  }
 }
 
-.freq-graph__control-value {
+.freq-graph-control-label-dark {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.freq-graph-control-value {
   flex-shrink: 0;
   width: 2.5rem;
   text-align: right;
   font-size: 11px;
   font-feature-settings: 'tnum';
+}
 
-  &--dark {
-    color: rgba(255, 255, 255, 0.45);
-  }
+.freq-graph-control-value-dark {
+  color: rgba(255, 255, 255, 0.45);
 }
 
 // Band editor
-.freq-graph__band-editor {
+
+.freq-graph-band-editor {
   display: flex;
   align-items: center;
   min-height: 2.75rem;
@@ -213,21 +219,21 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: color-mix(in oklch, var(--muted) 50%, transparent);
-
-  &--dark {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-  }
 }
 
-.freq-graph__band-editor-inner {
+.freq-graph-band-editor-dark {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.freq-graph-band-editor-inner {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
 }
 
-.freq-graph__band-input {
+.freq-graph-band-input {
   flex-shrink: 0;
   height: 1.75rem;
   padding: 0 0.5rem;
@@ -243,19 +249,20 @@
     border-color: var(--ring);
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
   }
+}
 
-  &--dark {
-    border-color: rgba(255, 255, 255, 0.15);
-    color: #fff;
-  }
+.freq-graph-band-input-dark {
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
 
-  &--tabular {
-    font-feature-settings: 'tnum';
-  }
+.freq-graph-band-input-tabular {
+  font-feature-settings: 'tnum';
 }
 
 // Help text
-.freq-graph__help {
+
+.freq-graph-help {
   margin-top: 0.5rem;
   padding-bottom: 0.125rem;
   max-width: 36rem;
@@ -264,14 +271,15 @@
   /* Keep help from becoming LCP while the WebGL canvas is still empty. */
   content-visibility: auto;
   contain-intrinsic-size: 0 2.5rem;
+}
 
-  &--dark {
-    color: rgba(255, 255, 255, 0.35);
-  }
+.freq-graph-help-dark {
+  color: rgba(255, 255, 255, 0.35);
 }
 
 // Slider fill
-.freq-graph__slider {
+
+.freq-graph-slider {
   flex: 1;
   min-width: 0;
 }

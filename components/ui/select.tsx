@@ -107,7 +107,7 @@ function SelectItem({
       className={cn('ui-select-item', className)}
       {...props}
     >
-      <span className="ui-select-item__indicator">
+      <span className="ui-select-item-indicator">
         <SelectPrimitive.ItemIndicator>
           <CheckIcon />
         </SelectPrimitive.ItemIndicator>

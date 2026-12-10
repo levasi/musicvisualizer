@@ -38,7 +38,7 @@ export function GoogleSignInButton({ disabled, className, onClick }: GoogleSignI
       type="button"
       variant="outline"
       appButton="auth-google-sign-in"
-      className={cn('ui-btn--block', className)}
+      className={cn('ui-btn-block', className)}
       disabled={disabled}
       onClick={onClick}
     >

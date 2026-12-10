@@ -16,26 +16,26 @@ const FOOTER_LINKS = {
 export function HomeFooter() {
   return (
     <footer className="home-footer">
-      <div className="home-footer__inner">
-        <div className="home-footer__grid">
-          <div className="home-footer__brand">
-            <Link href="/" className="home-footer__logo">
-              <span className="home-footer__logo-icon">
+      <div className="home-footer-inner">
+        <div className="home-footer-grid">
+          <div className="home-footer-brand">
+            <Link href="/" className="home-footer-logo">
+              <span className="home-footer-logo-icon">
                 <AudioWaveform aria-hidden />
               </span>
-              <span className="home-footer__logo-text">Music Visualizer</span>
+              <span className="home-footer-logo-text">Music Visualizer</span>
             </Link>
-            <p className="home-footer__tagline">
+            <p className="home-footer-tagline">
               Create cinematic, audio-reactive visuals. Export videos or embed anywhere.
             </p>
           </div>
           {Object.entries(FOOTER_LINKS).map(([title, links]) => (
             <div key={title}>
-              <h3 className="home-footer__section-title">{title}</h3>
-              <ul className="home-footer__links">
+              <h3 className="home-footer-section-title">{title}</h3>
+              <ul className="home-footer-links">
                 {links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="home-footer__link">
+                    <Link href={link.href} className="home-footer-link">
                       {link.label}
                     </Link>
                   </li>
@@ -44,7 +44,7 @@ export function HomeFooter() {
             </div>
           ))}
         </div>
-        <div className="home-footer__bottom">
+        <div className="home-footer-bottom">
           <p>© {new Date().getFullYear()} Music Visualizer. All rights reserved.</p>
           <p>WebGL · layer compositing · frequency-driven motion · video export</p>
         </div>

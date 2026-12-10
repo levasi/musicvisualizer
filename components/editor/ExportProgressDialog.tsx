@@ -78,10 +78,10 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
         onEscapeKeyDown={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle className="export-progress__title">
-            {busy ? <Loader2 className="export-progress__spin" aria-hidden /> : null}
+          <DialogTitle className="export-progress-title">
+            {busy ? <Loader2 className="export-progress-spin" aria-hidden /> : null}
             {succeeded ? (
-              <CheckCircle2 className="export-progress__ok" aria-hidden />
+              <CheckCircle2 className="export-progress-ok" aria-hidden />
             ) : null}
             {title}
           </DialogTitle>
@@ -90,13 +90,13 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
 
         {busy ? (
           <div className="export-progress">
-            <div className="export-progress__meta">
+            <div className="export-progress-meta">
               <span>{exportStageLabel(live?.exportStatus)}</span>
               <span>{percent}%</span>
             </div>
-            <div className="export-progress__track">
+            <div className="export-progress-track">
               <div
-                className="export-progress__fill"
+                className="export-progress-fill"
                 style={{ width: `${percent}%` }}
               />
             </div>
@@ -109,7 +109,7 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
               variant="outline"
               size="sm"
               appButton="editor-export-stop"
-              className="justify-self-start"
+              className="export-progress-stop"
               onClick={() => void visualizerRef.current?.stopExportEarly()}
             >
               Stop
@@ -120,7 +120,7 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
               variant="cta"
               size="sm"
               appButton={failed ? 'editor-export-dismiss' : 'editor-export-done'}
-              className="justify-self-end"
+              className="export-progress-close"
               onClick={dismiss}
             >
               {failed ? 'Dismiss' : 'Done'}

@@ -72,7 +72,7 @@ function TooltipContent({
         {...props}
       >
         {children}
-        <TooltipPrimitive.Arrow className="ui-tooltip__arrow" />
+        <TooltipPrimitive.Arrow className="ui-tooltip-arrow" />
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   )

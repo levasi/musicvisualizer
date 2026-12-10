@@ -4,32 +4,32 @@ import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 
 const variantClass: Record<string, string> = {
-  default: 'ui-btn--default',
-  cta: 'ui-btn--cta',
-  surface: 'ui-btn--surface',
-  outline: 'ui-btn--outline',
-  secondary: 'ui-btn--secondary',
-  ghost: 'ui-btn--ghost',
-  onDark: 'ui-btn--on-dark',
-  play: 'ui-btn--play',
-  avatar: 'ui-btn--avatar',
-  destructive: 'ui-btn--destructive',
-  link: 'ui-btn--link',
-  rail: 'ui-btn--rail',
+  default: 'ui-btn-default',
+  cta: 'ui-btn-cta',
+  surface: 'ui-btn-surface',
+  outline: 'ui-btn-outline',
+  secondary: 'ui-btn-secondary',
+  ghost: 'ui-btn-ghost',
+  onDark: 'ui-btn-on-dark',
+  play: 'ui-btn-play',
+  avatar: 'ui-btn-avatar',
+  destructive: 'ui-btn-destructive',
+  link: 'ui-btn-link',
+  rail: 'ui-btn-rail',
 }
 
 const sizeClass: Record<string, string> = {
-  default: 'ui-btn--default-size',
-  xs: 'ui-btn--xs',
-  sm: 'ui-btn--sm',
-  lg: 'ui-btn--lg',
-  hero: 'ui-btn--hero',
-  play: 'ui-btn--play-size',
-  icon: 'ui-btn--icon',
-  'icon-xs': 'ui-btn--icon-xs',
-  'icon-sm': 'ui-btn--icon-sm',
-  'icon-lg': 'ui-btn--icon-lg',
-  rail: 'ui-btn--rail-size',
+  default: 'ui-btn-default-size',
+  xs: 'ui-btn-xs',
+  sm: 'ui-btn-sm',
+  lg: 'ui-btn-lg',
+  hero: 'ui-btn-hero',
+  play: 'ui-btn-play-size',
+  icon: 'ui-btn-icon',
+  'icon-xs': 'ui-btn-icon-xs',
+  'icon-sm': 'ui-btn-icon-sm',
+  'icon-lg': 'ui-btn-icon-lg',
+  rail: 'ui-btn-rail-size',
 }
 
 export type ButtonVariant = keyof typeof variantClass
@@ -46,7 +46,7 @@ function Button({
   variant?: ButtonVariant
   size?: ButtonSize
   asChild?: boolean
-  /** Semantic class suffix, e.g. appButton="editor-save" → app-btn app-btn--editor-save */
+  /** Semantic class suffix, e.g. appButton="editor-save" → app-btn app-btn-editor-save */
   appButton?: string
 }) {
   const Comp = asChild ? Slot.Root : 'button'

@@ -28,11 +28,11 @@ export function EditorThemeDropdown() {
           appButton="editor-theme"
           aria-label={`Theme: ${current.name}`}
         >
-          <Palette className="editor-header__icon" aria-hidden />
-          <span className="editor-header__lg-only">{current.name}</span>
+          <Palette className="editor-header-icon" aria-hidden />
+          <span className="editor-header-lg-only">{current.name}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
+      <DropdownMenuContent align="end">
         <DropdownMenuLabel>Theme</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={theme}
@@ -49,7 +49,7 @@ export function EditorThemeDropdown() {
               aria-label={entry.name}
             >
               <span
-                className="auth-nav__theme-swatch"
+                className="auth-nav-theme-swatch"
                 style={{ backgroundColor: entry.swatch }}
                 aria-hidden
               />

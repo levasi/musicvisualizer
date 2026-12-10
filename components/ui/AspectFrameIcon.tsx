@@ -9,8 +9,8 @@ interface AspectFrameIconProps {
 export function AspectFrameIcon({
   frameW,
   frameH,
-  wrapClassName = 'ui-btn__rail-frame-wrap',
-  frameClassName = 'ui-btn__rail-frame',
+  wrapClassName = 'ui-btn-rail-frame-wrap',
+  frameClassName = 'ui-btn-rail-frame',
 }: AspectFrameIconProps) {
   const max = 14
   const scale = max / Math.max(frameW, frameH)

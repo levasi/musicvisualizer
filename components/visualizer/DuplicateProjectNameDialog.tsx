@@ -44,15 +44,15 @@ export function DuplicateProjectNameDialog() {
         className="duplicate-name-dialog"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <AlertDialogHeader className="duplicate-name-dialog__header">
+        <AlertDialogHeader className="duplicate-name-dialog-header">
           <AlertDialogTitle>{entityTitle} name already in use</AlertDialogTitle>
-          <AlertDialogDescription className="duplicate-name-dialog__desc">
+          <AlertDialogDescription className="duplicate-name-dialog-desc">
             {`A ${entityLabel} named "${request.existingName}" already exists. Overwrite that ${entityLabel} or save under a different name.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="duplicate-name-dialog__body">
-          <Label htmlFor="duplicate-project-name" className="duplicate-name-dialog__label">
+        <div className="duplicate-name-dialog-body">
+          <Label htmlFor="duplicate-project-name" className="duplicate-name-dialog-label">
             {entityTitle} name
           </Label>
           <Input
@@ -67,11 +67,11 @@ export function DuplicateProjectNameDialog() {
             }}
           />
           {validationError ? (
-            <p className="duplicate-name-dialog__error">{validationError}</p>
+            <p className="duplicate-name-dialog-error">{validationError}</p>
           ) : null}
         </div>
 
-        <AlertDialogFooter className="duplicate-name-dialog__footer">
+        <AlertDialogFooter className="duplicate-name-dialog-footer">
           <Button type="button" variant="destructive" onClick={overwrite}>
             Overwrite existing {entityLabel}
           </Button>

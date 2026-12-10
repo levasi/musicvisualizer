@@ -70,7 +70,7 @@ export function CircularBarsLayerSettings({
             onPatch({ style: value as Exclude<CircularSpectrumStyle, 'concentric'> })
           }}
         >
-          <SelectTrigger className="design-input--sm">
+          <SelectTrigger className="design-input-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -82,7 +82,7 @@ export function CircularBarsLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <LayerColorField
           label={layer.style === 'glow' ? 'Start color' : 'Bar color'}
           value={layer.primaryColor}
@@ -103,9 +103,9 @@ export function CircularBarsLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <div className="layer-field">
-          <span className="layer-field__row studio-section-label">
+          <span className="layer-field-row studio-section-label">
             <Label className="studio-section-label">
               Frequency range
             </Label>
@@ -147,7 +147,7 @@ export function CircularBarsLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {(
           [
             ['innerRadius', 'Inner radius', 0.1, 0.8, 0.01, (v: number) => v.toFixed(2)],
@@ -158,7 +158,7 @@ export function CircularBarsLayerSettings({
           ] as const
         ).map(([key, label, min, max, step, format]) => (
           <div key={key} className="layer-field">
-            <span className="layer-field__row studio-section-label">
+            <span className="layer-field-row studio-section-label">
               <span>{label}</span>
               <button
                 type="button"
@@ -185,7 +185,7 @@ export function CircularBarsLayerSettings({
         ))}
 
         <div className="layer-field">
-          <span className="layer-field__row studio-section-label">
+          <span className="layer-field-row studio-section-label">
             <span>Bar rings</span>
             <button
               type="button"

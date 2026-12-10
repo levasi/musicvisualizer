@@ -101,21 +101,21 @@ export function HomeHero() {
 
       <div
         aria-hidden
-        className="home-hero__veil"
+        className="home-hero-veil"
       />
       <div
         aria-hidden
-        className="home-hero__glow"
+        className="home-hero-glow"
       />
 
-      <div className="home-hero__content">
-        <div className="home-hero__inner">
+      <div className="home-hero-content">
+        <div className="home-hero-inner">
           <motion.div
             initial={hydrated ? { opacity: 0, y: 12 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.5 }}
           >
-            <span className="home-hero__badge">
+            <span className="home-hero-badge">
               <Sparkles aria-hidden />
               Real-time audio reactivity
               <ArrowRight aria-hidden />
@@ -123,20 +123,20 @@ export function HomeHero() {
           </motion.div>
 
           <motion.h1
-            className="home-hero__title"
+            className="home-hero-title"
             initial={hydrated ? { opacity: 0, y: 16 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.55, delay: 0.08 }}
           >
             Create stunning{' '}
-            <span className="home-hero__accent">
+            <span className="home-hero-accent">
               music visualizers
             </span>{' '}
             in minutes.
           </motion.h1>
 
           <motion.p
-            className="home-hero__lede"
+            className="home-hero-lede"
             initial={hydrated ? { opacity: 0, y: 16 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.55, delay: 0.16 }}
@@ -146,7 +146,7 @@ export function HomeHero() {
           </motion.p>
 
           <motion.div
-            className="home-hero__actions"
+            className="home-hero-actions"
             initial={hydrated ? { opacity: 0, y: 16 } : false}
             animate={hydrated ? { opacity: 1, y: 0 } : false}
             transition={{ duration: 0.55, delay: 0.24 }}

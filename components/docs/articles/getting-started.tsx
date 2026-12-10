@@ -88,7 +88,7 @@ export function OverviewArticle() {
 
 function DocsOlWalkthrough() {
   return (
-    <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-7 text-muted-foreground">
+    <ol className="docs-steps">
       <li>Add layers from the Layers panel.</li>
       <li>Load audio in the Audio tab (a demo track is already there).</li>
       <li>Play the track and bind layer parameters to spectrum bands.</li>
@@ -130,7 +130,7 @@ export function GettingStartedArticle() {
       </DocsCallout>
 
       <DocsH2 id="first-visual">Make a first visual</DocsH2>
-      <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-7 text-muted-foreground">
+      <ol className="docs-steps">
         <li>
           In <DocsStrong>Layers</DocsStrong>, click <DocsStrong>+</DocsStrong> and add an image, video,
           text, or color fill.

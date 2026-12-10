@@ -1,18 +1,19 @@
 @use '../mixins' as *;
 
 // Layer inspector / settings components
-// Shared BEM patterns for color fields, sliders, modulation panels, upload zones
+// Shared patterns for color fields, sliders, modulation panels, upload zones
 
 // ────────────────────────────────────────────────────────────────────────────
 // COLOR SWATCH FIELD
 // ────────────────────────────────────────────────────────────────────────────
+
 .layer-color-field {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.layer-color-field__label {
+.layer-color-field-label {
   display: flex;
   width: 100%;
   align-items: center;
@@ -20,14 +21,14 @@
   gap: 0.5rem;
 }
 
-.layer-color-field__row,
-.layer-color-field__swatches {
+.layer-color-field-row,
+.layer-color-field-swatches {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.layer-color-field__swatch {
+.layer-color-field-swatch {
   width: 3rem;
   height: 2.25rem;
   flex-shrink: 0;
@@ -36,13 +37,13 @@
   border-radius: var(--radius-md);
   background: transparent;
   cursor: pointer;
-
-  &--wide {
-    width: 100%;
-  }
 }
 
-.layer-color-field__hex {
+.layer-color-field-swatch-wide {
+  width: 100%;
+}
+
+.layer-color-field-hex {
   flex: 1;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -53,6 +54,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 // CHECKBOX ROW (toggle with reset)
 // ────────────────────────────────────────────────────────────────────────────
+
 .layer-checkbox-row {
   display: flex;
   width: 100%;
@@ -61,7 +63,7 @@
   gap: 0.5rem;
 }
 
-.layer-checkbox-row__label {
+.layer-checkbox-row-label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -76,6 +78,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 // RANGE SLIDER WITH TOOLTIP
 // ────────────────────────────────────────────────────────────────────────────
+
 .range-tooltip-wrap {
   position: relative;
 }
@@ -102,13 +105,14 @@
 // ────────────────────────────────────────────────────────────────────────────
 // DOUBLE RANGE
 // ────────────────────────────────────────────────────────────────────────────
+
 .double-range {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.double-range__labels {
+.double-range-labels {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -118,23 +122,23 @@
   color: var(--muted-foreground);
 }
 
-.double-range__end {
+.double-range-end {
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: 0.25rem;
-
-  &--right {
-    text-align: right;
-  }
 }
 
-.double-range__caption {
+.double-range-end-right {
+  text-align: right;
+}
+
+.double-range-caption {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
-.double-range__value {
+.double-range-value {
   font-weight: 500;
   color: var(--foreground);
 }
@@ -142,6 +146,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 // LAYER PARAM MODULATION (inline under property slider)
 // ────────────────────────────────────────────────────────────────────────────
+
 .layer-mod {
   display: flex;
   width: 100%;
@@ -150,31 +155,31 @@
   padding-top: 0.25rem;
 
   &.is-active {
-    .layer-mod__driver-row {
+    .layer-mod-driver-row {
       border-left-color: color-mix(in oklch, var(--primary) 35%, transparent);
     }
   }
 }
 
-.layer-mod__driver-row {
+.layer-mod-driver-row {
   display: flex;
   align-items: flex-end;
   gap: 0.5rem;
   padding-left: 0.5rem;
   border-left: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
 
-  .layer-mod__field {
+  .layer-mod-field {
     flex: 1;
     min-width: 0;
   }
 }
 
-.layer-mod__details {
+.layer-mod-details {
   padding-left: 0.5rem;
   border-left: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
 }
 
-.layer-mod__reset {
+.layer-mod-reset {
   flex-shrink: 0;
   margin-bottom: 0.125rem;
   color: var(--primary);
@@ -194,7 +199,7 @@
   }
 }
 
-.layer-mod__section {
+.layer-mod-section {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -205,25 +210,25 @@
   }
 }
 
-.layer-mod__field {
+.layer-mod-field {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.layer-mod__bands {
+.layer-mod-bands {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
 }
 
-.layer-mod__bands-list {
+.layer-mod-bands-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
 }
 
-.layer-mod__band-toggle {
+.layer-mod-band-toggle {
   font-size: 10px;
   color: var(--muted-foreground);
   border-color: var(--border);
@@ -234,21 +239,21 @@
     color: var(--foreground);
     border-color: color-mix(in oklch, var(--border) 80%, transparent);
   }
-
-  &--active {
-    color: #ff9ed4;
-    border-color: color-mix(in oklch, var(--primary) 40%, transparent);
-    background: color-mix(in oklch, var(--primary) 15%, transparent);
-  }
 }
 
-.layer-mod__grid {
+.layer-mod-band-toggle-active {
+  color: #ff9ed4;
+  border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+  background: color-mix(in oklch, var(--primary) 15%, transparent);
+}
+
+.layer-mod-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 0.75rem;
 }
 
-.layer-mod__row {
+.layer-mod-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -258,35 +263,48 @@
 // ────────────────────────────────────────────────────────────────────────────
 // PREVIEW FULLSCREEN BUTTON
 // ────────────────────────────────────────────────────────────────────────────
+
 .preview-fullscreen-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+}
 
-  &__icon {
-    width: 1rem;
-    height: 1rem;
-  }
+.preview-fullscreen-btn-icon {
+  width: 1rem;
+  height: 1rem;
+}
 
-  &__label {
-    display: none;
+.preview-fullscreen-btn-label {
+  display: none;
 
-    @include sm {
-      display: inline;
-    }
+  @include sm {
+    display: inline;
   }
 }
 
 // ────────────────────────────────────────────────────────────────────────────
 // SPECIFIC LAYER CONTROLS
 // ────────────────────────────────────────────────────────────────────────────
+
 .specific-layer-controls {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.specific-layer-controls__empty {
+.specific-layer-controls-empty {
   font-size: var(--text-xs);
   color: var(--muted-foreground);
+}
+
+.stereo-trace-hint,
+.stereo-trace-graticule-label {
+  color: var(--muted-foreground);
+}
+
+.timer-placeholder-input {
+  font-family: var(--font-mono);
+  letter-spacing: normal;
+  text-transform: none;
 }

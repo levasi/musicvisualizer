@@ -36,20 +36,20 @@ export function LayerMediaDropzone({
   return (
     <div className="layer-options-section">
       <p className="layer-field studio-section-label">{label}</p>
-      <div className={cn('layer-dropzone', isDragging && 'layer-dropzone--active')}>
+      <div className={cn('layer-dropzone', isDragging && 'layer-dropzone-active')}>
         {hasMedia ? (
-          <div className="layer-dropzone__preview">{preview}</div>
+          <div className="layer-dropzone-preview">{preview}</div>
         ) : (
-          <div className="layer-dropzone__empty">
-            <p className="layer-dropzone__empty-text">{emptyText}</p>
+          <div className="layer-dropzone-empty">
+            <p className="layer-dropzone-empty-text">{emptyText}</p>
           </div>
         )}
-        <div className="layer-dropzone__actions">
+        <div className="layer-dropzone-actions">
           <Button
             type="button"
             variant={studio ? 'cta' : 'default'}
             appButton={uploadAppButton}
-            className="layer-dropzone__btn"
+            className="layer-dropzone-btn"
             onClick={onUploadClick}
           >
             {hasMedia ? replaceLabel : uploadLabel}
@@ -60,7 +60,7 @@ export function LayerMediaDropzone({
               variant="ghost"
               size="sm"
               appButton={removeAppButton}
-              className="layer-dropzone__btn-ghost"
+              className="layer-dropzone-btn-ghost"
               onClick={onRemoveClick}
             >
               {removeLabel}

@@ -32,11 +32,11 @@ export function ShaderPresetPickerDialog({
           <DialogDescription>Pick a shader from the preset library to add as a layer.</DialogDescription>
         </DialogHeader>
         {presets.length === 0 ? (
-          <p className="preset-picker-dialog__empty">
+          <p className="preset-picker-dialog-empty">
             No shader presets yet. An admin can create one from the account menu&apos;s Shaders studio page.
           </p>
         ) : (
-          <div className="preset-picker-dialog__grid">
+          <div className="preset-picker-dialog-grid">
             {presets.map((preset) => (
               <Button
                 key={preset.id}
@@ -45,9 +45,9 @@ export function ShaderPresetPickerDialog({
                 className="layer-type-card"
                 onClick={() => onSelect(preset)}
               >
-                <FlaskConical className="layer-type-card__icon" aria-hidden />
-                <span className="layer-type-card__name">{preset.name}</span>
-                <span className="layer-type-card__desc">
+                <FlaskConical className="layer-type-card-icon" aria-hidden />
+                <span className="layer-type-card-name">{preset.name}</span>
+                <span className="layer-type-card-desc">
                   {preset.data.uniformDefs.length} editable propert{preset.data.uniformDefs.length === 1 ? 'y' : 'ies'}
                 </span>
               </Button>

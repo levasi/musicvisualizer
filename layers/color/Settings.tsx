@@ -67,7 +67,7 @@ function ColorRangeField({
 }) {
   return (
     <div className="layer-field studio-section-label">
-      <span className="layer-field__row">
+      <span className="layer-field-row">
         <span>{label}</span>
         <button
           type="button"
@@ -126,7 +126,7 @@ export function ColorLayerSettings({
           value={layer.fillType}
           onValueChange={(value) => onPatch({ fillType: value as ColorFillType })}
         >
-          <SelectTrigger className="design-input--sm">
+          <SelectTrigger className="design-input-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -141,7 +141,7 @@ export function ColorLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {layer.fillType === 'solid' ? (
           <LayerColorField
             label="Color"
@@ -283,7 +283,7 @@ export function ColorLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <p className="studio-section-label">Border</p>
         <ColorRangeField
           label="Border width"
@@ -320,7 +320,7 @@ export function ColorLayerSettings({
 
       <LayerOptionsSeparator studio={studio} />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section--spaced')}>
+      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <p className="studio-section-label">Effects</p>
         <ColorRangeField
           label="Blur"

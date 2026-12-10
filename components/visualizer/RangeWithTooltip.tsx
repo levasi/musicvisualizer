@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Slider } from '@/components/ui/slider'
-import { cn } from '@/lib/utils'
 
 interface RangeWithTooltipProps {
   value: number
@@ -124,7 +123,7 @@ export function RangeWithTooltip({
         </div>
       )}
       <Slider
-        className={cn('w-full', inputClass)}
+        className={inputClass}
         min={minValue}
         max={maxValue}
         step={stepValue}

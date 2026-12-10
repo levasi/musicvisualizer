@@ -5,6 +5,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 // ADD LAYER DIALOG
 // ────────────────────────────────────────────────────────────────────────────
+
 .add-layer-dialog {
   display: flex;
   @include dialog-frame;
@@ -23,7 +24,7 @@
   }
 }
 
-.add-layer-dialog__header {
+.add-layer-dialog-header {
   flex-shrink: 0;
   gap: 0.25rem;
   padding: 1rem 2.75rem 0.75rem 1rem;
@@ -43,7 +44,7 @@
   }
 }
 
-.add-layer-dialog__search {
+.add-layer-dialog-search {
   position: relative;
   margin-top: 0.625rem;
 
@@ -52,7 +53,7 @@
   }
 }
 
-.add-layer-dialog__search-icon {
+.add-layer-dialog-search-icon {
   position: absolute;
   top: 50%;
   left: 0.75rem;
@@ -63,11 +64,11 @@
   transform: translateY(-50%);
 }
 
-.add-layer-dialog__search-input {
+.add-layer-dialog-search-input {
   padding-left: 2.25rem;
 }
 
-.add-layer-dialog__body {
+.add-layer-dialog-body {
   display: flex;
   min-height: 0;
   flex: 1;
@@ -78,7 +79,7 @@
   }
 }
 
-.add-layer-dialog__nav {
+.add-layer-dialog-nav {
   display: flex;
   flex-shrink: 0;
   flex-direction: row;
@@ -112,7 +113,7 @@
   }
 }
 
-.add-layer-dialog__nav-btn {
+.add-layer-dialog-nav-btn {
   display: inline-flex;
   width: auto;
   flex-shrink: 0;
@@ -146,16 +147,6 @@
     box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent);
   }
 
-  &--active {
-    color: var(--foreground);
-    border-color: color-mix(in oklch, var(--primary) 35%, transparent);
-    background: color-mix(in oklch, var(--primary) 15%, transparent);
-
-    &:hover {
-      background: color-mix(in oklch, var(--primary) 20%, transparent);
-    }
-  }
-
   @include sm {
     width: 100%;
     gap: 0.5rem;
@@ -164,13 +155,23 @@
   }
 }
 
-.add-layer-dialog__nav-icon {
+.add-layer-dialog-nav-btn-active {
+  color: var(--foreground);
+  border-color: color-mix(in oklch, var(--primary) 35%, transparent);
+  background: color-mix(in oklch, var(--primary) 15%, transparent);
+
+  &:hover {
+    background: color-mix(in oklch, var(--primary) 20%, transparent);
+  }
+}
+
+.add-layer-dialog-nav-icon {
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
 }
 
-.add-layer-dialog__nav-label {
+.add-layer-dialog-nav-label {
   min-width: 0;
   flex: 0 1 auto;
   font-weight: 500;
@@ -181,17 +182,17 @@
   }
 }
 
-.add-layer-dialog__nav-count {
+.add-layer-dialog-nav-count {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 
-  .add-layer-dialog__nav-btn--active & {
+  .add-layer-dialog-nav-btn-active & {
     color: color-mix(in oklch, var(--foreground) 70%, transparent);
   }
 }
 
-.add-layer-dialog__grid-wrap {
+.add-layer-dialog-grid-wrap {
   min-width: 0;
   min-height: 0;
   flex: 1;
@@ -204,14 +205,14 @@
   }
 }
 
-.add-layer-dialog__empty {
+.add-layer-dialog-empty {
   padding: 2rem 0.25rem;
   font-size: var(--text-sm);
   text-align: center;
   color: var(--muted-foreground);
 }
 
-.add-layer-dialog__grid {
+.add-layer-dialog-grid {
   display: grid;
   gap: 0.5rem;
   grid-template-columns: repeat(2, 1fr);
@@ -225,6 +226,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 // LAYER TYPE CARD (shared by add-layer, preset pickers)
 // ────────────────────────────────────────────────────────────────────────────
+
 .layer-type-card {
   display: flex;
   width: 100%;
@@ -240,7 +242,7 @@
   white-space: normal;
   line-height: 1.35;
 
-  &.ui-btn--outline {
+  &.ui-btn-outline {
     background: color-mix(in oklch, var(--card) 80%, transparent);
 
     &:hover,
@@ -258,17 +260,17 @@
   }
 }
 
-.layer-type-card__icon {
+.layer-type-card-icon {
   width: 1.25rem;
   height: 1.25rem;
   color: var(--primary);
 }
 
-.layer-type-card__name {
+.layer-type-card-name {
   font-weight: 500;
 }
 
-.layer-type-card__desc {
+.layer-type-card-desc {
   display: none;
   width: 100%;
   min-width: 0;
@@ -285,17 +287,18 @@
 // ────────────────────────────────────────────────────────────────────────────
 // PRESET PICKER DIALOG (shader / object3d)
 // ────────────────────────────────────────────────────────────────────────────
+
 .preset-picker-dialog {
   @include dialog-frame(32rem);
 }
 
-.preset-picker-dialog__empty {
+.preset-picker-dialog-empty {
   padding: 1rem 0;
   font-size: var(--text-sm);
   color: var(--muted-foreground);
 }
 
-.preset-picker-dialog__grid {
+.preset-picker-dialog-grid {
   display: grid;
   max-height: 60vh;
   gap: 0.5rem;
@@ -309,30 +312,31 @@
 // ────────────────────────────────────────────────────────────────────────────
 // NAME PROMPT DIALOG
 // ────────────────────────────────────────────────────────────────────────────
+
 .name-prompt-dialog {
   @include dialog-frame(28rem);
 }
 
-.name-prompt-dialog__header {
+.name-prompt-dialog-header {
   text-align: left;
 }
 
-.name-prompt-dialog__desc {
+.name-prompt-dialog-desc {
   text-align: left;
 }
 
-.name-prompt-dialog__body {
+.name-prompt-dialog-body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.name-prompt-dialog__label {
+.name-prompt-dialog-label {
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 
-.name-prompt-dialog__error {
+.name-prompt-dialog-error {
   font-size: var(--text-xs);
   color: oklch(0.65 0.2 15);
 }
@@ -340,35 +344,36 @@
 // ────────────────────────────────────────────────────────────────────────────
 // DUPLICATE PROJECT NAME DIALOG
 // ────────────────────────────────────────────────────────────────────────────
+
 .duplicate-name-dialog {
   @include dialog-frame(28rem);
 }
 
-.duplicate-name-dialog__header {
+.duplicate-name-dialog-header {
   text-align: left;
 }
 
-.duplicate-name-dialog__desc {
+.duplicate-name-dialog-desc {
   text-align: left;
 }
 
-.duplicate-name-dialog__body {
+.duplicate-name-dialog-body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.duplicate-name-dialog__label {
+.duplicate-name-dialog-label {
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 
-.duplicate-name-dialog__error {
+.duplicate-name-dialog-error {
   font-size: var(--text-xs);
   color: oklch(0.65 0.2 15);
 }
 
-.duplicate-name-dialog__footer {
+.duplicate-name-dialog-footer {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -379,7 +384,7 @@
   }
 }
 
-.layer-mod__select {
+.layer-mod-select {
   width: 100%;
   height: 2rem;
   font-size: var(--text-xs);
@@ -389,151 +394,151 @@
 
 .layer-mod {
   width: 100%;
+}
 
-  &--grouped {
-    padding-top: 0.5rem;
-  }
+.layer-mod-grouped {
+  padding-top: 0.5rem;
+}
 
-  &__rail--grouped {
-    padding-left: 0.5rem;
-    border-left: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
-  }
+.layer-mod-rail-grouped {
+  padding-left: 0.5rem;
+  border-left: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+}
 
-  &__rail--grouped-active {
-    border-left-color: color-mix(in oklch, var(--primary) 35%, transparent);
-  }
+.layer-mod-rail-grouped-active {
+  border-left-color: color-mix(in oklch, var(--primary) 35%, transparent);
+}
 
-  &__header {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
+.layer-mod-header {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
 
-  &__header--standalone {
-    padding-inline: 0.25rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: color-mix(in oklch, var(--muted) 30%, transparent);
-  }
+.layer-mod-header-standalone {
+  padding-inline: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--muted) 30%, transparent);
+}
 
-  &__header--standalone-open {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-    border-bottom: 0;
-    background: color-mix(in oklch, var(--muted) 50%, transparent);
-  }
+.layer-mod-header-standalone-open {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom: 0;
+  background: color-mix(in oklch, var(--muted) 50%, transparent);
+}
 
-  &__header--active:not(.layer-mod__header--grouped) {
-    border-color: color-mix(in oklch, var(--primary) 25%, transparent);
-  }
+.layer-mod-header-active:not(.layer-mod-header-grouped) {
+  border-color: color-mix(in oklch, var(--primary) 25%, transparent);
+}
 
-  &__header--grouped {
-    border: 0;
-    background: transparent;
-    padding-inline: 0;
-  }
+.layer-mod-header-grouped {
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+}
 
-  &__toggle {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    height: auto;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.375rem;
-    padding-block: 0.375rem;
-    padding-left: 0.5rem;
-    border-radius: var(--radius-sm);
-    font-weight: 400;
-  }
+.layer-mod-toggle {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  height: auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.375rem;
+  padding-block: 0.375rem;
+  padding-left: 0.5rem;
+  border-radius: var(--radius-sm);
+  font-weight: 400;
+}
 
-  &__chevron {
-    width: 0.75rem;
-    height: 0.75rem;
-    flex-shrink: 0;
-    color: var(--muted-foreground);
-    transition: transform 150ms ease;
+.layer-mod-chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  transition: transform 150ms ease;
+}
 
-    &--open {
-      transform: rotate(90deg);
-    }
-  }
+.layer-mod-chevron-open {
+  transform: rotate(90deg);
+}
 
-  &__dot {
-    width: 0.375rem;
-    height: 0.375rem;
-    flex-shrink: 0;
-    padding: 0;
-    border-radius: 999px;
-    background: var(--primary);
-  }
+.layer-mod-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--primary);
+}
 
-  &__body {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
+.layer-mod-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
 
-  &__body--grouped {
-    padding: 0.75rem 0 0.25rem;
-  }
+.layer-mod-body-grouped {
+  padding: 0.75rem 0 0.25rem;
+}
 
-  &__body--standalone {
-    padding: 0.75rem 0.5rem;
-    border: 1px solid var(--border);
-    border-top: 0;
-    border-radius: 0 0 var(--radius-md) var(--radius-md);
-    background: var(--popover);
-  }
+.layer-mod-body-standalone {
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--popover);
+}
 
-  &__fields {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
+.layer-mod-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
 
-  &__field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
+.layer-mod-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
 
-  &__hint {
-    margin: 0;
-    font-size: var(--text-xs);
-    line-height: 1.35;
-    color: var(--muted-foreground);
-  }
+.layer-mod-hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--muted-foreground);
+}
 
-  &__bands {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-  }
+.layer-mod-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
 
-  &__band {
-    cursor: pointer;
-    font-size: 10px;
-  }
+.layer-mod-band {
+  cursor: pointer;
+  font-size: 10px;
+}
 
-  &__band--on {
-    color: #ff9ed4;
-    border-color: color-mix(in oklch, var(--primary) 40%, transparent);
-    background: color-mix(in oklch, var(--primary) 15%, transparent);
-  }
+.layer-mod-band-on {
+  color: #ff9ed4;
+  border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+  background: color-mix(in oklch, var(--primary) 15%, transparent);
+}
 
-  &__check {
-    font-size: 11px;
-    font-weight: 400;
-    color: var(--foreground);
-    cursor: pointer;
-  }
+.layer-mod-check {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--foreground);
+  cursor: pointer;
+}
 
-  &__stack {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-  }
+.layer-mod-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
 }

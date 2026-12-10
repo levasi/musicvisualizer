@@ -52,7 +52,7 @@ export default function EmbedVisualizerPageContent() {
   useEffect(() => {
     document.title = 'Visualizer Embed'
     document.body.className = transparent
-      ? 'embed-root embed-root--transparent'
+      ? 'embed-root embed-root-transparent'
       : 'embed-root'
     return () => {
       document.body.className = ''
@@ -99,7 +99,7 @@ export default function EmbedVisualizerPageContent() {
   )
 
   return (
-    <div className={`embed-visualizer embed-root ${transparent ? 'embed-visualizer--transparent' : ''}`}>
+    <div className={`embed-visualizer embed-root ${transparent ? 'embed-visualizer-transparent' : ''}`}>
       <MusicVisualizer
         ref={visualizerRef}
         audioUrl={audioUrl}

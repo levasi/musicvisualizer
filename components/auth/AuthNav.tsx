@@ -41,7 +41,7 @@ function UserAvatar({ user, className }: { user: AuthUser; className?: string })
         src={profilePictureUrl(user.picture)}
         alt={label}
         referrerPolicy="no-referrer"
-        className={cn('auth-nav__avatar', className)}
+        className={cn('auth-nav-avatar', className)}
       />
     )
   }
@@ -49,7 +49,7 @@ function UserAvatar({ user, className }: { user: AuthUser; className?: string })
   const initial = (user.name?.trim() || user.email).charAt(0).toUpperCase()
 
   return (
-    <span className={cn('auth-nav__avatar-fallback', className)} aria-hidden="true">
+    <span className={cn('auth-nav-avatar-fallback', className)} aria-hidden="true">
       {initial || <User />}
     </span>
   )
@@ -81,7 +81,7 @@ export function AuthNav({
   }
 
   if (!loaded) {
-    return <span className={cn('auth-nav__skeleton', className)} aria-hidden="true" />
+    return <span className={cn('auth-nav-skeleton', className)} aria-hidden="true" />
   }
 
   if (isLoggedIn && user) {
@@ -101,13 +101,13 @@ export function AuthNav({
               <UserAvatar user={user} />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="auth-nav__menu">
-            <DropdownMenuLabel className="auth-nav__menu-label">
-              {user.name ? <p className="auth-nav__user-name">{user.name}</p> : null}
+          <DropdownMenuContent align="end" className="auth-nav-menu">
+            <DropdownMenuLabel className="auth-nav-menu-label">
+              {user.name ? <p className="auth-nav-user-name">{user.name}</p> : null}
               <p
                 className={cn(
-                  'auth-nav__user-email',
-                  user.name && 'auth-nav__user-email--spaced',
+                  'auth-nav-user-email',
+                  user.name && 'auth-nav-user-email-spaced',
                 )}
               >
                 {user.email}
@@ -116,25 +116,25 @@ export function AuthNav({
             <DropdownMenuSeparator />
             {isAdmin ? (
               <DropdownMenuItem
-                className="auth-nav__menu-item"
+                className="auth-nav-menu-item"
                 onClick={() => openDesignSystem()}
               >
-                <Palette className="editor-header__icon" aria-hidden />
+                <Palette className="editor-header-icon" aria-hidden />
                 Design system
               </DropdownMenuItem>
             ) : null}
             {isAdmin ? (
-              <DropdownMenuItem className="auth-nav__menu-item" asChild>
+              <DropdownMenuItem className="auth-nav-menu-item" asChild>
                 <Link href="/admin/shaders">
-                  <FlaskConical className="editor-header__icon" aria-hidden />
+                  <FlaskConical className="editor-header-icon" aria-hidden />
                   Shaders studio
                 </Link>
               </DropdownMenuItem>
             ) : null}
             {isAdmin ? (
-              <DropdownMenuItem className="auth-nav__menu-item" asChild>
+              <DropdownMenuItem className="auth-nav-menu-item" asChild>
                 <Link href="/admin/3d">
-                  <Box className="editor-header__icon" aria-hidden />
+                  <Box className="editor-header-icon" aria-hidden />
                   3D Studio
                 </Link>
               </DropdownMenuItem>
@@ -142,7 +142,7 @@ export function AuthNav({
             <DropdownMenuItem
               disabled={pending}
               onClick={onLogout}
-              className="auth-nav__menu-item"
+              className="auth-nav-menu-item"
             >
               Sign out
             </DropdownMenuItem>
@@ -156,7 +156,7 @@ export function AuthNav({
     return (
       <button
         type="button"
-        className={cn(appBtn('auth-sign-in-link'), 'auth-nav__link', className)}
+        className={cn(appBtn('auth-sign-in-link'), 'auth-nav-link', className)}
         onClick={onSignIn}
       >
         Sign in

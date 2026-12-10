@@ -61,7 +61,7 @@ export function ExportTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Export template JSON</DialogTitle>
           <DialogDescription>
@@ -70,8 +70,8 @@ export function ExportTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
-          <div className="space-y-1.5">
+        <div>
+          <div>
             <Label htmlFor="export-template-id">Template id</Label>
             <Input
               id="export-template-id"
@@ -80,7 +80,7 @@ export function ExportTemplateDialog({
               onChange={(e) => setId(e.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div>
             <Label htmlFor="export-template-description">Description</Label>
             <Textarea
               id="export-template-description"
@@ -90,7 +90,7 @@ export function ExportTemplateDialog({
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div>
             <Label>Category</Label>
             <Select value={category} onValueChange={(value) => setCategory(value as TemplateCategory)}>
               <SelectTrigger>
@@ -105,7 +105,7 @@ export function ExportTemplateDialog({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
+          <div>
             <Label htmlFor="export-template-tags">Tags (comma-separated)</Label>
             <Input
               id="export-template-tags"
@@ -114,7 +114,7 @@ export function ExportTemplateDialog({
               onChange={(e) => setTags(e.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div>
             <Label htmlFor="export-template-gradient">Preview gradient classes</Label>
             <Input
               id="export-template-gradient"
@@ -122,7 +122,7 @@ export function ExportTemplateDialog({
               onChange={(e) => setGradientClass(e.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div>
             <Label htmlFor="export-template-author">Author</Label>
             <Input
               id="export-template-author"

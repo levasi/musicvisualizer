@@ -98,7 +98,7 @@ export function ImageLayerSettings({
   return (
     <div
       className={cn(
-        'layer-accordion__body',
+        'layer-accordion-body',
         studioLayerOptionsSurfaceClassName,
       )}
       onDragOver={(e) => {
@@ -131,7 +131,7 @@ export function ImageLayerSettings({
                         <img
                           src={layer.imageUrl}
                           alt="Layer preview"
-                          className="layer-dropzone__media"
+                          className="layer-dropzone-media"
                         />
                       ) : null
                     }
@@ -178,7 +178,7 @@ export function ImageLayerSettings({
 
                       <div className={layerOptionsSectionClassName}>
                         <div className="layer-field studio-section-label">
-                          <span className="layer-field__row">
+                          <span className="layer-field-row">
                             <span>Fit</span>
                             <button
                               type="button"
@@ -282,10 +282,10 @@ export function ImageLayerSettings({
                       <LayerOptionsSeparator studio={studio} />
 
                       <div className={layerOptionsSectionClassName}>
-                        <div className="layer-mod__stack">
+                        <div className="layer-mod-stack">
                           {(['flipH', 'flipV'] as const).map((flipKey) => (
-                            <div key={flipKey} className="layer-field__row">
-                              <Label className="layer-check-row layer-check-row--lg">
+                            <div key={flipKey} className="layer-field-row">
+                              <Label className="layer-check-row layer-check-row-lg">
                                 <Checkbox
                                   checked={layer[flipKey]}
                                   onCheckedChange={(checked) =>
@@ -316,7 +316,7 @@ export function ImageLayerSettings({
                         </div>
 
                         <div className="layer-field studio-section-label">
-                          <span className="layer-field__row">
+                          <span className="layer-field-row">
                             <span>Tint</span>
                             <button
                               type="button"
@@ -336,13 +336,13 @@ export function ImageLayerSettings({
                           <div className="layer-inline-row">
                             <input
                               type="color"
-                              className="layer-color-field__swatch"
+                              className="layer-color-field-swatch"
                               value={toColorInputValue(layer.tint, '#ffffff')}
                               onChange={(e) => onPatch({ tint: e.target.value })}
                             />
                             <Input
                               type="text"
-                              className="layer-color-field__hex"
+                              className="layer-color-field-hex"
                               value={layer.tint}
                               onChange={(e) => onPatch({ tint: e.target.value })}
                             />
@@ -355,7 +355,7 @@ export function ImageLayerSettings({
                           {(['filmGrain', 'glitch'] as const).map((effectKey) => (
                             <div key={effectKey} className={layerParamGroupClassName}>
                               <div className="layer-field studio-section-label">
-                                <span className="layer-field__row">
+                                <span className="layer-field-row">
                                   <span>{effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}</span>
                                   <button
                                     type="button"

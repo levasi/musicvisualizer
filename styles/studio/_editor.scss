@@ -1,6 +1,7 @@
 @use '../mixins' as *;
 
 // —— Shell ——
+
 .studio-shell {
   position: relative;
   display: flex;
@@ -11,7 +12,7 @@
   color: var(--foreground);
 }
 
-.studio-editor__body {
+.studio-editor-body {
   position: relative;
   display: flex;
   flex: 1;
@@ -21,6 +22,7 @@
 
   // Phones: allow the body to scroll so opening menus pushes the preview down
   // without compressing the canvas.
+
   @media (max-width: #{$bp-sm - 1px}) {
     overflow-x: hidden;
     overflow-y: auto;
@@ -28,7 +30,8 @@
 }
 
 // Desktop: canvas tools live in a fixed right rail.
-.studio-editor__settings-rail {
+
+.studio-editor-settings-rail {
   display: none;
   flex-shrink: 0;
   flex-direction: column;
@@ -53,7 +56,7 @@
     background: transparent;
   }
 
-  .editor-canvas-rail__divider {
+  .editor-canvas-rail-divider {
     width: auto;
     align-self: stretch;
     height: 1px;
@@ -61,13 +64,14 @@
   }
 }
 
-.studio-editor__main {
+.studio-editor-main {
   display: flex;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 
   // Phones: sidebar chrome moves to a top bar above the workspace.
+
   @media (max-width: #{$bp-sm - 1px}) {
     flex: 1 0 auto;
     flex-direction: column;
@@ -76,7 +80,7 @@
   }
 }
 
-.studio-editor__workspace {
+.studio-editor-workspace {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -105,7 +109,7 @@
   }
 }
 
-.studio-canvas-frame__row {
+.studio-canvas-frame-row {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -121,7 +125,7 @@
   }
 }
 
-.studio-canvas-frame__stage {
+.studio-canvas-frame-stage {
   position: relative;
   flex: 1;
   min-width: 0;
@@ -133,6 +137,7 @@
   // Phones: full width of the padded row; height from in-flow ::before (not the
   // stage aspect-ratio alone — WebKit can keep height 0 when all kids are abspos,
   // which leaves a white preview until hard refresh).
+
   @media (max-width: #{$bp-sm - 1px}) {
     flex: 0 0 auto;
     width: 100%;
@@ -164,20 +169,21 @@
 }
 
 // Flush canvas inside the stage on phones (4px gap is on the row above).
+
 @media (max-width: #{$bp-sm - 1px}) {
-  .studio-editor .studio-canvas-frame__stage .preview-viewport {
+  .studio-editor .studio-canvas-frame-stage .preview-viewport {
     padding: 0;
   }
 
-  .studio-editor .studio-canvas-frame__stage .preview-canvas-box,
-  html:not(.dark) .studio-editor .studio-canvas-frame__stage .preview-canvas-box {
+  .studio-editor .studio-canvas-frame-stage .preview-canvas-box,
+  html:not(.dark) .studio-editor .studio-canvas-frame-stage .preview-canvas-box {
     border: 0;
     border-radius: 0;
     box-shadow: none;
   }
 }
 
-.studio-canvas-frame__stage-skeleton {
+.studio-canvas-frame-stage-skeleton {
   width: 100%;
   height: 100%;
   min-height: 12rem;
@@ -187,6 +193,7 @@
 }
 
 // —— Header ——
+
 .editor-header {
   position: relative;
   z-index: var(--z-dropdown);
@@ -196,7 +203,7 @@
   padding: 0 0.25rem;
 }
 
-.editor-header__inner {
+.editor-header-inner {
   display: flex;
   height: 3.5rem;
   align-items: center;
@@ -204,25 +211,25 @@
   gap: var(--space-4);
 }
 
-.editor-header__brand {
+.editor-header-brand {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: var(--space-4);
 }
 
-.editor-header__brand-link {
+.editor-header-brand-link {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: 0.625rem;
 
-  &:hover .editor-header__brand-name {
+  &:hover .editor-header-brand-name {
     color: color-mix(in oklch, var(--foreground) 90%, transparent);
   }
 }
 
-.editor-header__brand-mark {
+.editor-header-brand-mark {
   @include flex-center;
 
   width: 2.5rem;
@@ -238,7 +245,7 @@
   }
 }
 
-.editor-header__brand-name {
+.editor-header-brand-name {
   display: none;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -250,7 +257,7 @@
   }
 }
 
-.editor-header__actions {
+.editor-header-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -262,7 +269,7 @@
   }
 }
 
-.editor-header__project {
+.editor-header-project {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -272,7 +279,7 @@
   }
 }
 
-.editor-header__tools {
+.editor-header-tools {
   display: none;
   align-items: center;
   gap: 0.5rem;
@@ -283,7 +290,7 @@
   }
 }
 
-.editor-header__status {
+.editor-header-status {
   display: none;
   max-width: 14rem;
   overflow: hidden;
@@ -295,17 +302,17 @@
   @include sm {
     display: inline;
   }
-
-  &--error {
-    color: #fb7185;
-  }
-
-  &--warn {
-    color: #fbbf24;
-  }
 }
 
-.editor-header__saved {
+.editor-header-status-error {
+  color: #fb7185;
+}
+
+.editor-header-status-warn {
+  color: #fbbf24;
+}
+
+.editor-header-saved {
   display: none;
   align-items: center;
   gap: 0.375rem;
@@ -318,22 +325,22 @@
   }
 }
 
-.editor-header__dot {
+.editor-header-dot {
   width: 0.375rem;
   height: 0.375rem;
   flex-shrink: 0;
   border-radius: 999px;
-
-  &--saved {
-    background: #34d399;
-  }
-
-  &--dirty {
-    background: #fbbf24;
-  }
 }
 
-.editor-header__desktop-only {
+.editor-header-dot-saved {
+  background: #34d399;
+}
+
+.editor-header-dot-dirty {
+  background: #fbbf24;
+}
+
+.editor-header-desktop-only {
   display: none;
 
   @include sm {
@@ -341,7 +348,7 @@
   }
 }
 
-.editor-header__lg-only {
+.editor-header-lg-only {
   display: none;
 
   @include lg {
@@ -349,17 +356,18 @@
   }
 }
 
-.editor-header__icon {
+.editor-header-icon {
   width: 1rem;
   height: 1rem;
 }
 
-.editor-header__icon-sm {
+.editor-header-icon-sm {
   width: 0.875rem;
   height: 0.875rem;
 }
 
 // —— Sidebar ——
+
 .editor-sidebar {
   display: flex;
   height: 100%;
@@ -381,7 +389,7 @@
   }
 }
 
-.editor-sidebar__rail {
+.editor-sidebar-rail {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -398,7 +406,7 @@
   }
 }
 
-.editor-sidebar__settings {
+.editor-sidebar-settings {
   margin-top: auto;
 
   @media (max-width: #{$bp-sm - 1px}) {
@@ -407,14 +415,15 @@
   }
 
   // Desktop: settings lives in the header tools cluster instead.
-  &--mobile-only {
-    @include sm {
-      display: none;
-    }
+}
+
+.editor-sidebar-settings-mobile-only {
+  @include sm {
+    display: none;
   }
 }
 
-.editor-sidebar__settings-menu {
+.editor-sidebar-settings-menu {
   display: flex;
   min-width: min(100vw - 1.5rem, 22rem);
   flex-direction: column;
@@ -437,14 +446,14 @@
     background: color-mix(in oklch, var(--muted) 55%, transparent);
   }
 
-  .editor-canvas-rail--left,
-  .editor-canvas-rail--right {
+  .editor-canvas-rail-left,
+  .editor-canvas-rail-right {
     border-right: 0;
     border-left: 0;
     border-bottom: 0;
   }
 
-  .editor-canvas-rail__divider {
+  .editor-canvas-rail-divider {
     width: 1px;
     height: auto;
     align-self: stretch;
@@ -452,7 +461,7 @@
   }
 }
 
-.editor-sidebar__panel {
+.editor-sidebar-panel {
   display: flex;
   width: 300px;
   min-width: 0;
@@ -470,7 +479,7 @@
   }
 }
 
-.editor-sidebar__panel-inner {
+.editor-sidebar-panel-inner {
   display: flex;
   // Keep a fixed content width while the outer panel clips during collapse.
   width: 300px;
@@ -487,8 +496,8 @@
   }
 }
 
-.editor-sidebar--collapsed {
-  .editor-sidebar__panel {
+.editor-sidebar-collapsed {
+  .editor-sidebar-panel {
     flex-basis: 0;
     width: 0;
     pointer-events: none;
@@ -499,7 +508,7 @@
     }
   }
 
-  .editor-sidebar__rail {
+  .editor-sidebar-rail {
     border-right: 0;
 
     @media (max-width: #{$bp-sm - 1px}) {
@@ -508,7 +517,7 @@
   }
 }
 
-.editor-sidebar__slot {
+.editor-sidebar-slot {
   display: flex;
   min-height: 0;
   flex: 1;
@@ -516,25 +525,25 @@
   overflow: hidden;
 }
 
-.editor-sidebar__placeholder {
+.editor-sidebar-placeholder {
   flex: 1;
   overflow-y: auto;
   padding: 1.5rem;
   text-align: center;
   font-size: var(--text-sm);
   color: var(--muted-foreground);
+}
 
-  &-title {
-    margin: 0 0 0.25rem;
-    font-weight: 500;
-    color: color-mix(in oklch, var(--foreground) 60%, transparent);
-  }
+.editor-sidebar-placeholder-title {
+  margin: 0 0 0.25rem;
+  font-weight: 500;
+  color: color-mix(in oklch, var(--foreground) 60%, transparent);
+}
 
-  &-body {
-    margin: 0;
-    font-size: var(--text-xs);
-    line-height: 1.5;
-  }
+.editor-sidebar-placeholder-body {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
 }
 
 .editor-tooltip-stack {
@@ -555,6 +564,7 @@
 }
 
 // —— Canvas tool rails (desktop right rail + mobile settings menu) ——
+
 .editor-canvas-rail {
   display: flex;
   flex-shrink: 0;
@@ -564,7 +574,7 @@
   background: color-mix(in oklch, var(--muted) 80%, transparent);
 }
 
-.editor-canvas-rail__divider {
+.editor-canvas-rail-divider {
   width: 1px;
   height: auto;
   align-self: stretch;
@@ -573,6 +583,7 @@
 }
 
 // —— Playback chrome ——
+
 .editor-playback {
   position: relative;
   z-index: 40;
@@ -592,19 +603,20 @@
   }
 }
 
-.editor-playback__spectrum {
+.editor-playback-spectrum {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
 }
 
 // —— Project menu ——
+
 .project-menu {
   position: relative;
   flex-shrink: 0;
 }
 
-.project-menu__trigger {
+.project-menu-trigger {
   display: inline-flex;
   max-width: min(100vw - 10rem, 220px);
   align-items: center;
@@ -619,7 +631,7 @@
   }
 }
 
-.project-menu__trigger-dot {
+.project-menu-trigger-dot {
   width: 0.375rem;
   height: 0.375rem;
   flex-shrink: 0;
@@ -627,19 +639,19 @@
   background: #fbbf24;
 }
 
-.project-menu__chevron {
+.project-menu-chevron {
   width: 0.75rem;
   height: 0.75rem;
   flex-shrink: 0;
   color: var(--muted-foreground);
   transition: transform 150ms ease;
-
-  &--open {
-    transform: rotate(180deg);
-  }
 }
 
-.project-menu__panel {
+.project-menu-chevron-open {
+  transform: rotate(180deg);
+}
+
+.project-menu-panel {
   position: absolute;
   top: 100%;
   right: 0;
@@ -654,51 +666,51 @@
   box-shadow: var(--shadow-lg);
 }
 
-.project-menu__section {
+.project-menu-section {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
 
   &:last-child {
     border-bottom: 0;
   }
-
-  &--name {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  &--actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    padding: 0.375rem 0.5rem;
-  }
 }
 
-.project-menu__hint {
+.project-menu-section-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.project-menu-section-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.375rem 0.5rem;
+}
+
+.project-menu-hint {
   margin: 0.375rem 0 0;
   font-size: 10px;
   line-height: 1.4;
   color: var(--muted-foreground);
-
-  &--warn {
-    color: #d97706;
-  }
-
-  &--fork {
-    color: color-mix(in oklch, #c4b5fd 90%, transparent);
-  }
 }
 
-.project-menu__name-row {
+.project-menu-hint-warn {
+  color: #d97706;
+}
+
+.project-menu-hint-fork {
+  color: color-mix(in oklch, #c4b5fd 90%, transparent);
+}
+
+.project-menu-name-row {
   display: flex;
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
 }
 
-.project-menu__name {
+.project-menu-name {
   margin: 0;
   min-width: 0;
   flex: 1;
@@ -710,34 +722,34 @@
   white-space: nowrap;
 }
 
-.project-menu__edit-row {
+.project-menu-edit-row {
   display: flex;
   align-items: center;
   gap: 0.375rem;
   min-width: 0;
 }
 
-.project-menu__edit-input {
+.project-menu-edit-input {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
   max-width: none;
   font-size: var(--text-sm);
-
-  &--compact {
-    max-width: 10rem;
-  }
 }
 
-.project-menu__edit-action {
+.project-menu-edit-input-compact {
+  max-width: 10rem;
+}
+
+.project-menu-edit-action {
   flex-shrink: 0;
 }
 
-.project-menu__projects {
+.project-menu-projects {
   padding: 0.75rem 1rem 1rem;
 }
 
-.project-menu__list {
+.project-menu-list {
   max-height: 13rem;
   margin: 0.5rem 0 0;
   padding: 0;
@@ -745,7 +757,7 @@
   list-style: none;
 }
 
-.project-menu__item {
+.project-menu-item {
   display: flex;
   align-items: center;
   gap: 0.125rem;
@@ -757,7 +769,7 @@
   }
 }
 
-.project-menu__open {
+.project-menu-open {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -767,14 +779,14 @@
   justify-content: flex-start;
   padding: 0.375rem 0.5rem;
   text-align: left;
-
-  &--active {
-    background: var(--muted);
-    color: var(--foreground);
-  }
 }
 
-.project-menu__open-name {
+.project-menu-open-active {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.project-menu-open-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -782,19 +794,19 @@
   font-weight: 500;
 }
 
-.project-menu__open-meta {
+.project-menu-open-meta {
   font-size: 10px;
   color: var(--muted-foreground);
 }
 
-.project-menu__menu-btn {
+.project-menu-menu-btn {
   width: 100%;
   justify-content: flex-start;
   padding: 0.5rem 0.75rem;
   white-space: nowrap;
 }
 
-.project-menu__sign-in {
+.project-menu-sign-in {
   background: color-mix(in oklch, var(--primary) 10%, transparent);
 
   &:hover {
@@ -803,6 +815,7 @@
 }
 
 // —— Auth (editor chrome) ——
+
 .auth-nav {
   position: relative;
   display: flex;
@@ -810,7 +823,7 @@
   cursor: pointer;
 }
 
-.auth-nav__avatar {
+.auth-nav-avatar {
   width: 100%;
   height: 100%;
   flex-shrink: 0;
@@ -818,7 +831,7 @@
   object-fit: cover;
 }
 
-.auth-nav__avatar-fallback {
+.auth-nav-avatar-fallback {
   @include flex-center;
 
   width: 100%;
@@ -836,7 +849,7 @@
   }
 }
 
-.auth-nav__skeleton {
+.auth-nav-skeleton {
   display: inline-block;
   width: 2rem;
   height: 2rem;
@@ -846,7 +859,7 @@
   animation: ui-pulse 1.2s ease-in-out infinite;
 }
 
-.auth-nav__link {
+.auth-nav-link {
   padding: 0 0.25rem;
   border: 0;
   background: transparent;
@@ -860,7 +873,7 @@
   }
 }
 
-.auth-nav__user-name {
+.auth-nav-user-name {
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -870,32 +883,32 @@
   color: var(--foreground);
 }
 
-.auth-nav__user-email {
+.auth-nav-user-email {
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
   color: var(--muted-foreground);
-
-  &--spaced {
-    margin-top: 0.125rem;
-  }
 }
 
-.auth-nav__menu {
+.auth-nav-user-email-spaced {
+  margin-top: 0.125rem;
+}
+
+.auth-nav-menu {
   min-width: 14rem;
 }
 
-.auth-nav__menu-label {
+.auth-nav-menu-label {
   font-weight: 400;
 }
 
-.auth-nav__menu-item {
+.auth-nav-menu-item {
   cursor: pointer;
 }
 
-.auth-nav__theme-swatch {
+.auth-nav-theme-swatch {
   width: 0.625rem;
   height: 0.625rem;
   flex-shrink: 0;
@@ -904,7 +917,6 @@
 }
 
 @keyframes ui-pulse {
-
   0%,
   100% {
     opacity: 1;
@@ -922,6 +934,7 @@
 }
 
 // —— Loader ——
+
 .editor-loader {
   position: absolute;
   inset: 0;
