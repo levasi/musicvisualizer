@@ -106,7 +106,6 @@ export function LayerParamWithAnimation({
           layerType={layerType}
           paramKey={modKey}
           frequencyBands={frequencyBands}
-          baselineLayer={baselineLayer}
           onPatch={onPatchModulations}
         />
       )}

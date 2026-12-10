@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useMemo, type ReactNode } from 'react'
+import { useContext, useMemo, useState, type ReactNode } from 'react'
 import type { LayerType, VisualizerLayer } from '@/types/layers'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import {
@@ -21,7 +21,6 @@ import {
 } from '@/types/layerParamModulation'
 import {
   paramModulationDriver,
-  paramModulationEquals,
   paramModulationIsDefault,
   patchSharedParamFields,
   resolveParamModulation,
@@ -51,7 +50,6 @@ export interface LayerParamModulationButtonProps {
   paramKey: LayerParamKey
   frequencyBands: SpectrumFrequencyBand[]
   onPatch: (paramModulations: LayerParamModulations) => void
-  baselineLayer?: VisualizerLayer
 }
 
 function parseBezier(input: string): [number, number, number, number] | undefined {
@@ -126,19 +124,13 @@ export function LayerParamModulationButton({
   paramKey,
   frequencyBands,
   onPatch,
-  baselineLayer,
 }: LayerParamModulationButtonProps) {
   const supportsSpin = layerParamSupportsSpin(paramKey)
   const projectBpm = useContext(ProjectBpmContext)
 
   const resolved = useMemo(() => resolveParamModulation(layer, paramKey), [layer, paramKey])
-  const baselineResolved = useMemo(
-    () => (baselineLayer ? resolveParamModulation(baselineLayer, paramKey) : null),
-    [baselineLayer, paramKey],
-  )
-  const isActive = baselineResolved
-    ? !paramModulationEquals(resolved, baselineResolved)
-    : !paramModulationIsDefault(resolved)
+  // Reset always turns animation off, so "active" means anything other than Off/defaults.
+  const isActive = !paramModulationIsDefault(resolved)
 
   const driver = paramModulationDriver(resolved)
   const timelineSpin = supportsSpin && resolved.timeline!.mode === 'spin'
@@ -173,8 +165,53 @@ export function LayerParamModulationButton({
     })
   }
 
+  const drives = resolved.audio!.drives
+  const bandSelected = drives.some((id) => frequencyBands.some((band) => band.id === id))
+  const [bandsPicked, setBandsPicked] = useState(false)
+  const bandsActive = bandSelected || bandsPicked
+
+  /** Bands trigger: reveals the band list and picks the first band (click again to clear). */
+  function selectBandsTrigger() {
+    if (bandsActive) {
+      setBandsPicked(false)
+      setDrives([])
+      return
+    }
+    setBandsPicked(true)
+    setDrives(frequencyBands[0] ? [frequencyBands[0].id] : [])
+  }
+
+  function renderTriggerPill(label: string, active: boolean, onClick: () => void, key = label) {
+    return (
+      <Badge
+        key={key}
+        asChild
+        variant={active ? 'default' : 'outline'}
+        className={cn('layer-mod-band-toggle', active && 'layer-mod-band-toggle-active')}
+      >
+        <button
+          type="button"
+          role="radio"
+          aria-checked={active}
+          className={appBtn('layer-param-mod-band')}
+          onClick={onClick}
+        >
+          {label}
+        </button>
+      </Badge>
+    )
+  }
+
+  function setDrives(list: string[]) {
+    emitMod({
+      audio: { ...resolved.audio!, enabled: true, drives: list },
+      timeline: { ...resolved.timeline!, enabled: false },
+    })
+  }
+
   function toggleBand(bandId: string) {
     const audio = resolved.audio!
+    setBandsPicked(frequencyBands.some((band) => band.id === bandId))
     const list = audio.drives.includes(bandId) ? [] : [bandId]
     emitMod({
       audio: {
@@ -201,10 +238,6 @@ export function LayerParamModulationButton({
   }
 
   function resetModulation() {
-    if (baselineResolved) {
-      emitFull(baselineResolved)
-      return
-    }
     emitFull({
       audio: { ...DEFAULT_PARAM_AUDIO, drives: [] },
       timeline: { ...DEFAULT_PARAM_TIMELINE },
@@ -263,35 +296,23 @@ export function LayerParamModulationButton({
             {driver === 'audio' && (
               <div className="layer-mod-bands">
                 <p className="studio-section-label">Audio triggers</p>
-                <div className="layer-mod-bands-list">
-                  {[
-                    { id: OVERALL_DRIVE_ID, name: 'Overall' },
-                    { id: BPM_AUDIO_DRIVE, name: 'BPM' },
-                    ...frequencyBands,
-                  ].map((band) => (
-                    <Badge
-                      key={band.id}
-                      asChild
-                      variant={resolved.audio!.drives.includes(band.id) ? 'default' : 'outline'}
-                      className={cn(
-                        'layer-mod-band-toggle',
-                        resolved.audio!.drives.includes(band.id) && 'layer-mod-band-toggle-active',
-                      )}
-                    >
-                      <button
-                        type="button"
-                        className={appBtn('layer-param-mod-band')}
-                        onClick={() => toggleBand(band.id)}
-                      >
-                        {band.name}
-                      </button>
-                    </Badge>
-                  ))}
+                <div className="layer-mod-bands-list" role="radiogroup" aria-label="Audio triggers">
+                  {renderTriggerPill('Overall', drives.includes(OVERALL_DRIVE_ID), () => toggleBand(OVERALL_DRIVE_ID))}
+                  {renderTriggerPill('BPM', drives.includes(BPM_AUDIO_DRIVE), () => toggleBand(BPM_AUDIO_DRIVE))}
+                  {renderTriggerPill('Bands', bandsActive, selectBandsTrigger)}
                 </div>
-                {frequencyBands.length === 0 && (
-                  <p className="studio-section-label">
-                    Add bands on the frequency spectrum graph first.
-                  </p>
+                {bandsActive && (
+                  frequencyBands.length === 0 ? (
+                    <p className="studio-section-label">
+                      Add bands on the frequency spectrum graph first.
+                    </p>
+                  ) : (
+                    <div className="layer-mod-bands-list" role="radiogroup" aria-label="Bands">
+                      {frequencyBands.map((band) =>
+                        renderTriggerPill(band.name, drives.includes(band.id), () => toggleBand(band.id), band.id),
+                      )}
+                    </div>
+                  )
                 )}
                 {projectBpm && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
                   <ModField label="BPM">
