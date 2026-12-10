@@ -186,7 +186,7 @@ export function EditorAudioPanel({
         <Label className="audio-panel-bpm studio-section-label">
           <span className="audio-panel-bpm-row">
             <span>BPM</span>
-            <span className="audio-panel-bpm-hint">0 = auto</span>
+            <span className="audio-panel-bpm-hint">empty = auto</span>
           </span>
           <Input
             type="number"
@@ -194,7 +194,7 @@ export function EditorAudioPanel({
             max={200}
             step={1}
             className="audio-panel-bpm-input"
-            value={projectBpm}
+            value={projectBpm > 0 ? projectBpm : ''}
             placeholder="Auto"
             onChange={onBpmInput}
           />

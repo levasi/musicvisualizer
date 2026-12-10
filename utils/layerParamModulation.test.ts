@@ -140,6 +140,11 @@ describe('applyAnimatedParams', () => {
     expect((out as ImageLayer).filmGrain).toBe(0.2)
   })
 
+  it('leaves the param untouched when no project BPM is set', () => {
+    const out = applyAnimatedParams(bpmGrainLayer(1), audio, 0.5, 1, [], null, 0)
+    expect((out as ImageLayer).filmGrain).toBeCloseTo(0.05)
+  })
+
   it('returns the same layer when nothing animates', () => {
     const layer = createImageLayer({ filmGrain: 0.05 })
     expect(applyAnimatedParams(layer, audio, 0.5, 1, [], null, 60)).toBe(layer)

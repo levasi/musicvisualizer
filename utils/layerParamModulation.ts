@@ -349,7 +349,7 @@ export function computeAudioContribution(
   elapsed: number,
   bands: SpectrumFrequencyBand[],
   bandHits: SpectrumBandHitTrackerStore | null,
-  /** Audio tab BPM; 0 = auto-detected track BPM. */
+  /** Audio tab BPM; 0 = not set, so the BPM trigger stays idle. */
   projectBpm = 0,
 ): number {
   if (!binding.enabled || !binding.drives.length) return 0
@@ -358,10 +358,9 @@ export function computeAudioContribution(
   const legacyDriveIds = binding.drives.filter(id => id !== BPM_AUDIO_DRIVE && isLegacyAudioDrive(id))
   let total = 0
 
-  if (binding.drives.includes(BPM_AUDIO_DRIVE)) {
-    const bpm = projectBpm > 0 ? projectBpm : audio.bpmEstimate
+  if (binding.drives.includes(BPM_AUDIO_DRIVE) && projectBpm > 0) {
     const beats = binding.bpmDivision > 0 ? binding.bpmDivision : 1
-    const cycles = audio.time * Math.max(1, bpm) / 60 / beats - (binding.bpmOffset || 0)
+    const cycles = audio.time * projectBpm / 60 / beats - (binding.bpmOffset || 0)
     const phase = cycles - Math.floor(cycles)
     // One smooth rise-and-fall per division (sine wave, shaped by the easing curve).
     const wave = (1 - Math.cos(phase * Math.PI * 2)) / 2

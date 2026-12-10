@@ -27,6 +27,8 @@ import {
   setParamModulationDriver,
   updateParamModulation,
 } from '@/utils/layerParamModulation'
+import { Info } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -43,6 +45,7 @@ import {
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 import { ProjectBpmContext } from '@/components/visualizer/projectBpmContext'
+import { EditorNavigationContext } from '@/components/editor/editorNavigationContext'
 
 export interface LayerParamModulationButtonProps {
   layer: VisualizerLayer
@@ -127,6 +130,9 @@ export function LayerParamModulationButton({
 }: LayerParamModulationButtonProps) {
   const supportsSpin = layerParamSupportsSpin(paramKey)
   const projectBpm = useContext(ProjectBpmContext)
+  const bpmValue = projectBpm?.value ?? 0
+  const hasBpm = bpmValue > 0
+  const editorNavigation = useContext(EditorNavigationContext)
 
   const resolved = useMemo(() => resolveParamModulation(layer, paramKey), [layer, paramKey])
   // Reset always turns animation off, so "active" means anything other than Off/defaults.
@@ -169,6 +175,7 @@ export function LayerParamModulationButton({
   const bandSelected = drives.some((id) => frequencyBands.some((band) => band.id === id))
   const [bandsPicked, setBandsPicked] = useState(false)
   const bandsActive = bandSelected || bandsPicked
+  const hasBands = frequencyBands.length > 0
 
   /** Bands trigger: reveals the band list and picks the first band (click again to clear). */
   function selectBandsTrigger() {
@@ -181,22 +188,66 @@ export function LayerParamModulationButton({
     setDrives(frequencyBands[0] ? [frequencyBands[0].id] : [])
   }
 
-  function renderTriggerPill(label: string, active: boolean, onClick: () => void, key = label) {
+  function renderPillInfo(
+    label: string,
+    message: string,
+    action?: { label: string; onClick: () => void },
+  ) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="layer-mod-info" aria-label={label}>
+            <Info aria-hidden />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="layer-tooltip layer-mod-info-tooltip">
+          <span>{message}</span>
+          {action && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              appButton="layer-param-mod-open-tab"
+              className="layer-mod-info-action"
+              onClick={action.onClick}
+            >
+              {action.label}
+            </Button>
+          )}
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  function renderTriggerPill(
+    label: string,
+    active: boolean,
+    onClick: () => void,
+    key = label,
+    adornment?: ReactNode,
+    disabled = false,
+  ) {
     return (
       <Badge
         key={key}
         asChild
         variant={active ? 'default' : 'outline'}
-        className={cn('layer-mod-band-toggle', active && 'layer-mod-band-toggle-active')}
+        className={cn(
+          'layer-mod-band-toggle',
+          active && 'layer-mod-band-toggle-active',
+          disabled && 'layer-mod-band-toggle-disabled',
+        )}
       >
         <button
           type="button"
           role="radio"
           aria-checked={active}
+          aria-disabled={disabled || undefined}
           className={appBtn('layer-param-mod-band')}
-          onClick={onClick}
+          onClick={disabled ? undefined : onClick}
         >
           {label}
+          {adornment}
         </button>
       </Badge>
     )
@@ -298,42 +349,47 @@ export function LayerParamModulationButton({
                 <p className="studio-section-label">Audio triggers</p>
                 <div className="layer-mod-bands-list" role="radiogroup" aria-label="Audio triggers">
                   {renderTriggerPill('Overall', drives.includes(OVERALL_DRIVE_ID), () => toggleBand(OVERALL_DRIVE_ID))}
-                  {renderTriggerPill('BPM', drives.includes(BPM_AUDIO_DRIVE), () => toggleBand(BPM_AUDIO_DRIVE))}
-                  {renderTriggerPill('Bands', bandsActive, selectBandsTrigger)}
+                  {renderTriggerPill(
+                    hasBpm ? `BPM (${bpmValue})` : 'BPM',
+                    hasBpm && drives.includes(BPM_AUDIO_DRIVE),
+                    () => toggleBand(BPM_AUDIO_DRIVE),
+                    'BPM',
+                    hasBpm
+                      ? undefined
+                      : renderPillInfo(
+                          'BPM not set',
+                          'BPM is not set. Set the project BPM in the Audio tab.',
+                          editorNavigation
+                            ? { label: 'Open Audio tab', onClick: editorNavigation.openAudioTab }
+                            : undefined,
+                        ),
+                    !hasBpm,
+                  )}
+                  {renderTriggerPill(
+                    'Bands',
+                    hasBands && bandsActive,
+                    selectBandsTrigger,
+                    'Bands',
+                    hasBands
+                      ? undefined
+                      : renderPillInfo(
+                          'No bands set',
+                          'No bands set. Add bands on the frequency spectrum graph first.',
+                          editorNavigation
+                            ? { label: 'Open Frequency bands', onClick: editorNavigation.openBandsTab }
+                            : undefined,
+                        ),
+                    !hasBands,
+                  )}
                 </div>
-                {bandsActive && (
-                  frequencyBands.length === 0 ? (
-                    <p className="studio-section-label">
-                      Add bands on the frequency spectrum graph first.
-                    </p>
-                  ) : (
-                    <div className="layer-mod-bands-list" role="radiogroup" aria-label="Bands">
-                      {frequencyBands.map((band) =>
-                        renderTriggerPill(band.name, drives.includes(band.id), () => toggleBand(band.id), band.id),
-                      )}
-                    </div>
-                  )
+                {hasBands && bandsActive && (
+                  <div className="layer-mod-bands-list" role="radiogroup" aria-label="Bands">
+                    {frequencyBands.map((band) =>
+                      renderTriggerPill(band.name, drives.includes(band.id), () => toggleBand(band.id), band.id),
+                    )}
+                  </div>
                 )}
-                {projectBpm && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
-                  <ModField label="BPM">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={200}
-                      step={1}
-                      className="design-input-sm"
-                      value={projectBpm.value}
-                      placeholder="Auto"
-                      onChange={(e) => {
-                        const raw = Number(e.target.value)
-                        projectBpm.onChange(
-                          Number.isFinite(raw) ? Math.max(0, Math.min(200, Math.round(raw))) : 0,
-                        )
-                      }}
-                    />
-                  </ModField>
-                )}
-                {resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
+                {hasBpm && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
                   <div className="layer-mod-field studio-section-label">
                     <span>Time division</span>
                     <div className="layer-mod-bands-list" role="radiogroup" aria-label="Time division">

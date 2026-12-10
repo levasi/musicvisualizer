@@ -113,7 +113,7 @@
   user-select: none;
 
   .group[data-disabled='true'] &,
-  .peer:disabled ~ & {
+  .peer:disabled~& {
     opacity: 0.5;
     pointer-events: none;
   }
@@ -200,7 +200,6 @@
   height: 1.25rem;
   width: fit-content;
   flex-shrink: 0;
-  gap: 0.25rem;
   overflow: hidden;
   padding: 0.125rem 0.5rem;
   border: 1px solid transparent;
@@ -307,11 +306,9 @@
 .ui-slider-range {
   position: absolute;
   left: 0;
-  background: linear-gradient(
-    to right,
-    color-mix(in oklch, var(--primary) 85%, transparent),
-    var(--primary)
-  );
+  background: linear-gradient(to right,
+      color-mix(in oklch, var(--primary) 85%, transparent),
+      var(--primary));
 
   [data-orientation='horizontal'] & {
     height: 100%;
@@ -319,11 +316,9 @@
 
   [data-orientation='vertical'] & {
     width: 100%;
-    background: linear-gradient(
-      to top,
-      color-mix(in oklch, var(--primary) 85%, transparent),
-      var(--primary)
-    );
+    background: linear-gradient(to top,
+        color-mix(in oklch, var(--primary) 85%, transparent),
+        var(--primary));
   }
 }
 

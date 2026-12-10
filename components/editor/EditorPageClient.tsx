@@ -27,6 +27,7 @@ import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visual
 import { LayersPanel } from '@/components/visualizer/LayersPanel'
 import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar, type EditorSidebarTab } from '@/components/editor/EditorSidebar'
+import { EditorNavigationContext } from '@/components/editor/editorNavigationContext'
 import { EditorBandsPanel } from '@/components/editor/EditorBandsPanel'
 import { EditorExportDialog } from '@/components/editor/EditorExportDialog'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
@@ -100,7 +101,11 @@ export function EditorPageClient({
   const [selectedBandId, setSelectedBandId] = useState<string | null>(null)
   const [visualizerReady, setVisualizerReady] = useState(false)
   const [audioFileName, setAudioFileName] = useState('')
-  const { visible: spectrumVisible, toggle: toggleSpectrumVisible } = useSpectrumPanelVisible()
+  const {
+    visible: spectrumVisible,
+    setVisible: setSpectrumVisible,
+    toggle: toggleSpectrumVisible,
+  } = useSpectrumPanelVisible()
   const { open: sidebarPanelOpen, setOpen: setSidebarPanelOpen } = useSidebarPanelOpen()
   const { visible: thirdsGridVisible, toggle: toggleThirdsGridVisible } = useThirdsGridVisible()
   const { enabled: layerSnapEnabled, toggle: toggleLayerSnapEnabled } = useLayerSnapEnabled()
@@ -109,6 +114,18 @@ export function EditorPageClient({
     setSidebarTab(tab)
     setSidebarPanelOpen(true)
   }, [setSidebarPanelOpen])
+
+  const editorNavigation = useMemo(
+    () => ({
+      openAudioTab: () => openSidebarTab('audio'),
+      openBandsTab: () => {
+        openSidebarTab('bands')
+        // Bands are added on the spectrum graph, so make sure it is showing.
+        setSpectrumVisible(true)
+      },
+    }),
+    [openSidebarTab, setSpectrumVisible],
+  )
 
   const {
     recordBeforeChange,
@@ -440,6 +457,7 @@ export function EditorPageClient({
       <div className="studio-editor-body">
         {!studioReady ? <EditorProjectLoader /> : null}
         <main className="studio-editor-main">
+          <EditorNavigationContext.Provider value={editorNavigation}>
           <EditorSidebar
             tab={sidebarTab}
             onTabChange={setSidebarTab}
@@ -477,6 +495,7 @@ export function EditorPageClient({
               onLayerImage={onLayerImage}
             />
           </EditorSidebar>
+          </EditorNavigationContext.Provider>
 
           <section className="studio-editor-workspace">
             <div
