@@ -165,9 +165,6 @@ export function ImageLayerSettings({
                           Apply
                         </Button>
                       </div>
-                      <p className="layer-hint">
-                        Remote hosts must allow CORS for the image to render
-                      </p>
                     </div>
                   </div>
 
