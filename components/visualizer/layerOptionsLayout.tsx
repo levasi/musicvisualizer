@@ -16,9 +16,47 @@ export function layerOptionsDivideStackClassName(_studio = false) {
   return 'layer-options-divide'
 }
 
-/** Text label shown at the start of a layer field row. */
-export function LayerFieldLabel({ children }: { children: ReactNode }) {
-  return <span className="option-label">{children}</span>
+/** Text label shown at the start of a layer field row, with an optional inline value. */
+export function LayerFieldLabel({ children, value }: { children: ReactNode; value?: ReactNode }) {
+  return (
+    <span className="option-label">
+      {children}
+      {value !== undefined ? (
+        <span className="layer-field-value" aria-hidden="true">
+          {' '}
+          {value}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+/** The ↺ button that resets a layer field to its default value. */
+export function LayerFieldResetButton({
+  className,
+  disabled,
+  title = 'Reset to default',
+  onReset,
+}: {
+  className: string
+  disabled: boolean
+  title?: string
+  onReset: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className={className}
+      title={title}
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation()
+        onReset()
+      }}
+    >
+      ↺
+    </button>
+  )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

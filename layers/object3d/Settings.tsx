@@ -7,7 +7,7 @@ import {
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { Object3DOptionDef, Object3DTemplate } from '@/types/object3dTemplate'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerColorField } from '@/components/visualizer/LayerColorField'
 import {
@@ -125,31 +125,18 @@ export function Object3DLayerSettings({
 
     const num = typeof value === 'number' ? value : Number(def.defaultValue) || 0
     return (
-      <div key={def.name} className="layer-field">
-        <div className="layer-field-row studio-section-label">
-          <LayerFieldLabel>{def.label}</LayerFieldLabel>
-          <button
-            type="button"
-            className={layerFieldResetBtnClass}
-            title="Reset to default"
-            disabled={num === resetDefault}
-            onClick={(e) => {
-              e.stopPropagation()
-              patchOption(def.name, resetDefault)
-            }}
-          >
-            ↺
-          </button>
-        </div>
-        <RangeWithTooltip
-          min={def.min ?? 0}
-          max={def.max ?? 1}
-          step={def.step ?? 0.01}
-          value={num}
-          onChange={(next) => patchOption(def.name, next)}
-          format={(v: number) => (Number.isInteger(def.step) ? String(Math.round(v)) : v.toFixed(2))}
-        />
-      </div>
+      <LayerRangeField
+        key={def.name}
+        label={def.label}
+        value={num}
+        defaultValue={Number(resetDefault) || 0}
+        min={def.min ?? 0}
+        max={def.max ?? 1}
+        step={def.step ?? 0.01}
+        format={(v: number) => (Number.isInteger(def.step) ? String(Math.round(v)) : v.toFixed(2))}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(next) => patchOption(def.name, next)}
+      />
     )
   }
 

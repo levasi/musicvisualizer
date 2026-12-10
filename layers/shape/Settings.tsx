@@ -4,7 +4,7 @@ import type { ShapeKind, ShapeLayer } from '@/layers/shape/model'
 import { SHAPE_KIND_LABELS, SHAPE_LAYER_DEFAULTS } from '@/layers/shape/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerColorField } from '@/components/visualizer/LayerColorField'
 import {
@@ -14,7 +14,6 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerFieldLabel,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -34,56 +33,6 @@ function formatPercentValue(value: number) {
 
 function formatPxValue(value: number) {
   return `${Math.round(value)}px`
-}
-
-function ShapeRangeField({
-  label,
-  value,
-  defaultValue,
-  min,
-  max,
-  step,
-  format,
-  resetBtnClass,
-  onChange,
-}: {
-  label: string
-  value: number
-  defaultValue: number
-  min: number
-  max: number
-  step: number
-  format: (value: number) => string
-  resetBtnClass: string
-  onChange: (value: number) => void
-}) {
-  return (
-    <div className="layer-field studio-section-label">
-      <span className="layer-field-row">
-        <LayerFieldLabel>{label}</LayerFieldLabel>
-        <button
-          type="button"
-          className={resetBtnClass}
-          title="Reset to default"
-          disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
-      </span>
-      <RangeWithTooltip
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        format={format}
-        onChange={onChange}
-      />
-    </div>
-  )
 }
 
 interface ShapeLayerSettingsProps {
@@ -152,7 +101,7 @@ export function ShapeLayerSettings({
           resetBtnClass={layerFieldResetBtnClass}
           onChange={(strokeColor) => onPatch({ strokeColor })}
         />
-        <ShapeRangeField
+        <LayerRangeField
           label={layer.shape === 'line' ? 'Thickness' : 'Stroke width'}
           value={layer.strokeWidth}
           defaultValue={resetValue((entry) => entry.strokeWidth, defaults.strokeWidth)}
@@ -164,7 +113,7 @@ export function ShapeLayerSettings({
           onChange={(strokeWidth) => onPatch({ strokeWidth })}
         />
         {showCornerRadius && (
-          <ShapeRangeField
+          <LayerRangeField
             label="Corner radius"
             value={layer.cornerRadius}
             defaultValue={resetValue((entry) => entry.cornerRadius, defaults.cornerRadius)}
@@ -177,7 +126,7 @@ export function ShapeLayerSettings({
           />
         )}
         {showStarPoints && (
-          <ShapeRangeField
+          <LayerRangeField
             label="Points"
             value={layer.starPoints}
             defaultValue={resetValue((entry) => entry.starPoints, defaults.starPoints)}
@@ -192,7 +141,7 @@ export function ShapeLayerSettings({
       </div>
 
       <div className={divideStack}>
-        <ShapeRangeField
+        <LayerRangeField
           label="Width"
           value={layer.width}
           defaultValue={resetValue((entry) => entry.width, defaults.width)}
@@ -204,7 +153,7 @@ export function ShapeLayerSettings({
           onChange={(width) => onPatch({ width })}
         />
         {showHeight && (
-          <ShapeRangeField
+          <LayerRangeField
             label="Height"
             value={layer.height}
             defaultValue={resetValue((entry) => entry.height, defaults.height)}

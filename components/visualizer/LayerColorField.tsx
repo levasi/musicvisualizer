@@ -2,6 +2,7 @@
 
 import { Input } from '@/components/ui/input'
 import {
+  LayerFieldResetButton,
   LayerFieldLabel,
   layerColorFieldClassName,
   layerColorFieldHexClassName,
@@ -28,18 +29,11 @@ export function LayerColorField({
     <div className={layerColorFieldClassName}>
       <span className={layerColorFieldLabelClassName}>
         <LayerFieldLabel>{label}</LayerFieldLabel>
-        <button
-          type="button"
+        <LayerFieldResetButton
           className={resetBtnClass}
-          title="Reset to default"
           disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
+          onReset={() => onChange(defaultValue)}
+        />
       </span>
       <div className={layerColorFieldRowClassName}>
         <input

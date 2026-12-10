@@ -300,7 +300,7 @@ export function LayerParamModulationButton({
     <div className={cn('layer-mod', isActive && 'is-active')}>
       <div className="layer-mod-driver-row">
         <div className="layer-mod-field studio-section-label">
-          <span>Animation</span>
+          <LayerFieldLabel>Animation</LayerFieldLabel>
           <div className="layer-mod-bands-list" role="radiogroup" aria-label="Animation">
             {DRIVER_OPTIONS.map((option) => (
               <Badge
@@ -392,7 +392,7 @@ export function LayerParamModulationButton({
                 )}
                 {hasBpm && resolved.audio!.drives.includes(BPM_AUDIO_DRIVE) && (
                   <div className="layer-mod-field studio-section-label">
-                    <span>Time division</span>
+                    <LayerFieldLabel>Time division</LayerFieldLabel>
                     <div className="layer-mod-bands-list" role="radiogroup" aria-label="Time division">
                       {BPM_DIVISION_OPTIONS.map(({ label, beats }) => {
                         const active = resolved.audio!.bpmDivision === beats

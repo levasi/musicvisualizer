@@ -20,13 +20,15 @@ import {
   formatRotationValue,
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import {
   TextStyleColorField,
   TextStyleFontFamilyField,
-  TextStyleRangeField,
 } from '@/components/visualizer/layerTextStyleFields'
 import {
+  LayerFieldLabel,
+  LayerFieldResetButton,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -85,7 +87,7 @@ export function TimerLayerSettings({
     <div>
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
-                      <span>Idle placeholder</span>
+                      <LayerFieldLabel>Idle placeholder</LayerFieldLabel>
                       <Input
                         type="text"
                         className="timer-placeholder-input"
@@ -98,7 +100,7 @@ export function TimerLayerSettings({
 
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
-                      <span>Color</span>
+                      <LayerFieldLabel>Color</LayerFieldLabel>
                       <div className="layer-inline-row">
                         <input
                           type="color"
@@ -118,7 +120,7 @@ export function TimerLayerSettings({
 
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
-                      <span>Align</span>
+                      <LayerFieldLabel>Align</LayerFieldLabel>
                       <Select
                         value={layer.textAlign}
                         onValueChange={(align) =>
@@ -148,21 +150,16 @@ export function TimerLayerSettings({
 
                     <div className="layer-field studio-section-label">
                       <span className="layer-field-row">
-                        <span>Weight</span>
-                        <button
-                          type="button"
+                        <LayerFieldLabel>Weight</LayerFieldLabel>
+                        <LayerFieldResetButton
                           className={layerFieldResetBtnClass}
-                          title="Reset to default"
                           disabled={layer.fontWeight === resetValue((entry) => entry.fontWeight, TIMER_LAYER_DEFAULTS.fontWeight)}
-                          onClick={(e) => {
-                            e.stopPropagation()
+                          onReset={() =>
                             onPatch({
                               fontWeight: resetValue((entry) => entry.fontWeight, TIMER_LAYER_DEFAULTS.fontWeight),
                             })
-                          }}
-                        >
-                          ↺
-                        </button>
+                          }
+                        />
                       </span>
                       <Select
                         value={layer.fontWeight}
@@ -193,7 +190,7 @@ export function TimerLayerSettings({
                   </div>
 
                   <div className={cn(layerOptionsSectionClassName)}>
-                    <TextStyleRangeField
+                    <LayerRangeField
                       label="Letter spacing"
                       value={layer.letterSpacing}
                       defaultValue={resetValue((entry) => entry.letterSpacing, TIMER_LAYER_DEFAULTS.letterSpacing)}
@@ -204,7 +201,7 @@ export function TimerLayerSettings({
                       resetBtnClass={layerFieldResetBtnClass}
                       onChange={(letterSpacing) => onPatch({ letterSpacing })}
                     />
-                    <TextStyleRangeField
+                    <LayerRangeField
                       label="Line height"
                       value={layer.lineHeight}
                       defaultValue={resetValue((entry) => entry.lineHeight, TIMER_LAYER_DEFAULTS.lineHeight)}
@@ -217,21 +214,16 @@ export function TimerLayerSettings({
                     />
                     <div className="layer-field studio-section-label">
                       <span className="layer-field-row">
-                        <span>Transform</span>
-                        <button
-                          type="button"
+                        <LayerFieldLabel>Transform</LayerFieldLabel>
+                        <LayerFieldResetButton
                           className={layerFieldResetBtnClass}
-                          title="Reset to default"
                           disabled={layer.textTransform === resetValue((entry) => entry.textTransform, TIMER_LAYER_DEFAULTS.textTransform)}
-                          onClick={(e) => {
-                            e.stopPropagation()
+                          onReset={() =>
                             onPatch({
                               textTransform: resetValue((entry) => entry.textTransform, TIMER_LAYER_DEFAULTS.textTransform),
                             })
-                          }}
-                        >
-                          ↺
-                        </button>
+                          }
+                        />
                       </span>
                       <Select
                         value={layer.textTransform}
@@ -255,7 +247,7 @@ export function TimerLayerSettings({
 
                   <div className={cn(layerOptionsSectionClassName)}>
                     <p className="studio-section-label">Outline</p>
-                    <TextStyleRangeField
+                    <LayerRangeField
                       label="Outline width"
                       value={layer.strokeWidth}
                       defaultValue={resetValue((entry) => entry.strokeWidth, TIMER_LAYER_DEFAULTS.strokeWidth)}
@@ -286,24 +278,19 @@ export function TimerLayerSettings({
                         />
                         Drop shadow
                       </Label>
-                      <button
-                        type="button"
+                      <LayerFieldResetButton
                         className={layerFieldResetBtnClass}
-                        title="Reset to default"
                         disabled={layer.shadowEnabled === resetValue((entry) => entry.shadowEnabled, TIMER_LAYER_DEFAULTS.shadowEnabled)}
-                        onClick={(e) => {
-                          e.stopPropagation()
+                        onReset={() =>
                           onPatch({
                             shadowEnabled: resetValue((entry) => entry.shadowEnabled, TIMER_LAYER_DEFAULTS.shadowEnabled),
                           })
-                        }}
-                      >
-                        ↺
-                      </button>
+                        }
+                      />
                     </div>
                     {layer.shadowEnabled && (
                       <>
-                        <TextStyleRangeField
+                        <LayerRangeField
                           label="Shadow blur"
                           value={layer.shadowBlur}
                           defaultValue={resetValue((entry) => entry.shadowBlur, TIMER_LAYER_DEFAULTS.shadowBlur)}
@@ -321,7 +308,7 @@ export function TimerLayerSettings({
                           resetBtnClass={layerFieldResetBtnClass}
                           onChange={(shadowColor) => onPatch({ shadowColor })}
                         />
-                        <TextStyleRangeField
+                        <LayerRangeField
                           label="Shadow offset X"
                           value={layer.shadowOffsetX}
                           defaultValue={resetValue((entry) => entry.shadowOffsetX, TIMER_LAYER_DEFAULTS.shadowOffsetX)}
@@ -332,7 +319,7 @@ export function TimerLayerSettings({
                           resetBtnClass={layerFieldResetBtnClass}
                           onChange={(shadowOffsetX) => onPatch({ shadowOffsetX })}
                         />
-                        <TextStyleRangeField
+                        <LayerRangeField
                           label="Shadow offset Y"
                           value={layer.shadowOffsetY}
                           defaultValue={resetValue((entry) => entry.shadowOffsetY, TIMER_LAYER_DEFAULTS.shadowOffsetY)}

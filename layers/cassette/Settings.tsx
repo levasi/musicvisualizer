@@ -10,7 +10,7 @@ import {
 import { CASSETTE_STYLES } from '@/layers/cassette/styles'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import {
   formatOffsetValue,
   formatOpacityValue,
@@ -18,6 +18,8 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
+  LayerFieldLabel,
+  LayerFieldResetButton,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -62,19 +64,12 @@ export function CassetteLayerSettings({
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <div className="layer-field studio-section-label">
           <span className="layer-field-row">
-            <span>Style</span>
-            <button
-              type="button"
+            <LayerFieldLabel>Style</LayerFieldLabel>
+            <LayerFieldResetButton
               className={layerFieldResetBtnClass}
-              title="Reset to default"
               disabled={layer.styleId === resetValue((entry) => entry.styleId, defaults.styleId)}
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({ styleId: resetValue((entry) => entry.styleId, defaults.styleId) })
-              }}
-            >
-              ↺
-            </button>
+              onReset={() => onPatch({ styleId: resetValue((entry) => entry.styleId, defaults.styleId) })}
+            />
           </span>
           <Select
             value={layer.styleId}
@@ -95,19 +90,12 @@ export function CassetteLayerSettings({
 
         <div className="layer-field studio-section-label">
           <span className="layer-field-row">
-            <span>Author</span>
-            <button
-              type="button"
+            <LayerFieldLabel>Author</LayerFieldLabel>
+            <LayerFieldResetButton
               className={layerFieldResetBtnClass}
-              title="Reset to default"
               disabled={layer.author === resetValue((entry) => entry.author, defaults.author)}
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({ author: resetValue((entry) => entry.author, defaults.author) })
-              }}
-            >
-              ↺
-            </button>
+              onReset={() => onPatch({ author: resetValue((entry) => entry.author, defaults.author) })}
+            />
           </span>
           <Input
             className="layer-input"
@@ -120,19 +108,12 @@ export function CassetteLayerSettings({
 
         <div className="layer-field studio-section-label">
           <span className="layer-field-row">
-            <span>Title</span>
-            <button
-              type="button"
+            <LayerFieldLabel>Title</LayerFieldLabel>
+            <LayerFieldResetButton
               className={layerFieldResetBtnClass}
-              title="Reset to default"
               disabled={layer.title === resetValue((entry) => entry.title, defaults.title)}
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({ title: resetValue((entry) => entry.title, defaults.title) })
-              }}
-            >
-              ↺
-            </button>
+              onReset={() => onPatch({ title: resetValue((entry) => entry.title, defaults.title) })}
+            />
           </span>
           <Input
             className="layer-input"
@@ -143,45 +124,18 @@ export function CassetteLayerSettings({
           />
         </div>
 
-        <div className="layer-field">
-          <span className="layer-field-row studio-section-label">
-            <span>
-              Float
-              <span className="layer-field-value" aria-hidden="true">
-                {' '}
-                {formatPct(layer.audioReactive)}
-              </span>
-            </span>
-            <button
-              type="button"
-              className={layerFieldResetBtnClass}
-              title="Reset to default"
-              disabled={
-                layer.audioReactive
-                === resetValue((entry) => entry.audioReactive, defaults.audioReactive)
-              }
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({
-                  audioReactive: resetValue(
-                    (entry) => entry.audioReactive,
-                    defaults.audioReactive,
-                  ),
-                })
-              }}
-            >
-              ↺
-            </button>
-          </span>
-          <RangeWithTooltip
-            value={layer.audioReactive}
-            min={CASSETTE_PARAM_RANGES.audioReactive.min}
-            max={CASSETTE_PARAM_RANGES.audioReactive.max}
-            step={CASSETTE_PARAM_RANGES.audioReactive.step}
-            format={formatPct}
-            onChange={(audioReactive) => onPatch({ audioReactive })}
-          />
-        </div>
+        <LayerRangeField
+          label="Float"
+          value={layer.audioReactive}
+          defaultValue={resetValue((entry) => entry.audioReactive, defaults.audioReactive)}
+          min={CASSETTE_PARAM_RANGES.audioReactive.min}
+          max={CASSETTE_PARAM_RANGES.audioReactive.max}
+          step={CASSETTE_PARAM_RANGES.audioReactive.step}
+          format={formatPct}
+          showValue
+          resetBtnClass={layerFieldResetBtnClass}
+          onChange={(audioReactive) => onPatch({ audioReactive })}
+        />
       </div>
 
       <div className={divideStack}>
@@ -202,37 +156,19 @@ export function CassetteLayerSettings({
         ).map(([key, label, format]) => {
           const range = CASSETTE_PARAM_RANGES[key]
           return (
-            <div key={key} className="layer-field">
-              <span className="layer-field-row studio-section-label">
-                <span>
-                  {label}
-                  <span className="layer-field-value" aria-hidden="true">
-                    {' '}
-                    {format(layer[key])}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className={layerFieldResetBtnClass}
-                  title="Reset to default"
-                  disabled={layer[key] === resetValue((entry) => entry[key], defaults[key])}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onPatch({ [key]: resetValue((entry) => entry[key], defaults[key]) })
-                  }}
-                >
-                  ↺
-                </button>
-              </span>
-              <RangeWithTooltip
-                value={layer[key]}
-                min={range.min}
-                max={range.max}
-                step={range.step}
-                format={format}
-                onChange={(value) => onPatch({ [key]: value })}
-              />
-            </div>
+            <LayerRangeField
+              key={key}
+              label={label}
+              value={layer[key]}
+              defaultValue={resetValue((entry) => entry[key], defaults[key])}
+              min={range.min}
+              max={range.max}
+              step={range.step}
+              format={format}
+              showValue
+              resetBtnClass={layerFieldResetBtnClass}
+              onChange={(value) => onPatch({ [key]: value })}
+            />
           )
         })}
       </div>

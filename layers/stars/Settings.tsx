@@ -7,7 +7,7 @@ import {
 } from '@/layers/stars/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { LayerColorField } from '@/components/visualizer/LayerColorField'
 import {
   formatOffsetValue,
@@ -70,37 +70,19 @@ export function StarsLayerSettings({
         ).map(([key, label, format]) => {
           const range = STARS_PARAM_RANGES[key]
           return (
-            <div key={key} className="layer-field">
-              <span className="layer-field-row studio-section-label">
-                <span>
-                  {label}
-                  <span className="layer-field-value" aria-hidden="true">
-                    {' '}
-                    {format(layer[key])}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className={layerFieldResetBtnClass}
-                  title="Reset to default"
-                  disabled={layer[key] === resetValue((entry) => entry[key], defaults[key])}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onPatch({ [key]: resetValue((entry) => entry[key], defaults[key]) })
-                  }}
-                >
-                  ↺
-                </button>
-              </span>
-              <RangeWithTooltip
-                value={layer[key]}
-                min={range.min}
-                max={range.max}
-                step={range.step}
-                format={format}
-                onChange={(value) => onPatch({ [key]: value })}
-              />
-            </div>
+            <LayerRangeField
+              key={key}
+              label={label}
+              value={layer[key]}
+              defaultValue={resetValue((entry) => entry[key], defaults[key])}
+              min={range.min}
+              max={range.max}
+              step={range.step}
+              format={format}
+              showValue
+              resetBtnClass={layerFieldResetBtnClass}
+              onChange={(value) => onPatch({ [key]: value })}
+            />
           )
         })}
       </div>
@@ -115,37 +97,18 @@ export function StarsLayerSettings({
           onChange={(color) => onPatch({ color })}
         />
 
-        <div className="layer-field">
-          <span className="layer-field-row studio-section-label">
-            <span>
-              Glow
-              <span className="layer-field-value" aria-hidden="true">
-                {' '}
-                {formatPct(layer.glow)}
-              </span>
-            </span>
-            <button
-              type="button"
-              className={layerFieldResetBtnClass}
-              title="Reset to default"
-              disabled={layer.glow === resetValue((entry) => entry.glow, defaults.glow)}
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({ glow: resetValue((entry) => entry.glow, defaults.glow) })
-              }}
-            >
-              ↺
-            </button>
-          </span>
-          <RangeWithTooltip
-            value={layer.glow}
-            min={STARS_PARAM_RANGES.glow.min}
-            max={STARS_PARAM_RANGES.glow.max}
-            step={STARS_PARAM_RANGES.glow.step}
-            format={formatPct}
-            onChange={(glow) => onPatch({ glow })}
-          />
-        </div>
+        <LayerRangeField
+          label="Glow"
+          value={layer.glow}
+          defaultValue={resetValue((entry) => entry.glow, defaults.glow)}
+          min={STARS_PARAM_RANGES.glow.min}
+          max={STARS_PARAM_RANGES.glow.max}
+          step={STARS_PARAM_RANGES.glow.step}
+          format={formatPct}
+          showValue
+          resetBtnClass={layerFieldResetBtnClass}
+          onChange={(glow) => onPatch({ glow })}
+        />
       </div>
 
       <div className={divideStack}>
@@ -166,37 +129,19 @@ export function StarsLayerSettings({
         ).map(([key, label, format]) => {
           const range = STARS_PARAM_RANGES[key]
           return (
-            <div key={key} className="layer-field">
-              <span className="layer-field-row studio-section-label">
-                <span>
-                  {label}
-                  <span className="layer-field-value" aria-hidden="true">
-                    {' '}
-                    {format(layer[key])}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className={layerFieldResetBtnClass}
-                  title="Reset to default"
-                  disabled={layer[key] === resetValue((entry) => entry[key], defaults[key])}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onPatch({ [key]: resetValue((entry) => entry[key], defaults[key]) })
-                  }}
-                >
-                  ↺
-                </button>
-              </span>
-              <RangeWithTooltip
-                value={layer[key]}
-                min={range.min}
-                max={range.max}
-                step={range.step}
-                format={format}
-                onChange={(value) => onPatch({ [key]: value })}
-              />
-            </div>
+            <LayerRangeField
+              key={key}
+              label={label}
+              value={layer[key]}
+              defaultValue={resetValue((entry) => entry[key], defaults[key])}
+              min={range.min}
+              max={range.max}
+              step={range.step}
+              format={format}
+              showValue
+              resetBtnClass={layerFieldResetBtnClass}
+              onChange={(value) => onPatch({ [key]: value })}
+            />
           )
         })}
       </div>

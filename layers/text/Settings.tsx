@@ -20,13 +20,15 @@ import {
   formatRotationValue,
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import {
   TextStyleColorField,
   TextStyleFontFamilyField,
-  TextStyleRangeField,
 } from '@/components/visualizer/layerTextStyleFields'
 import {
+  LayerFieldLabel,
+  LayerFieldResetButton,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -87,21 +89,16 @@ export function TextLayerSettings({
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
                       <span className="layer-field-row">
-                        <span>Text</span>
-                        <button
-                          type="button"
+                        <LayerFieldLabel>Text</LayerFieldLabel>
+                        <LayerFieldResetButton
                           className={layerFieldResetBtnClass}
-                          title="Reset to default"
                           disabled={layer.text === resetValue((entry) => entry.text, TEXT_LAYER_DEFAULTS.text)}
-                          onClick={(e) => {
-                            e.stopPropagation()
+                          onReset={() =>
                             onPatch({
                               text: resetValue((entry) => entry.text, TEXT_LAYER_DEFAULTS.text),
                             })
-                          }}
-                        >
-                          ↺
-                        </button>
+                          }
+                        />
                       </span>
                       <Textarea
                         rows={3}
@@ -115,21 +112,16 @@ export function TextLayerSettings({
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
                       <span className="layer-field-row">
-                        <span>Color</span>
-                        <button
-                          type="button"
+                        <LayerFieldLabel>Color</LayerFieldLabel>
+                        <LayerFieldResetButton
                           className={layerFieldResetBtnClass}
-                          title="Reset to default"
                           disabled={layer.color === resetValue((entry) => entry.color, TEXT_LAYER_DEFAULTS.color)}
-                          onClick={(e) => {
-                            e.stopPropagation()
+                          onReset={() =>
                             onPatch({
                               color: resetValue((entry) => entry.color, TEXT_LAYER_DEFAULTS.color),
                             })
-                          }}
-                        >
-                          ↺
-                        </button>
+                          }
+                        />
                       </span>
                       <div className="layer-inline-row">
                         <input
@@ -151,21 +143,16 @@ export function TextLayerSettings({
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
                       <span className="layer-field-row">
-                        <span>Align</span>
-                        <button
-                          type="button"
+                        <LayerFieldLabel>Align</LayerFieldLabel>
+                        <LayerFieldResetButton
                           className={layerFieldResetBtnClass}
-                          title="Reset to default"
                           disabled={layer.textAlign === resetValue((entry) => entry.textAlign, TEXT_LAYER_DEFAULTS.textAlign)}
-                          onClick={(e) => {
-                            e.stopPropagation()
+                          onReset={() =>
                             onPatch({
                               textAlign: resetValue((entry) => entry.textAlign, TEXT_LAYER_DEFAULTS.textAlign),
                             })
-                          }}
-                        >
-                          ↺
-                        </button>
+                          }
+                        />
                       </span>
                       <Select
                         value={layer.textAlign}
@@ -196,21 +183,16 @@ export function TextLayerSettings({
 
                     <div className="layer-field studio-section-label">
                       <span className="layer-field-row">
-                        <span>Weight</span>
-                        <button
-                          type="button"
+                        <LayerFieldLabel>Weight</LayerFieldLabel>
+                        <LayerFieldResetButton
                           className={layerFieldResetBtnClass}
-                          title="Reset to default"
                           disabled={layer.fontWeight === resetValue((entry) => entry.fontWeight, TEXT_LAYER_DEFAULTS.fontWeight)}
-                          onClick={(e) => {
-                            e.stopPropagation()
+                          onReset={() =>
                             onPatch({
                               fontWeight: resetValue((entry) => entry.fontWeight, TEXT_LAYER_DEFAULTS.fontWeight),
                             })
-                          }}
-                        >
-                          ↺
-                        </button>
+                          }
+                        />
                       </span>
                       <Select
                         value={layer.fontWeight}
@@ -241,7 +223,7 @@ export function TextLayerSettings({
                   </div>
 
                   <div className={cn(layerOptionsSectionClassName)}>
-                    <TextStyleRangeField
+                    <LayerRangeField
                       label="Letter spacing"
                       value={layer.letterSpacing}
                       defaultValue={resetValue((entry) => entry.letterSpacing, TEXT_LAYER_DEFAULTS.letterSpacing)}
@@ -252,7 +234,7 @@ export function TextLayerSettings({
                       resetBtnClass={layerFieldResetBtnClass}
                       onChange={(letterSpacing) => onPatch({ letterSpacing })}
                     />
-                    <TextStyleRangeField
+                    <LayerRangeField
                       label="Line height"
                       value={layer.lineHeight}
                       defaultValue={resetValue((entry) => entry.lineHeight, TEXT_LAYER_DEFAULTS.lineHeight)}
@@ -265,21 +247,16 @@ export function TextLayerSettings({
                     />
                     <div className="layer-field studio-section-label">
                       <span className="layer-field-row">
-                        <span>Transform</span>
-                        <button
-                          type="button"
+                        <LayerFieldLabel>Transform</LayerFieldLabel>
+                        <LayerFieldResetButton
                           className={layerFieldResetBtnClass}
-                          title="Reset to default"
                           disabled={layer.textTransform === resetValue((entry) => entry.textTransform, TEXT_LAYER_DEFAULTS.textTransform)}
-                          onClick={(e) => {
-                            e.stopPropagation()
+                          onReset={() =>
                             onPatch({
                               textTransform: resetValue((entry) => entry.textTransform, TEXT_LAYER_DEFAULTS.textTransform),
                             })
-                          }}
-                        >
-                          ↺
-                        </button>
+                          }
+                        />
                       </span>
                       <Select
                         value={layer.textTransform}
@@ -303,7 +280,7 @@ export function TextLayerSettings({
 
                   <div className={cn(layerOptionsSectionClassName)}>
                     <p className="studio-section-label">Outline</p>
-                    <TextStyleRangeField
+                    <LayerRangeField
                       label="Outline width"
                       value={layer.strokeWidth}
                       defaultValue={resetValue((entry) => entry.strokeWidth, TEXT_LAYER_DEFAULTS.strokeWidth)}
@@ -334,24 +311,19 @@ export function TextLayerSettings({
                         />
                         Drop shadow
                       </Label>
-                      <button
-                        type="button"
+                      <LayerFieldResetButton
                         className={layerFieldResetBtnClass}
-                        title="Reset to default"
                         disabled={layer.shadowEnabled === resetValue((entry) => entry.shadowEnabled, TEXT_LAYER_DEFAULTS.shadowEnabled)}
-                        onClick={(e) => {
-                          e.stopPropagation()
+                        onReset={() =>
                           onPatch({
                             shadowEnabled: resetValue((entry) => entry.shadowEnabled, TEXT_LAYER_DEFAULTS.shadowEnabled),
                           })
-                        }}
-                      >
-                        ↺
-                      </button>
+                        }
+                      />
                     </div>
                     {layer.shadowEnabled && (
                       <>
-                        <TextStyleRangeField
+                        <LayerRangeField
                           label="Shadow blur"
                           value={layer.shadowBlur}
                           defaultValue={resetValue((entry) => entry.shadowBlur, TEXT_LAYER_DEFAULTS.shadowBlur)}
@@ -369,7 +341,7 @@ export function TextLayerSettings({
                           resetBtnClass={layerFieldResetBtnClass}
                           onChange={(shadowColor) => onPatch({ shadowColor })}
                         />
-                        <TextStyleRangeField
+                        <LayerRangeField
                           label="Shadow offset X"
                           value={layer.shadowOffsetX}
                           defaultValue={resetValue((entry) => entry.shadowOffsetX, TEXT_LAYER_DEFAULTS.shadowOffsetX)}
@@ -380,7 +352,7 @@ export function TextLayerSettings({
                           resetBtnClass={layerFieldResetBtnClass}
                           onChange={(shadowOffsetX) => onPatch({ shadowOffsetX })}
                         />
-                        <TextStyleRangeField
+                        <LayerRangeField
                           label="Shadow offset Y"
                           value={layer.shadowOffsetY}
                           defaultValue={resetValue((entry) => entry.shadowOffsetY, TEXT_LAYER_DEFAULTS.shadowOffsetY)}

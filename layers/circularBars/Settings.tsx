@@ -4,7 +4,7 @@ import type { CircularBarsLayer } from '@/layers/circularBars/model'
 import { CIRCULAR_BARS_LAYER_DEFAULTS } from '@/layers/circularBars/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { DoubleRangeWithTooltip } from '@/components/visualizer/DoubleRangeWithTooltip'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerColorField } from '@/components/visualizer/LayerColorField'
@@ -15,7 +15,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerFieldLabel,
+  LayerFieldResetButton,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -105,26 +105,21 @@ export function CircularBarsLayerSettings({
             <Label className="studio-section-label">
               Frequency range
             </Label>
-            <button
-              type="button"
+            <LayerFieldResetButton
               className={layerFieldResetBtnClass}
-              title="Reset to default"
               disabled={
                 layer.highPassHz === resetValue((entry) => entry.highPassHz, defaults.highPassHz)
                 && layer.lowPassHz === resetValue((entry) => entry.lowPassHz, defaults.lowPassHz)
               }
-              onClick={(e) => {
-                e.stopPropagation()
+              onReset={() =>
                 onPatch(
                   clampSpectrumBandPass(
                     resetValue((entry) => entry.highPassHz, defaults.highPassHz),
                     resetValue((entry) => entry.lowPassHz, defaults.lowPassHz),
                   ),
                 )
-              }}
-            >
-              ↺
-            </button>
+              }
+            />
           </span>
           <DoubleRangeWithTooltip
             values={[logTFromHz(layer.highPassHz), logTFromHz(layer.lowPassHz)]}
@@ -151,58 +146,31 @@ export function CircularBarsLayerSettings({
             ['rotationSpeed', 'Spin speed', -20, 20, 0.5, (v: number) => `${v.toFixed(1)}°/s`],
           ] as const
         ).map(([key, label, min, max, step, format]) => (
-          <div key={key} className="layer-field">
-            <span className="layer-field-row studio-section-label">
-              <LayerFieldLabel>{label}</LayerFieldLabel>
-              <button
-                type="button"
-                className={layerFieldResetBtnClass}
-                title="Reset to default"
-                disabled={layer[key] === resetValue((entry) => entry[key], defaults[key])}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onPatch({ [key]: resetValue((entry) => entry[key], defaults[key]) })
-                }}
-              >
-                ↺
-              </button>
-            </span>
-            <RangeWithTooltip
-              value={layer[key]}
-              min={min}
-              max={max}
-              step={step}
-              format={format}
-              onChange={(value) => onPatch({ [key]: value })}
-            />
-          </div>
+          <LayerRangeField
+            key={key}
+            label={label}
+            value={layer[key]}
+            defaultValue={resetValue((entry) => entry[key], defaults[key])}
+            min={min}
+            max={max}
+            step={step}
+            format={format}
+            resetBtnClass={layerFieldResetBtnClass}
+            onChange={(value) => onPatch({ [key]: value })}
+          />
         ))}
 
-        <div className="layer-field">
-          <span className="layer-field-row studio-section-label">
-            <span>Bar rings</span>
-            <button
-              type="button"
-              className={layerFieldResetBtnClass}
-              title="Reset to default"
-              disabled={layer.ringCount === resetValue((entry) => entry.ringCount, defaults.ringCount)}
-              onClick={(e) => {
-                e.stopPropagation()
-                onPatch({ ringCount: resetValue((entry) => entry.ringCount, defaults.ringCount) })
-              }}
-            >
-              ↺
-            </button>
-          </span>
-          <RangeWithTooltip
-            value={layer.ringCount}
-            min={1}
-            max={12}
-            step={1}
-            format={(v) => String(Math.round(v))}
-            onChange={(value) => onPatch({ ringCount: Math.round(value) })}
-          />
-        </div>
+        <LayerRangeField
+          label="Bar rings"
+          value={layer.ringCount}
+          defaultValue={resetValue((entry) => entry.ringCount, defaults.ringCount)}
+          min={1}
+          max={12}
+          step={1}
+          format={(v) => String(Math.round(v))}
+          resetBtnClass={layerFieldResetBtnClass}
+          onChange={(value) => onPatch({ ringCount: Math.round(value) })}
+        />
       </div>
 
       <div className={divideStack}>

@@ -12,7 +12,10 @@ import {
 } from '@/types/layerParamModulation'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
-import { layerParamGroupClassName } from '@/components/visualizer/layerOptionsLayout'
+import {
+  LayerFieldResetButton,
+  layerParamGroupClassName,
+} from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import {
   paramModulationEquals,
@@ -78,18 +81,12 @@ export function LayerParamWithAnimation({
             <span className="layer-param-group-dot" aria-label="Animation active" />
           ) : null}
         </Label>
-        <button
-          type="button"
+        <LayerFieldResetButton
           className={resetBtnClass}
           title="Reset value"
           disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onValueChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
+          onReset={() => onValueChange(defaultValue)}
+        />
       </span>
       <RangeWithTooltip
         value={value}

@@ -4,7 +4,7 @@ import type { ColorFillType, ColorLayer } from '@/layers/color/model'
 import { COLOR_LAYER_DEFAULTS } from '@/layers/color/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerColorField } from '@/components/visualizer/LayerColorField'
 import {
@@ -14,7 +14,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerFieldLabel,
+  LayerFieldResetButton,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
   layerCheckboxLabelClassName,
@@ -42,56 +42,6 @@ function formatPercentValue(value: number) {
 
 function formatPxValue(value: number) {
   return `${Math.round(value)}px`
-}
-
-function ColorRangeField({
-  label,
-  value,
-  defaultValue,
-  min,
-  max,
-  step,
-  format,
-  resetBtnClass,
-  onChange,
-}: {
-  label: string
-  value: number
-  defaultValue: number
-  min: number
-  max: number
-  step: number
-  format: (value: number) => string
-  resetBtnClass: string
-  onChange: (value: number) => void
-}) {
-  return (
-    <div className="layer-field studio-section-label">
-      <span className="layer-field-row">
-        <LayerFieldLabel>{label}</LayerFieldLabel>
-        <button
-          type="button"
-          className={resetBtnClass}
-          title="Reset to default"
-          disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
-      </span>
-      <RangeWithTooltip
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        format={format}
-        onChange={onChange}
-      />
-    </div>
-  )
 }
 
 interface ColorLayerSettingsProps {
@@ -165,7 +115,7 @@ export function ColorLayerSettings({
               onChange={(gradientEndColor) => onPatch({ gradientEndColor })}
             />
             {layer.fillType === 'linearGradient' && (
-              <ColorRangeField
+              <LayerRangeField
                 label="Gradient angle"
                 value={layer.gradientAngle}
                 defaultValue={resetValue((entry) => entry.gradientAngle, defaults.gradientAngle)}
@@ -182,7 +132,7 @@ export function ColorLayerSettings({
       </div>
 
       <div className={divideStack}>
-        <ColorRangeField
+        <LayerRangeField
           label="Width"
           value={layer.width}
           defaultValue={resetValue((entry) => entry.width, defaults.width)}
@@ -193,7 +143,7 @@ export function ColorLayerSettings({
           resetBtnClass={layerFieldResetBtnClass}
           onChange={(width) => onPatch({ width })}
         />
-        <ColorRangeField
+        <LayerRangeField
           label="Height"
           value={layer.height}
           defaultValue={resetValue((entry) => entry.height, defaults.height)}
@@ -279,7 +229,7 @@ export function ColorLayerSettings({
 
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <p className="studio-section-label">Border</p>
-        <ColorRangeField
+        <LayerRangeField
           label="Border width"
           value={layer.borderWidth}
           defaultValue={resetValue((entry) => entry.borderWidth, defaults.borderWidth)}
@@ -299,7 +249,7 @@ export function ColorLayerSettings({
             onChange={(borderColor) => onPatch({ borderColor })}
           />
         )}
-        <ColorRangeField
+        <LayerRangeField
           label="Corner radius"
           value={layer.borderRadius}
           defaultValue={resetValue((entry) => entry.borderRadius, defaults.borderRadius)}
@@ -314,7 +264,7 @@ export function ColorLayerSettings({
 
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <p className="studio-section-label">Effects</p>
-        <ColorRangeField
+        <LayerRangeField
           label="Blur"
           value={layer.blur}
           defaultValue={resetValue((entry) => entry.blur, defaults.blur)}
@@ -333,22 +283,15 @@ export function ColorLayerSettings({
             />
             Drop shadow
           </Label>
-          <button
-            type="button"
+          <LayerFieldResetButton
             className={layerFieldResetBtnClass}
-            title="Reset to default"
             disabled={layer.shadowEnabled === resetValue((entry) => entry.shadowEnabled, defaults.shadowEnabled)}
-            onClick={(e) => {
-              e.stopPropagation()
-              onPatch({ shadowEnabled: resetValue((entry) => entry.shadowEnabled, defaults.shadowEnabled) })
-            }}
-          >
-            ↺
-          </button>
+            onReset={() => onPatch({ shadowEnabled: resetValue((entry) => entry.shadowEnabled, defaults.shadowEnabled) })}
+          />
         </div>
         {layer.shadowEnabled && (
           <>
-            <ColorRangeField
+            <LayerRangeField
               label="Shadow blur"
               value={layer.shadowBlur}
               defaultValue={resetValue((entry) => entry.shadowBlur, defaults.shadowBlur)}
@@ -366,7 +309,7 @@ export function ColorLayerSettings({
               resetBtnClass={layerFieldResetBtnClass}
               onChange={(shadowColor) => onPatch({ shadowColor })}
             />
-            <ColorRangeField
+            <LayerRangeField
               label="Shadow offset X"
               value={layer.shadowOffsetX}
               defaultValue={resetValue((entry) => entry.shadowOffsetX, defaults.shadowOffsetX)}
@@ -377,7 +320,7 @@ export function ColorLayerSettings({
               resetBtnClass={layerFieldResetBtnClass}
               onChange={(shadowOffsetX) => onPatch({ shadowOffsetX })}
             />
-            <ColorRangeField
+            <LayerRangeField
               label="Shadow offset Y"
               value={layer.shadowOffsetY}
               defaultValue={resetValue((entry) => entry.shadowOffsetY, defaults.shadowOffsetY)}

@@ -7,7 +7,7 @@ import {
 } from '@/layers/stereoTrace/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerColorField } from '@/components/visualizer/LayerColorField'
 import {
@@ -90,37 +90,19 @@ export function StereoTraceLayerSettings({
         ).map(([key, label, format]) => {
           const range = STEREO_TRACE_PARAM_RANGES[key]
           return (
-            <div key={key} className="layer-field">
-              <span className="layer-field-row studio-section-label">
-                <span>
-                  {label}
-                  <span className="layer-field-value" aria-hidden="true">
-                    {' '}
-                    {format(layer[key])}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className={layerFieldResetBtnClass}
-                  title="Reset to default"
-                  disabled={layer[key] === resetValue((entry) => entry[key], defaults[key])}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onPatch({ [key]: resetValue((entry) => entry[key], defaults[key]) })
-                  }}
-                >
-                  ↺
-                </button>
-              </span>
-              <RangeWithTooltip
-                value={layer[key]}
-                min={range.min}
-                max={range.max}
-                step={range.step}
-                format={format}
-                onChange={(value) => onPatch({ [key]: value })}
-              />
-            </div>
+            <LayerRangeField
+              key={key}
+              label={label}
+              value={layer[key]}
+              defaultValue={resetValue((entry) => entry[key], defaults[key])}
+              min={range.min}
+              max={range.max}
+              step={range.step}
+              format={format}
+              showValue
+              resetBtnClass={layerFieldResetBtnClass}
+              onChange={(value) => onPatch({ [key]: value })}
+            />
           )
         })}
 

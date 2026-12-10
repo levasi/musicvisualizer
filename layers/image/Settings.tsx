@@ -24,6 +24,8 @@ import {
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
 import {
+  LayerFieldLabel,
+  LayerFieldResetButton,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
   studioLayerOptionsSurfaceClassName,
@@ -136,7 +138,7 @@ export function ImageLayerSettings({
 
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
-                      <span>Image URL</span>
+                      <LayerFieldLabel>Image URL</LayerFieldLabel>
                       <div className="layer-inline-row">
                         <Input
                           type="url"
@@ -175,19 +177,12 @@ export function ImageLayerSettings({
                       <div className={layerOptionsSectionClassName}>
                         <div className="layer-field studio-section-label">
                           <span className="layer-field-row">
-                            <span>Fit</span>
-                            <button
-                              type="button"
+                            <LayerFieldLabel>Fit</LayerFieldLabel>
+                            <LayerFieldResetButton
                               className={layerFieldResetBtnClass}
-                              title="Reset to default"
                               disabled={imageLayerFit(layer) === resetValue((entry) => imageLayerFit(entry), IMAGE_LAYER_DEFAULTS.fit)}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                onPatch({ fit: resetValue((entry) => imageLayerFit(entry), IMAGE_LAYER_DEFAULTS.fit) })
-                              }}
-                            >
-                              ↺
-                            </button>
+                              onReset={() => onPatch({ fit: resetValue((entry) => imageLayerFit(entry), IMAGE_LAYER_DEFAULTS.fit) })}
+                            />
                           </span>
                           <Select
                             value={imageLayerFit(layer)}
@@ -286,44 +281,34 @@ export function ImageLayerSettings({
                                 />
                                 {flipKey === 'flipH' ? 'Flip horizontal' : 'Flip vertical'}
                               </Label>
-                              <button
-                                type="button"
+                              <LayerFieldResetButton
                                 className={layerFieldResetBtnClass}
-                                title="Reset to default"
                                 disabled={layer[flipKey] === resetValue((entry) => entry[flipKey], IMAGE_LAYER_DEFAULTS[flipKey])}
-                                onClick={(e) => {
-                                  e.stopPropagation()
+                                onReset={() =>
                                   onPatch({
                                     [flipKey]: resetValue(
                                       (entry) => entry[flipKey],
                                       IMAGE_LAYER_DEFAULTS[flipKey],
                                     ),
                                   })
-                                }}
-                              >
-                                ↺
-                              </button>
+                                }
+                              />
                             </div>
                           ))}
                         </div>
 
                         <div className="layer-field studio-section-label">
                           <span className="layer-field-row">
-                            <span>Tint</span>
-                            <button
-                              type="button"
+                            <LayerFieldLabel>Tint</LayerFieldLabel>
+                            <LayerFieldResetButton
                               className={layerFieldResetBtnClass}
-                              title="Reset to default"
                               disabled={layer.tint === resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint)}
-                              onClick={(e) => {
-                                e.stopPropagation()
+                              onReset={() =>
                                 onPatch({
                                   tint: resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint),
                                 })
-                              }}
-                            >
-                              ↺
-                            </button>
+                              }
+                            />
                           </span>
                           <div className="layer-inline-row">
                             <input

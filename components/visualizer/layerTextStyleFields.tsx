@@ -1,7 +1,7 @@
 'use client'
 
-import { LayerFieldLabel } from '@/components/visualizer/layerOptionsLayout'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { LayerFieldResetButton, LayerFieldLabel } from '@/components/visualizer/layerOptionsLayout'
+import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -32,18 +32,11 @@ export function TextStyleColorField({
     <div className="layer-field studio-section-label">
       <span className="layer-field-row">
         <LayerFieldLabel>{label}</LayerFieldLabel>
-        <button
-          type="button"
+        <LayerFieldResetButton
           className={resetBtnClass}
-          title="Reset to default"
           disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
+          onReset={() => onChange(defaultValue)}
+        />
       </span>
       <div className="layer-color-field-swatches">
         <input
@@ -59,50 +52,6 @@ export function TextStyleColorField({
           onChange={(e) => onChange(e.target.value)}
         />
       </div>
-    </div>
-  )
-}
-
-/** Plain (non-audio-modulated) numeric slider with reset, for static style fields. */
-export function TextStyleRangeField({
-  label,
-  value,
-  defaultValue,
-  min,
-  max,
-  step,
-  format,
-  resetBtnClass,
-  onChange,
-}: {
-  label: string
-  value: number
-  defaultValue: number
-  min: number
-  max: number
-  step: number
-  format: (value: number) => string
-  resetBtnClass: string
-  onChange: (value: number) => void
-}) {
-  return (
-    <div className="layer-field studio-section-label">
-      <span className="layer-field-row">
-        <LayerFieldLabel>{label}</LayerFieldLabel>
-        <button
-          type="button"
-          className={resetBtnClass}
-          title="Reset to default"
-          disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
-      </span>
-      <RangeWithTooltip value={value} min={min} max={max} step={step} format={format} onChange={onChange} />
     </div>
   )
 }
@@ -127,18 +76,11 @@ export function TextStyleFontFamilyField({
     <div className="layer-field studio-section-label">
       <span className="layer-field-row">
         <LayerFieldLabel>{label}</LayerFieldLabel>
-        <button
-          type="button"
+        <LayerFieldResetButton
           className={resetBtnClass}
-          title="Reset to default"
           disabled={value === defaultValue}
-          onClick={(e) => {
-            e.stopPropagation()
-            onChange(defaultValue)
-          }}
-        >
-          ↺
-        </button>
+          onReset={() => onChange(defaultValue)}
+        />
       </span>
       <Select
         value={selectValue}
