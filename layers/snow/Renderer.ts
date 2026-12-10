@@ -1,6 +1,7 @@
 import { BlurFilter, Container, Graphics, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
 import {
+  SNOW_LAYER_DEFAULTS,
   SNOW_MAX_COUNT,
   clampSnowParam,
   type SnowLayer,
@@ -69,6 +70,12 @@ function mixColor(base: number, toward: number, t: number): number {
   const b = Math.round(bb + (tb - bb) * t)
   return (r << 16) | (g << 8) | b
 }
+
+function snowMotion(speed: number): number {
+  return 0.22 * (0.25 + speed * 1.75)
+}
+
+const SNOW_REFERENCE_MOTION = snowMotion(SNOW_LAYER_DEFAULTS.speed)
 
 /**
  * Full-bleed snowfall overlay. Simulation is seeded from layer id
@@ -223,8 +230,11 @@ export class PixiSnowRenderer {
     const dt = Math.min(0.05, Math.max(0, elapsed - this.lastElapsed))
     this.lastElapsed = elapsed
 
-    const motion = 0.22 * (0.25 + speedAmt * 1.75)
+    const motion = snowMotion(speedAmt)
     const windForce = wind * 0.55
+    // Lifetimes are tuned for the default speed; age flakes at the same rate they
+    // fall so slow snow travels just as far before fading instead of dying early.
+    const lifeRate = motion / SNOW_REFERENCE_MOTION
 
     for (let i = 0; i < activeCount; i++) {
       const p = this.flakes[i]!
@@ -242,7 +252,7 @@ export class PixiSnowRenderer {
 
       p.x += p.vx * dt
       p.y += p.vy * dt
-      p.life += dt
+      p.life += dt * lifeRate
 
       const out =
         p.x < -0.12
