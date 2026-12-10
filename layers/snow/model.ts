@@ -79,8 +79,8 @@ export const SNOW_LAYER_DEFAULTS = {
  */
 export const SNOW_BRIGHTNESS_MOD_GAIN = 2
 
-/** Hard cap for flake pool — keeps preview/export within studio perf budget. */
-export const SNOW_MAX_COUNT = 280
+/** Flake count at 100% density — keeps preview/export within studio perf budget. */
+export const SNOW_MAX_COUNT = 840
 
 /** `intensity` drives snow brightness (audio / timeline animatable). */
 export const SNOW_LAYER_PARAM_KEYS: LayerParamKey[] = ['intensity']
