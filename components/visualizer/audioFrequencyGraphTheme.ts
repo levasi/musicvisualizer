@@ -1,3 +1,5 @@
+import { hexToRgb } from '@/utils/frequencyBands'
+
 export interface BandOverlayStyle {
   mask: string
   fill: string
@@ -21,6 +23,10 @@ export function colorWithAlpha(color: string, alpha: number): string {
       return color.replace(/\/\s*[\d.]+%?\)/, `/ ${a})`)
     }
     return color.replace(/\)$/, ` / ${a})`)
+  }
+  if (/^#([0-9a-f]{3}){1,2}$/i.test(color)) {
+    const [r, g, b] = hexToRgb(color)
+    return `rgba(${r}, ${g}, ${b}, ${a})`
   }
   return color
 }

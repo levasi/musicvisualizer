@@ -7,7 +7,6 @@ import {
 } from '@/components/admin/ShaderPreviewCanvas'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { ShaderUniformDef } from '@/types/shaderPreset'
-import { DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG } from '@/utils/frequencySpectrum'
 import { cn } from '@/lib/utils'
 
 interface ShaderStudioPreviewProps {
@@ -16,7 +15,6 @@ interface ShaderStudioPreviewProps {
   uniformValues: Record<string, number | string>
   uniformModulations?: Record<string, { drive: string; amount: number }[]>
   frequencyBands?: SpectrumFrequencyBand[]
-  spectrumBandHalfWidthLog?: number
   layerTransform?: ShaderPreviewLayerTransform
   getAudioFrame: () => ShaderPreviewAudioFrame
   onCompileError: (error: string | null) => void
@@ -30,7 +28,6 @@ export function ShaderStudioPreview({
   uniformValues,
   uniformModulations,
   frequencyBands = [],
-  spectrumBandHalfWidthLog = DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
   layerTransform,
   getAudioFrame,
   onCompileError,
@@ -44,7 +41,6 @@ export function ShaderStudioPreview({
         uniformValues={uniformValues}
         uniformModulations={uniformModulations}
         frequencyBands={frequencyBands}
-        spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
         layerTransform={layerTransform}
         onCompileError={onCompileError}
         getAudioFrame={getAudioFrame}

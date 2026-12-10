@@ -21,13 +21,14 @@ const AudioFrequencyGraph = dynamic(
 interface EditorPlaybackChromeProps {
   visualizerRef: RefObject<MusicVisualizerHandle | null>
   frequencyBands: SpectrumFrequencyBand[]
-  spectrumBandHalfWidthLog: number
+  selectedBandId: string | null
+  onSelectedBandIdChange: (id: string | null) => void
+  onBandOpen: (id: string) => void
   spectrumVisible?: boolean
   hasAudio?: boolean
   isDefaultAudio?: boolean
   onOpenAudioTab?: () => void
   onFrequencyBandsChange: (bands: SpectrumFrequencyBand[]) => void
-  onSpectrumBandHalfWidthLogChange: (value: number) => void
   getFrame: () => {
     data: Uint8Array
     sampleRate: number
@@ -39,13 +40,14 @@ interface EditorPlaybackChromeProps {
 export function EditorPlaybackChrome({
   visualizerRef,
   frequencyBands,
-  spectrumBandHalfWidthLog,
+  selectedBandId,
+  onSelectedBandIdChange,
+  onBandOpen,
   spectrumVisible = true,
   hasAudio = true,
   isDefaultAudio = false,
   onOpenAudioTab,
   onFrequencyBandsChange,
-  onSpectrumBandHalfWidthLogChange,
   getFrame,
 }: EditorPlaybackChromeProps) {
   const live = useVisualizerPoll(visualizerRef)
@@ -114,8 +116,9 @@ export function EditorPlaybackChrome({
             getFrame={getFrame}
             frequencyBands={frequencyBands}
             onFrequencyBandsChange={onFrequencyBandsChange}
-            spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
-            onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
+            selectedBandId={selectedBandId}
+            onSelectedBandIdChange={onSelectedBandIdChange}
+            onBandOpen={onBandOpen}
           />
         </div>
       ) : null}

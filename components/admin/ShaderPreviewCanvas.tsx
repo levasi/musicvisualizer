@@ -7,7 +7,6 @@ import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { AudioReactiveState } from '@/types/visualizer'
 import { ShaderLayerFilter } from '@/engine/pixi/ShaderLayerFilter'
 import { createEmptyReactive } from '@/utils/audioAnalysis'
-import { DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG } from '@/utils/frequencySpectrum'
 import { resolveShaderUniformValues } from '@/utils/shaderUniformModulation'
 import { SpectrumBandHitTrackerStore } from '@/utils/spectrumBandHits'
 
@@ -37,7 +36,6 @@ interface ShaderPreviewCanvasProps {
   uniformValues: Record<string, number | string>
   uniformModulations?: Record<string, { drive: string; amount: number }[]>
   frequencyBands?: SpectrumFrequencyBand[]
-  spectrumBandHalfWidthLog?: number
   layerTransform?: ShaderPreviewLayerTransform
   onCompileError: (error: string | null) => void
   /** Sample real audio each frame (from the studio player). */
@@ -63,7 +61,6 @@ export function ShaderPreviewCanvas({
   uniformValues,
   uniformModulations,
   frequencyBands = [],
-  spectrumBandHalfWidthLog = DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
   layerTransform,
   onCompileError,
   getAudioFrame,
@@ -86,8 +83,6 @@ export function ShaderPreviewCanvas({
   uniformModulationsRef.current = uniformModulations
   const frequencyBandsRef = useRef(frequencyBands)
   frequencyBandsRef.current = frequencyBands
-  const spectrumBandHalfWidthLogRef = useRef(spectrumBandHalfWidthLog)
-  spectrumBandHalfWidthLogRef.current = spectrumBandHalfWidthLog
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -107,7 +102,7 @@ export function ShaderPreviewCanvas({
       .then(() => {
         if (disposed) {
           try {
-            app.destroy(true, { children: true })
+            app.destroy({ removeView: true }, { children: true })
           } catch {
             /* teardown race */
           }
@@ -140,12 +135,7 @@ export function ShaderPreviewCanvas({
 
             const bands = frequencyBandsRef.current
             const spectrum = frame?.spectrum ?? null
-            bandHitStoreRef.current.update(
-              bands,
-              spectrum,
-              now,
-              spectrumBandHalfWidthLogRef.current,
-            )
+            bandHitStoreRef.current.update(bands, spectrum, now)
             const resolved = resolveShaderUniformValues(
               {
                 uniformValues: uniformValuesRef.current,

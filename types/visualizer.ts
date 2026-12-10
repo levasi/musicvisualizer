@@ -159,8 +159,6 @@ export interface VisualizerSettings {
   snareBandHalfWidthHz: number
   /** Custom frequency bands on the spectrum graph. */
   frequencyBands: SpectrumFrequencyBand[]
-  /** Log-scale half-width of spectrum bands (visual + analysis window). */
-  spectrumBandHalfWidthLog: number
   /** Optional circular FFT ring (Pixi layer compositor). */
   circularSpectrum: CircularSpectrumSettings
 }
@@ -305,7 +303,6 @@ export const DEFAULT_SETTINGS: VisualizerSettings = {
   snareFrequencyHz: 220,
   snareBandHalfWidthHz: 100,
   frequencyBands: [],
-  spectrumBandHalfWidthLog: 0.0045,
   circularSpectrum: { ...DEFAULT_CIRCULAR_SPECTRUM },
 }
 

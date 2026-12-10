@@ -239,7 +239,6 @@
           "sensitivity": 1
         }
       ],
-      "spectrumBandHalfWidthLog": 0.0045,
       "circularSpectrum": {
         "enabled": false,
         "zIndex": 0.5,

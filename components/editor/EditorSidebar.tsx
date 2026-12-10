@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import {
+  AudioLines,
   Layers,
   Music,
   Sparkles,
@@ -26,6 +27,12 @@ const SIDEBAR_TABS = [
     description: 'Upload a track or pick a demo song',
   },
   {
+    id: 'bands' as const,
+    icon: AudioLines,
+    label: 'Frequency bands',
+    description: 'Tune the bands that drive audio reactions',
+  },
+  {
     id: 'effects' as const,
     icon: Wand2,
     label: 'Effects',
@@ -44,6 +51,7 @@ export type EditorSidebarTab = (typeof SIDEBAR_TABS)[number]['id']
 interface EditorSidebarProps {
   children: React.ReactNode
   audioPanel?: React.ReactNode
+  bandsPanel?: React.ReactNode
   /** Canvas left/right tool rails rendered inside the mobile settings menu. */
   canvasTools?: React.ReactNode
   tab?: EditorSidebarTab
@@ -55,6 +63,7 @@ interface EditorSidebarProps {
 export function EditorSidebar({
   children,
   audioPanel,
+  bandsPanel,
   canvasTools,
   tab: controlledTab,
   onTabChange,
@@ -130,7 +139,10 @@ export function EditorSidebar({
           {tab === 'audio' && audioPanel ? (
             <div className="editor-sidebar-slot">{audioPanel}</div>
           ) : null}
-          {tab !== 'layers' && tab !== 'audio' ? (
+          {tab === 'bands' && bandsPanel ? (
+            <div className="editor-sidebar-slot">{bandsPanel}</div>
+          ) : null}
+          {tab !== 'layers' && tab !== 'audio' && tab !== 'bands' ? (
             <div className="editor-sidebar-placeholder studio-sidebar-scroll">
               <p className="editor-sidebar-placeholder-title">
                 {SIDEBAR_TABS.find((t) => t.id === tab)?.label}

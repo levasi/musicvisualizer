@@ -128,8 +128,8 @@ export type LayerParamDriver = 'off' | 'audio' | 'timeline'
 
 export const LAYER_PARAM_DRIVER_LABELS: Record<LayerParamDriver, string> = {
   off: 'Off',
-  audio: 'React to audio',
-  timeline: 'Timed animation',
+  audio: 'Audio',
+  timeline: 'Timed',
 }
 
 export type LayerParamModulations = Partial<Record<LayerParamKey, LayerParamModulation>>

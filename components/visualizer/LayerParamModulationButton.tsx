@@ -210,23 +210,32 @@ export function LayerParamModulationButton({
   return (
     <div className={cn('layer-mod', isActive && 'is-active')}>
       <div className="layer-mod-driver-row">
-        <ModField label="Animation">
-          <Select
-            value={driver}
-            onValueChange={(next) => setDriver(next as LayerParamDriver)}
-          >
-            <SelectTrigger className="layer-mod-select">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DRIVER_OPTIONS.map((option) => (
-                <SelectItem key={option} value={option}>
+        <div className="layer-mod-field studio-section-label">
+          <span>Animation</span>
+          <div className="layer-mod-bands-list" role="radiogroup" aria-label="Animation">
+            {DRIVER_OPTIONS.map((option) => (
+              <Badge
+                key={option}
+                asChild
+                variant={driver === option ? 'default' : 'outline'}
+                className={cn(
+                  'layer-mod-band-toggle',
+                  driver === option && 'layer-mod-band-toggle-active',
+                )}
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={driver === option}
+                  className={appBtn('layer-param-mod-driver')}
+                  onClick={() => setDriver(option)}
+                >
                   {LAYER_PARAM_DRIVER_LABELS[option]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </ModField>
+                </button>
+              </Badge>
+            ))}
+          </div>
+        </div>
         <Button
           type="button"
           variant="ghost"

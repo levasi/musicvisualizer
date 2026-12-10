@@ -224,7 +224,6 @@
       "snareFrequencyHz": 220,
       "snareBandHalfWidthHz": 100,
       "frequencyBands": [],
-      "spectrumBandHalfWidthLog": 0.0045,
       "circularSpectrum": {
         "enabled": false,
         "zIndex": 0.5,

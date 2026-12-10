@@ -1,54 +1,55 @@
 'use client'
 
+import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  DEFAULT_BAND_SENSITIVITY,
+  DEFAULT_BAND_THRESHOLD,
+  DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
   formatSpectrumHz,
   hzFromLogDragOffset,
   hzRangeFromLogCenter,
   hzToLogX,
   logXToHz,
-  MAX_BAND_SENSITIVITY,
-  MAX_SPECTRUM_BAND_HALF_WIDTH_LOG,
-  MIN_BAND_SENSITIVITY,
-  MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
-  normalizeBandSensitivity,
+  normalizeSpectrumBand,
+  clampSpectrumHz,
   sampleSpectrumBars,
   shapeSpectrumBarHeight,
   snapSpectrumDragHz,
   spectrumBandHitHalfWidthLog,
-  spectrumBandWidthPercent,
   SPECTRUM_HZ_LABELS,
+  SPECTRUM_MAX_HZ,
+  SPECTRUM_MIN_HZ,
 } from '@/utils/frequencySpectrum'
 import type { FrequencySpectrumFrame, SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { SpectrumBandHitTrackerStore } from '@/utils/spectrumBandHits'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
-  colorWithAlpha,
+  bandEnergyForSpectrumBand,
+  isSpectrumBandLive,
+  SpectrumBandHitTrackerStore,
+} from '@/utils/spectrumBandHits'
+import { Card, CardContent } from '@/components/ui/card'
+import {
   readThemeColor,
   resolveBandOverlayStyle,
   type BandOverlayStyle,
 } from '@/components/visualizer/audioFrequencyGraphTheme'
-import { Button } from '@/components/ui/button'
-import { Slider } from '@/components/ui/slider'
-import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
 export interface AudioFrequencyGraphProps {
   getFrame: () => FrequencySpectrumFrame | null | undefined
   frequencyBands: SpectrumFrequencyBand[]
   onFrequencyBandsChange: (bands: SpectrumFrequencyBand[]) => void
-  spectrumBandHalfWidthLog: number
-  onSpectrumBandHalfWidthLogChange: (value: number) => void
+  selectedBandId: string | null
+  onSelectedBandIdChange: (id: string | null) => void
+  /** Double-clicking a band pill calls this (e.g. to open band settings). */
+  onBandOpen?: (id: string) => void
   className?: string
   theme?: 'light' | 'dark'
 }
 
 const PLOT_BOTTOM_PAD_RATIO = 0.14
-const PLOT_TOP_RATIO = 0.1
 const BAR_COUNT = 72
-const MIN_HZ = 20
-const MAX_HZ = 16_000
+const MIN_HZ = SPECTRUM_MIN_HZ
+const MAX_HZ = SPECTRUM_MAX_HZ
 const BAND_DRAG_THRESHOLD_PX = 4
 /** Sidebar spectrum graph — 30fps is enough and cuts idle CPU use. */
 const GRAPH_TARGET_FPS = 30
@@ -57,40 +58,6 @@ const BAND_PILL_STRIP_HEIGHT_PX = 28
 
 function isBandPointerSessionActive(dragState: { pointerId: number }) {
   return dragState.pointerId >= 0
-}
-
-function isBandRenameInputFocused() {
-  if (typeof document === 'undefined') return false
-  return document.activeElement?.closest('[data-band-rename-input]') != null
-}
-
-function isBandHzInputFocused() {
-  if (typeof document === 'undefined') return false
-  return document.activeElement?.closest('[data-band-hz-input]') != null
-}
-
-function isBandNameInputFocused() {
-  return isBandRenameInputFocused() || isBandHzInputFocused()
-}
-
-function parseBandHzInput(raw: string): number | null {
-  const normalized = raw.trim().toLowerCase().replace(/\s+/g, '')
-  if (!normalized) return null
-
-  const kHzMatch = normalized.match(/^([\d.]+)k(hz)?$/)
-  if (kHzMatch) {
-    const value = Number(kHzMatch[1])
-    return Number.isFinite(value) ? value * 1000 : null
-  }
-
-  const hzMatch = normalized.match(/^([\d.]+)(hz)?$/)
-  if (hzMatch) {
-    const value = Number(hzMatch[1])
-    return Number.isFinite(value) ? value : null
-  }
-
-  const value = Number(normalized)
-  return Number.isFinite(value) ? value : null
 }
 
 function dprLine() {
@@ -121,16 +88,23 @@ function safeReleasePointerCapture(element: HTMLElement | null | undefined, poin
   }
 }
 
-function clampHz(hz: number) {
-  return Math.max(MIN_HZ, Math.min(MAX_HZ, hz))
+function bandHalfWidthLog(band: SpectrumFrequencyBand) {
+  return band.halfWidthLog ?? DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG
 }
+
+/** Scopes `--primary` to the band's own colour so pill and zone styles follow it. */
+function bandColorVar(band: SpectrumFrequencyBand): React.CSSProperties {
+  return band.color ? ({ '--primary': band.color } as React.CSSProperties) : {}
+}
+
 
 export function AudioFrequencyGraph({
   getFrame,
   frequencyBands,
   onFrequencyBandsChange,
-  spectrumBandHalfWidthLog,
-  onSpectrumBandHalfWidthLogChange,
+  selectedBandId,
+  onSelectedBandIdChange,
+  onBandOpen,
   className,
   theme = 'light',
 }: AudioFrequencyGraphProps) {
@@ -157,20 +131,19 @@ export function AudioFrequencyGraph({
   const [hoverXCss, setHoverXCss] = useState(0)
   const hoverCanvasXRef = useRef<number | null>(null)
   const [dragPreviewHz, setDragPreviewHz] = useState<number | null>(null)
-  const [dragHz, setDragHz] = useState<number | null>(null)
   const [dragXCss, setDragXCss] = useState(0)
   const [canvasLayoutTick, setCanvasLayoutTick] = useState(0)
-  const [selectedBandId, setSelectedBandId] = useState<string | null>(null)
-  const [draftBandName, setDraftBandName] = useState('')
-  const [draftBandHz, setDraftBandHz] = useState('')
+  // Stable setter so pointer callbacks don't re-create when the parent's handler changes.
+  const onSelectedBandIdChangeRef = useRef(onSelectedBandIdChange)
+  onSelectedBandIdChangeRef.current = onSelectedBandIdChange
+  const setSelectedBandId = useCallback((id: string | null) => {
+    onSelectedBandIdChangeRef.current(id)
+  }, [])
   const [isDraggingBand, setIsDraggingBand] = useState(false)
   const [bandHitLevels, setBandHitLevels] = useState<Record<string, number>>({})
 
   const frequencyBandsRef = useRef(frequencyBands)
   frequencyBandsRef.current = frequencyBands
-
-  const spectrumBandHalfWidthLogRef = useRef(spectrumBandHalfWidthLog)
-  spectrumBandHalfWidthLogRef.current = spectrumBandHalfWidthLog
 
   const isDraggingBandRef = useRef(isDraggingBand)
   isDraggingBandRef.current = isDraggingBand
@@ -189,25 +162,6 @@ export function AudioFrequencyGraph({
     cardColorRef.current = readThemeColor('--card', wrapRef.current)
     ringColorRef.current = readThemeColor('--ring', wrapRef.current)
   }, [theme, canvasLayoutTick])
-
-  useEffect(() => {
-    if (!selectedBandId) {
-      setDraftBandName('')
-      setDraftBandHz('')
-      return
-    }
-    const band = frequencyBands.find((entry) => entry.id === selectedBandId)
-    if (band) {
-      if (!isBandRenameInputFocused()) setDraftBandName(band.name)
-      if (!isBandHzInputFocused()) setDraftBandHz(String(band.centerHz))
-    }
-  }, [selectedBandId, frequencyBands])
-
-  useEffect(() => {
-    if (!selectedBandId || isBandHzInputFocused() || !isDraggingBand) return
-    const hz = dragPreviewHz ?? dragHz
-    if (hz != null) setDraftBandHz(String(hz))
-  }, [dragPreviewHz, dragHz, isDraggingBand, selectedBandId])
 
   const syncBandHitLevelsState = useCallback(() => {
     const next = bandHitLevelsRef.current
@@ -250,16 +204,7 @@ export function AudioFrequencyGraph({
   const bandRange = useCallback((band: SpectrumFrequencyBand) => {
     return hzRangeFromLogCenter(
       bandCenterHz(band),
-      spectrumBandHalfWidthLogRef.current,
-      MIN_HZ,
-      MAX_HZ,
-    )
-  }, [bandCenterHz])
-
-  const bandHitRange = useCallback((band: SpectrumFrequencyBand) => {
-    return hzRangeFromLogCenter(
-      bandCenterHz(band),
-      spectrumBandHitHalfWidthLog(spectrumBandHalfWidthLogRef.current),
+      bandHalfWidthLog(band),
       MIN_HZ,
       MAX_HZ,
     )
@@ -269,12 +214,17 @@ export function AudioFrequencyGraph({
     (hz: number): SpectrumFrequencyBand | null => {
       return (
         frequencyBandsRef.current.find((band) => {
-          const { lowHz, highHz } = bandHitRange(band)
+          const { lowHz, highHz } = hzRangeFromLogCenter(
+            bandCenterHz(band),
+            spectrumBandHitHalfWidthLog(bandHalfWidthLog(band)),
+            MIN_HZ,
+            MAX_HZ,
+          )
           return hz >= lowHz && hz <= highHz
         }) ?? null
       )
     },
-    [bandHitRange],
+    [bandCenterHz],
   )
 
   const clientXToHz = useCallback((clientX: number) => {
@@ -286,7 +236,7 @@ export function AudioFrequencyGraph({
   }, [])
 
   const resolveDragHz = useCallback((clientX: number, _bandName: string) => {
-    const pointerHz = clampHz(clientXToHz(clientX))
+    const pointerHz = clampSpectrumHz(clientXToHz(clientX))
     const raw = hzFromLogDragOffset(pointerHz, dragStateRef.current.dragOffsetLog, MIN_HZ, MAX_HZ)
     const snapped = snapSpectrumDragHz(raw, {
       fine: dragStateRef.current.fineSnap,
@@ -301,7 +251,6 @@ export function AudioFrequencyGraph({
     dragPreviewHzRef.current = hz
     dragPointerXRef.current = clientX
     setDragPreviewHz(hz)
-    setDragHz(hz)
     const canvas = canvasRef.current
     if (canvas) {
       const rect = canvas.getBoundingClientRect()
@@ -311,12 +260,11 @@ export function AudioFrequencyGraph({
 
   const addCustomBand = useCallback(
     (centerHz: number) => {
-      const band: SpectrumFrequencyBand = {
+      const band = normalizeSpectrumBand({
         id: newBandId(),
         name: `Band ${frequencyBandsRef.current.length + 1}`,
-        centerHz: Math.round(clampHz(centerHz)),
-        sensitivity: DEFAULT_BAND_SENSITIVITY,
-      }
+        centerHz: Math.round(clampSpectrumHz(centerHz)),
+      })
       setBands([...frequencyBandsRef.current, band])
       setSelectedBandId(band.id)
     },
@@ -337,13 +285,13 @@ export function AudioFrequencyGraph({
     [setBands],
   )
 
-  const customBandOverlayStyle = useCallback((bandId: string, dark: boolean): BandOverlayStyle => {
-    const level = bandHitLevelsRef.current[bandId] ?? 0
+  const customBandOverlayStyle = useCallback((band: SpectrumFrequencyBand, dark: boolean): BandOverlayStyle => {
+    const level = bandHitLevelsRef.current[band.id] ?? 0
     return resolveBandOverlayStyle(
       level,
       selectedBandIdRef.current,
-      bandId,
-      primaryColorRef.current,
+      band.id,
+      band.color || primaryColorRef.current,
       dark,
       cardColorRef.current,
     )
@@ -376,6 +324,7 @@ export function AudioFrequencyGraph({
       return {
         left: `${x}px`,
         top: '4px',
+        ...bandColorVar(band),
       }
     },
     [bandCenterHz],
@@ -386,7 +335,7 @@ export function AudioFrequencyGraph({
       const canvas = canvasRef.current
       if (!canvas) return { display: 'none' } as const
       const rect = canvas.getBoundingClientRect()
-      const { lowHz, highHz } = bandHitRange(band)
+      const { lowHz, highHz } = bandRange(band)
       const xLo = hzToLogX(lowHz, rect.width, MIN_HZ, MAX_HZ)
       const xHi = hzToLogX(highHz, rect.width, MIN_HZ, MAX_HZ)
       const top = BAND_PILL_STRIP_HEIGHT_PX
@@ -395,13 +344,14 @@ export function AudioFrequencyGraph({
         rect.height * (1 - PLOT_BOTTOM_PAD_RATIO) - top,
       )
       return {
+        ...bandColorVar(band),
         left: `${xLo}px`,
         width: `${Math.max(10, xHi - xLo)}px`,
         top: `${top}px`,
         height: `${height}px`,
       }
     },
-    [bandHitRange],
+    [bandRange],
   )
 
   const removeWindowPointerListeners = useCallback(() => {
@@ -442,14 +392,13 @@ export function AudioFrequencyGraph({
       dragPreviewHzRef.current = null
       setDragPreviewHz(null)
       setIsDraggingBand(false)
-      setDragHz(null)
     },
     [patchBand, releasePointerCapture, removeWindowPointerListeners, resolveDragHz],
   )
 
   const beginBandDrag = useCallback(
     (event: React.PointerEvent, band: SpectrumFrequencyBand) => {
-      const pointerHz = clampHz(clientXToHz(event.clientX))
+      const pointerHz = clampSpectrumHz(clientXToHz(event.clientX))
       const centerHz = band.centerHz
       const centerLog = Math.log10(Math.max(MIN_HZ, Math.min(MAX_HZ, centerHz)))
       const pointerLog = Math.log10(Math.max(MIN_HZ, Math.min(MAX_HZ, pointerHz)))
@@ -545,7 +494,6 @@ export function AudioFrequencyGraph({
   const onBandPointerDown = useCallback(
     (event: React.PointerEvent, band: SpectrumFrequencyBand) => {
       if (event.button !== 0) return
-      if (isBandNameInputFocused()) return
       if ((event.target as HTMLElement).closest('button')) return
       if (dragStateRef.current.pointerId >= 0) return
 
@@ -560,8 +508,6 @@ export function AudioFrequencyGraph({
   const onWrapPointerDown = useCallback(
     (event: React.PointerEvent) => {
       if (event.button !== 0) return
-      if (isBandNameInputFocused()) return
-      if ((event.target as HTMLElement).closest('[data-band-rename-input], [data-band-hz-input]')) return
       if ((event.target as HTMLElement).closest('button')) return
       if ((event.target as HTMLElement).closest('[data-band-chip]')) return
       if ((event.target as HTMLElement).closest('[data-band-drag-zone]')) return
@@ -586,15 +532,23 @@ export function AudioFrequencyGraph({
       safeSetPointerCapture(wrapRef.current, event.pointerId)
       attachWindowPointerListeners()
     },
-    [attachWindowPointerListeners, beginBandDrag, clientXToHz, customBandAtHz],
+    [attachWindowPointerListeners, beginBandDrag, clientXToHz, customBandAtHz, setSelectedBandId],
   )
+
+  const onBandOpenRef = useRef(onBandOpen)
+  onBandOpenRef.current = onBandOpen
 
   const onWrapDoubleClick = useCallback(
     (event: React.MouseEvent) => {
-      if (isBandNameInputFocused()) return
-      if ((event.target as HTMLElement).closest('[data-band-rename-input], [data-band-hz-input]')) return
+      const chip = document
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest<HTMLElement>('[data-band-chip]')
+      if (chip?.dataset.bandId) {
+        setSelectedBandId(chip.dataset.bandId)
+        onBandOpenRef.current?.(chip.dataset.bandId)
+        return
+      }
       if ((event.target as HTMLElement).closest('button')) return
-      if ((event.target as HTMLElement).closest('[data-band-chip]')) return
       if ((event.target as HTMLElement).closest('[data-band-drag-zone]')) return
 
       const hz = clientXToHz(event.clientX)
@@ -604,66 +558,14 @@ export function AudioFrequencyGraph({
       event.preventDefault()
       addCustomBand(hz)
     },
-    [addCustomBand, clientXToHz, customBandAtHz],
+    [addCustomBand, clientXToHz, customBandAtHz, setSelectedBandId],
   )
-
-  const commitBandName = useCallback(() => {
-    const id = selectedBandIdRef.current
-    if (!id) return
-    const name = draftBandName.trim()
-    if (name) {
-      patchBand(id, { name })
-      return
-    }
-    const band = frequencyBandsRef.current.find((entry) => entry.id === id)
-    if (band) setDraftBandName(band.name)
-  }, [draftBandName, patchBand])
-
-  const resetBandNameDraft = useCallback(() => {
-    const id = selectedBandIdRef.current
-    if (!id) {
-      setDraftBandName('')
-      return
-    }
-    const band = frequencyBandsRef.current.find((entry) => entry.id === id)
-    setDraftBandName(band?.name ?? '')
-  }, [])
-
-  const resetBandHzDraft = useCallback(() => {
-    const id = selectedBandIdRef.current
-    if (!id) {
-      setDraftBandHz('')
-      return
-    }
-    const band = frequencyBandsRef.current.find((entry) => entry.id === id)
-    setDraftBandHz(band ? String(band.centerHz) : '')
-  }, [])
-
-  const commitBandHz = useCallback(() => {
-    const id = selectedBandIdRef.current
-    if (!id) return
-    const parsed = parseBandHzInput(draftBandHz)
-    if (parsed == null) {
-      resetBandHzDraft()
-      return
-    }
-    const snapped = snapSpectrumDragHz(clampHz(parsed), { minHz: MIN_HZ, maxHz: MAX_HZ })
-    patchBand(id, { centerHz: snapped })
-    setDraftBandHz(String(snapped))
-  }, [draftBandHz, patchBand, resetBandHzDraft])
-
-  const focusBandNameInput = useCallback((bandId: string) => {
-    requestAnimationFrame(() => {
-      const input = document.querySelector<HTMLInputElement>(`#band-rename-header-${bandId}`)
-      input?.focus()
-      input?.select()
-    })
-  }, [])
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
-      if (isBandNameInputFocused()) return
+      const active = document.activeElement
+      if (active && active !== document.body && !wrapRef.current?.contains(active)) return
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedBandIdRef.current) {
         event.preventDefault()
         removeCustomBand(selectedBandIdRef.current)
@@ -697,6 +599,8 @@ export function AudioFrequencyGraph({
       lowHz: number,
       highHz: number,
       style: BandOverlayStyle,
+      thresholdY: number,
+      energyY: number,
     ) => {
       const xLo = hzToLogX(lowHz, w, MIN_HZ, MAX_HZ)
       const xHi = hzToLogX(highHz, w, MIN_HZ, MAX_HZ)
@@ -728,6 +632,20 @@ export function AudioFrequencyGraph({
         ? Math.max(2.5, dprLine() * 1.85)
         : Math.max(1.5, dprLine())
       ctx.strokeRect(xLo + 0.5, plotTop + 0.5, bandW - 1, plotH - 1)
+
+      // Band energy level (same scale as the threshold marker).
+      ctx.fillStyle = style.edge
+      ctx.globalAlpha = 0.35
+      ctx.fillRect(xLo, energyY, bandW, plotBottom - energyY)
+      ctx.globalAlpha = 1
+
+      // Hit threshold marker.
+      ctx.strokeStyle = style.edge
+      ctx.lineWidth = Math.max(1.5, dprLine() * 1.5)
+      ctx.beginPath()
+      ctx.moveTo(xLo, thresholdY)
+      ctx.lineTo(xHi, thresholdY)
+      ctx.stroke()
     },
     [],
   )
@@ -825,6 +743,7 @@ export function AudioFrequencyGraph({
 
     for (const band of frequencyBandsRef.current) {
       const { lowHz, highHz } = bandRange(band)
+      const threshold = Math.min(1, band.threshold ?? DEFAULT_BAND_THRESHOLD)
       drawIsolatedBand(
         ctx,
         w,
@@ -833,7 +752,10 @@ export function AudioFrequencyGraph({
         plotH,
         lowHz,
         highHz,
-        customBandOverlayStyle(band.id, dark),
+        customBandOverlayStyle(band, dark),
+        // Threshold and band energy share a fixed scale: 0 at the plot bottom, 1 at the top.
+        plotBottom - threshold * plotH,
+        plotBottom - bandEnergyForSpectrumBand(band, frame) * plotH,
       )
     }
 
@@ -864,6 +786,14 @@ export function AudioFrequencyGraph({
 
   const drawRef = useRef(draw)
   drawRef.current = draw
+
+  /** True while the rAF loop is drawing live audio frames. */
+  const liveRef = useRef(false)
+
+  // Redraw on band edits and drag moves when the live loop isn't already drawing.
+  useEffect(() => {
+    if (!liveRef.current) drawRef.current()
+  }, [frequencyBands, dragPreviewHz])
   const getFrameRef = useRef(getFrame)
   getFrameRef.current = getFrame
   const bandCenterHzRef = useRef(bandCenterHz)
@@ -916,6 +846,7 @@ export function AudioFrequencyGraph({
 
       const audioFrame = getFrameRef.current?.()
       const live = Boolean(audioFrame?.data?.length && audioFrame.isActive)
+      liveRef.current = live
 
       if (live && frequencyBandsRef.current.length) {
         frameCount += 1
@@ -927,7 +858,7 @@ export function AudioFrequencyGraph({
           data: audioFrame!.data,
           sampleRate: audioFrame!.sampleRate,
           fftSize: audioFrame!.fftSize,
-        }, performance.now(), spectrumBandHalfWidthLogRef.current)
+        }, performance.now())
         if (frameCount % 3 === 0) {
           const next: Record<string, number> = {}
           for (const band of frequencyBandsRef.current) {
@@ -994,12 +925,11 @@ export function AudioFrequencyGraph({
     }
   }, [])
 
+  const anySolo = frequencyBands.some((band) => band.solo)
   const selectedBand = selectedBandId
     ? frequencyBands.find((band) => band.id === selectedBandId) ?? null
     : null
 
-  const bandNameInputWidthCh = Math.max(5, Math.min(14, draftBandName.length + 1))
-  const bandHzInputWidthCh = Math.max(5, Math.min(12, draftBandHz.length + 1))
 
   const selectedBandTooltipXCss = (() => {
     canvasLayoutTick
@@ -1012,8 +942,8 @@ export function AudioFrequencyGraph({
   })()
 
   const tooltipHz =
-    isDraggingBand && (dragPreviewHz ?? dragHz) != null
-      ? (dragPreviewHz ?? dragHz)
+    isDraggingBand && dragPreviewHz != null
+      ? dragPreviewHz
       : selectedBand
         ? bandCenterHz(selectedBand)
         : hoverHz != null
@@ -1071,14 +1001,10 @@ export function AudioFrequencyGraph({
                   'freq-graph-band-chip',
                   selectedBandId === band.id && !isDraggingBand && 'freq-graph-band-chip-selected',
                   isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph-band-chip-dragging',
+                  !isSpectrumBandLive(band, anySolo) && 'freq-graph-band-chip-muted',
                 )}
                 style={customBandLabelStyle(band)}
                 onPointerDown={(event) => onBandPointerDown(event, band)}
-                onDoubleClick={(event) => {
-                  event.stopPropagation()
-                  setSelectedBandId(band.id)
-                  focusBandNameInput(band.id)
-                }}
               >
                 <span
                   data-band-label
@@ -1112,185 +1038,6 @@ export function AudioFrequencyGraph({
           )}
         </div>
 
-        {selectedBand ? (
-          <div className="freq-graph-controls">
-            <div
-              className={cn(
-                'freq-graph-control-row',
-                isDark && 'freq-graph-control-row-dark',
-              )}
-            >
-              <Label
-                htmlFor="spectrum-band-width"
-                className={cn(
-                  'freq-graph-control-label',
-                  isDark && 'freq-graph-control-label-dark',
-                )}
-              >
-                Band width
-              </Label>
-              <Slider
-                id="spectrum-band-width"
-                className="freq-graph-slider"
-                min={0}
-                max={100}
-                step={1}
-                value={[Math.round(
-                  ((spectrumBandHalfWidthLog - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG) /
-                    (MAX_SPECTRUM_BAND_HALF_WIDTH_LOG - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG)) *
-                  100,
-                )]}
-                onValueChange={(value) => {
-                  const t = (value[0] ?? 0) / 100
-                  onSpectrumBandHalfWidthLogChange(
-                    MIN_SPECTRUM_BAND_HALF_WIDTH_LOG +
-                    t * (MAX_SPECTRUM_BAND_HALF_WIDTH_LOG - MIN_SPECTRUM_BAND_HALF_WIDTH_LOG),
-                  )
-                }}
-                aria-label="Spectrum band width"
-              />
-              <span
-                className={cn(
-                  'freq-graph-control-value',
-                  isDark && 'freq-graph-control-value-dark',
-                )}
-              >
-                {spectrumBandWidthPercent(spectrumBandHalfWidthLog, MIN_HZ, MAX_HZ).toFixed(1)}%
-              </span>
-            </div>
-
-            <div
-              className={cn(
-                'freq-graph-control-row',
-                isDark && 'freq-graph-control-row-dark',
-              )}
-            >
-              <Label
-                htmlFor="spectrum-band-sensitivity"
-                className={cn(
-                  'freq-graph-control-label',
-                  isDark && 'freq-graph-control-label-dark',
-                )}
-              >
-                Band sensitivity
-              </Label>
-              <Slider
-                id="spectrum-band-sensitivity"
-                className="freq-graph-slider"
-                min={0}
-                max={100}
-                step={1}
-                value={[Math.round(
-                  ((normalizeBandSensitivity(selectedBand.sensitivity) - MIN_BAND_SENSITIVITY) /
-                    (MAX_BAND_SENSITIVITY - MIN_BAND_SENSITIVITY)) *
-                  100,
-                )]}
-                onValueChange={(value) => {
-                  const t = (value[0] ?? 0) / 100
-                  patchBand(selectedBand.id, {
-                    sensitivity:
-                      MIN_BAND_SENSITIVITY +
-                      t * (MAX_BAND_SENSITIVITY - MIN_BAND_SENSITIVITY),
-                  })
-                }}
-                aria-label="Band sensitivity"
-              />
-              <span
-                className={cn(
-                  'freq-graph-control-value',
-                  isDark && 'freq-graph-control-value-dark',
-                )}
-              >
-                {`${normalizeBandSensitivity(selectedBand.sensitivity).toFixed(2)}×`}
-              </span>
-            </div>
-
-            <div
-              className={cn(
-                'freq-graph-band-editor',
-                isDark && 'freq-graph-band-editor-dark',
-              )}
-            >
-              <div className="freq-graph-band-editor-inner">
-                <input
-                  id={`band-rename-header-${selectedBand.id}`}
-                  name={`band-rename-header-${selectedBand.id}`}
-                  data-band-rename-input
-                  type="text"
-                  aria-label="Band name"
-                  value={draftBandName}
-                  style={{ width: `${bandNameInputWidthCh}ch` }}
-                  className={cn(
-                    'freq-graph-band-input',
-                    isDark && 'freq-graph-band-input-dark',
-                  )}
-                  onChange={(e) => setDraftBandName(e.target.value)}
-                  onBlur={commitBandName}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      commitBandName()
-                        ; (e.target as HTMLInputElement).blur()
-                    } else if (e.key === 'Escape') {
-                      e.preventDefault()
-                      resetBandNameDraft()
-                        ; (e.target as HTMLInputElement).blur()
-                    }
-                  }}
-                />
-
-                <input
-                  id={`band-hz-header-${selectedBand.id}`}
-                  name={`band-hz-header-${selectedBand.id}`}
-                  data-band-hz-input
-                  type="text"
-                  inputMode="decimal"
-                  aria-label="Band center frequency"
-                  value={draftBandHz}
-                  style={{ width: `${bandHzInputWidthCh}ch` }}
-                  className={cn(
-                    'freq-graph-band-input freq-graph-band-input-tabular',
-                    isDark && 'freq-graph-band-input-dark',
-                  )}
-                  onChange={(e) => setDraftBandHz(e.target.value)}
-                  onBlur={commitBandHz}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      commitBandHz()
-                        ; (e.target as HTMLInputElement).blur()
-                    } else if (e.key === 'Escape') {
-                      e.preventDefault()
-                      resetBandHzDraft()
-                        ; (e.target as HTMLInputElement).blur()
-                    }
-                  }}
-                />
-
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="xs"
-                  appButton="spectrum-band-delete"
-                  onClick={() => removeCustomBand(selectedBand.id)}
-                >
-                  Delete
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        <p
-          className={cn(
-            'freq-graph-help',
-            isDark && 'freq-graph-help-dark',
-          )}
-          aria-hidden="true"
-        >
-          Log scale · hover for frequency · double-click empty area to add band · click band to select · drag
-          to move · edit name and Hz inline · Shift for fine tuning · double-click band label to edit name
-        </p>
       </CardContent>
     </Card>
   )

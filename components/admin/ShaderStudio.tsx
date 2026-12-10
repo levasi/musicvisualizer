@@ -15,6 +15,7 @@ import { defaultShaderUniformValues } from '@/types/shaderPreset'
 import { SHADER_LAYER_STARTER_TEMPLATE } from '@/engine/pixi/ShaderLayerFilter'
 import { ColumnResizeHandle } from '@/components/admin/ColumnResizeHandle'
 import { ShaderStudioAudioChrome, useShaderStudioAudio } from '@/components/admin/ShaderStudioAudioChrome'
+import { EditorBandsPanel } from '@/components/editor/EditorBandsPanel'
 import { ShaderStudioLayerProperties } from '@/components/admin/ShaderStudioLayerProperties'
 import { ShaderStudioPreview } from '@/components/admin/ShaderStudioPreview'
 import { cn } from '@/lib/utils'
@@ -321,6 +322,13 @@ export function ShaderStudio() {
                 frequencyBands={studioAudio.frequencyBands}
                 onLayerChange={handlePreviewLayerChange}
               />
+              <EditorBandsPanel
+                bands={studioAudio.frequencyBands}
+                layers={[]}
+                selectedBandId={studioAudio.selectedBandId}
+                onSelectedBandIdChange={studioAudio.setSelectedBandId}
+                onBandsChange={studioAudio.setFrequencyBands}
+              />
             </div>
 
             <ColumnResizeHandle
@@ -337,7 +345,6 @@ export function ShaderStudio() {
                 uniformValues={previewLayer.uniformValues}
                 uniformModulations={previewLayer.uniformModulations}
                 frequencyBands={studioAudio.frequencyBands}
-                spectrumBandHalfWidthLog={studioAudio.spectrumBandHalfWidthLog}
                 layerTransform={{
                   scale: previewLayer.scale,
                   offsetX: previewLayer.offsetX,

@@ -9,7 +9,6 @@ import { useAudioReactive } from '@/lib/hooks/useAudioReactive'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import { PRIMARY_DEFAULT_TRACK } from '@/utils/defaultTracks'
 import { createEmptyReactive } from '@/utils/audioAnalysis'
-import { DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG } from '@/utils/frequencySpectrum'
 import { cn } from '@/lib/utils'
 
 /** Shared audio analyzer + reactive sampling for the admin shader studio. */
@@ -29,9 +28,7 @@ export function useShaderStudioAudio() {
   const [fileName, setFileName] = useState(PRIMARY_DEFAULT_TRACK.name)
   const [isDefaultAudio, setIsDefaultAudio] = useState(true)
   const [frequencyBands, setFrequencyBands] = useState<SpectrumFrequencyBand[]>([])
-  const [spectrumBandHalfWidthLog, setSpectrumBandHalfWidthLog] = useState(
-    DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
-  )
+  const [selectedBandId, setSelectedBandId] = useState<string | null>(null)
 
   useEffect(() => {
     const el = audioElRef.current
@@ -136,8 +133,8 @@ export function useShaderStudioAudio() {
     isDefaultAudio,
     frequencyBands,
     setFrequencyBands,
-    spectrumBandHalfWidthLog,
-    setSpectrumBandHalfWidthLog,
+    selectedBandId,
+    setSelectedBandId,
     getAudioFrame,
     getFrequencyFrame,
     onUploadAudio,
@@ -163,8 +160,8 @@ export function ShaderStudioAudioChrome({ audio, className }: ShaderStudioAudioC
     isDefaultAudio,
     frequencyBands,
     setFrequencyBands,
-    spectrumBandHalfWidthLog,
-    setSpectrumBandHalfWidthLog,
+    selectedBandId,
+    setSelectedBandId,
     getFrequencyFrame,
     onUploadAudio,
     onFileSelected,
@@ -214,8 +211,8 @@ export function ShaderStudioAudioChrome({ audio, className }: ShaderStudioAudioC
           getFrame={getFrequencyFrame}
           frequencyBands={frequencyBands}
           onFrequencyBandsChange={setFrequencyBands}
-          spectrumBandHalfWidthLog={spectrumBandHalfWidthLog}
-          onSpectrumBandHalfWidthLogChange={setSpectrumBandHalfWidthLog}
+          selectedBandId={selectedBandId}
+          onSelectedBandIdChange={setSelectedBandId}
         />
       </div>
     </div>

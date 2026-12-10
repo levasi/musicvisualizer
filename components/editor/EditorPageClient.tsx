@@ -27,6 +27,7 @@ import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visual
 import { LayersPanel } from '@/components/visualizer/LayersPanel'
 import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar, type EditorSidebarTab } from '@/components/editor/EditorSidebar'
+import { EditorBandsPanel } from '@/components/editor/EditorBandsPanel'
 import { EditorExportDialog } from '@/components/editor/EditorExportDialog'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
 import { EditorCanvasToolsCluster } from '@/components/editor/EditorCanvasToolsCluster'
@@ -96,6 +97,7 @@ export function EditorPageClient({
   const [isDefaultAudio, setIsDefaultAudio] = useState(false)
   const [activeDefaultTrackId, setActiveDefaultTrackId] = useState<string | null>(null)
   const [sidebarTab, setSidebarTab] = useState<EditorSidebarTab>('layers')
+  const [selectedBandId, setSelectedBandId] = useState<string | null>(null)
   const [visualizerReady, setVisualizerReady] = useState(false)
   const [audioFileName, setAudioFileName] = useState('')
   const { visible: spectrumVisible, toggle: toggleSpectrumVisible } = useSpectrumPanelVisible()
@@ -347,11 +349,6 @@ export function EditorPageClient({
     [onSettingsPatch],
   )
 
-  const onSpectrumBandHalfWidthLogChange = useCallback(
-    (value: number) => onSettingsPatch({ spectrumBandHalfWidthLog: value }),
-    [onSettingsPatch],
-  )
-
   const statusMessage = projectMessage
   const statusTone =
     projectMessage?.startsWith('Could') || projectMessage?.startsWith('Sign in')
@@ -462,6 +459,15 @@ export function EditorPageClient({
                 onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
               />
             }
+            bandsPanel={
+              <EditorBandsPanel
+                bands={settings.frequencyBands}
+                layers={settings.layers}
+                selectedBandId={selectedBandId}
+                onSelectedBandIdChange={setSelectedBandId}
+                onBandsChange={onFrequencyBandsChange}
+              />
+            }
           >
             <LayersPanel
               settings={settings}
@@ -514,8 +520,9 @@ export function EditorPageClient({
               getFrame={readFrequencyFrame}
               frequencyBands={settings.frequencyBands}
               onFrequencyBandsChange={onFrequencyBandsChange}
-              spectrumBandHalfWidthLog={settings.spectrumBandHalfWidthLog}
-              onSpectrumBandHalfWidthLogChange={onSpectrumBandHalfWidthLogChange}
+              selectedBandId={selectedBandId}
+              onSelectedBandIdChange={setSelectedBandId}
+              onBandOpen={() => openSidebarTab('bands')}
               spectrumVisible={spectrumVisible}
             />
           </section>

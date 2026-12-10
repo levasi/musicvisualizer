@@ -47,10 +47,7 @@ import { normalizeAspectLayouts } from '~/utils/aspectLayouts'
 import {
   clampSpectrumBandPass,
   DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
-  DEFAULT_BAND_SENSITIVITY,
-  MAX_SPECTRUM_BAND_HALF_WIDTH_LOG,
-  MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
-  normalizeBandSensitivity,
+  normalizeSpectrumBand,
   SPECTRUM_MAX_HZ,
   SPECTRUM_MIN_HZ,
 } from '~/utils/frequencySpectrum'
@@ -58,6 +55,7 @@ import {
 function normalizeFrequencyBand(
   band: Partial<SpectrumFrequencyBand>,
   index: number,
+  legacyHalfWidthLog: number,
 ): SpectrumFrequencyBand {
   const centerRaw = Number(band.centerHz)
   const centerHz = Number.isFinite(centerRaw)
@@ -69,13 +67,17 @@ function normalizeFrequencyBand(
   const id = typeof band.id === 'string' && band.id.trim()
     ? band.id.trim()
     : `band-${index}`
-  const sensitivity = normalizeBandSensitivity(band.sensitivity ?? DEFAULT_BAND_SENSITIVITY)
-  return { id, name, centerHz, sensitivity }
+  return normalizeSpectrumBand({ ...band, id, name, centerHz }, legacyHalfWidthLog)
 }
 
-function normalizeFrequencyBands(bands: unknown): SpectrumFrequencyBand[] {
+/** `legacyHalfWidthLog` is the old project-wide band width, used for bands saved before width was per band. */
+function normalizeFrequencyBands(bands: unknown, legacyHalfWidthLog: unknown): SpectrumFrequencyBand[] {
   if (!Array.isArray(bands)) return []
-  return bands.map((band, index) => normalizeFrequencyBand(band as Partial<SpectrumFrequencyBand>, index))
+  const legacy = Number(legacyHalfWidthLog)
+  const fallback = Number.isFinite(legacy) ? legacy : DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG
+  return bands.map((band, index) =>
+    normalizeFrequencyBand(band as Partial<SpectrumFrequencyBand>, index, fallback),
+  )
 }
 
 function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
@@ -351,9 +353,11 @@ export function mergeLayerTransformsForSave(
 export function normalizeVisualizerSettings(
   input: Partial<VisualizerSettings> | VisualizerSettings,
 ): VisualizerSettings {
+  const { spectrumBandHalfWidthLog: legacyHalfWidthLog, ...rest } =
+    input as Partial<VisualizerSettings> & { spectrumBandHalfWidthLog?: unknown }
   const merged = {
     ...DEFAULT_SETTINGS,
-    ...input,
+    ...rest,
     postFX: { ...DEFAULT_SETTINGS.postFX, ...input.postFX },
     camera: { ...DEFAULT_SETTINGS.camera, ...input.camera },
     timeline: { ...DEFAULT_SETTINGS.timeline, ...input.timeline },
@@ -362,20 +366,12 @@ export function normalizeVisualizerSettings(
   return {
     ...merged,
     layers: (merged.layers ?? []).map(normalizeLayer),
-    frequencyBands: normalizeFrequencyBands(merged.frequencyBands),
+    frequencyBands: normalizeFrequencyBands(merged.frequencyBands, legacyHalfWidthLog),
     circularSpectrum: normalizeCircularSpectrum(merged.circularSpectrum),
     aspectLayouts: normalizeAspectLayouts(
       merged.aspectLayouts,
       (merged.layers ?? []).map((layer) => layer.id),
     ),
-    spectrumBandHalfWidthLog: (() => {
-      const raw = Number(merged.spectrumBandHalfWidthLog)
-      const value = Number.isFinite(raw) ? raw : DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG
-      return Math.max(
-        MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
-        Math.min(MAX_SPECTRUM_BAND_HALF_WIDTH_LOG, value),
-      )
-    })(),
     ...sanitizeSelectedLayerIds(
       merged.selectedLayerId,
       merged.selectedLayerIds,

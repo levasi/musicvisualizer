@@ -1,5 +1,8 @@
 /** Log-spaced spectrum sampling and Hz ↔ canvas mapping for frequency graphs. */
 
+import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
+import { toColorInputValue } from '~/utils/colorInput'
+
 export const SPECTRUM_MIN_HZ = 20
 export const SPECTRUM_MAX_HZ = 16_000
 export const SPECTRUM_HZ_MIN_GAP = 80
@@ -42,7 +45,7 @@ export const SPECTRUM_BAND_HALF_WIDTH_LOG = 0.0045
 
 export const DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG = SPECTRUM_BAND_HALF_WIDTH_LOG
 export const MIN_SPECTRUM_BAND_HALF_WIDTH_LOG = 0.002
-export const MAX_SPECTRUM_BAND_HALF_WIDTH_LOG = 0.015
+export const MAX_SPECTRUM_BAND_HALF_WIDTH_LOG = 0.5
 
 /** Drag/hit target — wider than drawn band, scales with visual width. */
 export function spectrumBandHitHalfWidthLog(visualHalfWidthLog: number): number {
@@ -117,6 +120,82 @@ export function scaledBandEnergy(
   return Math.min(1, raw * normalizeBandSensitivity(sensitivity))
 }
 
+export const DEFAULT_BAND_THRESHOLD = 0.12
+export const MIN_BAND_THRESHOLD = 0.02
+export const MAX_BAND_THRESHOLD = 1
+
+export const DEFAULT_BAND_HOLD_MS = 220
+export const MIN_BAND_HOLD_MS = 40
+export const MAX_BAND_HOLD_MS = 1000
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  const raw = Number(value)
+  if (!Number.isFinite(raw)) return fallback
+  return Math.max(min, Math.min(max, raw))
+}
+
+/** Fills missing or invalid per-band settings with defaults. */
+export function normalizeSpectrumBand(
+  band: Partial<SpectrumFrequencyBand> & Pick<SpectrumFrequencyBand, 'id' | 'name' | 'centerHz'>,
+  fallbackHalfWidthLog = DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
+): SpectrumFrequencyBand {
+  return {
+    id: band.id,
+    name: band.name,
+    centerHz: band.centerHz,
+    sensitivity: normalizeBandSensitivity(band.sensitivity ?? DEFAULT_BAND_SENSITIVITY),
+    halfWidthLog: clampNumber(
+      band.halfWidthLog,
+      MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
+      MAX_SPECTRUM_BAND_HALF_WIDTH_LOG,
+      fallbackHalfWidthLog,
+    ),
+    threshold: clampNumber(band.threshold, MIN_BAND_THRESHOLD, MAX_BAND_THRESHOLD, DEFAULT_BAND_THRESHOLD),
+    holdMs: clampNumber(band.holdMs, MIN_BAND_HOLD_MS, MAX_BAND_HOLD_MS, DEFAULT_BAND_HOLD_MS),
+    color: toColorInputValue(band.color, ''),
+    muted: band.muted === true,
+    solo: band.solo === true,
+  }
+}
+
+/** Centre and log half-width that cover a low–high Hz range. */
+export function logCenterFromHzRange(
+  lowHz: number,
+  highHz: number,
+  minHz = SPECTRUM_MIN_HZ,
+  maxHz = SPECTRUM_MAX_HZ,
+): { centerHz: number; halfWidthLog: number } {
+  const lo = Math.max(minHz, Math.min(lowHz, highHz))
+  const hi = Math.min(maxHz, Math.max(lowHz, highHz))
+  const span = Math.log10(maxHz) - Math.log10(minHz)
+  return {
+    centerHz: Math.round(Math.sqrt(lo * hi)),
+    halfWidthLog: clampNumber(
+      Math.log10(hi / lo) / 2 / span,
+      MIN_SPECTRUM_BAND_HALF_WIDTH_LOG,
+      MAX_SPECTRUM_BAND_HALF_WIDTH_LOG,
+      DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
+    ),
+  }
+}
+
+export interface SpectrumBandPreset {
+  name: string
+  lowHz: number
+  highHz: number
+  threshold: number
+  holdMs: number
+}
+
+/** One-click starting points for common instruments. */
+export const SPECTRUM_BAND_PRESETS: SpectrumBandPreset[] = [
+  { name: 'Kick', lowHz: 40, highHz: 120, threshold: 0.2, holdMs: 220 },
+  { name: 'Bass', lowHz: 60, highHz: 250, threshold: 0.18, holdMs: 300 },
+  { name: 'Snare', lowHz: 150, highHz: 400, threshold: 0.14, holdMs: 160 },
+  { name: 'Vocals', lowHz: 300, highHz: 3000, threshold: 0.1, holdMs: 250 },
+  { name: 'Hi-hat', lowHz: 6000, highHz: 12000, threshold: 0.06, holdMs: 80 },
+]
+
 export function formatSpectrumHz(hz: number): string {
   if (hz >= 10_000) return `${Math.round(hz / 1000)} kHz`
   if (hz >= 1000) return `${(hz / 1000).toFixed(1)} kHz`
@@ -148,6 +227,10 @@ export function logTFromHz(
 }
 
 /** Keep high-pass below low-pass with a minimum Hz gap. */
+export function clampSpectrumHz(hz: number): number {
+  return Math.max(SPECTRUM_MIN_HZ, Math.min(SPECTRUM_MAX_HZ, hz))
+}
+
 export function clampSpectrumBandPass(
   highPassHz: number,
   lowPassHz: number,
