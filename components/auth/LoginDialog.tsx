@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -12,8 +13,21 @@ import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 
 export function LoginDialog() {
-  const { open, redirect, errorMessage, closeLogin } = useAuthUi()
+  const { open, redirect, errorMessage, closeLogin, runBeforeSignIn } = useAuthUi()
   const { signInWithGoogle, pending, googleAuthConfigured } = useAuth()
+  const [preparing, setPreparing] = useState(false)
+
+  const onSignIn = async () => {
+    if (preparing) return
+    setPreparing(true)
+    try {
+      // Keep the current editor project across the OAuth page redirect.
+      await runBeforeSignIn()
+    } finally {
+      setPreparing(false)
+    }
+    signInWithGoogle(redirect)
+  }
 
   return (
     <Dialog
@@ -31,9 +45,9 @@ export function LoginDialog() {
         </DialogHeader>
         <LoginForm
           errorMessage={errorMessage}
-          pending={pending}
+          pending={pending || preparing}
           googleAuthConfigured={googleAuthConfigured}
-          onSignIn={() => signInWithGoogle(redirect)}
+          onSignIn={() => void onSignIn()}
         />
       </DialogContent>
     </Dialog>

@@ -32,6 +32,7 @@ import {
 } from '@/utils/catalogTemplates'
 import { createProjectFromTemplate, getStudioTemplate, resolveDefaultEditorTemplateId } from '@/utils/templates'
 import { editorLoginRedirect, syncEditorProjectUrl } from '@/utils/editorUrl'
+import { saveSignInDraft, takeSignInDraft } from '@/utils/signInDraftStore'
 import {
   duplicateProjectNameMessage,
   findDuplicateProjectName,
@@ -90,7 +91,7 @@ export function useStudioProjects(options: {
   initialEditTemplate?: boolean
 }) {
   const { user, isLoggedIn, loaded: authLoaded } = useAuth()
-  const { openLogin } = useAuthUi()
+  const { openLogin, setBeforeSignIn } = useAuthUi()
   const { confirm } = useConfirmDialog()
   const { ask: askDuplicateProjectName } = useDuplicateProjectNameDialog()
   const { ask: askName } = useNamePromptDialog()
@@ -838,6 +839,35 @@ export function useStudioProjects(options: {
       const pendingProjectId = optionsRef.current.initialProjectId
       const pendingCatalogId = optionsRef.current.initialCatalogId
 
+      // Unsaved work stashed right before the Google sign-in redirect wins
+      // over whatever the URL would otherwise load.
+      const draft = await takeSignInDraft(window.location.pathname)
+      if (draft) {
+        try {
+          const { project } = draft
+          await optionsRef.current.applyLoadedProject(project)
+          setCurrentProjectId(null)
+          loadedProjectIdRef.current = null
+          setProjectName(project.name)
+          setSavedProjectName(null)
+          setSaveAsMode(false)
+          setSourceTemplateId(draft.sourceTemplateId)
+          setCurrentKind('project')
+          setGalleryEditTarget(null)
+          syncEditorProjectUrl(null, draft.sourceTemplateId)
+          syncCleanSnapshot(project.preset, mergeProjectSettings(project))
+          // Nothing of this is in the account yet — no clean snapshot, so later
+          // settings ticks keep it dirty instead of matching the restored state.
+          cleanSnapshotRef.current = null
+          setIsDirty(true)
+          setMessage(`Restored your unsaved project “${project.name}”.`)
+          studioInitialized.current = true
+          return
+        } catch {
+          setMessage('Could not restore your unsaved project.', true)
+        }
+      }
+
       if (pendingCatalogId) {
         try {
           const { project, template } = await loadCatalogTemplate(pendingCatalogId)
@@ -983,6 +1013,32 @@ export function useStudioProjects(options: {
       : 'Sign in to save your project.'
     openLogin(redirect, notice)
   }, [openLogin])
+
+  // While signed out, stash the editor project before the OAuth redirect so
+  // the user lands back on the same work after signing in.
+  useEffect(() => {
+    if (!authLoaded || isLoggedIn || !studioReady) return
+    return setBeforeSignIn(async () => {
+      // Untouched editor: nothing worth carrying over.
+      if (!isDirty) return
+      const project = await buildCurrentProject(projectName.trim() || 'Untitled project')
+      if (!project) return
+      await saveSignInDraft({
+        project,
+        path: window.location.pathname,
+        sourceTemplateId,
+      })
+    })
+  }, [
+    authLoaded,
+    isLoggedIn,
+    studioReady,
+    isDirty,
+    setBeforeSignIn,
+    buildCurrentProject,
+    projectName,
+    sourceTemplateId,
+  ])
 
   useEffect(() => {
     if (!authLoaded || !optionsRef.current.visualizerReady) return
