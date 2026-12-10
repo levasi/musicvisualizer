@@ -1,5 +1,6 @@
 'use client'
 
+import { LayerFieldLabel } from '@/components/visualizer/layerOptionsLayout'
 import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
 import { Input } from '@/components/ui/input'
 import {
@@ -30,7 +31,7 @@ export function TextStyleColorField({
   return (
     <div className="layer-field studio-section-label">
       <span className="layer-field-row">
-        <span>{label}</span>
+        <LayerFieldLabel>{label}</LayerFieldLabel>
         <button
           type="button"
           className={resetBtnClass}
@@ -87,7 +88,7 @@ export function TextStyleRangeField({
   return (
     <div className="layer-field studio-section-label">
       <span className="layer-field-row">
-        <span>{label}</span>
+        <LayerFieldLabel>{label}</LayerFieldLabel>
         <button
           type="button"
           className={resetBtnClass}
@@ -125,7 +126,7 @@ export function TextStyleFontFamilyField({
   return (
     <div className="layer-field studio-section-label">
       <span className="layer-field-row">
-        <span>{label}</span>
+        <LayerFieldLabel>{label}</LayerFieldLabel>
         <button
           type="button"
           className={resetBtnClass}

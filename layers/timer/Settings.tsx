@@ -27,7 +27,6 @@ import {
   TextStyleRangeField,
 } from '@/components/visualizer/layerTextStyleFields'
 import {
-  LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -97,8 +96,6 @@ export function TimerLayerSettings({
                     </div>
                   </div>
 
-                  <LayerOptionsSeparator studio={studio} />
-
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
                       <span>Color</span>
@@ -118,8 +115,6 @@ export function TimerLayerSettings({
                       </div>
                     </div>
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
@@ -141,8 +136,6 @@ export function TimerLayerSettings({
                       </Select>
                     </div>
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={cn(layerOptionsSectionClassName)}>
                     <TextStyleFontFamilyField
@@ -198,8 +191,6 @@ export function TimerLayerSettings({
                       Italic
                     </Label>
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={cn(layerOptionsSectionClassName)}>
                     <TextStyleRangeField
@@ -262,8 +253,6 @@ export function TimerLayerSettings({
                     </div>
                   </div>
 
-                  <LayerOptionsSeparator studio={studio} />
-
                   <div className={cn(layerOptionsSectionClassName)}>
                     <p className="studio-section-label">Outline</p>
                     <TextStyleRangeField
@@ -287,8 +276,6 @@ export function TimerLayerSettings({
                       />
                     )}
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={cn(layerOptionsSectionClassName)}>
                     <div className="layer-field-row">
@@ -359,8 +346,6 @@ export function TimerLayerSettings({
                       </>
                     )}
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={layerOptionsDivideStackClassName(studio)}>
                     <LayerParamWithAnimation

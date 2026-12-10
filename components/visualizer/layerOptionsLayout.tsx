@@ -1,6 +1,6 @@
 'use client'
 
-import { Separator } from '@/components/ui/separator'
+import type { ReactNode } from 'react'
 
 /** Inner spacing for a single parameter row (slider + optional animation). */
 export const layerParamGroupClassName = 'layer-param-group'
@@ -16,13 +16,9 @@ export function layerOptionsDivideStackClassName(_studio = false) {
   return 'layer-options-divide'
 }
 
-/** Full-bleed rule between layer option sections (counteracts panel `p-3`). */
-export function LayerOptionsSeparator({ studio: _studio = false }: { studio?: boolean }) {
-  return (
-    <div className="layer-options-sep" aria-hidden>
-      <Separator />
-    </div>
-  )
+/** Text label shown at the start of a layer field row. */
+export function LayerFieldLabel({ children }: { children: ReactNode }) {
+  return <span className="option-label">{children}</span>
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -17,7 +17,6 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -71,8 +70,6 @@ export function StereoTraceLayerSettings({
           onChange={(secondaryColor) => onPatch({ secondaryColor })}
         />
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {(
@@ -141,8 +138,6 @@ export function StereoTraceLayerSettings({
           </Label>
         </div>
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={divideStack}>
         <LayerParamWithAnimation

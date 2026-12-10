@@ -2,6 +2,7 @@
 
 import { Input } from '@/components/ui/input'
 import {
+  LayerFieldLabel,
   layerColorFieldClassName,
   layerColorFieldHexClassName,
   layerColorFieldLabelClassName,
@@ -26,7 +27,7 @@ export function LayerColorField({
   return (
     <div className={layerColorFieldClassName}>
       <span className={layerColorFieldLabelClassName}>
-        <span>{label}</span>
+        <LayerFieldLabel>{label}</LayerFieldLabel>
         <button
           type="button"
           className={resetBtnClass}

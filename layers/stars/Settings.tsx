@@ -16,7 +16,6 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -106,8 +105,6 @@ export function StarsLayerSettings({
         })}
       </div>
 
-      <LayerOptionsSeparator studio={studio} />
-
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <Label className="studio-section-label">Look</Label>
         <LayerColorField
@@ -150,8 +147,6 @@ export function StarsLayerSettings({
           />
         </div>
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={divideStack}>
         {(

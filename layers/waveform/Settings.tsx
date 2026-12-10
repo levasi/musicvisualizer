@@ -19,7 +19,6 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -80,8 +79,6 @@ export function WaveformLayerSettings({
         </Select>
       </div>
 
-      <LayerOptionsSeparator studio={studio} />
-
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <LayerColorField
           label="Line color"
@@ -106,8 +103,6 @@ export function WaveformLayerSettings({
           />
         )}
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {(
@@ -162,8 +157,6 @@ export function WaveformLayerSettings({
           )
         })}
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={divideStack}>
         <LayerParamWithAnimation

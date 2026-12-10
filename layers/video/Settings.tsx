@@ -19,7 +19,6 @@ import {
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
 import {
-  LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
   studioLayerOptionsSurfaceClassName,
@@ -112,7 +111,6 @@ export function VideoLayerSettings({
 
                   {layer.videoUrl && (
                     <>
-                      <LayerOptionsSeparator studio={studio} />
 
                       <div className={layerOptionsSectionClassName}>
                         <div className="layer-mod-stack">
@@ -152,8 +150,6 @@ export function VideoLayerSettings({
                           ))}
                         </div>
                       </div>
-
-                      <LayerOptionsSeparator studio={studio} />
 
                       <div className={layerOptionsSectionClassName}>
                         <div className="layer-field studio-section-label">
@@ -196,8 +192,6 @@ export function VideoLayerSettings({
                             : 'Shows the full video with correct aspect ratio'}
                         </p>
                       </div>
-
-                      <LayerOptionsSeparator studio={studio} />
 
                       <div className={layerOptionsDivideStackClassName(studio)}>
                         <LayerParamWithAnimation
@@ -257,8 +251,6 @@ export function VideoLayerSettings({
                           onPatchModulations={(mod) => onPatchModulations(mod)}
                         />
                       </div>
-
-                      <LayerOptionsSeparator studio={studio} />
 
                       <div className={layerOptionsSectionClassName}>
                         <div className="layer-mod-stack">
@@ -330,8 +322,6 @@ export function VideoLayerSettings({
                       </div>
                     </>
                   )}
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={layerOptionsSectionClassName}>
                     <LayerParamWithAnimation

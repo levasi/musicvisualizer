@@ -91,7 +91,6 @@
 .layer-param-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
 }
 
 .layer-param-group-label {
@@ -115,11 +114,11 @@
   padding-block: 0.75rem;
   // Accordion body already has padding; avoid double space at the ends.
 
-  .layer-accordion-body > &:first-child {
+  .layer-accordion-body>&:first-child {
     padding-top: 0;
   }
 
-  .layer-accordion-body > &:last-child {
+  .layer-accordion-body>&:last-child {
     padding-bottom: 0;
   }
 }
@@ -137,7 +136,7 @@
   display: flex;
   flex-direction: column;
 
-  > * {
+  >* {
     padding-block: 0.75rem;
 
     &:last-child {
@@ -150,25 +149,14 @@
   // Only collapse top when this stack is the first block in the accordion
   // (e.g. Scale after Fit separator should keep padding-top).
 
-  .layer-accordion-body > &:first-child > *:first-child {
+  .layer-accordion-body>&:first-child>*:first-child {
     padding-top: 0;
-  }
-}
-
-.layer-options-sep {
-  flex-shrink: 0;
-  margin-inline: -0.75rem;
-
-  .ui-separator {
-    height: 3px;
-    background: color-mix(in oklch, var(--border) 85%, var(--foreground) 15%);
   }
 }
 
 .layer-field {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
 }
 
 .layer-field-row {

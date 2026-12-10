@@ -14,7 +14,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
+  LayerFieldLabel,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -60,7 +60,7 @@ function ShapeRangeField({
   return (
     <div className="layer-field studio-section-label">
       <span className="layer-field-row">
-        <span>{label}</span>
+        <LayerFieldLabel>{label}</LayerFieldLabel>
         <button
           type="button"
           className={resetBtnClass}
@@ -135,8 +135,6 @@ export function ShapeLayerSettings({
         </Select>
       </div>
 
-      <LayerOptionsSeparator studio={studio} />
-
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {showFill && (
           <LayerColorField
@@ -192,8 +190,6 @@ export function ShapeLayerSettings({
           />
         )}
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={divideStack}>
         <ShapeRangeField

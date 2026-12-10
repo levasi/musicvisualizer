@@ -17,11 +17,9 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
-import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
 interface SnowLayerSettingsProps {
@@ -55,8 +53,6 @@ export function SnowLayerSettings({
   return (
     <div>
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
-        <Label className="studio-section-label">Snowfall</Label>
-
         {(
           [
             ['density', 'Density', formatPct] as const,
@@ -109,10 +105,7 @@ export function SnowLayerSettings({
         })}
       </div>
 
-      <LayerOptionsSeparator studio={studio} />
-
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
-        <Label className="studio-section-label">Look</Label>
         <LayerColorField
           label="Color"
           value={layer.color}
@@ -171,8 +164,6 @@ export function SnowLayerSettings({
           onPatchModulations={onPatchModulations}
         />
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={divideStack}>
         {(

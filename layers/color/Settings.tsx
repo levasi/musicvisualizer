@@ -14,7 +14,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
+  LayerFieldLabel,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
   layerCheckboxLabelClassName,
@@ -68,7 +68,7 @@ function ColorRangeField({
   return (
     <div className="layer-field studio-section-label">
       <span className="layer-field-row">
-        <span>{label}</span>
+        <LayerFieldLabel>{label}</LayerFieldLabel>
         <button
           type="button"
           className={resetBtnClass}
@@ -139,8 +139,6 @@ export function ColorLayerSettings({
         </Select>
       </div>
 
-      <LayerOptionsSeparator studio={studio} />
-
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {layer.fillType === 'solid' ? (
           <LayerColorField
@@ -182,8 +180,6 @@ export function ColorLayerSettings({
           </>
         )}
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={divideStack}>
         <ColorRangeField
@@ -281,8 +277,6 @@ export function ColorLayerSettings({
         />
       </div>
 
-      <LayerOptionsSeparator studio={studio} />
-
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <p className="studio-section-label">Border</p>
         <ColorRangeField
@@ -317,8 +311,6 @@ export function ColorLayerSettings({
           onChange={(borderRadius) => onPatch({ borderRadius })}
         />
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <p className="studio-section-label">Effects</p>

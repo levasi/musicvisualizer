@@ -15,7 +15,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
+  LayerFieldLabel,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -80,8 +80,6 @@ export function CircularBarsLayerSettings({
         </Select>
       </div>
 
-      <LayerOptionsSeparator studio={studio} />
-
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <LayerColorField
           label={layer.style === 'glow' ? 'Start color' : 'Bar color'}
@@ -100,8 +98,6 @@ export function CircularBarsLayerSettings({
           />
         )}
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <div className="layer-field">
@@ -145,8 +141,6 @@ export function CircularBarsLayerSettings({
         </div>
       </div>
 
-      <LayerOptionsSeparator studio={studio} />
-
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         {(
           [
@@ -159,7 +153,7 @@ export function CircularBarsLayerSettings({
         ).map(([key, label, min, max, step, format]) => (
           <div key={key} className="layer-field">
             <span className="layer-field-row studio-section-label">
-              <span>{label}</span>
+              <LayerFieldLabel>{label}</LayerFieldLabel>
               <button
                 type="button"
                 className={layerFieldResetBtnClass}
@@ -210,8 +204,6 @@ export function CircularBarsLayerSettings({
           />
         </div>
       </div>
-
-      <LayerOptionsSeparator studio={studio} />
 
       <div className={divideStack}>
         <LayerParamWithAnimation

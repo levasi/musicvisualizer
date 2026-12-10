@@ -27,7 +27,6 @@ import {
   TextStyleRangeField,
 } from '@/components/visualizer/layerTextStyleFields'
 import {
-  LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -113,8 +112,6 @@ export function TextLayerSettings({
                     </div>
                   </div>
 
-                  <LayerOptionsSeparator studio={studio} />
-
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
                       <span className="layer-field-row">
@@ -150,8 +147,6 @@ export function TextLayerSettings({
                       </div>
                     </div>
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
@@ -189,8 +184,6 @@ export function TextLayerSettings({
                       </Select>
                     </div>
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={cn(layerOptionsSectionClassName)}>
                     <TextStyleFontFamilyField
@@ -246,8 +239,6 @@ export function TextLayerSettings({
                       Italic
                     </Label>
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={cn(layerOptionsSectionClassName)}>
                     <TextStyleRangeField
@@ -310,8 +301,6 @@ export function TextLayerSettings({
                     </div>
                   </div>
 
-                  <LayerOptionsSeparator studio={studio} />
-
                   <div className={cn(layerOptionsSectionClassName)}>
                     <p className="studio-section-label">Outline</p>
                     <TextStyleRangeField
@@ -335,8 +324,6 @@ export function TextLayerSettings({
                       />
                     )}
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={cn(layerOptionsSectionClassName)}>
                     <div className="layer-field-row">
@@ -407,8 +394,6 @@ export function TextLayerSettings({
                       </>
                     )}
                   </div>
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={layerOptionsDivideStackClassName(studio)}>
                     <LayerParamWithAnimation

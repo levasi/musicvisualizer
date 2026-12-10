@@ -20,7 +20,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
+  LayerFieldLabel,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
@@ -115,7 +115,6 @@ export function ShaderLayerSettings({
 
       {preset && preset.data.uniformDefs.length > 0 ? (
         <>
-          {!hidePresetSelect ? <LayerOptionsSeparator studio={studio} /> : null}
           <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
             {preset.data.uniformDefs.map((def) => {
               const rawValue = layer.uniformValues[def.name] ?? def.defaultValue
@@ -181,7 +180,7 @@ export function ShaderLayerSettings({
                 <div key={def.name} className="layer-field">
                   <div className="layer-field studio-section-label">
                     <span className="layer-field-row">
-                      <span>{def.label}</span>
+                      <LayerFieldLabel>{def.label}</LayerFieldLabel>
                     </span>
                     <RangeWithTooltip
                       value={value}
@@ -250,10 +249,6 @@ export function ShaderLayerSettings({
             })}
           </div>
         </>
-      ) : null}
-
-      {(preset && preset.data.uniformDefs.length > 0) || !hidePresetSelect ? (
-        <LayerOptionsSeparator studio={studio} />
       ) : null}
 
       <div className={divideStack}>

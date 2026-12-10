@@ -24,7 +24,6 @@ import {
 import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
 import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
 import {
-  LayerOptionsSeparator,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
   studioLayerOptionsSurfaceClassName,
@@ -172,7 +171,6 @@ export function ImageLayerSettings({
 
                   {layer.imageUrl && (
                     <>
-                      <LayerOptionsSeparator studio={studio} />
 
                       <div className={layerOptionsSectionClassName}>
                         <div className="layer-field studio-section-label">
@@ -215,8 +213,6 @@ export function ImageLayerSettings({
                             : 'Shows the full image with correct aspect ratio'}
                         </p>
                       </div>
-
-                      <LayerOptionsSeparator studio={studio} />
 
                       <div className={layerOptionsDivideStackClassName(studio)}>
                         <LayerParamWithAnimation
@@ -276,8 +272,6 @@ export function ImageLayerSettings({
                           onPatchModulations={(mod) => onPatchModulations(mod)}
                         />
                       </div>
-
-                      <LayerOptionsSeparator studio={studio} />
 
                       <div className={layerOptionsSectionClassName}>
                         <div className="layer-mod-stack">
@@ -347,8 +341,6 @@ export function ImageLayerSettings({
                           </div>
                         </div>
 
-                        <LayerOptionsSeparator studio={studio} />
-
                         <div className={layerOptionsDivideStackClassName(studio)}>
                           {(['filmGrain', 'glitch'] as const).map((effectKey) => (
                             <LayerParamWithAnimation
@@ -375,8 +367,6 @@ export function ImageLayerSettings({
                       </div>
                     </>
                   )}
-
-                  <LayerOptionsSeparator studio={studio} />
 
                   <div className={layerOptionsDivideStackClassName(studio)}>
                     <LayerParamWithAnimation

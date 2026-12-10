@@ -44,6 +44,7 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
+import { LayerFieldLabel } from '@/components/visualizer/layerOptionsLayout'
 import { ProjectBpmContext } from '@/components/visualizer/projectBpmContext'
 import { EditorNavigationContext } from '@/components/editor/editorNavigationContext'
 
@@ -86,7 +87,7 @@ function ModField({
 }) {
   return (
     <label className="layer-mod-field studio-section-label">
-      <span>{label}</span>
+      <LayerFieldLabel>{label}</LayerFieldLabel>
       {children}
     </label>
   )

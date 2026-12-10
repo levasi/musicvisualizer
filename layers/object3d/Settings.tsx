@@ -17,7 +17,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  LayerOptionsSeparator,
+  LayerFieldLabel,
   layerOptionsDivideStackClassName,
   layerOptionsSectionClassName,
   layerCheckboxLabelClassName,
@@ -99,7 +99,7 @@ export function Object3DLayerSettings({
           key={def.name}
           className={cn(layerCheckboxLabelClassName, 'studio-section-label')}
         >
-          <span>{def.label}</span>
+          <LayerFieldLabel>{def.label}</LayerFieldLabel>
           <input
             type="checkbox"
             checked={checked}
@@ -127,7 +127,7 @@ export function Object3DLayerSettings({
     return (
       <div key={def.name} className="layer-field">
         <div className="layer-field-row studio-section-label">
-          <span>{def.label}</span>
+          <LayerFieldLabel>{def.label}</LayerFieldLabel>
           <button
             type="button"
             className={layerFieldResetBtnClass}
@@ -200,14 +200,11 @@ export function Object3DLayerSettings({
 
       {optionDefs.length > 0 ? (
         <>
-          <LayerOptionsSeparator />
           <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
             {optionDefs.map(renderOption)}
           </div>
         </>
       ) : null}
-
-      <LayerOptionsSeparator />
 
       <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
         <LayerParamWithAnimation
