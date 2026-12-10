@@ -36,6 +36,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .agents
+/.claude/skills/
+/agent/skills/
+/data/skills/
 .aider-desk
 skills-lock.json
 .vercel
