@@ -1,6 +1,8 @@
 import type { Filter, Sprite } from 'pixi.js'
 import { OldFilmFilter } from 'pixi-filters/old-film'
 import type { AudioReactiveState } from '~/types/visualizer'
+import type { LayerParamModulations } from '~/types/layerParamModulation'
+import { paramModulationDriver } from '~/utils/layerParamModulation'
 import { ImageGlitchFilter } from '~/engine/pixi/ImageGlitchFilter'
 import {
   computeAudioReactiveGlitchAmount,
@@ -16,6 +18,7 @@ export interface ImageLayerFilterBundle {
 type MediaFilterLayer = {
   filmGrain?: number
   glitch?: number
+  paramModulations?: LayerParamModulations
 }
 
 const GRAIN_BIT = 1
@@ -26,7 +29,10 @@ function resolveGlitchAmount(
   audio?: AudioReactiveState,
   projectIntensity = 1,
 ): number {
-  if (audio) {
+  // An explicit glitch animation already drives the value; skip the built-in audio reaction.
+  const glitchMod = layer.paramModulations?.glitch
+  const animated = glitchMod ? paramModulationDriver(glitchMod) !== 'off' : false
+  if (audio && !animated) {
     return computeAudioReactiveGlitchAmount(layer.glitch ?? 0, audio, projectIntensity)
   }
   return Math.max(0, Math.min(0.01, layer.glitch ?? 0))

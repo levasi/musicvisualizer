@@ -240,6 +240,8 @@ export function resolveAllParamModulations(layer: VisualizerLayer): Record<Layer
 }
 
 export function paramModulationIsDefault(mod: LayerParamModulation): boolean {
+  // Settings left behind under "Off" have no effect, so they don't count as changes.
+  if (paramModulationDriver(mod) === 'off') return true
   const audio = mod.audio!
   const timeline = mod.timeline!
   return !audio.enabled
@@ -300,6 +302,7 @@ function timelineBindingsEqual(
 }
 
 export function paramModulationEquals(a: LayerParamModulation, b: LayerParamModulation): boolean {
+  if (paramModulationDriver(a) === 'off' && paramModulationDriver(b) === 'off') return true
   return audioBindingsEqual(a.audio, b.audio) && timelineBindingsEqual(a.timeline, b.timeline)
 }
 
