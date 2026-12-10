@@ -24,6 +24,7 @@ import { buildTemplateDefinition, downloadTemplateJson } from '@/utils/templateE
 import type { TemplateCategory, PublishTemplateCatalog } from '@/types/template'
 import {
   catalogMetaToPublishCatalog,
+  fetchBuiltinCatalog,
   listCatalogTemplates,
   loadBuiltinTemplateForEdit,
   loadCatalogTemplate,
@@ -67,6 +68,13 @@ type VisualizerHandle = {
 type GalleryEditTarget =
   | { kind: 'catalog'; id: string; catalog: PublishTemplateCatalog }
   | { kind: 'builtin'; id: string; catalog: PublishTemplateCatalog }
+
+/** A template a new name could collide with, plus what overwriting it needs. */
+type KnownTemplate = StoredProjectMeta & {
+  source: 'catalog' | 'builtin'
+  /** Existing catalog details to keep on overwrite (null when the template has none). */
+  catalog: PublishTemplateCatalog | null
+}
 
 export function useStudioProjects(options: {
   visualizerRef: RefObject<VisualizerHandle | null>
@@ -276,8 +284,30 @@ export function useStudioProjects(options: {
     return knownProjects
   }, [projects])
 
-  const loadKnownTemplates = useCallback(async (): Promise<StoredProjectMeta[]> => {
-    const byId = new Map<string, StoredProjectMeta>()
+  /**
+   * Every template a new one could collide with by name: published catalog
+   * templates, the user's own templates, and visible built-ins. Each entry
+   * remembers how to overwrite it and which catalog details to keep.
+   */
+  const loadKnownTemplates = useCallback(async (): Promise<KnownTemplate[]> => {
+    const byId = new Map<string, KnownTemplate>()
+    try {
+      const { hidden, templates } = await fetchBuiltinCatalog()
+      const hiddenIds = new Set(hidden)
+      for (const entry of templates) {
+        if (hiddenIds.has(entry.id)) continue
+        byId.set(entry.id, {
+          id: entry.id,
+          name: entry.name,
+          savedAt: entry.savedAt,
+          kind: 'template',
+          source: 'builtin',
+          catalog: catalogMetaToPublishCatalog(entry),
+        })
+      }
+    } catch {
+      // Built-ins are optional for duplicate checks.
+    }
     try {
       const catalog = await listCatalogTemplates()
       for (const entry of catalog) {
@@ -286,6 +316,8 @@ export function useStudioProjects(options: {
           name: entry.name,
           savedAt: entry.savedAt,
           kind: 'template',
+          source: 'catalog',
+          catalog: catalogMetaToPublishCatalog(entry),
         })
       }
     } catch {
@@ -294,9 +326,12 @@ export function useStudioProjects(options: {
     try {
       const accountTemplates = await listAccountTemplates()
       for (const entry of accountTemplates) {
+        if (byId.has(entry.id)) continue
         byId.set(entry.id, {
           ...entry,
           kind: 'template',
+          source: 'catalog',
+          catalog: null,
         })
       }
     } catch {
@@ -517,7 +552,7 @@ export function useStudioProjects(options: {
     setMessage(null)
     try {
       const knownTemplates = await loadKnownTemplates()
-      let overwriteId: string | undefined
+      let overwriteTarget: KnownTemplate | undefined
 
       while (true) {
         const duplicate = findDuplicateProjectName(knownTemplates, name, { kind: 'template' })
@@ -532,7 +567,7 @@ export function useStudioProjects(options: {
 
         if (resolution.action === 'cancel') return
         if (resolution.action === 'overwrite') {
-          overwriteId = duplicate.id
+          overwriteTarget = knownTemplates.find((entry) => entry.id === duplicate.id)
           break
         }
         name = resolution.name
@@ -543,9 +578,32 @@ export function useStudioProjects(options: {
       if (!project) return
       const stripped = { ...project, audio: null }
 
-      const meta = overwriteId
+      if (overwriteTarget?.source === 'builtin') {
+        // Built-ins live in content/templates; keep their catalog details and swap the visuals.
+        const catalog = overwriteTarget.catalog ?? catalogDefaults
+        const definition = buildTemplateDefinition(
+          { id: overwriteTarget.id, name: overwriteTarget.name, ...catalog },
+          stripped,
+        )
+        await updateBuiltinTemplate(overwriteTarget.id, definition)
+        setProjectName(overwriteTarget.name)
+        setSavedProjectName(overwriteTarget.name)
+        applySavedProjectState(stripped)
+        setSaveAsMode(false)
+        setMessage(
+          `Updated template “${overwriteTarget.name}”. Commit content/templates/${overwriteTarget.id}.json to deploy.`,
+        )
+        if (menuOpen) await refreshProjects()
+        return
+      }
+
+      const meta = overwriteTarget
         ? (
-            await updateCatalogTemplate(overwriteId, stripped, catalogDefaults)
+            await updateCatalogTemplate(
+              overwriteTarget.id,
+              stripped,
+              overwriteTarget.catalog ?? catalogDefaults,
+            )
           ).template
         : await saveTemplateToAccount(stripped, {
             sourceTemplateId,
@@ -560,7 +618,7 @@ export function useStudioProjects(options: {
       setSaveAsMode(false)
       rememberProject(meta.id)
       setMessage(
-        overwriteId
+        overwriteTarget
           ? `Updated catalog template “${meta.name}”.`
           : `Published “${meta.name}” to the homepage catalog.`,
       )

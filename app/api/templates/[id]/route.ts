@@ -64,7 +64,7 @@ export async function PUT(request: Request, context: RouteContext) {
          SET name = ?, saved_at = ?, data = ?, source_template_id = ?,
              published = ?, catalog_description = ?, catalog_category = ?,
              catalog_tags = ?, catalog_badge = ?, catalog_author = ?, catalog_gradient = ?
-         WHERE id = ? AND user_id = ? AND kind = 'template'`,
+         WHERE id = ? AND kind = 'template' AND (user_id = ? OR published = 1)`,
       )
       .run(
         project.name,
