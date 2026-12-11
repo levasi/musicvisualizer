@@ -14,19 +14,19 @@ import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 
 export function LoginDialog() {
   const { open, redirect, errorMessage, closeLogin, runBeforeSignIn } = useAuthUi()
-  const { signInWithGoogle, pending, googleAuthConfigured } = useAuth()
+  const { signInWithGoogle, pending, googleAuthConfigured, signInError } = useAuth()
   const [preparing, setPreparing] = useState(false)
 
   const onSignIn = async () => {
     if (preparing) return
     setPreparing(true)
     try {
-      // Keep the current editor project across the OAuth page redirect.
-      await runBeforeSignIn()
+      // Opens a popup, so the page (and the editor project) stays put. Only if the popup
+      // is blocked does the page leave for Google; then the project is stashed first.
+      await signInWithGoogle(redirect, { beforeRedirect: runBeforeSignIn })
     } finally {
       setPreparing(false)
     }
-    signInWithGoogle(redirect)
   }
 
   return (
@@ -44,7 +44,7 @@ export function LoginDialog() {
           </DialogDescription>
         </DialogHeader>
         <LoginForm
-          errorMessage={errorMessage}
+          errorMessage={signInError ?? errorMessage}
           pending={pending || preparing}
           googleAuthConfigured={googleAuthConfigured}
           onSignIn={() => void onSignIn()}

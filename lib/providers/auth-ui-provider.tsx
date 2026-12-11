@@ -31,17 +31,21 @@ interface AuthUiContextValue {
 const AuthUiContext = createContext<AuthUiContextValue | null>(null)
 
 export function AuthUiProvider({ children }: { children: ReactNode }) {
-  const { isLoggedIn, loaded } = useAuth()
+  const { isLoggedIn, loaded, clearSignInError } = useAuth()
   const [open, setOpen] = useState(false)
   const [redirect, setRedirect] = useState('/')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const beforeSignInRef = useRef<BeforeSignInHandler | null>(null)
 
-  const openLogin = useCallback((redirectTo = '/', error: string | null = null) => {
-    setRedirect(redirectTo.startsWith('/') ? redirectTo : '/')
-    setErrorMessage(typeof error === 'string' ? error : null)
-    setOpen(true)
-  }, [])
+  const openLogin = useCallback(
+    (redirectTo = '/', error: string | null = null) => {
+      setRedirect(redirectTo.startsWith('/') ? redirectTo : '/')
+      setErrorMessage(typeof error === 'string' ? error : null)
+      clearSignInError()
+      setOpen(true)
+    },
+    [clearSignInError],
+  )
 
   const setBeforeSignIn = useCallback((handler: BeforeSignInHandler | null) => {
     beforeSignInRef.current = handler
@@ -63,7 +67,8 @@ export function AuthUiProvider({ children }: { children: ReactNode }) {
   const closeLogin = useCallback(() => {
     setOpen(false)
     setErrorMessage(null)
-  }, [])
+    clearSignInError()
+  }, [clearSignInError])
 
   useEffect(() => {
     if (open && loaded && isLoggedIn) {
