@@ -6,6 +6,7 @@ import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
 import { catalogMetaWithSettings } from '@/lib/server/catalog'
 import { getDatabase } from '@/lib/server/database'
 import { STUDIO_TEMPLATES } from '@/utils/templates'
+import { mapSettingsUrls } from '@/utils/projectAssets'
 import { definitionToTemplateJson, validateTemplateDefinition } from '@/utils/validateTemplate'
 
 function builtinTemplatePath(id: string): string {
@@ -52,6 +53,12 @@ export function saveBuiltinTemplateOverride(definition: TemplateDefinition): voi
   writeBuiltinTemplateFile(definition)
 }
 
+function toPreviewImageUrl(url: string | null): string | null {
+  return url?.startsWith('/images/') && url.endsWith('.webp')
+    ? url.replace(/\.webp$/, '.preview.webp')
+    : url
+}
+
 export async function listBuiltinTemplatesForGallery(): Promise<
   Array<CatalogTemplateMeta & { settings: VisualizerSettings; preset: VisualizerPreset }>
 > {
@@ -71,7 +78,12 @@ export async function listBuiltinTemplatesForGallery(): Promise<
         ...(definition.badge ? { badge: definition.badge } : {}),
         ...(definition.author ? { author: definition.author } : {}),
       }
-      return catalogMetaWithSettings(meta, definition.project)
+      // Cards are small: use the build-time .preview.webp copies of static images.
+      const project = {
+        ...definition.project,
+        settings: mapSettingsUrls(definition.project.settings, toPreviewImageUrl),
+      }
+      return catalogMetaWithSettings(meta, project)
     }),
   )
   return entries

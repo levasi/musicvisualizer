@@ -3,11 +3,13 @@ import { getDatabase } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
 import {
   CATALOG_TEMPLATE_SELECT,
-  catalogMetaWithSettings,
   rowToCatalogMeta,
   type CatalogTemplateRow,
 } from '@/lib/server/catalog'
 import { deserializeProject } from '@/lib/server/projects'
+import { assetExtension, linkSettingsAssets } from '@/utils/projectAssets'
+
+const isRasterImage = (mime?: string) => /^image\/(jpeg|png|webp|avif)$/.test(mime ?? '')
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +27,18 @@ export async function GET() {
     const templates = rows.map((row) => {
       const meta = rowToCatalogMeta(row)
       const project = deserializeProject(row.data)
-      return catalogMetaWithSettings(meta, project)
+      // Serve embedded images as cacheable files instead of base64 in the JSON.
+      return {
+        ...meta,
+        preset: project.preset,
+        settings: linkSettingsAssets(
+          project.settings,
+          project.assets ?? {},
+          // Raster images get a small WebP preview; other files (video, SVG, GIF) are served as-is.
+          (assetId, asset) =>
+            `/api/catalog/templates/${row.id}/assets/${assetId}.${isRasterImage(asset.mime) ? 'preview.webp' : assetExtension(asset)}`,
+        ),
+      }
     })
 
     return NextResponse.json({ templates })

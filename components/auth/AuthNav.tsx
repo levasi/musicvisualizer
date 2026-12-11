@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
@@ -36,10 +37,11 @@ function UserAvatar({ user, className }: { user: AuthUser; className?: string })
 
   if (user.picture) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <Image
         src={profilePictureUrl(user.picture)}
         alt={label}
+        width={64}
+        height={64}
         referrerPolicy="no-referrer"
         className={cn('auth-nav-avatar', className)}
       />
