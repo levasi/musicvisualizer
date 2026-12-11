@@ -19,6 +19,12 @@ declare module 'essentia.js/dist/essentia.js-core.es.js' {
     SpectralPeaks(spectrum: unknown, ...args: unknown[]): { frequencies: unknown, magnitudes: unknown }
     HPCP(frequencies: unknown, magnitudes: unknown, ...args: unknown[]): { hpcp: unknown }
     RMS(frame: unknown): { rms: number }
-    RhythmExtractor2013(signal: unknown, ...args: unknown[]): { bpm: number, confidence: number, ticks: unknown }
+    RhythmExtractor2013(signal: unknown, ...args: unknown[]): {
+      bpm: number
+      confidence: number
+      ticks: unknown
+      estimates: unknown
+      bpmIntervals: unknown
+    }
   }
 }
