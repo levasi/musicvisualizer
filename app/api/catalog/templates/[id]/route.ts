@@ -8,6 +8,7 @@ import {
   type CatalogTemplateRow,
 } from '@/lib/server/catalog'
 import { deserializeProject } from '@/lib/server/projects'
+import { assetExtension, linkSettingsAssets } from '@/utils/projectAssets'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -26,9 +27,19 @@ export async function GET(_request: Request, context: RouteContext) {
 
     if (!row) throw new ApiError(404, 'Template not found')
 
+    const project = deserializeProject(row.data)
     return NextResponse.json({
       template: rowToCatalogMeta(row),
-      project: deserializeProject(row.data),
+      // Link embedded files instead of inlining base64; saving re-embeds them from these URLs.
+      project: {
+        ...project,
+        settings: linkSettingsAssets(
+          project.settings,
+          project.assets ?? {},
+          (assetId, asset) => `/api/catalog/templates/${id}/assets/${assetId}.${assetExtension(asset)}`,
+        ),
+        assets: {},
+      },
     })
   } catch (err) {
     return handleApiError(err)

@@ -49,7 +49,7 @@ export function assetToDataUrl(asset: ProjectAsset): string {
   return `data:${mime};base64,${asset.dataBase64}`
 }
 
-function mapSettingsUrls(
+export function mapSettingsUrls(
   settings: VisualizerSettings,
   resolve: (url: string | null) => string | null,
 ): VisualizerSettings {
@@ -193,6 +193,44 @@ export function resolveSettingsAssets(
       return blobUrl
     }),
   )
+}
+
+const MIME_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+  'image/svg+xml': 'svg',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'video/x-m4v': 'm4v',
+  'video/ogg': 'ogv',
+}
+
+/**
+ * File extension for an asset URL; Pixi picks its loader from the extension, so it must be a
+ * real one. Unknown types (e.g. an empty or octet-stream mime) fall back to the file name's.
+ */
+export function assetExtension(asset: ProjectAsset): string {
+  const fromMime = MIME_EXTENSIONS[asset.mime?.trim().toLowerCase() ?? '']
+  if (fromMime) return fromMime
+  const fromName = asset.name?.match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase()
+  return fromName ?? 'bin'
+}
+
+/** Point asset:// refs at served files instead of inlining base64. */
+export function linkSettingsAssets(
+  settings: VisualizerSettings,
+  assets: Record<string, ProjectAsset>,
+  assetUrl: (id: string, asset: ProjectAsset) => string,
+): VisualizerSettings {
+  return mapSettingsUrls(settings, (url) => {
+    if (!url || !isProjectAssetRef(url)) return url
+    const id = url.slice(PROJECT_ASSET_PREFIX.length)
+    return assets[id] ? assetUrl(id, assets[id]) : null
+  })
 }
 
 /** JSON-safe hydration for listing previews (no blob: URLs). */

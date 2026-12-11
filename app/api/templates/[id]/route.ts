@@ -1,3 +1,4 @@
+import { optimizeProjectImages } from '@/lib/server/optimizeImages'
 import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/server/api-error'
 import { isAppAdmin } from '@/lib/server/admin'
@@ -56,7 +57,7 @@ export async function PUT(request: Request, context: RouteContext) {
     const { sourceTemplateId } = parseSaveOptions(body)
     const publish = body?.publish !== false
     const catalog = publish ? parseCatalogPayload(body?.catalog) : null
-    const data = serializeProject({ ...project, audio: null })
+    const data = serializeProject(await optimizeProjectImages({ ...project, audio: null }))
 
     const result = getDatabase()
       .prepare(

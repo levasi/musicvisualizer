@@ -34,7 +34,23 @@ import { PixiCircularSpectrum } from '@/layers/circularBars/Renderer'
 import { getLayerRendererFactory } from '@/layers/renderRegistry'
 import type { LayerRenderer } from '@/layers/shared/contracts'
 import type { LayerType } from '@/layers/shared/base'
-import { PixiObject3DRenderer } from '@/layers/object3d/Renderer'
+import type { PixiObject3DRenderer } from '@/layers/object3d/Renderer'
+
+type Object3DModule = typeof import('@/layers/object3d/Renderer')
+let object3dModule: Object3DModule | null = null
+let object3dModuleLoad: Promise<Object3DModule> | null = null
+
+/** three.js is large; only projects that actually have 3D layers download it. */
+function loadObject3DModule(): Promise<Object3DModule> {
+  object3dModuleLoad ??= import('@/layers/object3d/Renderer')
+    .then((mod) => (object3dModule = mod))
+    .catch((err: unknown) => {
+      // Let the next render retry instead of caching a failed chunk download forever.
+      object3dModuleLoad = null
+      throw err
+    })
+  return object3dModuleLoad
+}
 import { PixiShaderLayerRenderer } from '@/layers/shader/Renderer'
 import { asObject3DLayer, isObject3DLike, pixelView } from '~/engine/pixi/pixiLayerHelpers'
 import {
@@ -663,7 +679,24 @@ export class PixiLayerCompositor {
       if (!isObject3DLike(layer) || !this.layerIsRenderable(layer)) continue
       wanted.add(layer.id)
       if (!this.object3dLayers.has(layer.id)) {
-        const renderer = new PixiObject3DRenderer(this.root)
+        if (!object3dModule) {
+          // Tracked so ready()/export waits for it; redraw once three.js has arrived.
+          if (!this.pendingLoads.has(layer.id)) {
+            this.trackPendingLoad(
+              layer.id,
+              loadObject3DModule()
+                .then(() => {
+                  // Layers are only rebuilt when their structure changes; force it once so the
+                  // skipped 3D layers get created on the next paint.
+                  this.layerStructureSignature = ''
+                  this.onInvalidate?.()
+                })
+                .catch(() => {}),
+            )
+          }
+          continue
+        }
+        const renderer = new object3dModule.PixiObject3DRenderer(this.root)
         this.object3dLayers.set(layer.id, renderer)
         if (this.layerSelectionEnabled) {
           this.applyText3DInteractivity(layer.id, renderer)

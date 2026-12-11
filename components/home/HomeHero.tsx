@@ -2,8 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useCallback, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Plus, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DEFAULT_EDITOR_HREF, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
@@ -18,7 +17,6 @@ import {
   type WavetableBackgroundHandle,
   type WavetableParams,
 } from '@/components/home/wavetableBackgroundTypes'
-import { useHydrated } from '@/hooks/useHydrated'
 
 const MusicalNotesBackground = dynamic(
   () => import('@/components/home/MusicalNotesBackground'),
@@ -31,12 +29,17 @@ const WavetableBackground = dynamic(
 )
 
 export function HomeHero() {
-  const hydrated = useHydrated()
   const notesBgRef = useRef<MusicalNotesBackgroundHandle | null>(null)
   const wavetableBgRef = useRef<WavetableBackgroundHandle | null>(null)
   const [backgroundMode, setBackgroundMode] = useState<HeroBackgroundMode>(() => loadHeroBackgroundMode())
   const [wavetableParams, setWavetableParams] = useState<WavetableParams>(() => loadWavetableParams())
   const initialWavetableParams = useRef(wavetableParams)
+  // null until measured, so the wavetable chunk never loads on mobile.
+  const [isMobile, setIsMobile] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    setIsMobile(window.matchMedia('(max-width: 639px)').matches)
+  }, [])
 
   const onNotesBackgroundReady = useCallback((handle: MusicalNotesBackgroundHandle) => {
     notesBgRef.current = handle
@@ -91,10 +94,12 @@ export function HomeHero() {
       /> */}
 
       {backgroundMode === 'wavetable' ? (
-        <WavetableBackground
-          params={wavetableParams}
-          onReady={onWavetableBackgroundReady}
-        />
+        isMobile === false && (
+          <WavetableBackground
+            params={wavetableParams}
+            onReady={onWavetableBackgroundReady}
+          />
+        )
       ) : (
         <MusicalNotesBackground onReady={onNotesBackgroundReady} />
       )}
@@ -110,47 +115,28 @@ export function HomeHero() {
 
       <div className="home-hero-content">
         <div className="home-hero-inner">
-          <motion.div
-            initial={hydrated ? { opacity: 0, y: 12 } : false}
-            animate={hydrated ? { opacity: 1, y: 0 } : false}
-            transition={{ duration: 0.5 }}
-          >
+          <div>
             <span className="home-hero-badge">
               <Sparkles aria-hidden />
               Real-time audio reactivity
               <ArrowRight aria-hidden />
             </span>
-          </motion.div>
+          </div>
 
-          <motion.h1
-            className="home-hero-title"
-            initial={hydrated ? { opacity: 0, y: 16 } : false}
-            animate={hydrated ? { opacity: 1, y: 0 } : false}
-            transition={{ duration: 0.55, delay: 0.08 }}
-          >
+          <h1 className="home-hero-title">
             Create stunning{' '}
             <span className="home-hero-accent">
               music visualizers
             </span>{' '}
             in minutes.
-          </motion.h1>
+          </h1>
 
-          <motion.p
-            className="home-hero-lede"
-            initial={hydrated ? { opacity: 0, y: 16 } : false}
-            animate={hydrated ? { opacity: 1, y: 0 } : false}
-            transition={{ duration: 0.55, delay: 0.16 }}
-          >
+          <p className="home-hero-lede">
             Upload a song, customize animations with layers and frequency bands, and export
             professional videos—or embed a live player anywhere.
-          </motion.p>
+          </p>
 
-          <motion.div
-            className="home-hero-actions"
-            initial={hydrated ? { opacity: 0, y: 16 } : false}
-            animate={hydrated ? { opacity: 1, y: 0 } : false}
-            transition={{ duration: 0.55, delay: 0.24 }}
-          >
+          <div className="home-hero-actions">
             <Button
               variant="cta"
               size="hero"
@@ -170,7 +156,7 @@ export function HomeHero() {
             >
               <Link href="#templates">Browse Templates</Link>
             </Button>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

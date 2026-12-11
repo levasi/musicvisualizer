@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { renderMediaOnWeb } from '@remotion/web-renderer'
 import { bakeAudioFrames, decodeAudioBlob } from '~/engine/export/audioBake'
 import {
   clearExportBake,
@@ -129,6 +128,8 @@ export function useRemotionExport(options: {
 
         // Pixi touches `navigator` at import time — load Remotion composition only in the browser.
         const { VisualizerComposition } = await import('~/remotion/VisualizerComposition')
+        // Remotion's renderer is large; load it only when an export actually starts.
+        const { renderMediaOnWeb } = await import('@remotion/web-renderer')
 
         const { getBlob } = await renderMediaOnWeb({
           composition: {

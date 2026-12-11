@@ -114,6 +114,8 @@ export function useAudioReactive(options?: {
       )
 
       const essentia = essentiaRef.current
+      // Load Essentia's worker + WASM only once real sound is flowing (silence/paused = 0).
+      if (essentia && rawRealtime.volume > 0.01) essentia.start()
       if (essentia && essentia.status.value === 'ready') {
         essentia.pushSamples(() => floatWaveform ?? null, sampleRate, songTimeSec)
       }

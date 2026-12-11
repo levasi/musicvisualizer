@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import '@/styles/docs.scss'
 import { DocsShell } from '@/components/docs/DocsShell'
 
 export const metadata: Metadata = {

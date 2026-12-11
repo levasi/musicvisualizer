@@ -6,7 +6,11 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ['better-sqlite3'],
-  transpilePackages: ['three', 'pixi.js', 'framer-motion', 'remotion', '@remotion/web-renderer', '@remotion/media'],
+  transpilePackages: ['three', 'pixi.js', 'remotion', '@remotion/web-renderer', '@remotion/media'],
+  images: {
+    // Google profile pictures shown in the header avatar.
+    remotePatterns: [{ protocol: 'https', hostname: '*.googleusercontent.com' }],
+  },
   sassOptions: {
     includePaths: [path.join(rootDir, 'styles')],
   },

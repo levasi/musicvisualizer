@@ -49,7 +49,12 @@ export async function GET(request: Request) {
     const profile = await fetchGoogleUserInfo(tokens.access_token)
     const user = findOrCreateGoogleUser(profile)
 
-    const token = await signSessionToken({ sub: user.id, email: user.email })
+    const token = await signSessionToken({
+      sub: user.id,
+      email: user.email,
+      name: user.name,
+      picture: user.picture,
+    })
     const response = NextResponse.redirect(buildAbsoluteRedirect(origin, redirect))
     applySessionCookie(response, token)
     response.cookies.delete(OAUTH_STATE_COOKIE)

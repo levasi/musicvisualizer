@@ -1,3 +1,4 @@
+import { optimizeProjectImages } from '@/lib/server/optimizeImages'
 import { randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/server/api-error'
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
       throw new ApiError(403, 'Only admins can publish templates to the catalog')
     }
 
-    const data = serializeProject({ ...project, audio: null })
+    const data = serializeProject(await optimizeProjectImages({ ...project, audio: null }))
     const id = randomUUID()
 
     getDatabase()

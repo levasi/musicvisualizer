@@ -21,6 +21,12 @@ export const SESSION_COOKIE_OPTIONS = {
 interface SessionPayload {
   sub: string
   email: string
+  /**
+   * Profile copy for when the user row is missing: on Vercel each serverless instance has its
+   * own ephemeral SQLite, so a request can land where this user was never written.
+   */
+  name?: string | null
+  picture?: string | null
 }
 
 function secretKey(secret: string) {
@@ -28,7 +34,11 @@ function secretKey(secret: string) {
 }
 
 export async function signSessionToken(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ email: payload.email })
+  return new SignJWT({
+    email: payload.email,
+    name: payload.name ?? null,
+    picture: payload.picture ?? null,
+  })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(payload.sub)
     .setIssuedAt()
@@ -42,7 +52,12 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
     const sub = payload.sub
     const email = payload.email
     if (typeof sub !== 'string' || typeof email !== 'string') return null
-    return { sub, email }
+    return {
+      sub,
+      email,
+      name: typeof payload.name === 'string' ? payload.name : null,
+      picture: typeof payload.picture === 'string' ? payload.picture : null,
+    }
   } catch {
     return null
   }
@@ -85,8 +100,8 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     return {
       id: payload.sub,
       email: payload.email,
-      name: null,
-      picture: null,
+      name: payload.name ?? null,
+      picture: payload.picture ?? null,
       createdAt: new Date().toISOString(),
       theme: null,
     }

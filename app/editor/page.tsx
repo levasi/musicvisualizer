@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import '@/styles/studio.scss'
 import { EditorPageLazy } from '@/components/editor/EditorPageLazy'
 
 export const metadata: Metadata = {

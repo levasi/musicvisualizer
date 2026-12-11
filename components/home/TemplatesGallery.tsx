@@ -3,7 +3,6 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
 import { Pencil, Play, Trash2 } from 'lucide-react'
 import {
   builtinMetaToGalleryTemplate,
@@ -21,13 +20,14 @@ import {
 } from '@/utils/catalogTemplates'
 import { Button } from '@/components/ui/button'
 import { ListingAspectRatioToggle } from '@/components/home/ListingAspectRatioToggle'
-import { getListingDemoAudio } from '@/utils/listingDemoAudio'
 import {
   aspectRatioToCss,
   DEFAULT_LISTING_ASPECT_RATIO,
   LISTING_TEMPLATE_GRID_CLASS,
   type ListingAspectRatio,
 } from '@/utils/aspectRatio'
+import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
+import { useObject3DTemplates } from '@/lib/hooks/useObject3DTemplates'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
 import { cn } from '@/lib/utils'
@@ -62,6 +62,8 @@ export function TemplatesGallery() {
   const [hiddenBuiltinIds, setHiddenBuiltinIds] = useState<string[]>([])
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [hoveredTemplateId, setHoveredTemplateId] = useState<string | null>(null)
+  const { presets: shaderPresets } = useShaderPresets()
+  const { templates: object3dTemplates } = useObject3DTemplates()
 
   const refreshGallery = useCallback(() => {
     return Promise.all([listCatalogTemplates(), fetchBuiltinCatalog()])
@@ -147,6 +149,35 @@ export function TemplatesGallery() {
     return [...builtins, ...catalogTemplates]
   }, [builtinTemplates, catalogTemplates, hiddenBuiltinIds])
 
+  // Touch screens have no hover: animate the most visible card that is mostly on screen.
+  // Every card ≥60% visible is tracked, so when one scrolls away another can take over.
+  useEffect(() => {
+    if (window.matchMedia('(hover: hover)').matches) return
+    const visible = new Map<string, number>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.templateId
+          if (!id) continue
+          if (entry.intersectionRatio >= 0.6) visible.set(id, entry.intersectionRatio)
+          else visible.delete(id)
+        }
+        let mostVisible: string | null = null
+        let bestRatio = 0
+        for (const [id, ratio] of visible) {
+          if (ratio > bestRatio) {
+            mostVisible = id
+            bestRatio = ratio
+          }
+        }
+        setHoveredTemplateId(mostVisible)
+      },
+      { threshold: [0, 0.6, 0.8, 1] },
+    )
+    document.querySelectorAll('[data-template-id]').forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [galleryTemplates])
+
   const previewSettingsById = useMemo(() => {
     const map = new Map<string, ReturnType<typeof templatePreviewSettings>>()
     for (const template of galleryTemplates) {
@@ -172,7 +203,7 @@ export function TemplatesGallery() {
         </div>
 
         <ul className={cn('home-templates-grid', LISTING_TEMPLATE_GRID_CLASS)}>
-          {galleryTemplates.map((template, index) => {
+          {galleryTemplates.map((template) => {
             const previewSettings = previewSettingsById.get(template.id)
             if (!previewSettings) return null
 
@@ -181,36 +212,23 @@ export function TemplatesGallery() {
             const deleteId = getTemplateDeleteId(template)
 
             return (
-              <motion.li
-                key={template.id}
-                initial={false}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ duration: 0.45, delay: index * 0.05 }}
-                className="template-card"
-              >
+              <li key={template.id} className="template-card">
                 <div
                   data-template-card
+                  data-template-id={template.id}
                   className={cn(
                     'template-card-container',
                     showAdminControls && 'template-card-container-admin',
                   )}
-                  onMouseEnter={() => {
-                    setHoveredTemplateId(template.id)
-                    getListingDemoAudio().play()
-                  }}
-                  onMouseLeave={() => {
-                    setHoveredTemplateId(null)
-                    getListingDemoAudio().pause()
-                  }}
+                  onMouseEnter={() => setHoveredTemplateId(template.id)}
+                  onMouseLeave={() => setHoveredTemplateId(null)}
                 >
                   <Link
                     href={getTemplateEditorHref(template)}
                     className="template-card-link"
                     onClick={() => {
-                      // Stop listing WebGL/audio before the editor mounts a new Pixi context.
+                      // Stop listing WebGL before the editor mounts a new Pixi context.
                       setHoveredTemplateId(null)
-                      getListingDemoAudio().pause()
                     }}
                   >
                     <div
@@ -222,6 +240,8 @@ export function TemplatesGallery() {
                         settings={previewSettings}
                         aspectRatio={listingAspectRatio}
                         animate={hoveredTemplateId === template.id}
+                        shaderPresets={shaderPresets}
+                        object3dTemplates={object3dTemplates}
                       />
                       <div className="template-card-overlay" />
                       {template.badge ? (
@@ -264,7 +284,6 @@ export function TemplatesGallery() {
                           aria-label={`Edit “${template.name}”`}
                           onClick={() => {
                             setHoveredTemplateId(null)
-                            getListingDemoAudio().pause()
                           }}
                         >
                           <Pencil aria-hidden />
@@ -287,7 +306,7 @@ export function TemplatesGallery() {
                     </div>
                   ) : null}
                 </div>
-              </motion.li>
+              </li>
             )
           })}
         </ul>

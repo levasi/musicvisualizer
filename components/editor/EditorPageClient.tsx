@@ -44,9 +44,10 @@ import { useSpectrumPanelVisible } from '@/lib/hooks/useSpectrumPanelVisible'
 import { useSidebarPanelOpen } from '@/lib/hooks/useSidebarPanelOpen'
 import { useThirdsGridVisible } from '@/lib/hooks/useThirdsGridVisible'
 import { useLayerSnapEnabled } from '@/lib/hooks/useLayerSnapEnabled'
-import { useEditorTourSeen } from '@/lib/hooks/useEditorTourSeen'
+import { EDITOR_TOUR_SEEN_KEY, useEditorTourSeen } from '@/lib/hooks/useEditorTourSeen'
 import { useEditorKeyboardShortcuts } from '@/lib/hooks/useEditorKeyboardShortcuts'
 import { useAuth } from '@/lib/providers/auth-provider'
+import { detectBpm } from '@/utils/detectBpm'
 
 export interface EditorPageClientProps {
   templateId: string | null
@@ -172,8 +173,21 @@ export function EditorPageClient({
     [],
   )
 
+  // Tempo of an uploaded song, detected by Essentia in the background (the audio panel is locked
+  // meanwhile). Loading a project, switching tracks, or a newer upload bumps the token, so a late
+  // result is dropped instead of landing in the wrong song or project.
+  const [bpmDetecting, setBpmDetecting] = useState(false)
+  const [bpmError, setBpmError] = useState<string | null>(null)
+  const bpmDetectTokenRef = useRef(0)
+  const cancelBpmDetection = useCallback(() => {
+    bpmDetectTokenRef.current += 1
+    setBpmDetecting(false)
+    setBpmError(null)
+  }, [])
+
   const applyLoadedProject = useCallback(
     async (project: MusicVisualizerProject) => {
+      cancelBpmDetection()
       const next = mergeProjectSettings(project)
       loadSettingsWithRef(next)
       setPreset(project.preset)
@@ -190,7 +204,7 @@ export function EditorPageClient({
       }
       clearSettingsHistory()
     },
-    [applyDefaultTrack, clearSettingsHistory, loadSettingsWithRef, setPreset],
+    [applyDefaultTrack, cancelBpmDetection, clearSettingsHistory, loadSettingsWithRef, setPreset],
   )
 
   const {
@@ -240,19 +254,24 @@ export function EditorPageClient({
     initialEditTemplate: editTemplate && isAdmin,
   })
 
-  const { seen: hasSeenTour, markSeen: markTourSeen } = useEditorTourSeen()
+  const { markSeen: markTourSeen } = useEditorTourSeen()
   const [tourOpen, setTourOpen] = useState(false)
   const [tourSession, setTourSession] = useState(0)
   const autoStartedTourRef = useRef(false)
 
+  // Open on mount, not after the project loads: the first step is a centered welcome card that
+  // needs no layout, and it is the largest text a first-time visitor sees (the page's LCP).
+  // Storage is read directly so returning visitors never get a flash of the tour.
   useEffect(() => {
-    if (!studioReady || hasSeenTour || autoStartedTourRef.current) return
-    const timeoutId = window.setTimeout(() => {
-      autoStartedTourRef.current = true
-      setTourOpen(true)
-    }, 400)
-    return () => window.clearTimeout(timeoutId)
-  }, [studioReady, hasSeenTour])
+    if (autoStartedTourRef.current) return
+    try {
+      if (window.localStorage.getItem(EDITOR_TOUR_SEEN_KEY) === '1') return
+    } catch {
+      // storage unavailable: treat as a first visit
+    }
+    autoStartedTourRef.current = true
+    setTourOpen(true)
+  }, [])
 
   const startTour = useCallback(() => {
     autoStartedTourRef.current = true
@@ -305,6 +324,23 @@ export function EditorPageClient({
       }
     },
     [loadSettingsWithRef, noteSettingsChange, recordBeforeChange],
+  )
+
+  const detectUploadBpm = useCallback(
+    (file: File) => {
+      const token = ++bpmDetectTokenRef.current
+      setBpmDetecting(true)
+      setBpmError(null)
+      void detectBpm(file)
+        .catch(() => ({ error: 'BPM detection failed. Enter the BPM manually.' }))
+        .then((result) => {
+          if (token !== bpmDetectTokenRef.current) return
+          if ('bpm' in result) onSettingsPatch({ projectBpm: result.bpm })
+          else setBpmError(result.error)
+          setBpmDetecting(false)
+        })
+    },
+    [onSettingsPatch],
   )
 
   const restoreSettings = useCallback(
@@ -471,10 +507,24 @@ export function EditorPageClient({
                 activeDefaultTrackId={activeDefaultTrackId}
                 audioFileName={audioFileName}
                 projectBpm={settings.projectBpm}
-                onAudioSelect={(file) => void onFileSelect(file)}
-                onAudioRemove={onAudioRemove}
-                onDefaultTrackSelect={(trackId) => void onDefaultTrackSelect(trackId)}
-                onProjectBpmChange={(value) => onSettingsPatch({ projectBpm: value })}
+                bpmDetecting={bpmDetecting}
+                bpmError={bpmError}
+                onAudioSelect={(file) => {
+                  void onFileSelect(file)
+                  detectUploadBpm(file)
+                }}
+                onAudioRemove={() => {
+                  cancelBpmDetection()
+                  onAudioRemove()
+                }}
+                onDefaultTrackSelect={(trackId) => {
+                  cancelBpmDetection()
+                  void onDefaultTrackSelect(trackId)
+                }}
+                onProjectBpmChange={(value) => {
+                  cancelBpmDetection()
+                  onSettingsPatch({ projectBpm: value })
+                }}
               />
             }
             bandsPanel={

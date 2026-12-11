@@ -45,10 +45,12 @@ export function useAudioAnalyzer(options?: {
   const [loopEnabled, setLoopEnabledState] = useState(false)
   const volumeBeforeMuteRef = useRef(1)
 
+  // Time-domain bytes: 128 is silence. The audio graph (and these buffers' live data) is only
+  // built on first play — creating an AudioContext is expensive and blocks page load.
   const frequencyDataRef = useRef(new Uint8Array(fftSize / 2))
-  const waveformDataRef = useRef(new Uint8Array(fftSize))
-  const waveformDataLRef = useRef(new Uint8Array(fftSize))
-  const waveformDataRRef = useRef(new Uint8Array(fftSize))
+  const waveformDataRef = useRef(new Uint8Array(fftSize).fill(128))
+  const waveformDataLRef = useRef(new Uint8Array(fftSize).fill(128))
+  const waveformDataRRef = useRef(new Uint8Array(fftSize).fill(128))
   const floatWaveformDataRef = useRef(new Float32Array(fftSize))
   const bandsRef = useRef<FrequencyBands>({ volume: 0, bass: 0, mids: 0, treble: 0 })
   const smoothedBandsRef = useRef<FrequencyBands>({ volume: 0, bass: 0, mids: 0, treble: 0 })
@@ -279,7 +281,6 @@ export function useAudioAnalyzer(options?: {
     el.loop = loopEnabled
 
     const onLoadedMetadata = () => {
-      initAudioGraph(el)
       setState((prev) => ({
         ...prev,
         duration: el.duration || 0,
@@ -379,7 +380,6 @@ export function useAudioAnalyzer(options?: {
           (typeof window !== 'undefined' &&
             audio.src === new URL(url, window.location.href).href))
       ) {
-        initAudioGraph(audio)
         setState((prev) => ({
           ...prev,
           duration: audio.duration || prev.duration,
@@ -411,7 +411,6 @@ export function useAudioAnalyzer(options?: {
       await new Promise<void>((resolve, reject) => {
         const onReady = () => {
           cleanup()
-          initAudioGraph(audio)
           setState((prev) => ({
             ...prev,
             duration: audio.duration || 0,

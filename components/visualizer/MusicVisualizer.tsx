@@ -419,7 +419,10 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         a.sampleFrame(s.sensitivity)
         const ctx = a.audioContext
         const node = a.analyser
-        if (!ctx || !node) return
+        // Before first play there is no audio graph yet: still push a silent frame when paused.
+        if (playing && (!ctx || !node)) return
+        const sampleRate = ctx?.sampleRate ?? 44100
+        const fftSize = node?.fftSize ?? a.waveformData.length
         // Read the element directly: `state.currentTime` only syncs on timeupdate (~4 Hz).
         const time = audioElRef.current?.currentTime ?? a.state.currentTime
 
@@ -427,8 +430,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           ar.sample(
             a.frequencyData,
             a.waveformData,
-            ctx.sampleRate,
-            node.fftSize,
+            sampleRate,
+            fftSize,
             s.sensitivity,
             s.kickSensitivity ?? 1,
             s.kickFrequencyHz ?? 60,
@@ -443,8 +446,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
           pixiRef.current?.updateFrame(
             ar.smoothed,
             a.frequencyData,
-            ctx.sampleRate,
-            node.fftSize,
+            sampleRate,
+            fftSize,
             a.waveformData,
             a.waveformDataL,
             a.waveformDataR,
@@ -466,8 +469,8 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         pixiRef.current?.updateFrame(
           { ...ar.smoothed, time },
           a.frequencyData,
-          ctx.sampleRate,
-          node.fftSize,
+          sampleRate,
+          fftSize,
           a.waveformData,
           a.waveformDataL,
           a.waveformDataR,
@@ -720,7 +723,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
 
     return (
       <div className={rootClassName}>
-        <audio ref={attachAudioElementRef} hidden preload="auto" />
+        <audio ref={attachAudioElementRef} hidden preload="metadata" />
 
         <div ref={previewRef} className={previewClassName}>
           {showControls && isSupported ? (
