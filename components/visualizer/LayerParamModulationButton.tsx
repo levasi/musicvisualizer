@@ -347,7 +347,7 @@ export function LayerParamModulationButton({
           <section className="layer-mod-section">
             {driver === 'audio' && (
               <div className="layer-mod-bands">
-                <p className="studio-section-label">Audio triggers</p>
+                <span className="studio-section-label">Audio triggers</span>
                 <div className="layer-mod-bands-list" role="radiogroup" aria-label="Audio triggers">
                   {renderTriggerPill('Overall', drives.includes(OVERALL_DRIVE_ID), () => toggleBand(OVERALL_DRIVE_ID))}
                   {renderTriggerPill(

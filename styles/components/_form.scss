@@ -1,9 +1,5 @@
 @use '../mixins' as *;
 
-.sr-only {
-  @include visually-hidden;
-}
-
 // —— Input ——
 
 .ui-input {

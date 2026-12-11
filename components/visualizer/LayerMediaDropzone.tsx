@@ -19,7 +19,8 @@ export function LayerMediaDropzone({
   onUploadClick,
   onRemoveClick,
 }: {
-  label: string
+  /** Field label; omit when a titled group (LayerOptionsGroup) already names the dropzone. */
+  label?: string
   emptyText: string
   hasMedia: boolean
   preview: ReactNode
@@ -34,8 +35,8 @@ export function LayerMediaDropzone({
   onRemoveClick: () => void
 }) {
   return (
-    <div className="layer-options-section">
-      <p className="layer-field studio-section-label">{label}</p>
+    <div className="layer-field">
+      {label ? <span className="studio-section-label">{label}</span> : null}
       <div className={cn('layer-dropzone', isDragging && 'layer-dropzone-active')}>
         {hasMedia ? (
           <div className="layer-dropzone-preview">{preview}</div>

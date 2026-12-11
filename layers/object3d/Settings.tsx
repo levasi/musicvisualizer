@@ -18,8 +18,6 @@ import {
 } from '@/utils/layerParamFormatters'
 import {
   LayerFieldLabel,
-  layerOptionsDivideStackClassName,
-  layerOptionsSectionClassName,
   layerCheckboxLabelClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
@@ -52,7 +50,6 @@ export function Object3DLayerSettings({
   templates,
   frequencyBands,
   layerFieldResetBtnClass,
-  studio = false,
   hideTemplateSelect = false,
   onPatch,
   onPatchModulations,
@@ -141,9 +138,9 @@ export function Object3DLayerSettings({
   }
 
   return (
-    <div className={cn(layerOptionsDivideStackClassName(), studio && 'studio')}>
+    <>
       {!hideTemplateSelect ? (
-        <div className={layerOptionsSectionClassName}>
+        <div className="layer-field">
           <Label className="studio-section-label">
             Template
           </Label>
@@ -175,7 +172,7 @@ export function Object3DLayerSettings({
       ) : null}
 
       {isTextSource ? (
-        <div className={layerOptionsSectionClassName}>
+        <div className="layer-field">
           <Label className="studio-section-label">Text</Label>
           <Input
             value={layer.text ?? ''}
@@ -185,128 +182,120 @@ export function Object3DLayerSettings({
         </div>
       ) : null}
 
-      {optionDefs.length > 0 ? (
-        <>
-          <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
-            {optionDefs.map(renderOption)}
-          </div>
-        </>
-      ) : null}
+      {optionDefs.map(renderOption)}
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
-        <LayerParamWithAnimation
-          label="Scale"
-          layerType="object3d"
-          paramKey="scale"
-          value={layer.scale}
-          defaultValue={resetValue((l) => l.scale, defaults.scale)}
-          min={0.05}
-          max={3}
-          step={0.01}
-          format={formatScaleValue}
-          layer={layer}
-          frequencyBands={frequencyBands}
-          resetBtnClass={layerFieldResetBtnClass}
-          onValueChange={(scale) => onPatch({ scale })}
-          onPatchModulations={onPatchModulations}
-        />
-        <LayerParamWithAnimation
-          label="Offset X"
-          layerType="object3d"
-          paramKey="offsetX"
-          value={layer.offsetX}
-          defaultValue={resetValue((l) => l.offsetX, defaults.offsetX)}
-          min={-1}
-          max={1}
-          step={0.01}
-          format={formatOffsetValue}
-          layer={layer}
-          frequencyBands={frequencyBands}
-          resetBtnClass={layerFieldResetBtnClass}
-          onValueChange={(offsetX) => onPatch({ offsetX })}
-          onPatchModulations={onPatchModulations}
-        />
-        <LayerParamWithAnimation
-          label="Offset Y"
-          layerType="object3d"
-          paramKey="offsetY"
-          value={layer.offsetY}
-          defaultValue={resetValue((l) => l.offsetY, defaults.offsetY)}
-          min={-1}
-          max={1}
-          step={0.01}
-          format={formatOffsetValue}
-          layer={layer}
-          frequencyBands={frequencyBands}
-          resetBtnClass={layerFieldResetBtnClass}
-          onValueChange={(offsetY) => onPatch({ offsetY })}
-          onPatchModulations={onPatchModulations}
-        />
-        <LayerParamWithAnimation
-          label="Rotation X"
-          layerType="object3d"
-          paramKey="rotationX"
-          value={layer.rotationX}
-          defaultValue={resetValue((l) => l.rotationX, defaults.rotationX)}
-          min={-180}
-          max={180}
-          step={1}
-          format={formatRotationValue}
-          layer={layer}
-          frequencyBands={frequencyBands}
-          resetBtnClass={layerFieldResetBtnClass}
-          onValueChange={(rotationX) => onPatch({ rotationX })}
-          onPatchModulations={onPatchModulations}
-        />
-        <LayerParamWithAnimation
-          label="Rotation Y"
-          layerType="object3d"
-          paramKey="rotationY"
-          value={layer.rotationY}
-          defaultValue={resetValue((l) => l.rotationY, defaults.rotationY)}
-          min={-180}
-          max={180}
-          step={1}
-          format={formatRotationValue}
-          layer={layer}
-          frequencyBands={frequencyBands}
-          resetBtnClass={layerFieldResetBtnClass}
-          onValueChange={(rotationY) => onPatch({ rotationY })}
-          onPatchModulations={onPatchModulations}
-        />
-        <LayerParamWithAnimation
-          label="Rotation Z"
-          layerType="object3d"
-          paramKey="rotation"
-          value={layer.rotationZ}
-          defaultValue={resetValue((l) => l.rotationZ, defaults.rotationZ)}
-          min={-180}
-          max={180}
-          step={1}
-          format={formatRotationValue}
-          layer={layer}
-          frequencyBands={frequencyBands}
-          resetBtnClass={layerFieldResetBtnClass}
-          onValueChange={(rotationZ) => onPatch({ rotationZ })}
-          onPatchModulations={onPatchModulations}
-        />
-        <LayerParamWithAnimation
-          label="Opacity"
-          layerType="object3d"
-          paramKey="opacity"
-          value={layer.opacity}
-          defaultValue={resetValue((l) => l.opacity, defaults.opacity)}
-          min={0}
-          max={1}
-          step={0.01}
-          format={formatOpacityValue}
-          layer={layer}
-          frequencyBands={frequencyBands}
-          resetBtnClass={layerFieldResetBtnClass}
-          onValueChange={(opacity) => onPatch({ opacity })}
-          onPatchModulations={onPatchModulations}
-        />
-      </div>
-    </div>
+      <LayerParamWithAnimation
+        label="Scale"
+        layerType="object3d"
+        paramKey="scale"
+        value={layer.scale}
+        defaultValue={resetValue((l) => l.scale, defaults.scale)}
+        min={0.05}
+        max={3}
+        step={0.01}
+        format={formatScaleValue}
+        layer={layer}
+        frequencyBands={frequencyBands}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(scale) => onPatch({ scale })}
+        onPatchModulations={onPatchModulations}
+      />
+      <LayerParamWithAnimation
+        label="Offset X"
+        layerType="object3d"
+        paramKey="offsetX"
+        value={layer.offsetX}
+        defaultValue={resetValue((l) => l.offsetX, defaults.offsetX)}
+        min={-1}
+        max={1}
+        step={0.01}
+        format={formatOffsetValue}
+        layer={layer}
+        frequencyBands={frequencyBands}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(offsetX) => onPatch({ offsetX })}
+        onPatchModulations={onPatchModulations}
+      />
+      <LayerParamWithAnimation
+        label="Offset Y"
+        layerType="object3d"
+        paramKey="offsetY"
+        value={layer.offsetY}
+        defaultValue={resetValue((l) => l.offsetY, defaults.offsetY)}
+        min={-1}
+        max={1}
+        step={0.01}
+        format={formatOffsetValue}
+        layer={layer}
+        frequencyBands={frequencyBands}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(offsetY) => onPatch({ offsetY })}
+        onPatchModulations={onPatchModulations}
+      />
+      <LayerParamWithAnimation
+        label="Rotation X"
+        layerType="object3d"
+        paramKey="rotationX"
+        value={layer.rotationX}
+        defaultValue={resetValue((l) => l.rotationX, defaults.rotationX)}
+        min={-180}
+        max={180}
+        step={1}
+        format={formatRotationValue}
+        layer={layer}
+        frequencyBands={frequencyBands}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(rotationX) => onPatch({ rotationX })}
+        onPatchModulations={onPatchModulations}
+      />
+      <LayerParamWithAnimation
+        label="Rotation Y"
+        layerType="object3d"
+        paramKey="rotationY"
+        value={layer.rotationY}
+        defaultValue={resetValue((l) => l.rotationY, defaults.rotationY)}
+        min={-180}
+        max={180}
+        step={1}
+        format={formatRotationValue}
+        layer={layer}
+        frequencyBands={frequencyBands}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(rotationY) => onPatch({ rotationY })}
+        onPatchModulations={onPatchModulations}
+      />
+      <LayerParamWithAnimation
+        label="Rotation Z"
+        layerType="object3d"
+        paramKey="rotation"
+        value={layer.rotationZ}
+        defaultValue={resetValue((l) => l.rotationZ, defaults.rotationZ)}
+        min={-180}
+        max={180}
+        step={1}
+        format={formatRotationValue}
+        layer={layer}
+        frequencyBands={frequencyBands}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(rotationZ) => onPatch({ rotationZ })}
+        onPatchModulations={onPatchModulations}
+      />
+      <LayerParamWithAnimation
+        label="Opacity"
+        layerType="object3d"
+        paramKey="opacity"
+        value={layer.opacity}
+        defaultValue={resetValue((l) => l.opacity, defaults.opacity)}
+        min={0}
+        max={1}
+        step={0.01}
+        format={formatOpacityValue}
+        layer={layer}
+        frequencyBands={frequencyBands}
+        resetBtnClass={layerFieldResetBtnClass}
+        onValueChange={(opacity) => onPatch({ opacity })}
+        onPatchModulations={onPatchModulations}
+      />
+    </>
   )
 }

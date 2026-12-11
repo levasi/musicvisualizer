@@ -17,12 +17,9 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  layerOptionsDivideStackClassName,
-  layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
-import { cn } from '@/lib/utils'
 
 interface StereoTraceLayerSettingsProps {
   layer: StereoTraceLayer
@@ -39,164 +36,156 @@ export function StereoTraceLayerSettings({
   baselineLayer,
   frequencyBands,
   layerFieldResetBtnClass,
-  studio = false,
   onPatch,
   onPatchModulations,
 }: StereoTraceLayerSettingsProps) {
   const defaults = STEREO_TRACE_LAYER_DEFAULTS
   const resetValue = <T,>(read: (entry: StereoTraceLayer) => T, factoryDefault: T): T =>
     baselineLayer ? read(baselineLayer) : factoryDefault
-  const divideStack = layerOptionsDivideStackClassName(studio)
 
   return (
-    <div>
+    <>
       <p className="stereo-trace-hint">
         Left → X, right → Y. Mono or narrow stereo collapses to a thin diagonal.
       </p>
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
-        <LayerColorField
-          label="Trace color"
-          value={layer.primaryColor}
-          defaultValue={resetValue((entry) => entry.primaryColor, defaults.primaryColor)}
-          resetBtnClass={layerFieldResetBtnClass}
-          onChange={(primaryColor) => onPatch({ primaryColor })}
-        />
-        <LayerColorField
-          label="Glow color"
-          value={layer.secondaryColor}
-          defaultValue={resetValue((entry) => entry.secondaryColor, defaults.secondaryColor)}
-          resetBtnClass={layerFieldResetBtnClass}
-          onChange={(secondaryColor) => onPatch({ secondaryColor })}
-        />
-      </div>
+      <LayerColorField
+        label="Trace color"
+        value={layer.primaryColor}
+        defaultValue={resetValue((entry) => entry.primaryColor, defaults.primaryColor)}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(primaryColor) => onPatch({ primaryColor })}
+      />
+      <LayerColorField
+        label="Glow color"
+        value={layer.secondaryColor}
+        defaultValue={resetValue((entry) => entry.secondaryColor, defaults.secondaryColor)}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(secondaryColor) => onPatch({ secondaryColor })}
+      />
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
-        {(
-          [
-            ['size', 'Size', (v: number) => v.toFixed(2)] as const,
-            ['amplitude', 'Amplitude', (v: number) => v.toFixed(2)] as const,
-            ['speed', 'Speed', (v: number) => v.toFixed(2)] as const,
-            ['smoothing', 'Smoothing', (v: number) => `${Math.round(v * 100)}%`] as const,
-            ['trail', 'Trail', (v: number) => `${Math.round(v * 100)}%`] as const,
-            ['glow', 'Glow', (v: number) => `${Math.round(v * 100)}%`] as const,
-          ] satisfies ReadonlyArray<
-            readonly [
-              keyof typeof STEREO_TRACE_PARAM_RANGES & keyof StereoTraceLayer,
-              string,
-              (v: number) => string,
-            ]
-          >
-        ).map(([key, label, format]) => {
-          const range = STEREO_TRACE_PARAM_RANGES[key]
-          return (
-            <LayerRangeField
-              key={key}
-              label={label}
-              value={layer[key]}
-              defaultValue={resetValue((entry) => entry[key], defaults[key])}
-              min={range.min}
-              max={range.max}
-              step={range.step}
-              format={format}
-              showValue
-              resetBtnClass={layerFieldResetBtnClass}
-              onChange={(value) => onPatch({ [key]: value })}
-            />
-          )
-        })}
-
-        <div>
-          <Checkbox
-            id={`stereo-trace-graticule-${layer.id}`}
-            checked={layer.showGraticule}
-            onCheckedChange={(checked) => onPatch({ showGraticule: checked === true })}
-          />
-          <Label
-            htmlFor={`stereo-trace-graticule-${layer.id}`}
-            className="stereo-trace-graticule-label"
-          >
-            Show graticule
-          </Label>
-        </div>
-      </div>
-
-      <div className={divideStack}>
-        <LayerParamWithAnimation
-          label="Scale"
-          layer={layer}
-          layerType="stereoTrace"
-          paramKey="scale"
-          frequencyBands={frequencyBands}
-          value={layer.scale}
-          defaultValue={resetValue((entry) => entry.scale, defaults.scale)}
-          min={STEREO_TRACE_PARAM_RANGES.scale.min}
-          max={STEREO_TRACE_PARAM_RANGES.scale.max}
-          step={STEREO_TRACE_PARAM_RANGES.scale.step}
-          format={formatScaleValue}
-          resetBtnClass={layerFieldResetBtnClass}
-          baselineLayer={baselineLayer}
-          onValueChange={(scale) => onPatch({ scale })}
-          onPatchModulations={onPatchModulations}
-        />
-
-        {(['offsetX', 'offsetY'] as const).map((paramKey) => (
-          <LayerParamWithAnimation
-            key={paramKey}
-            label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
-            layer={layer}
-            layerType="stereoTrace"
-            paramKey={paramKey}
-            frequencyBands={frequencyBands}
-            value={layer[paramKey]}
-            defaultValue={resetValue((entry) => entry[paramKey], defaults[paramKey])}
-            min={STEREO_TRACE_PARAM_RANGES[paramKey].min}
-            max={STEREO_TRACE_PARAM_RANGES[paramKey].max}
-            step={STEREO_TRACE_PARAM_RANGES[paramKey].step}
-            format={formatOffsetValue}
+      {(
+        [
+          ['size', 'Size', (v: number) => v.toFixed(2)] as const,
+          ['amplitude', 'Amplitude', (v: number) => v.toFixed(2)] as const,
+          ['speed', 'Speed', (v: number) => v.toFixed(2)] as const,
+          ['smoothing', 'Smoothing', (v: number) => `${Math.round(v * 100)}%`] as const,
+          ['trail', 'Trail', (v: number) => `${Math.round(v * 100)}%`] as const,
+          ['glow', 'Glow', (v: number) => `${Math.round(v * 100)}%`] as const,
+        ] satisfies ReadonlyArray<
+          readonly [
+            keyof typeof STEREO_TRACE_PARAM_RANGES & keyof StereoTraceLayer,
+            string,
+            (v: number) => string,
+          ]
+        >
+      ).map(([key, label, format]) => {
+        const range = STEREO_TRACE_PARAM_RANGES[key]
+        return (
+          <LayerRangeField
+            key={key}
+            label={label}
+            value={layer[key]}
+            defaultValue={resetValue((entry) => entry[key], defaults[key])}
+            min={range.min}
+            max={range.max}
+            step={range.step}
+            format={format}
+            showValue
             resetBtnClass={layerFieldResetBtnClass}
-            baselineLayer={baselineLayer}
-            onValueChange={(value) => onPatch({ [paramKey]: value })}
-            onPatchModulations={onPatchModulations}
+            onChange={(value) => onPatch({ [key]: value })}
           />
-        ))}
+        )
+      })}
 
-        <LayerParamWithAnimation
-          label="Rotation"
-          layer={layer}
-          layerType="stereoTrace"
-          paramKey="rotation"
-          frequencyBands={frequencyBands}
-          value={layer.rotation}
-          defaultValue={resetValue((entry) => entry.rotation, defaults.rotation)}
-          min={STEREO_TRACE_PARAM_RANGES.rotation.min}
-          max={STEREO_TRACE_PARAM_RANGES.rotation.max}
-          step={STEREO_TRACE_PARAM_RANGES.rotation.step}
-          format={formatRotationValue}
-          resetBtnClass={layerFieldResetBtnClass}
-          baselineLayer={baselineLayer}
-          onValueChange={(rotation) => onPatch({ rotation })}
-          onPatchModulations={onPatchModulations}
+      <div>
+        <Checkbox
+          id={`stereo-trace-graticule-${layer.id}`}
+          checked={layer.showGraticule}
+          onCheckedChange={(checked) => onPatch({ showGraticule: checked === true })}
         />
-
-        <LayerParamWithAnimation
-          label="Opacity"
-          layer={layer}
-          layerType="stereoTrace"
-          paramKey="opacity"
-          frequencyBands={frequencyBands}
-          value={layer.opacity}
-          defaultValue={resetValue((entry) => entry.opacity, defaults.opacity)}
-          min={STEREO_TRACE_PARAM_RANGES.opacity.min}
-          max={STEREO_TRACE_PARAM_RANGES.opacity.max}
-          step={STEREO_TRACE_PARAM_RANGES.opacity.step}
-          format={formatOpacityValue}
-          resetBtnClass={layerFieldResetBtnClass}
-          baselineLayer={baselineLayer}
-          onValueChange={(opacity) => onPatch({ opacity })}
-          onPatchModulations={onPatchModulations}
-        />
+        <Label
+          htmlFor={`stereo-trace-graticule-${layer.id}`}
+          className="stereo-trace-graticule-label"
+        >
+          Show graticule
+        </Label>
       </div>
-    </div>
+
+      <LayerParamWithAnimation
+        label="Scale"
+        layer={layer}
+        layerType="stereoTrace"
+        paramKey="scale"
+        frequencyBands={frequencyBands}
+        value={layer.scale}
+        defaultValue={resetValue((entry) => entry.scale, defaults.scale)}
+        min={STEREO_TRACE_PARAM_RANGES.scale.min}
+        max={STEREO_TRACE_PARAM_RANGES.scale.max}
+        step={STEREO_TRACE_PARAM_RANGES.scale.step}
+        format={formatScaleValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        baselineLayer={baselineLayer}
+        onValueChange={(scale) => onPatch({ scale })}
+        onPatchModulations={onPatchModulations}
+      />
+
+      {(['offsetX', 'offsetY'] as const).map((paramKey) => (
+        <LayerParamWithAnimation
+          key={paramKey}
+          label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
+          layer={layer}
+          layerType="stereoTrace"
+          paramKey={paramKey}
+          frequencyBands={frequencyBands}
+          value={layer[paramKey]}
+          defaultValue={resetValue((entry) => entry[paramKey], defaults[paramKey])}
+          min={STEREO_TRACE_PARAM_RANGES[paramKey].min}
+          max={STEREO_TRACE_PARAM_RANGES[paramKey].max}
+          step={STEREO_TRACE_PARAM_RANGES[paramKey].step}
+          format={formatOffsetValue}
+          resetBtnClass={layerFieldResetBtnClass}
+          baselineLayer={baselineLayer}
+          onValueChange={(value) => onPatch({ [paramKey]: value })}
+          onPatchModulations={onPatchModulations}
+        />
+      ))}
+
+      <LayerParamWithAnimation
+        label="Rotation"
+        layer={layer}
+        layerType="stereoTrace"
+        paramKey="rotation"
+        frequencyBands={frequencyBands}
+        value={layer.rotation}
+        defaultValue={resetValue((entry) => entry.rotation, defaults.rotation)}
+        min={STEREO_TRACE_PARAM_RANGES.rotation.min}
+        max={STEREO_TRACE_PARAM_RANGES.rotation.max}
+        step={STEREO_TRACE_PARAM_RANGES.rotation.step}
+        format={formatRotationValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        baselineLayer={baselineLayer}
+        onValueChange={(rotation) => onPatch({ rotation })}
+        onPatchModulations={onPatchModulations}
+      />
+
+      <LayerParamWithAnimation
+        label="Opacity"
+        layer={layer}
+        layerType="stereoTrace"
+        paramKey="opacity"
+        frequencyBands={frequencyBands}
+        value={layer.opacity}
+        defaultValue={resetValue((entry) => entry.opacity, defaults.opacity)}
+        min={STEREO_TRACE_PARAM_RANGES.opacity.min}
+        max={STEREO_TRACE_PARAM_RANGES.opacity.max}
+        step={STEREO_TRACE_PARAM_RANGES.opacity.step}
+        format={formatOpacityValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        baselineLayer={baselineLayer}
+        onValueChange={(opacity) => onPatch({ opacity })}
+        onPatchModulations={onPatchModulations}
+      />
+    </>
   )
 }

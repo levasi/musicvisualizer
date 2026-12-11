@@ -36,7 +36,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem var(--space-2);
   border-bottom: 1px solid var(--border);
 }
 
@@ -91,6 +91,7 @@
 .layer-param-group {
   display: flex;
   flex-direction: column;
+  gap: var(--space-1);
 }
 
 .layer-param-group-label {
@@ -107,56 +108,35 @@
   background: var(--primary);
 }
 
-.layer-options-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding-block: 0.75rem;
-  // Accordion body already has padding; avoid double space at the ends.
-
-  .layer-accordion-body>&:first-child {
-    padding-top: 0;
-  }
-
-  .layer-accordion-body>&:last-child {
-    padding-bottom: 0;
-  }
-}
-
-.layer-options-section-spaced {
-  gap: 0.75rem;
-}
-
 .layer-options-surface {
   background: color-mix(in oklch, var(--muted) 50%, transparent);
   border-color: var(--border);
 }
 
-.layer-options-divide {
+// Titled group of related options (Font, Outline…) inside .layer-accordion-body. Fields inside
+// a group sit closer together than the groups themselves; the hairline sets the group apart.
+.layer-options-group {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
+}
 
-  >* {
-    padding-block: 0.75rem;
+// Nothing above to separate from (the body already has a top border).
+.layer-options-group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
 
-    &:last-child {
-      // Keep bottom padding so the last param (e.g. Rotation) isn't flush
-      // against the following separator / section.
-      border-bottom: 0;
-    }
-  }
-
-  // Only collapse top when this stack is the first block in the accordion
-  // (e.g. Scale after Fit separator should keep padding-top).
-
-  .layer-accordion-body>&:first-child>*:first-child {
-    padding-top: 0;
-  }
+.layer-options-group-title {
+  margin: 0;
+  color: var(--foreground);
+  font-weight: 600;
 }
 
 .layer-field {
   display: flex;
   flex-direction: column;
+  gap: var(--space-1);
 }
 
 .layer-field-row {
@@ -170,8 +150,8 @@
 .layer-field-reset {
   @include flex-center;
 
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1rem;
+  height: 1rem;
   flex-shrink: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -202,6 +182,7 @@
 // Layers accordion chrome
 
 .layers-panel-list {
+  position: relative;
   min-height: 0;
   flex: 1;
   overflow-y: auto;
@@ -218,12 +199,55 @@
   // selection ring handled on header; keep hook for future
 }
 
-.layer-accordion-dragging {
-  opacity: 0.45;
+// Reorder preview (pointer-driven, see LayersPanel): the dragged row itself follows the cursor,
+// the other rows slide out of the way, and a placeholder marks the gap it will drop into.
+// Transitions only exist while reordering, so the commit on release snaps without animating.
+.layers-panel-list-reordering {
+  cursor: grabbing;
+  user-select: none;
+
+  >.layer-accordion {
+    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  >.layer-accordion-dragging {
+    // Tracks the pointer 1:1.
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    >.layer-accordion {
+      transition: none;
+    }
+  }
 }
 
-.layer-accordion-drop-target {
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 60%, transparent);
+.layer-accordion-dragging {
+  z-index: 6;
+  box-shadow:
+    0 0 0 1px var(--primary),
+    0 12px 28px -8px rgb(0 0 0 / 0.45);
+
+  >.layer-accordion-header {
+    background: color-mix(in oklch, var(--primary) 14%, var(--background));
+    color: var(--foreground);
+  }
+}
+
+.layer-reorder-placeholder {
+  position: absolute;
+  z-index: 0;
+  right: var(--space-1);
+  left: var(--space-1);
+  border: 1px dashed color-mix(in oklch, var(--primary) 70%, transparent);
+  border-radius: var(--radius-sm, var(--space-1));
+  background: color-mix(in oklch, var(--primary) 8%, transparent);
+  pointer-events: none;
+  transition: top 180ms cubic-bezier(0.2, 0, 0, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .layer-accordion-header {
@@ -237,7 +261,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 1rem 0.75rem;
+  padding: var(--space-4) var(--space-2);
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -272,15 +296,15 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .layer-accordion-thumb {
   @include flex-center;
 
   position: relative;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--space-7);
+  height: var(--space-7);
   flex-shrink: 0;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -300,6 +324,26 @@
   svg {
     width: 1rem;
     height: 1rem;
+  }
+}
+
+.layer-accordion-thumb-draggable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+
+  &:hover {
+    border-color: color-mix(in oklch, var(--foreground) 35%, var(--border));
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  img,
+  video {
+    pointer-events: none;
   }
 }
 
@@ -342,127 +386,29 @@
   color: var(--muted-foreground);
 }
 
-.layer-accordion-toggle {
-  color: var(--muted-foreground);
-}
-
+// Every option group (field, param, color, checkbox row…) is a direct child, so the
+// gap alone spaces them: no padding on the groups themselves.
 .layer-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-3) var(--space-3) var(--space-8) var(--space-3);
   border-top: 1px solid var(--border);
   background: color-mix(in oklch, var(--muted) 50%, transparent);
-  padding: 0.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.layer-color-field-swatches {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.layer-color-field-swatch {
-  width: 3rem;
-  height: 2.25rem;
-  flex-shrink: 0;
-  padding: 0.125rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: transparent;
-  cursor: pointer;
-}
-
-.layer-color-field-hex {
-  flex: 1;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.layer-check-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.sr-only {
-  @include visually-hidden;
-}
-
-// Range slider value tooltip
-
-.range-tooltip-wrap {
-  position: relative;
-  width: 100%;
-}
-
-.range-tooltip {
-  position: absolute;
-  bottom: 100%;
-  z-index: 10;
-  margin-bottom: 0.625rem;
-  padding: 0.125rem 0.375rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--popover);
-  color: var(--popover-foreground);
-  font-size: 10px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: var(--shadow-md);
-  transform: translateX(-50%);
-}
-
-.double-range {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.double-range-labels {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
-}
-
-.double-range-end {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.double-range-end-right {
-  text-align: right;
-}
-
-.double-range-caption {
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.double-range-value {
-  font-weight: 500;
-  color: var(--foreground);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
 // Layer accordion extras
 // ────────────────────────────────────────────────────────────────────────────
 
-.layer-icon-label {
-  font-size: var(--text-xs);
-}
-
-.layer-icon-label-muted {
-  opacity: 0.4;
+// Visibility and lock toggles, stacked in one column next to the reorder controls.
+.layer-toggle-controls {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  // Pull into the header padding so the stack doesn't make the row taller.
+  margin-block: -0.75rem;
 }
 
 .layer-icon-btn {
@@ -484,23 +430,43 @@
   color: var(--primary);
 }
 
-.layer-drag-handle {
+// Up chevron / drag grip / down chevron, stacked on the left of each layer header.
+.layer-reorder-controls {
+  display: flex;
   flex-shrink: 0;
-  padding: 0.125rem;
+  flex-direction: column;
+  align-items: center;
+  // Pull into the header padding so the stack doesn't make the row taller.
+  margin-block: -0.75rem;
+}
+
+.layer-reorder-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 0.875rem;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted-foreground);
-  cursor: grab;
-  touch-action: none;
-  transition: color 150ms ease;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
 
-  &:hover {
-    color: var(--foreground);
+  svg {
+    width: 0.75rem;
+    height: 0.75rem;
   }
 
-  &:active {
-    cursor: grabbing;
+  &:hover:not(:disabled) {
+    color: var(--foreground);
+    background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
   }
 }
 
@@ -583,8 +549,13 @@
 // Layer name input wrapper
 
 .layer-name-input-label {
-  display: inline-block;
+  // Block (not inline-block) so the tooltip wrapper adds no line box / baseline gap:
+  // truncated names must sit as close to the layer type as short ones.
+  display: block;
+  width: fit-content;
   min-width: 0;
+  // Use whatever width the header leaves; the input truncates with an ellipsis beyond it.
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -688,14 +659,6 @@
   gap: 0.5rem;
 }
 
-.layer-icon-label {
-  font-size: var(--text-xs);
-}
-
-.layer-icon-label-muted {
-  opacity: 0.4;
-}
-
 .layer-name-input-truncated {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -703,8 +666,9 @@
 }
 
 .layer-name-input {
-  display: inline-block;
+  display: block;
   width: auto;
+  max-width: 100%;
   height: auto;
   padding: 0;
   border: 0;

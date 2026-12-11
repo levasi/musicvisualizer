@@ -1,19 +1,28 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 /** Inner spacing for a single parameter row (slider + optional animation). */
 export const layerParamGroupClassName = 'layer-param-group'
 
-/** Spacing for non-grouped option blocks (fit, color, upload meta). */
-export const layerOptionsSectionClassName = 'layer-options-section'
-
 /** Expanded layer inspector surface — follows the active account theme. */
 export const studioLayerOptionsSurfaceClassName = 'layer-options-surface'
 
-/** Stack parameter groups with a single hairline between each — no double borders. */
-export function layerOptionsDivideStackClassName(_studio = false) {
-  return 'layer-options-divide'
+/**
+ * Titled group of related layer options (e.g. Font, Outline). Renders as one direct child of
+ * the layer options body, which spaces groups with `gap`; the group spaces its own fields the
+ * same way.
+ */
+export function LayerOptionsGroup({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId()
+  return (
+    <section className="layer-options-group" aria-labelledby={titleId}>
+      <h4 id={titleId} className="layer-options-group-title studio-section-label">
+        {title}
+      </h4>
+      {children}
+    </section>
+  )
 }
 
 /** Text label shown at the start of a layer field row, with an optional inline value. */

@@ -21,8 +21,6 @@ import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
-  layerOptionsDivideStackClassName,
-  layerOptionsSectionClassName,
   studioLayerOptionsSurfaceClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -114,214 +112,199 @@ export function VideoLayerSettings({
                   {layer.videoUrl && (
                     <>
 
-                      <div className={layerOptionsSectionClassName}>
-                        <div className="layer-mod-stack">
-                          {([
-                            ['muted', 'Mute video audio'] as const,
-                            ['loop', 'Loop'] as const,
-                            ['syncToAudio', 'Sync to track time'] as const,
-                          ]).map(([key, label]) => (
-                            <div key={key} className="layer-field-row">
-                              <Label className="layer-check-row layer-check-row-lg">
-                                <Checkbox
-                                  checked={layer[key]}
-                                  onCheckedChange={(checked) =>
-                                    onPatch({ [key]: checked === true })
-                                  }
-                                />
-                                {label}
-                              </Label>
-                              <LayerFieldResetButton
-                                className={layerFieldResetBtnClass}
-                                disabled={layer[key] === resetValue((entry) => entry[key], VIDEO_LAYER_DEFAULTS[key])}
-                                onReset={() =>
-                                  onPatch({
-                                    [key]: resetValue(
-                                      (entry) => entry[key],
-                                      VIDEO_LAYER_DEFAULTS[key],
-                                    ),
-                                  })
+                      <div className="layer-mod-stack">
+                        {([
+                          ['muted', 'Mute video audio'] as const,
+                          ['loop', 'Loop'] as const,
+                          ['syncToAudio', 'Sync to track time'] as const,
+                        ]).map(([key, label]) => (
+                          <div key={key} className="layer-field-row">
+                            <Label className="layer-check-row layer-check-row-lg">
+                              <Checkbox
+                                checked={layer[key]}
+                                onCheckedChange={(checked) =>
+                                  onPatch({ [key]: checked === true })
                                 }
                               />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className={layerOptionsSectionClassName}>
-                        <div className="layer-field studio-section-label">
-                          <span className="layer-field-row">
-                            <LayerFieldLabel>Fit</LayerFieldLabel>
+                              {label}
+                            </Label>
                             <LayerFieldResetButton
                               className={layerFieldResetBtnClass}
-                              disabled={videoLayerFit(layer) === resetValue((entry) => videoLayerFit(entry), VIDEO_LAYER_DEFAULTS.fit)}
-                              onReset={() => onPatch({ fit: resetValue((entry) => videoLayerFit(entry), VIDEO_LAYER_DEFAULTS.fit) })}
-                            />
-                          </span>
-                          <Select
-                            value={videoLayerFit(layer)}
-                            onValueChange={(fit) =>
-                              onPatch({ fit: fit as ImageFitMode })
-                            }
-                          >
-                            <SelectTrigger className="layer-select">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {Object.entries(IMAGE_FIT_LABELS).map(([mode, label]) => (
-                                <SelectItem key={mode} value={mode}>
-                                  {label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <p className="layer-hint">
-                          {videoLayerFit(layer) === 'cover'
-                            ? 'Fills the preview edge to edge (may crop edges)'
-                            : 'Shows the full video with correct aspect ratio'}
-                        </p>
-                      </div>
-
-                      <div className={layerOptionsDivideStackClassName(studio)}>
-                        <LayerParamWithAnimation
-                          label={videoLayerFit(layer) === 'cover' ? 'Zoom' : 'Scale'}
-                          layer={layer}
-                          layerType="video"
-                          paramKey="scale"
-                          frequencyBands={frequencyBands}
-                          value={layer.scale}
-                          defaultValue={resetValue((entry) => entry.scale, VIDEO_LAYER_DEFAULTS.scale)}
-                          min={0.25}
-                          max={2}
-                          step={0.05}
-                          format={formatScaleValue}
-                          resetBtnClass={layerFieldResetBtnClass}
-                          baselineLayer={baselineLayer}
-                          onValueChange={(scale) => onPatch({ scale })}
-                          onPatchModulations={(mod) => onPatchModulations(mod)}
-                        />
-
-                        {(['offsetX', 'offsetY'] as const).map((paramKey) => (
-                          <LayerParamWithAnimation
-                            key={paramKey}
-                            label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
-                            layer={layer}
-                            layerType="video"
-                            paramKey={paramKey}
-                            frequencyBands={frequencyBands}
-                            value={layer[paramKey]}
-                            defaultValue={resetValue((entry) => entry[paramKey], VIDEO_LAYER_DEFAULTS[paramKey])}
-                            min={-1}
-                            max={1}
-                            step={0.01}
-                            format={formatOffsetValue}
-                            resetBtnClass={layerFieldResetBtnClass}
-                            baselineLayer={baselineLayer}
-                            onValueChange={(value) => onPatch({ [paramKey]: value })}
-                            onPatchModulations={(mod) => onPatchModulations(mod)}
-                          />
-                        ))}
-
-                        <LayerParamWithAnimation
-                          label="Rotation"
-                          layer={layer}
-                          layerType="video"
-                          paramKey="rotation"
-                          frequencyBands={frequencyBands}
-                          value={layer.rotation}
-                          defaultValue={resetValue((entry) => entry.rotation, VIDEO_LAYER_DEFAULTS.rotation)}
-                          min={0}
-                          max={360}
-                          step={1}
-                          format={formatRotationValue}
-                          resetBtnClass={layerFieldResetBtnClass}
-                          baselineLayer={baselineLayer}
-                          onValueChange={(rotation) => onPatch({ rotation })}
-                          onPatchModulations={(mod) => onPatchModulations(mod)}
-                        />
-                      </div>
-
-                      <div className={layerOptionsSectionClassName}>
-                        <div className="layer-mod-stack">
-                          {(['flipH', 'flipV'] as const).map((flipKey) => (
-                            <div key={flipKey} className="layer-field-row">
-                              <Label className="layer-check-row layer-check-row-lg">
-                                <Checkbox
-                                  checked={layer[flipKey]}
-                                  onCheckedChange={(checked) =>
-                                    onPatch({ [flipKey]: checked === true })
-                                  }
-                                />
-                                {flipKey === 'flipH' ? 'Flip horizontal' : 'Flip vertical'}
-                              </Label>
-                              <LayerFieldResetButton
-                                className={layerFieldResetBtnClass}
-                                disabled={layer[flipKey] === resetValue((entry) => entry[flipKey], VIDEO_LAYER_DEFAULTS[flipKey])}
-                                onReset={() =>
-                                  onPatch({
-                                    [flipKey]: resetValue(
-                                      (entry) => entry[flipKey],
-                                      VIDEO_LAYER_DEFAULTS[flipKey],
-                                    ),
-                                  })
-                                }
-                              />
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="layer-field studio-section-label">
-                          <span className="layer-field-row">
-                            <LayerFieldLabel>Tint</LayerFieldLabel>
-                            <LayerFieldResetButton
-                              className={layerFieldResetBtnClass}
-                              disabled={layer.tint === resetValue((entry) => entry.tint, VIDEO_LAYER_DEFAULTS.tint)}
+                              disabled={layer[key] === resetValue((entry) => entry[key], VIDEO_LAYER_DEFAULTS[key])}
                               onReset={() =>
                                 onPatch({
-                                  tint: resetValue((entry) => entry.tint, VIDEO_LAYER_DEFAULTS.tint),
+                                  [key]: resetValue(
+                                    (entry) => entry[key],
+                                    VIDEO_LAYER_DEFAULTS[key],
+                                  ),
                                 })
                               }
                             />
-                          </span>
-                          <div className="layer-inline-row">
-                            <input
-                              type="color"
-                              className="layer-color-field-swatch"
-                              value={toColorInputValue(layer.tint, '#ffffff')}
-                              onChange={(e) => onPatch({ tint: e.target.value })}
-                            />
-                            <Input
-                              type="text"
-                              className="layer-color-field-hex"
-                              value={layer.tint}
-                              onChange={(e) => onPatch({ tint: e.target.value })}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="layer-field studio-section-label">
+                        <span className="layer-field-row">
+                          <LayerFieldLabel>Fit</LayerFieldLabel>
+                          <LayerFieldResetButton
+                            className={layerFieldResetBtnClass}
+                            disabled={videoLayerFit(layer) === resetValue((entry) => videoLayerFit(entry), VIDEO_LAYER_DEFAULTS.fit)}
+                            onReset={() => onPatch({ fit: resetValue((entry) => videoLayerFit(entry), VIDEO_LAYER_DEFAULTS.fit) })}
+                          />
+                        </span>
+                        <Select
+                          value={videoLayerFit(layer)}
+                          onValueChange={(fit) =>
+                            onPatch({ fit: fit as ImageFitMode })
+                          }
+                        >
+                          <SelectTrigger className="layer-select">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(IMAGE_FIT_LABELS).map(([mode, label]) => (
+                              <SelectItem key={mode} value={mode}>
+                                {label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <LayerParamWithAnimation
+                        label={videoLayerFit(layer) === 'cover' ? 'Zoom' : 'Scale'}
+                        layer={layer}
+                        layerType="video"
+                        paramKey="scale"
+                        frequencyBands={frequencyBands}
+                        value={layer.scale}
+                        defaultValue={resetValue((entry) => entry.scale, VIDEO_LAYER_DEFAULTS.scale)}
+                        min={0.25}
+                        max={2}
+                        step={0.05}
+                        format={formatScaleValue}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        baselineLayer={baselineLayer}
+                        onValueChange={(scale) => onPatch({ scale })}
+                        onPatchModulations={(mod) => onPatchModulations(mod)}
+                      />
+
+                      {(['offsetX', 'offsetY'] as const).map((paramKey) => (
+                        <LayerParamWithAnimation
+                          key={paramKey}
+                          label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
+                          layer={layer}
+                          layerType="video"
+                          paramKey={paramKey}
+                          frequencyBands={frequencyBands}
+                          value={layer[paramKey]}
+                          defaultValue={resetValue((entry) => entry[paramKey], VIDEO_LAYER_DEFAULTS[paramKey])}
+                          min={-1}
+                          max={1}
+                          step={0.01}
+                          format={formatOffsetValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          baselineLayer={baselineLayer}
+                          onValueChange={(value) => onPatch({ [paramKey]: value })}
+                          onPatchModulations={(mod) => onPatchModulations(mod)}
+                        />
+                      ))}
+
+                      <LayerParamWithAnimation
+                        label="Rotation"
+                        layer={layer}
+                        layerType="video"
+                        paramKey="rotation"
+                        frequencyBands={frequencyBands}
+                        value={layer.rotation}
+                        defaultValue={resetValue((entry) => entry.rotation, VIDEO_LAYER_DEFAULTS.rotation)}
+                        min={0}
+                        max={360}
+                        step={1}
+                        format={formatRotationValue}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        baselineLayer={baselineLayer}
+                        onValueChange={(rotation) => onPatch({ rotation })}
+                        onPatchModulations={(mod) => onPatchModulations(mod)}
+                      />
+
+                      <div className="layer-mod-stack">
+                        {(['flipH', 'flipV'] as const).map((flipKey) => (
+                          <div key={flipKey} className="layer-field-row">
+                            <Label className="layer-check-row layer-check-row-lg">
+                              <Checkbox
+                                checked={layer[flipKey]}
+                                onCheckedChange={(checked) =>
+                                  onPatch({ [flipKey]: checked === true })
+                                }
+                              />
+                              {flipKey === 'flipH' ? 'Flip horizontal' : 'Flip vertical'}
+                            </Label>
+                            <LayerFieldResetButton
+                              className={layerFieldResetBtnClass}
+                              disabled={layer[flipKey] === resetValue((entry) => entry[flipKey], VIDEO_LAYER_DEFAULTS[flipKey])}
+                              onReset={() =>
+                                onPatch({
+                                  [flipKey]: resetValue(
+                                    (entry) => entry[flipKey],
+                                    VIDEO_LAYER_DEFAULTS[flipKey],
+                                  ),
+                                })
+                              }
                             />
                           </div>
+                        ))}
+                      </div>
+
+                      <div className="layer-field studio-section-label">
+                        <span className="layer-field-row">
+                          <LayerFieldLabel>Tint</LayerFieldLabel>
+                          <LayerFieldResetButton
+                            className={layerFieldResetBtnClass}
+                            disabled={layer.tint === resetValue((entry) => entry.tint, VIDEO_LAYER_DEFAULTS.tint)}
+                            onReset={() =>
+                              onPatch({
+                                tint: resetValue((entry) => entry.tint, VIDEO_LAYER_DEFAULTS.tint),
+                              })
+                            }
+                          />
+                        </span>
+                        <div className="layer-inline-row">
+                          <input
+                            type="color"
+                            className="layer-color-field-swatch"
+                            value={toColorInputValue(layer.tint, '#ffffff')}
+                            onChange={(e) => onPatch({ tint: e.target.value })}
+                          />
+                          <Input
+                            type="text"
+                            className="layer-color-field-hex"
+                            value={layer.tint}
+                            onChange={(e) => onPatch({ tint: e.target.value })}
+                          />
                         </div>
                       </div>
                     </>
                   )}
 
-                  <div className={layerOptionsSectionClassName}>
-                    <LayerParamWithAnimation
-                      label="Opacity"
-                      layer={layer}
-                      layerType="video"
-                      paramKey="opacity"
-                      frequencyBands={frequencyBands}
-                      value={layer.opacity}
-                      defaultValue={resetValue((entry) => entry.opacity, VIDEO_LAYER_DEFAULTS.opacity)}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      format={formatOpacityValue}
-                      resetBtnClass={layerFieldResetBtnClass}
-                      baselineLayer={baselineLayer}
-                      onValueChange={(opacity) => onPatch({ opacity })}
-                      onPatchModulations={(mod) => onPatchModulations(mod)}
-                    />
-                  </div>
+                  <LayerParamWithAnimation
+                    label="Opacity"
+                    layer={layer}
+                    layerType="video"
+                    paramKey="opacity"
+                    frequencyBands={frequencyBands}
+                    value={layer.opacity}
+                    defaultValue={resetValue((entry) => entry.opacity, VIDEO_LAYER_DEFAULTS.opacity)}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={formatOpacityValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    baselineLayer={baselineLayer}
+                    onValueChange={(opacity) => onPatch({ opacity })}
+                    onPatchModulations={(mod) => onPatchModulations(mod)}
+                  />
     </div>
   )
 }

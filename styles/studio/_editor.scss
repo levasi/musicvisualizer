@@ -29,24 +29,9 @@
   }
 }
 
-// Desktop: canvas tools live in a fixed right rail.
-
-.studio-editor-settings-rail {
-  display: none;
-  flex-shrink: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.25rem;
-  overflow-x: hidden;
-  overflow-y: auto;
-  border-left: 1px solid var(--border);
-  background: var(--card);
-
-  @include sm {
-    display: flex;
-  }
-
+// Canvas tools inside the desktop end rail (EditorRail owns the rail element itself;
+// these only lay out the global canvas-tool groups vertically).
+.editor-canvas-settings-rail {
   .editor-canvas-rail {
     flex-direction: column;
     align-items: center;
@@ -389,23 +374,6 @@
   }
 }
 
-.editor-sidebar-rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.75rem 0.25rem;
-  border-right: 1px solid var(--border);
-
-  @media (max-width: #{$bp-sm - 1px}) {
-    flex-direction: row;
-    width: 100%;
-    padding: 0.25rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-}
-
 .editor-sidebar-settings {
   margin-top: auto;
 
@@ -507,14 +475,6 @@
     @media (max-width: #{$bp-sm - 1px}) {
       width: 100%;
       max-height: 0;
-    }
-  }
-
-  .editor-sidebar-rail {
-    border-right: 0;
-
-    @media (max-width: #{$bp-sm - 1px}) {
-      border-bottom: 0;
     }
   }
 }

@@ -29,8 +29,7 @@ import {
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
-  layerOptionsDivideStackClassName,
-  layerOptionsSectionClassName,
+  LayerOptionsGroup,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -43,7 +42,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { cn } from '@/lib/utils'
 
 function formatFontSizeValue(value: number) {
   return String(Math.round(value))
@@ -77,7 +75,6 @@ export function TextLayerSettings({
   baselineLayer,
   frequencyBands,
   layerFieldResetBtnClass,
-  studio = false,
   onPatch,
   onPatchModulations,
 }: TextLayerSettingsProps) {
@@ -85,100 +82,52 @@ export function TextLayerSettings({
     baselineLayer ? read(baselineLayer) : factoryDefault
 
   return (
-    <div>
-                  <div className={layerOptionsSectionClassName}>
-                    <div className="layer-field studio-section-label">
-                      <span className="layer-field-row">
-                        <LayerFieldLabel>Text</LayerFieldLabel>
-                        <LayerFieldResetButton
-                          className={layerFieldResetBtnClass}
-                          disabled={layer.text === resetValue((entry) => entry.text, TEXT_LAYER_DEFAULTS.text)}
-                          onReset={() =>
-                            onPatch({
-                              text: resetValue((entry) => entry.text, TEXT_LAYER_DEFAULTS.text),
-                            })
-                          }
-                        />
-                      </span>
-                      <Textarea
-                        rows={3}
-                        className="layer-textarea"
-                        value={layer.text}
-                        onChange={(e) => onPatch({ text: e.target.value })}
-                      />
-                    </div>
-                  </div>
-
-                  <div className={layerOptionsSectionClassName}>
-                    <div className="layer-field studio-section-label">
-                      <span className="layer-field-row">
-                        <LayerFieldLabel>Color</LayerFieldLabel>
-                        <LayerFieldResetButton
-                          className={layerFieldResetBtnClass}
-                          disabled={layer.color === resetValue((entry) => entry.color, TEXT_LAYER_DEFAULTS.color)}
-                          onReset={() =>
-                            onPatch({
-                              color: resetValue((entry) => entry.color, TEXT_LAYER_DEFAULTS.color),
-                            })
-                          }
-                        />
-                      </span>
-                      <div className="layer-inline-row">
-                        <input
-                          type="color"
-                          className="layer-color-field-swatch"
-                          value={toColorInputValue(layer.color, '#ffffff')}
-                          onChange={(e) => onPatch({ color: e.target.value })}
-                        />
-                        <Input
-                          type="text"
-                          className="layer-color-field-hex"
-                          value={layer.color}
-                          onChange={(e) => onPatch({ color: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={layerOptionsSectionClassName}>
-                    <div className="layer-field studio-section-label">
-                      <span className="layer-field-row">
-                        <LayerFieldLabel>Align</LayerFieldLabel>
-                        <LayerFieldResetButton
-                          className={layerFieldResetBtnClass}
-                          disabled={layer.textAlign === resetValue((entry) => entry.textAlign, TEXT_LAYER_DEFAULTS.textAlign)}
-                          onReset={() =>
-                            onPatch({
-                              textAlign: resetValue((entry) => entry.textAlign, TEXT_LAYER_DEFAULTS.textAlign),
-                            })
-                          }
-                        />
-                      </span>
-                      <Select
-                        value={layer.textAlign}
-                        onValueChange={(align) =>
-                          onPatch({ textAlign: align as TextAlign })
+    <>
+                  <div className="layer-field studio-section-label">
+                    <span className="layer-field-row">
+                      <LayerFieldLabel>Text</LayerFieldLabel>
+                      <LayerFieldResetButton
+                        className={layerFieldResetBtnClass}
+                        disabled={layer.text === resetValue((entry) => entry.text, TEXT_LAYER_DEFAULTS.text)}
+                        onReset={() =>
+                          onPatch({
+                            text: resetValue((entry) => entry.text, TEXT_LAYER_DEFAULTS.text),
+                          })
                         }
-                      >
-                        <SelectTrigger className="layer-select">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="left">Left</SelectItem>
-                          <SelectItem value="center">Center</SelectItem>
-                          <SelectItem value="right">Right</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                      />
+                    </span>
+                    <Textarea
+                      rows={3}
+                      className="layer-textarea"
+                      value={layer.text}
+                      onChange={(e) => onPatch({ text: e.target.value })}
+                    />
                   </div>
 
-                  <div className={cn(layerOptionsSectionClassName)}>
+                  <LayerOptionsGroup title="Font">
                     <TextStyleFontFamilyField
-                      label="Font family"
+                      label="Family"
                       value={layer.fontFamily}
                       defaultValue={resetValue((entry) => entry.fontFamily, TEXT_LAYER_DEFAULTS.fontFamily)}
                       resetBtnClass={layerFieldResetBtnClass}
                       onChange={(fontFamily) => onPatch({ fontFamily })}
+                    />
+                    <LayerParamWithAnimation
+                      label="Size"
+                      layer={layer}
+                      layerType="text"
+                      paramKey="fontSize"
+                      frequencyBands={frequencyBands}
+                      value={layer.fontSize}
+                      defaultValue={resetValue((entry) => entry.fontSize, TEXT_LAYER_DEFAULTS.fontSize)}
+                      min={12}
+                      max={160}
+                      step={1}
+                      format={formatFontSizeValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      baselineLayer={baselineLayer}
+                      onValueChange={(fontSize) => onPatch({ fontSize })}
+                      onPatchModulations={(mod) => onPatchModulations(mod)}
                     />
 
                     <div className="layer-field studio-section-label">
@@ -220,9 +169,66 @@ export function TextLayerSettings({
                       />
                       Italic
                     </Label>
-                  </div>
 
-                  <div className={cn(layerOptionsSectionClassName)}>
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field-row">
+                        <LayerFieldLabel>Color</LayerFieldLabel>
+                        <LayerFieldResetButton
+                          className={layerFieldResetBtnClass}
+                          disabled={layer.color === resetValue((entry) => entry.color, TEXT_LAYER_DEFAULTS.color)}
+                          onReset={() =>
+                            onPatch({
+                              color: resetValue((entry) => entry.color, TEXT_LAYER_DEFAULTS.color),
+                            })
+                          }
+                        />
+                      </span>
+                      <div className="layer-inline-row">
+                        <input
+                          type="color"
+                          className="layer-color-field-swatch"
+                          value={toColorInputValue(layer.color, '#ffffff')}
+                          onChange={(e) => onPatch({ color: e.target.value })}
+                        />
+                        <Input
+                          type="text"
+                          className="layer-color-field-hex"
+                          value={layer.color}
+                          onChange={(e) => onPatch({ color: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="layer-field studio-section-label">
+                      <span className="layer-field-row">
+                        <LayerFieldLabel>Align</LayerFieldLabel>
+                        <LayerFieldResetButton
+                          className={layerFieldResetBtnClass}
+                          disabled={layer.textAlign === resetValue((entry) => entry.textAlign, TEXT_LAYER_DEFAULTS.textAlign)}
+                          onReset={() =>
+                            onPatch({
+                              textAlign: resetValue((entry) => entry.textAlign, TEXT_LAYER_DEFAULTS.textAlign),
+                            })
+                          }
+                        />
+                      </span>
+                      <Select
+                        value={layer.textAlign}
+                        onValueChange={(align) =>
+                          onPatch({ textAlign: align as TextAlign })
+                        }
+                      >
+                        <SelectTrigger className="layer-select">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="left">Left</SelectItem>
+                          <SelectItem value="center">Center</SelectItem>
+                          <SelectItem value="right">Right</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
                     <LayerRangeField
                       label="Letter spacing"
                       value={layer.letterSpacing}
@@ -276,12 +282,11 @@ export function TextLayerSettings({
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
+                  </LayerOptionsGroup>
 
-                  <div className={cn(layerOptionsSectionClassName)}>
-                    <p className="studio-section-label">Outline</p>
+                  <LayerOptionsGroup title="Outline">
                     <LayerRangeField
-                      label="Outline width"
+                      label="Width"
                       value={layer.strokeWidth}
                       defaultValue={resetValue((entry) => entry.strokeWidth, TEXT_LAYER_DEFAULTS.strokeWidth)}
                       min={0}
@@ -293,23 +298,23 @@ export function TextLayerSettings({
                     />
                     {layer.strokeWidth > 0 && (
                       <TextStyleColorField
-                        label="Outline color"
+                        label="Color"
                         value={layer.strokeColor}
                         defaultValue={resetValue((entry) => entry.strokeColor, TEXT_LAYER_DEFAULTS.strokeColor)}
                         resetBtnClass={layerFieldResetBtnClass}
                         onChange={(strokeColor) => onPatch({ strokeColor })}
                       />
                     )}
-                  </div>
+                  </LayerOptionsGroup>
 
-                  <div className={cn(layerOptionsSectionClassName)}>
+                  <LayerOptionsGroup title="Shadow">
                     <div className="layer-field-row">
                       <Label className="layer-check-row layer-check-row-lg">
                         <Checkbox
                           checked={layer.shadowEnabled}
                           onCheckedChange={(checked) => onPatch({ shadowEnabled: checked === true })}
                         />
-                        Drop shadow
+                        Enabled
                       </Label>
                       <LayerFieldResetButton
                         className={layerFieldResetBtnClass}
@@ -324,7 +329,7 @@ export function TextLayerSettings({
                     {layer.shadowEnabled && (
                       <>
                         <LayerRangeField
-                          label="Shadow blur"
+                          label="Blur"
                           value={layer.shadowBlur}
                           defaultValue={resetValue((entry) => entry.shadowBlur, TEXT_LAYER_DEFAULTS.shadowBlur)}
                           min={0}
@@ -335,14 +340,14 @@ export function TextLayerSettings({
                           onChange={(shadowBlur) => onPatch({ shadowBlur })}
                         />
                         <TextStyleColorField
-                          label="Shadow color"
+                          label="Color"
                           value={layer.shadowColor}
                           defaultValue={resetValue((entry) => entry.shadowColor, TEXT_LAYER_DEFAULTS.shadowColor)}
                           resetBtnClass={layerFieldResetBtnClass}
                           onChange={(shadowColor) => onPatch({ shadowColor })}
                         />
                         <LayerRangeField
-                          label="Shadow offset X"
+                          label="Offset X"
                           value={layer.shadowOffsetX}
                           defaultValue={resetValue((entry) => entry.shadowOffsetX, TEXT_LAYER_DEFAULTS.shadowOffsetX)}
                           min={-48}
@@ -353,7 +358,7 @@ export function TextLayerSettings({
                           onChange={(shadowOffsetX) => onPatch({ shadowOffsetX })}
                         />
                         <LayerRangeField
-                          label="Shadow offset Y"
+                          label="Offset Y"
                           value={layer.shadowOffsetY}
                           defaultValue={resetValue((entry) => entry.shadowOffsetY, TEXT_LAYER_DEFAULTS.shadowOffsetY)}
                           min={-48}
@@ -365,78 +370,58 @@ export function TextLayerSettings({
                         />
                       </>
                     )}
-                  </div>
+                  </LayerOptionsGroup>
 
-                  <div className={layerOptionsDivideStackClassName(studio)}>
-                    <LayerParamWithAnimation
-                      label="Font size"
-                      layer={layer}
-                      layerType="text"
-                      paramKey="fontSize"
-                      frequencyBands={frequencyBands}
-                      value={layer.fontSize}
-                      defaultValue={resetValue((entry) => entry.fontSize, TEXT_LAYER_DEFAULTS.fontSize)}
-                      min={12}
-                      max={160}
-                      step={1}
-                      format={formatFontSizeValue}
-                      resetBtnClass={layerFieldResetBtnClass}
-                      baselineLayer={baselineLayer}
-                      onValueChange={(fontSize) => onPatch({ fontSize })}
-                      onPatchModulations={(mod) => onPatchModulations(mod)}
-                    />
+                  {(['scale', 'offsetX', 'offsetY', 'rotation'] as const).map((paramKey) => {
+                    const labels: Record<typeof paramKey, string> = {
+                      scale: 'Scale',
+                      offsetX: 'Position X',
+                      offsetY: 'Position Y',
+                      rotation: 'Rotation',
+                    }
+                    const rangeProps =
+                      paramKey === 'scale'
+                        ? { min: 0.25, max: 2, step: 0.05, format: formatScaleValue }
+                        : paramKey === 'rotation'
+                          ? { min: 0, max: 360, step: 1, format: formatRotationValue }
+                          : { min: -1, max: 1, step: 0.01, format: formatOffsetValue }
 
-                    {(['scale', 'offsetX', 'offsetY', 'rotation'] as const).map((paramKey) => {
-                      const labels: Record<typeof paramKey, string> = {
-                        scale: 'Scale',
-                        offsetX: 'Position X',
-                        offsetY: 'Position Y',
-                        rotation: 'Rotation',
-                      }
-                      const rangeProps =
-                        paramKey === 'scale'
-                          ? { min: 0.25, max: 2, step: 0.05, format: formatScaleValue }
-                          : paramKey === 'rotation'
-                            ? { min: 0, max: 360, step: 1, format: formatRotationValue }
-                            : { min: -1, max: 1, step: 0.01, format: formatOffsetValue }
+                    return (
+                      <LayerParamWithAnimation
+                        key={paramKey}
+                        label={labels[paramKey]}
+                        layer={layer}
+                        layerType="text"
+                        paramKey={paramKey}
+                        frequencyBands={frequencyBands}
+                        value={layer[paramKey]}
+                        defaultValue={resetValue((entry) => entry[paramKey], TEXT_LAYER_DEFAULTS[paramKey])}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        baselineLayer={baselineLayer}
+                        onValueChange={(value) => onPatch({ [paramKey]: value })}
+                        onPatchModulations={(mod) => onPatchModulations(mod)}
+                        {...rangeProps}
+                      />
+                    )
+                  })}
 
-                      return (
-                        <LayerParamWithAnimation
-                          key={paramKey}
-                          label={labels[paramKey]}
-                          layer={layer}
-                          layerType="text"
-                          paramKey={paramKey}
-                          frequencyBands={frequencyBands}
-                          value={layer[paramKey]}
-                          defaultValue={resetValue((entry) => entry[paramKey], TEXT_LAYER_DEFAULTS[paramKey])}
-                          resetBtnClass={layerFieldResetBtnClass}
-                          baselineLayer={baselineLayer}
-                          onValueChange={(value) => onPatch({ [paramKey]: value })}
-                          onPatchModulations={(mod) => onPatchModulations(mod)}
-                          {...rangeProps}
-                        />
-                      )
-                    })}
-
-                    <LayerParamWithAnimation
-                      label="Opacity"
-                      layer={layer}
-                      layerType="text"
-                      paramKey="opacity"
-                      frequencyBands={frequencyBands}
-                      value={layer.opacity}
-                      defaultValue={resetValue((entry) => entry.opacity, TEXT_LAYER_DEFAULTS.opacity)}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      format={formatOpacityValue}
-                      resetBtnClass={layerFieldResetBtnClass}
-                      baselineLayer={baselineLayer}
-                      onValueChange={(opacity) => onPatch({ opacity })}
-                      onPatchModulations={(mod) => onPatchModulations(mod)}
-                    />
-                  </div>
-    </div>
+                  <LayerParamWithAnimation
+                    label="Opacity"
+                    layer={layer}
+                    layerType="text"
+                    paramKey="opacity"
+                    frequencyBands={frequencyBands}
+                    value={layer.opacity}
+                    defaultValue={resetValue((entry) => entry.opacity, TEXT_LAYER_DEFAULTS.opacity)}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={formatOpacityValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    baselineLayer={baselineLayer}
+                    onValueChange={(opacity) => onPatch({ opacity })}
+                    onPatchModulations={(mod) => onPatchModulations(mod)}
+                  />
+    </>
   )
 }

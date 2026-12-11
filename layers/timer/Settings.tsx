@@ -29,8 +29,7 @@ import {
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
-  layerOptionsDivideStackClassName,
-  layerOptionsSectionClassName,
+  LayerOptionsGroup,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -42,7 +41,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 
 function formatFontSizeValue(value: number) {
   return String(Math.round(value))
@@ -76,7 +74,6 @@ export function TimerLayerSettings({
   baselineLayer,
   frequencyBands,
   layerFieldResetBtnClass,
-  studio = false,
   onPatch,
   onPatchModulations,
 }: TimerLayerSettingsProps) {
@@ -84,68 +81,42 @@ export function TimerLayerSettings({
     baselineLayer ? read(baselineLayer) : factoryDefault
 
   return (
-    <div>
-                  <div className={layerOptionsSectionClassName}>
-                    <div className="layer-field studio-section-label">
-                      <LayerFieldLabel>Idle placeholder</LayerFieldLabel>
-                      <Input
-                        type="text"
-                        className="timer-placeholder-input"
-                        value={layer.placeholder}
-                        placeholder="0:00"
-                        onChange={(e) => onPatch({ placeholder: e.target.value })}
-                      />
-                    </div>
+    <>
+                  <div className="layer-field studio-section-label">
+                    <LayerFieldLabel>Idle placeholder</LayerFieldLabel>
+                    <Input
+                      type="text"
+                      className="timer-placeholder-input"
+                      value={layer.placeholder}
+                      placeholder="0:00"
+                      onChange={(e) => onPatch({ placeholder: e.target.value })}
+                    />
                   </div>
 
-                  <div className={layerOptionsSectionClassName}>
-                    <div className="layer-field studio-section-label">
-                      <LayerFieldLabel>Color</LayerFieldLabel>
-                      <div className="layer-inline-row">
-                        <input
-                          type="color"
-                          className="layer-color-field-swatch"
-                          value={toColorInputValue(layer.color, '#ffffff')}
-                          onChange={(e) => onPatch({ color: e.target.value })}
-                        />
-                        <Input
-                          type="text"
-                          className="layer-color-field-hex"
-                          value={layer.color}
-                          onChange={(e) => onPatch({ color: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={layerOptionsSectionClassName}>
-                    <div className="layer-field studio-section-label">
-                      <LayerFieldLabel>Align</LayerFieldLabel>
-                      <Select
-                        value={layer.textAlign}
-                        onValueChange={(align) =>
-                          onPatch({ textAlign: align as TextAlign })
-                        }
-                      >
-                        <SelectTrigger className="layer-select">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="left">Left</SelectItem>
-                          <SelectItem value="center">Center</SelectItem>
-                          <SelectItem value="right">Right</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className={cn(layerOptionsSectionClassName)}>
+                  <LayerOptionsGroup title="Font">
                     <TextStyleFontFamilyField
-                      label="Font family"
+                      label="Family"
                       value={layer.fontFamily}
                       defaultValue={resetValue((entry) => entry.fontFamily, TIMER_LAYER_DEFAULTS.fontFamily)}
                       resetBtnClass={layerFieldResetBtnClass}
                       onChange={(fontFamily) => onPatch({ fontFamily })}
+                    />
+                    <LayerParamWithAnimation
+                      label="Size"
+                      layer={layer}
+                      layerType="timer"
+                      paramKey="fontSize"
+                      frequencyBands={frequencyBands}
+                      value={layer.fontSize}
+                      defaultValue={resetValue((entry) => entry.fontSize, TIMER_LAYER_DEFAULTS.fontSize)}
+                      min={12}
+                      max={160}
+                      step={1}
+                      format={formatFontSizeValue}
+                      resetBtnClass={layerFieldResetBtnClass}
+                      baselineLayer={baselineLayer}
+                      onValueChange={(fontSize) => onPatch({ fontSize })}
+                      onPatchModulations={(mod) => onPatchModulations(mod)}
                     />
 
                     <div className="layer-field studio-section-label">
@@ -187,9 +158,44 @@ export function TimerLayerSettings({
                       />
                       Italic
                     </Label>
-                  </div>
 
-                  <div className={cn(layerOptionsSectionClassName)}>
+                    <div className="layer-field studio-section-label">
+                      <LayerFieldLabel>Color</LayerFieldLabel>
+                      <div className="layer-inline-row">
+                        <input
+                          type="color"
+                          className="layer-color-field-swatch"
+                          value={toColorInputValue(layer.color, '#ffffff')}
+                          onChange={(e) => onPatch({ color: e.target.value })}
+                        />
+                        <Input
+                          type="text"
+                          className="layer-color-field-hex"
+                          value={layer.color}
+                          onChange={(e) => onPatch({ color: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="layer-field studio-section-label">
+                      <LayerFieldLabel>Align</LayerFieldLabel>
+                      <Select
+                        value={layer.textAlign}
+                        onValueChange={(align) =>
+                          onPatch({ textAlign: align as TextAlign })
+                        }
+                      >
+                        <SelectTrigger className="layer-select">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="left">Left</SelectItem>
+                          <SelectItem value="center">Center</SelectItem>
+                          <SelectItem value="right">Right</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
                     <LayerRangeField
                       label="Letter spacing"
                       value={layer.letterSpacing}
@@ -243,12 +249,11 @@ export function TimerLayerSettings({
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
+                  </LayerOptionsGroup>
 
-                  <div className={cn(layerOptionsSectionClassName)}>
-                    <p className="studio-section-label">Outline</p>
+                  <LayerOptionsGroup title="Outline">
                     <LayerRangeField
-                      label="Outline width"
+                      label="Width"
                       value={layer.strokeWidth}
                       defaultValue={resetValue((entry) => entry.strokeWidth, TIMER_LAYER_DEFAULTS.strokeWidth)}
                       min={0}
@@ -260,23 +265,23 @@ export function TimerLayerSettings({
                     />
                     {layer.strokeWidth > 0 && (
                       <TextStyleColorField
-                        label="Outline color"
+                        label="Color"
                         value={layer.strokeColor}
                         defaultValue={resetValue((entry) => entry.strokeColor, TIMER_LAYER_DEFAULTS.strokeColor)}
                         resetBtnClass={layerFieldResetBtnClass}
                         onChange={(strokeColor) => onPatch({ strokeColor })}
                       />
                     )}
-                  </div>
+                  </LayerOptionsGroup>
 
-                  <div className={cn(layerOptionsSectionClassName)}>
+                  <LayerOptionsGroup title="Shadow">
                     <div className="layer-field-row">
                       <Label className="layer-check-row layer-check-row-lg">
                         <Checkbox
                           checked={layer.shadowEnabled}
                           onCheckedChange={(checked) => onPatch({ shadowEnabled: checked === true })}
                         />
-                        Drop shadow
+                        Enabled
                       </Label>
                       <LayerFieldResetButton
                         className={layerFieldResetBtnClass}
@@ -291,7 +296,7 @@ export function TimerLayerSettings({
                     {layer.shadowEnabled && (
                       <>
                         <LayerRangeField
-                          label="Shadow blur"
+                          label="Blur"
                           value={layer.shadowBlur}
                           defaultValue={resetValue((entry) => entry.shadowBlur, TIMER_LAYER_DEFAULTS.shadowBlur)}
                           min={0}
@@ -302,14 +307,14 @@ export function TimerLayerSettings({
                           onChange={(shadowBlur) => onPatch({ shadowBlur })}
                         />
                         <TextStyleColorField
-                          label="Shadow color"
+                          label="Color"
                           value={layer.shadowColor}
                           defaultValue={resetValue((entry) => entry.shadowColor, TIMER_LAYER_DEFAULTS.shadowColor)}
                           resetBtnClass={layerFieldResetBtnClass}
                           onChange={(shadowColor) => onPatch({ shadowColor })}
                         />
                         <LayerRangeField
-                          label="Shadow offset X"
+                          label="Offset X"
                           value={layer.shadowOffsetX}
                           defaultValue={resetValue((entry) => entry.shadowOffsetX, TIMER_LAYER_DEFAULTS.shadowOffsetX)}
                           min={-48}
@@ -320,7 +325,7 @@ export function TimerLayerSettings({
                           onChange={(shadowOffsetX) => onPatch({ shadowOffsetX })}
                         />
                         <LayerRangeField
-                          label="Shadow offset Y"
+                          label="Offset Y"
                           value={layer.shadowOffsetY}
                           defaultValue={resetValue((entry) => entry.shadowOffsetY, TIMER_LAYER_DEFAULTS.shadowOffsetY)}
                           min={-48}
@@ -332,78 +337,58 @@ export function TimerLayerSettings({
                         />
                       </>
                     )}
-                  </div>
+                  </LayerOptionsGroup>
 
-                  <div className={layerOptionsDivideStackClassName(studio)}>
-                    <LayerParamWithAnimation
-                      label="Font size"
-                      layer={layer}
-                      layerType="timer"
-                      paramKey="fontSize"
-                      frequencyBands={frequencyBands}
-                      value={layer.fontSize}
-                      defaultValue={resetValue((entry) => entry.fontSize, TIMER_LAYER_DEFAULTS.fontSize)}
-                      min={12}
-                      max={160}
-                      step={1}
-                      format={formatFontSizeValue}
-                      resetBtnClass={layerFieldResetBtnClass}
-                      baselineLayer={baselineLayer}
-                      onValueChange={(fontSize) => onPatch({ fontSize })}
-                      onPatchModulations={(mod) => onPatchModulations(mod)}
-                    />
+                  {(['scale', 'offsetX', 'offsetY', 'rotation'] as const).map((paramKey) => {
+                    const labels: Record<typeof paramKey, string> = {
+                      scale: 'Scale',
+                      offsetX: 'Position X',
+                      offsetY: 'Position Y',
+                      rotation: 'Rotation',
+                    }
+                    const rangeProps =
+                      paramKey === 'scale'
+                        ? { min: 0.25, max: 2, step: 0.05, format: formatScaleValue }
+                        : paramKey === 'rotation'
+                          ? { min: 0, max: 360, step: 1, format: formatRotationValue }
+                          : { min: -1, max: 1, step: 0.01, format: formatOffsetValue }
 
-                    {(['scale', 'offsetX', 'offsetY', 'rotation'] as const).map((paramKey) => {
-                      const labels: Record<typeof paramKey, string> = {
-                        scale: 'Scale',
-                        offsetX: 'Position X',
-                        offsetY: 'Position Y',
-                        rotation: 'Rotation',
-                      }
-                      const rangeProps =
-                        paramKey === 'scale'
-                          ? { min: 0.25, max: 2, step: 0.05, format: formatScaleValue }
-                          : paramKey === 'rotation'
-                            ? { min: 0, max: 360, step: 1, format: formatRotationValue }
-                            : { min: -1, max: 1, step: 0.01, format: formatOffsetValue }
+                    return (
+                      <LayerParamWithAnimation
+                        key={paramKey}
+                        label={labels[paramKey]}
+                        layer={layer}
+                        layerType="timer"
+                        paramKey={paramKey}
+                        frequencyBands={frequencyBands}
+                        value={layer[paramKey]}
+                        defaultValue={resetValue((entry) => entry[paramKey], TIMER_LAYER_DEFAULTS[paramKey])}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        baselineLayer={baselineLayer}
+                        onValueChange={(value) => onPatch({ [paramKey]: value })}
+                        onPatchModulations={(mod) => onPatchModulations(mod)}
+                        {...rangeProps}
+                      />
+                    )
+                  })}
 
-                      return (
-                        <LayerParamWithAnimation
-                          key={paramKey}
-                          label={labels[paramKey]}
-                          layer={layer}
-                          layerType="timer"
-                          paramKey={paramKey}
-                          frequencyBands={frequencyBands}
-                          value={layer[paramKey]}
-                          defaultValue={resetValue((entry) => entry[paramKey], TIMER_LAYER_DEFAULTS[paramKey])}
-                          resetBtnClass={layerFieldResetBtnClass}
-                          baselineLayer={baselineLayer}
-                          onValueChange={(value) => onPatch({ [paramKey]: value })}
-                          onPatchModulations={(mod) => onPatchModulations(mod)}
-                          {...rangeProps}
-                        />
-                      )
-                    })}
-
-                    <LayerParamWithAnimation
-                      label="Opacity"
-                      layer={layer}
-                      layerType="timer"
-                      paramKey="opacity"
-                      frequencyBands={frequencyBands}
-                      value={layer.opacity}
-                      defaultValue={resetValue((entry) => entry.opacity, TIMER_LAYER_DEFAULTS.opacity)}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      format={formatOpacityValue}
-                      resetBtnClass={layerFieldResetBtnClass}
-                      baselineLayer={baselineLayer}
-                      onValueChange={(opacity) => onPatch({ opacity })}
-                      onPatchModulations={(mod) => onPatchModulations(mod)}
-                    />
-                  </div>
-    </div>
+                  <LayerParamWithAnimation
+                    label="Opacity"
+                    layer={layer}
+                    layerType="timer"
+                    paramKey="opacity"
+                    frequencyBands={frequencyBands}
+                    value={layer.opacity}
+                    defaultValue={resetValue((entry) => entry.opacity, TIMER_LAYER_DEFAULTS.opacity)}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={formatOpacityValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    baselineLayer={baselineLayer}
+                    onValueChange={(opacity) => onPatch({ opacity })}
+                    onPatchModulations={(mod) => onPatchModulations(mod)}
+                  />
+    </>
   )
 }

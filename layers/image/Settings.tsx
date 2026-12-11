@@ -26,8 +26,7 @@ import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
-  layerOptionsDivideStackClassName,
-  layerOptionsSectionClassName,
+  LayerOptionsGroup,
   studioLayerOptionsSurfaceClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Button } from '@/components/ui/button'
@@ -112,33 +111,32 @@ export function ImageLayerSettings({
       }}
       onDrop={onDrop}
     >
-                  <LayerMediaDropzone
-                    label="Image"
-                    emptyText="Upload an image or paste a URL"
-                    hasMedia={!!layer.imageUrl}
-                    isDragging={isDragging}
-                    studio={studio}
-                    uploadLabel="Upload image"
-                    replaceLabel="Replace image"
-                    removeLabel="Remove"
-                    uploadAppButton="layer-image-upload"
-                    removeAppButton="layer-image-remove"
-                    onUploadClick={onUploadClick}
-                    onRemoveClick={() => onPatch({ imageUrl: null })}
-                    preview={
-                      layer.imageUrl ? (
-                        <img
-                          src={layer.imageUrl}
-                          alt="Layer preview"
-                          className="layer-dropzone-media"
-                        />
-                      ) : null
-                    }
-                  />
+                  <LayerOptionsGroup title="Image">
+                    <LayerMediaDropzone
+                      emptyText="Upload an image or paste a URL"
+                      hasMedia={!!layer.imageUrl}
+                      isDragging={isDragging}
+                      studio={studio}
+                      uploadLabel="Upload image"
+                      replaceLabel="Replace image"
+                      removeLabel="Remove"
+                      uploadAppButton="layer-image-upload"
+                      removeAppButton="layer-image-remove"
+                      onUploadClick={onUploadClick}
+                      onRemoveClick={() => onPatch({ imageUrl: null })}
+                      preview={
+                        layer.imageUrl ? (
+                          <img
+                            src={layer.imageUrl}
+                            alt="Layer preview"
+                            className="layer-dropzone-media"
+                          />
+                        ) : null
+                      }
+                    />
 
-                  <div className={layerOptionsSectionClassName}>
                     <div className="layer-field studio-section-label">
-                      <LayerFieldLabel>Image URL</LayerFieldLabel>
+                      <LayerFieldLabel>URL</LayerFieldLabel>
                       <div className="layer-inline-row">
                         <Input
                           type="url"
@@ -166,209 +164,195 @@ export function ImageLayerSettings({
                         </Button>
                       </div>
                     </div>
-                  </div>
+
+                    {layer.imageUrl && (
+                      <div className="layer-field studio-section-label">
+                        <span className="layer-field-row">
+                          <LayerFieldLabel>Fit</LayerFieldLabel>
+                          <LayerFieldResetButton
+                            className={layerFieldResetBtnClass}
+                            disabled={imageLayerFit(layer) === resetValue((entry) => imageLayerFit(entry), IMAGE_LAYER_DEFAULTS.fit)}
+                            onReset={() => onPatch({ fit: resetValue((entry) => imageLayerFit(entry), IMAGE_LAYER_DEFAULTS.fit) })}
+                          />
+                        </span>
+                        <Select
+                          value={imageLayerFit(layer)}
+                          onValueChange={(fit) =>
+                            onPatch({ fit: fit as ImageFitMode })
+                          }
+                        >
+                          <SelectTrigger className="layer-select">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(IMAGE_FIT_LABELS).map(([mode, label]) => (
+                              <SelectItem key={mode} value={mode}>
+                                {label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </LayerOptionsGroup>
 
                   {layer.imageUrl && (
                     <>
+                      <LayerParamWithAnimation
+                        label={imageLayerFit(layer) === 'cover' ? 'Zoom' : 'Scale'}
+                        layer={layer}
+                        layerType="image"
+                        paramKey="scale"
+                        frequencyBands={frequencyBands}
+                        value={layer.scale}
+                        defaultValue={resetValue((entry) => entry.scale, IMAGE_LAYER_DEFAULTS.scale)}
+                        min={0.25}
+                        max={2}
+                        step={0.05}
+                        format={formatScaleValue}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        baselineLayer={baselineLayer}
+                        onValueChange={(scale) => onPatch({ scale })}
+                        onPatchModulations={(mod) => onPatchModulations(mod)}
+                      />
 
-                      <div className={layerOptionsSectionClassName}>
-                        <div className="layer-field studio-section-label">
-                          <span className="layer-field-row">
-                            <LayerFieldLabel>Fit</LayerFieldLabel>
-                            <LayerFieldResetButton
-                              className={layerFieldResetBtnClass}
-                              disabled={imageLayerFit(layer) === resetValue((entry) => imageLayerFit(entry), IMAGE_LAYER_DEFAULTS.fit)}
-                              onReset={() => onPatch({ fit: resetValue((entry) => imageLayerFit(entry), IMAGE_LAYER_DEFAULTS.fit) })}
-                            />
-                          </span>
-                          <Select
-                            value={imageLayerFit(layer)}
-                            onValueChange={(fit) =>
-                              onPatch({ fit: fit as ImageFitMode })
-                            }
-                          >
-                            <SelectTrigger className="layer-select">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {Object.entries(IMAGE_FIT_LABELS).map(([mode, label]) => (
-                                <SelectItem key={mode} value={mode}>
-                                  {label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <p className="layer-hint">
-                          {imageLayerFit(layer) === 'cover'
-                            ? 'Fills the preview edge to edge (may crop edges)'
-                            : 'Shows the full image with correct aspect ratio'}
-                        </p>
-                      </div>
-
-                      <div className={layerOptionsDivideStackClassName(studio)}>
+                      {(['offsetX', 'offsetY'] as const).map((paramKey) => (
                         <LayerParamWithAnimation
-                          label={imageLayerFit(layer) === 'cover' ? 'Zoom' : 'Scale'}
+                          key={paramKey}
+                          label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
                           layer={layer}
                           layerType="image"
-                          paramKey="scale"
+                          paramKey={paramKey}
                           frequencyBands={frequencyBands}
-                          value={layer.scale}
-                          defaultValue={resetValue((entry) => entry.scale, IMAGE_LAYER_DEFAULTS.scale)}
-                          min={0.25}
-                          max={2}
-                          step={0.05}
-                          format={formatScaleValue}
+                          value={layer[paramKey]}
+                          defaultValue={resetValue((entry) => entry[paramKey], IMAGE_LAYER_DEFAULTS[paramKey])}
+                          min={-1}
+                          max={1}
+                          step={0.01}
+                          format={formatOffsetValue}
                           resetBtnClass={layerFieldResetBtnClass}
                           baselineLayer={baselineLayer}
-                          onValueChange={(scale) => onPatch({ scale })}
+                          onValueChange={(value) => onPatch({ [paramKey]: value })}
                           onPatchModulations={(mod) => onPatchModulations(mod)}
                         />
+                      ))}
 
-                        {(['offsetX', 'offsetY'] as const).map((paramKey) => (
-                          <LayerParamWithAnimation
-                            key={paramKey}
-                            label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
-                            layer={layer}
-                            layerType="image"
-                            paramKey={paramKey}
-                            frequencyBands={frequencyBands}
-                            value={layer[paramKey]}
-                            defaultValue={resetValue((entry) => entry[paramKey], IMAGE_LAYER_DEFAULTS[paramKey])}
-                            min={-1}
-                            max={1}
-                            step={0.01}
-                            format={formatOffsetValue}
-                            resetBtnClass={layerFieldResetBtnClass}
-                            baselineLayer={baselineLayer}
-                            onValueChange={(value) => onPatch({ [paramKey]: value })}
-                            onPatchModulations={(mod) => onPatchModulations(mod)}
-                          />
-                        ))}
+                      <LayerParamWithAnimation
+                        label="Rotation"
+                        layer={layer}
+                        layerType="image"
+                        paramKey="rotation"
+                        frequencyBands={frequencyBands}
+                        value={layer.rotation}
+                        defaultValue={resetValue((entry) => entry.rotation, IMAGE_LAYER_DEFAULTS.rotation)}
+                        min={0}
+                        max={360}
+                        step={1}
+                        format={formatRotationValue}
+                        resetBtnClass={layerFieldResetBtnClass}
+                        baselineLayer={baselineLayer}
+                        onValueChange={(rotation) => onPatch({ rotation })}
+                        onPatchModulations={(mod) => onPatchModulations(mod)}
+                      />
 
-                        <LayerParamWithAnimation
-                          label="Rotation"
-                          layer={layer}
-                          layerType="image"
-                          paramKey="rotation"
-                          frequencyBands={frequencyBands}
-                          value={layer.rotation}
-                          defaultValue={resetValue((entry) => entry.rotation, IMAGE_LAYER_DEFAULTS.rotation)}
-                          min={0}
-                          max={360}
-                          step={1}
-                          format={formatRotationValue}
-                          resetBtnClass={layerFieldResetBtnClass}
-                          baselineLayer={baselineLayer}
-                          onValueChange={(rotation) => onPatch({ rotation })}
-                          onPatchModulations={(mod) => onPatchModulations(mod)}
-                        />
-                      </div>
-
-                      <div className={layerOptionsSectionClassName}>
-                        <div className="layer-mod-stack">
-                          {(['flipH', 'flipV'] as const).map((flipKey) => (
-                            <div key={flipKey} className="layer-field-row">
-                              <Label className="layer-check-row layer-check-row-lg">
-                                <Checkbox
-                                  checked={layer[flipKey]}
-                                  onCheckedChange={(checked) =>
-                                    onPatch({ [flipKey]: checked === true })
-                                  }
-                                />
-                                {flipKey === 'flipH' ? 'Flip horizontal' : 'Flip vertical'}
-                              </Label>
-                              <LayerFieldResetButton
-                                className={layerFieldResetBtnClass}
-                                disabled={layer[flipKey] === resetValue((entry) => entry[flipKey], IMAGE_LAYER_DEFAULTS[flipKey])}
-                                onReset={() =>
-                                  onPatch({
-                                    [flipKey]: resetValue(
-                                      (entry) => entry[flipKey],
-                                      IMAGE_LAYER_DEFAULTS[flipKey],
-                                    ),
-                                  })
+                      <div className="layer-mod-stack">
+                        {(['flipH', 'flipV'] as const).map((flipKey) => (
+                          <div key={flipKey} className="layer-field-row">
+                            <Label className="layer-check-row layer-check-row-lg">
+                              <Checkbox
+                                checked={layer[flipKey]}
+                                onCheckedChange={(checked) =>
+                                  onPatch({ [flipKey]: checked === true })
                                 }
                               />
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="layer-field studio-section-label">
-                          <span className="layer-field-row">
-                            <LayerFieldLabel>Tint</LayerFieldLabel>
+                              {flipKey === 'flipH' ? 'Flip horizontal' : 'Flip vertical'}
+                            </Label>
                             <LayerFieldResetButton
                               className={layerFieldResetBtnClass}
-                              disabled={layer.tint === resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint)}
+                              disabled={layer[flipKey] === resetValue((entry) => entry[flipKey], IMAGE_LAYER_DEFAULTS[flipKey])}
                               onReset={() =>
                                 onPatch({
-                                  tint: resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint),
+                                  [flipKey]: resetValue(
+                                    (entry) => entry[flipKey],
+                                    IMAGE_LAYER_DEFAULTS[flipKey],
+                                  ),
                                 })
                               }
                             />
-                          </span>
-                          <div className="layer-inline-row">
-                            <input
-                              type="color"
-                              className="layer-color-field-swatch"
-                              value={toColorInputValue(layer.tint, '#ffffff')}
-                              onChange={(e) => onPatch({ tint: e.target.value })}
-                            />
-                            <Input
-                              type="text"
-                              className="layer-color-field-hex"
-                              value={layer.tint}
-                              onChange={(e) => onPatch({ tint: e.target.value })}
-                            />
                           </div>
-                        </div>
+                        ))}
+                      </div>
 
-                        <div className={layerOptionsDivideStackClassName(studio)}>
-                          {(['filmGrain', 'glitch'] as const).map((effectKey) => (
-                            <LayerParamWithAnimation
-                              key={effectKey}
-                              label={effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}
-                              layer={layer}
-                              layerType="image"
-                              paramKey={effectKey}
-                              frequencyBands={frequencyBands}
-                              value={
-                                effectKey === 'filmGrain'
-                                  ? Math.min(layer.filmGrain, 0.20)
-                                  : Math.min(layer.glitch, 0.01)
-                              }
-                              defaultValue={resetValue((entry) => entry[effectKey], IMAGE_LAYER_DEFAULTS[effectKey])}
-                              format={formatEffectAmountValue}
-                              resetBtnClass={layerFieldResetBtnClass}
-                              baselineLayer={baselineLayer}
-                              onValueChange={(value) => onPatch({ [effectKey]: value })}
-                              onPatchModulations={(mod) => onPatchModulations(mod)}
-                            />
-                          ))}
+                      <div className="layer-field studio-section-label">
+                        <span className="layer-field-row">
+                          <LayerFieldLabel>Tint</LayerFieldLabel>
+                          <LayerFieldResetButton
+                            className={layerFieldResetBtnClass}
+                            disabled={layer.tint === resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint)}
+                            onReset={() =>
+                              onPatch({
+                                tint: resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint),
+                              })
+                            }
+                          />
+                        </span>
+                        <div className="layer-inline-row">
+                          <input
+                            type="color"
+                            className="layer-color-field-swatch"
+                            value={toColorInputValue(layer.tint, '#ffffff')}
+                            onChange={(e) => onPatch({ tint: e.target.value })}
+                          />
+                          <Input
+                            type="text"
+                            className="layer-color-field-hex"
+                            value={layer.tint}
+                            onChange={(e) => onPatch({ tint: e.target.value })}
+                          />
                         </div>
                       </div>
+
+                      {(['filmGrain', 'glitch'] as const).map((effectKey) => (
+                        <LayerParamWithAnimation
+                          key={effectKey}
+                          label={effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}
+                          layer={layer}
+                          layerType="image"
+                          paramKey={effectKey}
+                          frequencyBands={frequencyBands}
+                          value={
+                            effectKey === 'filmGrain'
+                              ? Math.min(layer.filmGrain, 0.20)
+                              : Math.min(layer.glitch, 0.01)
+                          }
+                          defaultValue={resetValue((entry) => entry[effectKey], IMAGE_LAYER_DEFAULTS[effectKey])}
+                          format={formatEffectAmountValue}
+                          resetBtnClass={layerFieldResetBtnClass}
+                          baselineLayer={baselineLayer}
+                          onValueChange={(value) => onPatch({ [effectKey]: value })}
+                          onPatchModulations={(mod) => onPatchModulations(mod)}
+                        />
+                      ))}
                     </>
                   )}
 
-                  <div className={layerOptionsDivideStackClassName(studio)}>
-                    <LayerParamWithAnimation
-                      label="Opacity"
-                      layer={layer}
-                      layerType="image"
-                      paramKey="opacity"
-                      frequencyBands={frequencyBands}
-                      value={layer.opacity}
-                      defaultValue={resetValue((entry) => entry.opacity, IMAGE_LAYER_DEFAULTS.opacity)}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      format={formatOpacityValue}
-                      resetBtnClass={layerFieldResetBtnClass}
-                      baselineLayer={baselineLayer}
-                      onValueChange={(opacity) => onPatch({ opacity })}
-                      onPatchModulations={(mod) => onPatchModulations(mod)}
-                    />
-                  </div>
+                  <LayerParamWithAnimation
+                    label="Opacity"
+                    layer={layer}
+                    layerType="image"
+                    paramKey="opacity"
+                    frequencyBands={frequencyBands}
+                    value={layer.opacity}
+                    defaultValue={resetValue((entry) => entry.opacity, IMAGE_LAYER_DEFAULTS.opacity)}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={formatOpacityValue}
+                    resetBtnClass={layerFieldResetBtnClass}
+                    baselineLayer={baselineLayer}
+                    onValueChange={(opacity) => onPatch({ opacity })}
+                    onPatchModulations={(mod) => onPatchModulations(mod)}
+                  />
     </div>
   )
 }

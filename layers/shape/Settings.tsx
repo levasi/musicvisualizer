@@ -14,8 +14,6 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-  layerOptionsDivideStackClassName,
-  layerOptionsSectionClassName,
 } from '@/components/visualizer/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import {
@@ -25,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 
 function formatPercentValue(value: number) {
   return `${Math.round(value * 100)}%`
@@ -50,22 +47,20 @@ export function ShapeLayerSettings({
   baselineLayer,
   frequencyBands,
   layerFieldResetBtnClass,
-  studio = false,
   onPatch,
   onPatchModulations,
 }: ShapeLayerSettingsProps) {
   const defaults = SHAPE_LAYER_DEFAULTS
   const resetValue = <T,>(read: (entry: ShapeLayer) => T, factoryDefault: T): T =>
     baselineLayer ? read(baselineLayer) : factoryDefault
-  const divideStack = layerOptionsDivideStackClassName(studio)
   const showHeight = layer.shape !== 'circle' && layer.shape !== 'line' && layer.shape !== 'star' && layer.shape !== 'hexagon'
   const showCornerRadius = layer.shape === 'rectangle'
   const showStarPoints = layer.shape === 'star'
   const showFill = layer.shape !== 'line'
 
   return (
-    <div>
-      <div className={layerOptionsSectionClassName}>
+    <>
+      <div className="layer-field">
         <Label className="studio-section-label">Shape</Label>
         <Select
           value={layer.shape}
@@ -84,159 +79,155 @@ export function ShapeLayerSettings({
         </Select>
       </div>
 
-      <div className={cn(layerOptionsSectionClassName, 'layer-options-section-spaced')}>
-        {showFill && (
-          <LayerColorField
-            label="Fill"
-            value={layer.fillColor}
-            defaultValue={resetValue((entry) => entry.fillColor, defaults.fillColor)}
-            resetBtnClass={layerFieldResetBtnClass}
-            onChange={(fillColor) => onPatch({ fillColor })}
-          />
-        )}
+      {showFill && (
         <LayerColorField
-          label={layer.shape === 'line' ? 'Color' : 'Stroke'}
-          value={layer.strokeColor}
-          defaultValue={resetValue((entry) => entry.strokeColor, defaults.strokeColor)}
+          label="Fill"
+          value={layer.fillColor}
+          defaultValue={resetValue((entry) => entry.fillColor, defaults.fillColor)}
           resetBtnClass={layerFieldResetBtnClass}
-          onChange={(strokeColor) => onPatch({ strokeColor })}
+          onChange={(fillColor) => onPatch({ fillColor })}
         />
+      )}
+      <LayerColorField
+        label={layer.shape === 'line' ? 'Color' : 'Stroke'}
+        value={layer.strokeColor}
+        defaultValue={resetValue((entry) => entry.strokeColor, defaults.strokeColor)}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(strokeColor) => onPatch({ strokeColor })}
+      />
+      <LayerRangeField
+        label={layer.shape === 'line' ? 'Thickness' : 'Stroke width'}
+        value={layer.strokeWidth}
+        defaultValue={resetValue((entry) => entry.strokeWidth, defaults.strokeWidth)}
+        min={0}
+        max={48}
+        step={1}
+        format={formatPxValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(strokeWidth) => onPatch({ strokeWidth })}
+      />
+      {showCornerRadius && (
         <LayerRangeField
-          label={layer.shape === 'line' ? 'Thickness' : 'Stroke width'}
-          value={layer.strokeWidth}
-          defaultValue={resetValue((entry) => entry.strokeWidth, defaults.strokeWidth)}
+          label="Corner radius"
+          value={layer.cornerRadius}
+          defaultValue={resetValue((entry) => entry.cornerRadius, defaults.cornerRadius)}
           min={0}
-          max={48}
+          max={128}
           step={1}
           format={formatPxValue}
           resetBtnClass={layerFieldResetBtnClass}
-          onChange={(strokeWidth) => onPatch({ strokeWidth })}
+          onChange={(cornerRadius) => onPatch({ cornerRadius })}
         />
-        {showCornerRadius && (
-          <LayerRangeField
-            label="Corner radius"
-            value={layer.cornerRadius}
-            defaultValue={resetValue((entry) => entry.cornerRadius, defaults.cornerRadius)}
-            min={0}
-            max={128}
-            step={1}
-            format={formatPxValue}
-            resetBtnClass={layerFieldResetBtnClass}
-            onChange={(cornerRadius) => onPatch({ cornerRadius })}
-          />
-        )}
-        {showStarPoints && (
-          <LayerRangeField
-            label="Points"
-            value={layer.starPoints}
-            defaultValue={resetValue((entry) => entry.starPoints, defaults.starPoints)}
-            min={3}
-            max={12}
-            step={1}
-            format={(value) => `${Math.round(value)}`}
-            resetBtnClass={layerFieldResetBtnClass}
-            onChange={(starPoints) => onPatch({ starPoints: Math.round(starPoints) })}
-          />
-        )}
-      </div>
-
-      <div className={divideStack}>
+      )}
+      {showStarPoints && (
         <LayerRangeField
-          label="Width"
-          value={layer.width}
-          defaultValue={resetValue((entry) => entry.width, defaults.width)}
+          label="Points"
+          value={layer.starPoints}
+          defaultValue={resetValue((entry) => entry.starPoints, defaults.starPoints)}
+          min={3}
+          max={12}
+          step={1}
+          format={(value) => `${Math.round(value)}`}
+          resetBtnClass={layerFieldResetBtnClass}
+          onChange={(starPoints) => onPatch({ starPoints: Math.round(starPoints) })}
+        />
+      )}
+
+      <LayerRangeField
+        label="Width"
+        value={layer.width}
+        defaultValue={resetValue((entry) => entry.width, defaults.width)}
+        min={0.05}
+        max={1}
+        step={0.01}
+        format={formatPercentValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(width) => onPatch({ width })}
+      />
+      {showHeight && (
+        <LayerRangeField
+          label="Height"
+          value={layer.height}
+          defaultValue={resetValue((entry) => entry.height, defaults.height)}
           min={0.05}
           max={1}
           step={0.01}
           format={formatPercentValue}
           resetBtnClass={layerFieldResetBtnClass}
-          onChange={(width) => onPatch({ width })}
+          onChange={(height) => onPatch({ height })}
         />
-        {showHeight && (
-          <LayerRangeField
-            label="Height"
-            value={layer.height}
-            defaultValue={resetValue((entry) => entry.height, defaults.height)}
-            min={0.05}
-            max={1}
-            step={0.01}
-            format={formatPercentValue}
-            resetBtnClass={layerFieldResetBtnClass}
-            onChange={(height) => onPatch({ height })}
-          />
-        )}
+      )}
+      <LayerParamWithAnimation
+        label="Scale"
+        layer={layer}
+        layerType="shape"
+        paramKey="scale"
+        frequencyBands={frequencyBands}
+        value={layer.scale}
+        defaultValue={resetValue((entry) => entry.scale, defaults.scale)}
+        min={0.25}
+        max={2}
+        step={0.05}
+        format={formatScaleValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        baselineLayer={baselineLayer}
+        onValueChange={(scale) => onPatch({ scale })}
+        onPatchModulations={onPatchModulations}
+      />
+      {(['offsetX', 'offsetY'] as const).map((paramKey) => (
         <LayerParamWithAnimation
-          label="Scale"
+          key={paramKey}
+          label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
           layer={layer}
           layerType="shape"
-          paramKey="scale"
+          paramKey={paramKey}
           frequencyBands={frequencyBands}
-          value={layer.scale}
-          defaultValue={resetValue((entry) => entry.scale, defaults.scale)}
-          min={0.25}
-          max={2}
-          step={0.05}
-          format={formatScaleValue}
-          resetBtnClass={layerFieldResetBtnClass}
-          baselineLayer={baselineLayer}
-          onValueChange={(scale) => onPatch({ scale })}
-          onPatchModulations={onPatchModulations}
-        />
-        {(['offsetX', 'offsetY'] as const).map((paramKey) => (
-          <LayerParamWithAnimation
-            key={paramKey}
-            label={paramKey === 'offsetX' ? 'Position X' : 'Position Y'}
-            layer={layer}
-            layerType="shape"
-            paramKey={paramKey}
-            frequencyBands={frequencyBands}
-            value={layer[paramKey]}
-            defaultValue={resetValue((entry) => entry[paramKey], defaults[paramKey])}
-            min={-1}
-            max={1}
-            step={0.01}
-            format={formatOffsetValue}
-            resetBtnClass={layerFieldResetBtnClass}
-            baselineLayer={baselineLayer}
-            onValueChange={(value) => onPatch({ [paramKey]: value })}
-            onPatchModulations={onPatchModulations}
-          />
-        ))}
-        <LayerParamWithAnimation
-          label="Rotation"
-          layer={layer}
-          layerType="shape"
-          paramKey="rotation"
-          frequencyBands={frequencyBands}
-          value={layer.rotation}
-          defaultValue={resetValue((entry) => entry.rotation, defaults.rotation)}
-          min={0}
-          max={360}
-          step={1}
-          format={formatRotationValue}
-          resetBtnClass={layerFieldResetBtnClass}
-          baselineLayer={baselineLayer}
-          onValueChange={(rotation) => onPatch({ rotation })}
-          onPatchModulations={onPatchModulations}
-        />
-        <LayerParamWithAnimation
-          label="Opacity"
-          layer={layer}
-          layerType="shape"
-          paramKey="opacity"
-          frequencyBands={frequencyBands}
-          value={layer.opacity}
-          defaultValue={resetValue((entry) => entry.opacity, defaults.opacity)}
-          min={0}
+          value={layer[paramKey]}
+          defaultValue={resetValue((entry) => entry[paramKey], defaults[paramKey])}
+          min={-1}
           max={1}
           step={0.01}
-          format={formatOpacityValue}
+          format={formatOffsetValue}
           resetBtnClass={layerFieldResetBtnClass}
           baselineLayer={baselineLayer}
-          onValueChange={(opacity) => onPatch({ opacity })}
+          onValueChange={(value) => onPatch({ [paramKey]: value })}
           onPatchModulations={onPatchModulations}
         />
-      </div>
-    </div>
+      ))}
+      <LayerParamWithAnimation
+        label="Rotation"
+        layer={layer}
+        layerType="shape"
+        paramKey="rotation"
+        frequencyBands={frequencyBands}
+        value={layer.rotation}
+        defaultValue={resetValue((entry) => entry.rotation, defaults.rotation)}
+        min={0}
+        max={360}
+        step={1}
+        format={formatRotationValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        baselineLayer={baselineLayer}
+        onValueChange={(rotation) => onPatch({ rotation })}
+        onPatchModulations={onPatchModulations}
+      />
+      <LayerParamWithAnimation
+        label="Opacity"
+        layer={layer}
+        layerType="shape"
+        paramKey="opacity"
+        frequencyBands={frequencyBands}
+        value={layer.opacity}
+        defaultValue={resetValue((entry) => entry.opacity, defaults.opacity)}
+        min={0}
+        max={1}
+        step={0.01}
+        format={formatOpacityValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        baselineLayer={baselineLayer}
+        onValueChange={(opacity) => onPatch({ opacity })}
+        onPatchModulations={onPatchModulations}
+      />
+    </>
   )
 }

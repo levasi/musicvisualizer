@@ -151,22 +151,9 @@
   background: var(--background);
 }
 
-.design-preview-heading {
-  font-family: var(--font-heading);
-  font-size: var(--text-base);
-  font-weight: 500;
-  color: var(--foreground);
-}
-
 .design-preview-body {
   font-size: var(--text-sm);
   color: var(--foreground);
-}
-
-.design-preview-mono {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--muted-foreground);
 }
 
 .design-preview-buttons {

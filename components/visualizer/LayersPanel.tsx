@@ -55,7 +55,6 @@ import {
   type VisualizerLayer,
   clampLayerName,
   limitLayerNameLength,
-  LAYER_NAME_DISPLAY_MAX_LENGTH,
   LAYER_NAME_MAX_LENGTH,
 } from '@/types/layers'
 import { isSpecificLayer } from '@/types/specificLayer'
@@ -113,7 +112,10 @@ import {
   Box,
   Film,
   FlaskConical,
-  GripVertical,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
   MoreVertical,
   Shapes,
   CassetteTape,
@@ -129,7 +131,16 @@ import { appBtn } from '@/utils/appButton'
 const layerFieldResetBtnClass = cn(appBtn('layer-field-reset'), 'layer-field-reset')
 
 const BEFORE_FIRST_LAYER_INDEX = -1
-const LAYER_REORDER_MIME = 'application/x-mv-layer-id'
+
+// The header thumbnail is both a click target (expand / shift-select, handled by the header)
+// and the drag handle: a press only becomes a reorder drag once it travels this far.
+const REORDER_DRAG_THRESHOLD_PX = 4
+
+/** Layer types with a dedicated header thumbnail; anything else gets the dashed "?" placeholder. */
+const THUMB_LAYER_TYPES = new Set<string>([
+  'image', 'video', 'text', 'timer', 'specific', 'circularBars', 'waveform', 'stereoTrace',
+  'snow', 'stars', 'cassette', 'color', 'shape', 'text3d', 'object3d', 'shader',
+])
 
 const EMPTY_LAYER_AUDIO_ANIMATION: LayerAudioAnimation = {
   scale: [],
@@ -250,13 +261,12 @@ function LayerNameInput({
 }) {
   const [draft, setDraft] = useState(() => clampLayerName(value))
   const [isFocused, setIsFocused] = useState(false)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
   const storedName = clampLayerName(value)
   const fullName = storedName || draft.trim()
-  const showFullNameTooltip = fullName.length > LAYER_NAME_DISPLAY_MAX_LENGTH
-  const visibleChars = isFocused
-    ? Math.min(Math.max(draft.length || 1, 1), LAYER_NAME_MAX_LENGTH)
-    : Math.min(Math.max(draft.length || 1, 1), LAYER_NAME_DISPLAY_MAX_LENGTH)
-  const visibleMaxCh = isFocused ? LAYER_NAME_MAX_LENGTH : LAYER_NAME_DISPLAY_MAX_LENGTH
+  // Size to the text; CSS caps it at the space the header has left and adds an ellipsis.
+  const visibleChars = Math.min(Math.max(draft.length || 1, 1), LAYER_NAME_MAX_LENGTH)
 
   useEffect(() => {
     setDraft(clampLayerName(value))
@@ -267,47 +277,45 @@ function LayerNameInput({
     if (!isFocused) setDraft(clampLayerName(value))
   }, [isFocused, value])
 
-  const input = (
-    <Input
-      type="text"
-      className={cn(layerNameInputClassName, showFullNameTooltip && !isFocused && 'layer-name-input-truncated')}
-      style={{
-        width: `${visibleChars}ch`,
-        maxWidth: `${visibleMaxCh}ch`,
-      }}
-      value={draft}
-      maxLength={LAYER_NAME_MAX_LENGTH}
-      onClick={(e) => e.stopPropagation()}
-      onFocus={() => {
-        setDraft(clampLayerName(value))
-        setIsFocused(true)
-      }}
-      onBlur={() => {
-        setIsFocused(false)
-        const next = clampLayerName(draft)
-        setDraft(next)
-        if (next !== clampLayerName(value)) onCommit(next)
-      }}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') {
-          e.currentTarget.blur()
-        }
-      }}
-      onChange={(e) => setDraft(limitLayerNameLength(e.target.value))}
-    />
-  )
-
-  if (!showFullNameTooltip || isFocused) return input
-
+  // Same element tree whether focused or not, so focusing never remounts the input.
   return (
-    <Tooltip>
+    <Tooltip
+      open={tooltipOpen && !isFocused}
+      onOpenChange={(open) => {
+        // Only offer the full name when the title is actually cut off.
+        const el = inputRef.current
+        setTooltipOpen(open && !!el && el.scrollWidth > el.clientWidth)
+      }}
+    >
       <TooltipTrigger asChild>
-        <span
-          className="layer-name-input-label"
-          style={{ maxWidth: `${LAYER_NAME_DISPLAY_MAX_LENGTH}ch` }}
-        >
-          {input}
+        <span className="layer-name-input-label">
+          <Input
+            ref={inputRef}
+            type="text"
+            className={cn(layerNameInputClassName, !isFocused && 'layer-name-input-truncated')}
+            style={{ width: `${visibleChars}ch` }}
+            value={draft}
+            maxLength={LAYER_NAME_MAX_LENGTH}
+            onClick={(e) => e.stopPropagation()}
+            onFocus={() => {
+              setTooltipOpen(false)
+              setDraft(clampLayerName(value))
+              setIsFocused(true)
+            }}
+            onBlur={() => {
+              setIsFocused(false)
+              const next = clampLayerName(draft)
+              setDraft(next)
+              if (next !== clampLayerName(value)) onCommit(next)
+            }}
+            onKeyDown={(e) => {
+              e.stopPropagation()
+              if (e.key === 'Enter') {
+                e.currentTarget.blur()
+              }
+            }}
+            onChange={(e) => setDraft(limitLayerNameLength(e.target.value))}
+          />
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" className="layer-tooltip">
@@ -332,8 +340,31 @@ function LayersPanelInner({
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [isImageDragging, setIsImageDragging] = useState(false)
   const [isVideoDragging, setIsVideoDragging] = useState(false)
-  const [reorderDragId, setReorderDragId] = useState<string | null>(null)
-  const [reorderDropIndex, setReorderDropIndex] = useState<number | null>(null)
+  const [reorderDrag, setReorderDrag] = useState<{
+    id: string
+    fromIndex: number
+    rows: { top: number; height: number }[]
+    /** Pointer Y at drag start, in scroll-content coordinates. */
+    startY: number
+    /** Layer ids in list order at drag start; the drag is void if this changes. */
+    orderKey: string
+  } | null>(null)
+  /** Index the dragged layer would land at if dropped now. */
+  const [reorderTargetIndex, setReorderTargetIndex] = useState<number | null>(null)
+  // The pointer position lives in refs and the dragged row is moved imperatively, so a
+  // pointermove only re-renders the panel when the landing slot actually changes.
+  const reorderDragRef = useRef<typeof reorderDrag>(null)
+  const reorderTargetIndexRef = useRef<number | null>(null)
+  const reorderDraggedRowRef = useRef<HTMLElement | null>(null)
+  const reorderClientYRef = useRef<number | null>(null)
+  /** Pointer pressed on a thumbnail that has not yet moved far enough to start a drag. */
+  const reorderPressRef = useRef<{
+    layerId: string
+    fromIndex: number
+    x: number
+    y: number
+  } | null>(null)
+  const reorderSuppressClickRef = useRef(false)
   const [uploadTargetLayerId, setUploadTargetLayerId] = useState<string | null>(null)
   const [videoUploadTargetLayerId, setVideoUploadTargetLayerId] = useState<string | null>(null)
   const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({})
@@ -655,6 +686,8 @@ function LayersPanelInner({
       if (event.defaultPrevented) return
       if (isEditableTarget(event.target)) return
       if (selectedIds.length === 0) return
+      // A reorder drag works from a snapshot of the list: don't change the list under it.
+      if (reorderDragRef.current) return
 
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
@@ -703,35 +736,190 @@ function LayersPanelInner({
     selectedIds.length,
   ])
 
-  const clearReorderDrag = useCallback(() => {
-    setReorderDragId(null)
-    setReorderDropIndex(null)
+  const cancelReorderDrag = useCallback(() => {
+    // React never styles the dragged row (see reorderOffsetFor), so reset it by hand.
+    if (reorderDraggedRowRef.current) reorderDraggedRowRef.current.style.transform = ''
+    reorderDraggedRowRef.current = null
+    reorderDragRef.current = null
+    reorderTargetIndexRef.current = null
+    reorderClientYRef.current = null
+    setReorderDrag(null)
+    setReorderTargetIndex(null)
   }, [])
 
-  const handleReorderDragStart = useCallback((e: React.DragEvent, layerId: string) => {
-    e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData(LAYER_REORDER_MIME, layerId)
-    setReorderDragId(layerId)
+  /** Move the dragged row to the pointer and update the landing slot if it changed. */
+  const updateReorderPointer = useCallback((pointerY: number) => {
+    const drag = reorderDragRef.current
+    if (!drag) return
+    const { fromIndex, rows, startY } = drag
+    const dragged = rows[fromIndex]
+    if (!dragged) return
+    const delta = pointerY - startY
+    if (reorderDraggedRowRef.current) {
+      reorderDraggedRowRef.current.style.transform = `translateY(${delta}px)`
+    }
+    const center = dragged.top + dragged.height / 2 + delta
+    let target = 0
+    rows.forEach((row, i) => {
+      if (i !== fromIndex && row.top + row.height / 2 < center) target++
+    })
+    if (target !== reorderTargetIndexRef.current) {
+      reorderTargetIndexRef.current = target
+      setReorderTargetIndex(target)
+    }
   }, [])
 
-  const handleReorderDragOver = useCallback((e: React.DragEvent, index: number) => {
-    if (!e.dataTransfer.types.includes(LAYER_REORDER_MIME)) return
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-    setReorderDropIndex(index)
-  }, [])
+  // Undo, toolbar actions or remote edits can add, remove or reorder layers mid-drag; the
+  // snapshot (indices and row geometry) would then be wrong, so drop the drag instead.
+  // Compared by id order, so ordinary setting edits don't cancel it.
+  const layerOrderKey = layers.map((layer) => layer.id).join('\n')
+  useEffect(() => {
+    const drag = reorderDragRef.current
+    if (drag && drag.orderKey !== layerOrderKey) cancelReorderDrag()
+  }, [layerOrderKey, cancelReorderDrag])
 
-  const handleReorderDrop = useCallback(
-    (e: React.DragEvent, toIndex: number) => {
-      const layerId = e.dataTransfer.getData(LAYER_REORDER_MIME)
-      if (!layerId) return
-      e.preventDefault()
-      e.stopPropagation()
-      setLayers(moveLayerToIndex(layers, layerId, toIndex))
-      clearReorderDrag()
+  /** Start a reorder drag of `layerId`, measured from where the press began. */
+  const startReorderDrag = useCallback(
+    (handle: HTMLElement, layerId: string, fromIndex: number, pressClientY: number) => {
+      const container = scrollContainerRef.current
+      if (!container) return false
+
+      // Snapshot row geometry (scroll-content coordinates) before anything moves, so the
+      // landing slot is computed against the original layout, not the live preview.
+      const containerTop = container.getBoundingClientRect().top - container.scrollTop
+      const rowElements = Array.from(
+        container.querySelectorAll<HTMLElement>(':scope > [data-layer-id]'),
+      )
+      const rows = rowElements.map((row) => {
+        const rect = row.getBoundingClientRect()
+        return { top: rect.top - containerTop, height: rect.height }
+      })
+      const orderKey = rowElements.map((row) => row.dataset.layerId ?? '').join('\n')
+      const startY = pressClientY - containerTop
+      const drag = { id: layerId, fromIndex, rows, startY, orderKey }
+      reorderDragRef.current = drag
+      reorderTargetIndexRef.current = fromIndex
+      reorderDraggedRowRef.current = handle.closest<HTMLElement>('[data-layer-id]')
+      reorderClientYRef.current = pressClientY
+      setReorderDrag(drag)
+      setReorderTargetIndex(fromIndex)
+      return true
     },
-    [clearReorderDrag, layers, setLayers],
+    [],
   )
+
+  const handleReorderPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLElement>, layerId: string, fromIndex: number) => {
+      if (e.button !== 0) return
+      // No preventDefault: the click that follows a still press must reach the header.
+      e.currentTarget.setPointerCapture(e.pointerId)
+      reorderPressRef.current = { layerId, fromIndex, x: e.clientX, y: e.clientY }
+      reorderSuppressClickRef.current = false
+    },
+    [],
+  )
+
+  const handleReorderPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      if (!reorderDragRef.current) {
+        const press = reorderPressRef.current
+        if (!press) return
+        const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y)
+        if (moved < REORDER_DRAG_THRESHOLD_PX) return
+        if (!startReorderDrag(e.currentTarget, press.layerId, press.fromIndex, press.y)) return
+      }
+      const container = scrollContainerRef.current
+      if (!container) return
+      reorderClientYRef.current = e.clientY
+      updateReorderPointer(
+        e.clientY - container.getBoundingClientRect().top + container.scrollTop,
+      )
+    },
+    [startReorderDrag, updateReorderPointer],
+  )
+
+  const handleReorderPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      reorderPressRef.current = null
+      const drag = reorderDragRef.current
+      if (!drag) return
+      // A drag ended here: swallow the click the browser fires next.
+      reorderSuppressClickRef.current = true
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      }
+      const target = reorderTargetIndexRef.current
+      // Clear the drag first so the list change below doesn't trip the mid-drag guard.
+      cancelReorderDrag()
+      if (target !== null && target !== drag.fromIndex) {
+        setLayers(moveLayerToIndex(layers, drag.id, target))
+      }
+    },
+    [cancelReorderDrag, layers, setLayers],
+  )
+
+  // While reordering: Escape cancels, and the list auto-scrolls when the cursor nears an edge.
+  const isReordering = reorderDrag !== null
+  useEffect(() => {
+    if (!isReordering) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cancelReorderDrag()
+    }
+    window.addEventListener('keydown', onKeyDown)
+
+    let frame = 0
+    const EDGE = 48
+    const MAX_SPEED = 14
+    const tick = () => {
+      const container = scrollContainerRef.current
+      const clientY = reorderClientYRef.current
+      if (container && clientY !== null) {
+        const rect = container.getBoundingClientRect()
+        let speed = 0
+        if (clientY < rect.top + EDGE) speed = -MAX_SPEED * Math.min(1, (rect.top + EDGE - clientY) / EDGE)
+        else if (clientY > rect.bottom - EDGE)
+          speed = MAX_SPEED * Math.min(1, (clientY - (rect.bottom - EDGE)) / EDGE)
+        if (speed !== 0) {
+          const before = container.scrollTop
+          container.scrollTop += speed
+          if (container.scrollTop !== before) {
+            updateReorderPointer(clientY - rect.top + container.scrollTop)
+          }
+        }
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      cancelAnimationFrame(frame)
+    }
+  }, [cancelReorderDrag, isReordering, updateReorderPointer])
+
+  /**
+   * Vertical preview offset for a row while a reorder drag is in progress. `null` for the
+   * dragged row itself: updateReorderPointer moves it directly, and React must not touch it.
+   */
+  const reorderOffsetFor = (index: number): number | null => {
+    if (!reorderDrag || reorderTargetIndex === null) return 0
+    const { fromIndex, rows } = reorderDrag
+    if (index === fromIndex) return null
+    const height = rows[fromIndex]?.height ?? 0
+    const to = reorderTargetIndex
+    if (to > fromIndex && index > fromIndex && index <= to) return -height
+    if (to < fromIndex && index >= to && index < fromIndex) return height
+    return 0
+  }
+
+  /** Where the dropped row will sit: shown as a placeholder in the gap the other rows open. */
+  const reorderPlaceholder = (() => {
+    if (!reorderDrag || reorderTargetIndex === null) return null
+    const { fromIndex, rows } = reorderDrag
+    const others = rows.filter((_, i) => i !== fromIndex)
+    let top = rows[0]?.top ?? 0
+    for (let i = 0; i < reorderTargetIndex; i++) top += others[i]?.height ?? 0
+    return { top, height: rows[fromIndex]?.height ?? 0 }
+  })()
 
   const clearAllLayerSettings = useCallback(
     (layer: VisualizerLayer, e: React.MouseEvent) => {
@@ -1385,7 +1573,20 @@ function LayersPanelInner({
         onChange={onVideoSelect}
       />
 
-      <div ref={scrollContainerRef} className="layers-panel-list studio-sidebar-scroll">
+      <div
+        ref={scrollContainerRef}
+        className={cn(
+          'layers-panel-list studio-sidebar-scroll',
+          reorderDrag && 'layers-panel-list-reordering',
+        )}
+      >
+        {reorderPlaceholder && (
+          <div
+            className="layer-reorder-placeholder"
+            style={{ top: reorderPlaceholder.top, height: reorderPlaceholder.height }}
+            aria-hidden
+          />
+        )}
         {layers.map((layer, index) => {
           const img = layer.type === 'image' ? asImage(layer) : null
           const video = layer.type === 'video' ? asVideo(layer) : null
@@ -1417,18 +1618,12 @@ function LayersPanelInner({
                 'layer-accordion',
                 selectedIdSet.has(layer.id) && 'layer-accordion-active',
                 selectedId === layer.id && 'layer-accordion-primary',
-                reorderDragId === layer.id && 'layer-accordion-dragging',
-                reorderDropIndex === index &&
-                reorderDragId !== layer.id &&
-                'layer-accordion-drop-target',
+                reorderDrag?.id === layer.id && 'layer-accordion-dragging',
               )}
-              onDragOver={(e) => handleReorderDragOver(e, index)}
-              onDrop={(e) => handleReorderDrop(e, index)}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  setReorderDropIndex((prev) => (prev === index ? null : prev))
-                }
-              }}
+              style={(() => {
+                const offset = reorderDrag ? reorderOffsetFor(index) : null
+                return offset === null ? undefined : { transform: `translateY(${offset}px)` }
+              })()}
             >
               <div
                 role="button"
@@ -1446,6 +1641,8 @@ function LayersPanelInner({
                   toggleAccordion(layer.id)
                 }}
                 onKeyDown={(e) => {
+                  // Enter/Space on a nested button (move, visibility…) belongs to that button.
+                  if (e.target !== e.currentTarget) return
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
                     toggleAccordion(layer.id)
@@ -1453,132 +1650,150 @@ function LayersPanelInner({
                 }}
               >
                 <span className="layer-accordion-meta">
-                  <button
-                    type="button"
-                    draggable
-                    className={cn(appBtn('layer-reorder-handle'), 'layer-drag-handle')}
-                    title="Drag to reorder"
-                    aria-label="Drag to reorder layer"
-                    onClick={(e) => e.stopPropagation()}
-                    onDragStart={(e) => handleReorderDragStart(e, layer.id)}
-                    onDragEnd={clearReorderDrag}
-                  >
-                    <GripVertical className="icon-xs" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className={cn(appBtn('layer-toggle-visibility'), 'layer-icon-btn')}
-                    title={layer.visible ? 'Hide layer' : 'Show layer'}
-                    onClick={(e) => toggleVisibility(layer, e)}
-                  >
-                    {layer.visible ? (
-                      <span className="layer-icon-label">👁</span>
-                    ) : (
-                      <span className="layer-icon-label layer-icon-label-muted">👁‍🗨</span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    className={cn(
-                      appBtn('layer-toggle-lock'),
-                      'layer-icon-btn',
-                      layer.locked && 'layer-icon-btn-primary-active',
-                    )}
-                    title={
-                      layer.locked
-                        ? 'Unlock layer (allow canvas select and drag)'
-                        : 'Lock layer (clicks pass through to layers below)'
-                    }
-                    aria-label={layer.locked ? 'Unlock layer' : 'Lock layer'}
-                    aria-pressed={layer.locked}
-                    onClick={(e) => toggleLock(layer, e)}
-                  >
-                    {layer.locked ? (
-                      <Lock className="icon-xs" aria-hidden />
-                    ) : (
-                      <LockOpen className="icon-xs" aria-hidden />
-                    )}
-                  </button>
-                  {layer.type === 'image' && img?.imageUrl ? (
-                    <span className="layer-accordion-thumb">
-                      <img src={img.imageUrl} alt="" />
-                    </span>
-                  ) : layer.type === 'video' && video?.videoUrl ? (
-                    <span className="layer-accordion-thumb">
-                      <video
-                        src={video.videoUrl}
-                        muted
-                        playsInline
-                        preload="metadata"
-                      />
-                      <span className="layer-accordion-thumb-overlay">
-                        <Film aria-hidden />
-                      </span>
-                    </span>
-                  ) : layer.type === 'video' ? (
-                    <span className="layer-accordion-thumb">
-                      <Film className="layer-accordion-thumb-dim" aria-hidden />
-                    </span>
-                  ) : layer.type === 'text' ? (
-                    <span className="layer-accordion-thumb">Aa</span>
-                  ) : layer.type === 'timer' ? (
-                    <span className="layer-accordion-thumb" style={{ fontFamily: 'ui-monospace, monospace' }}>
-                      0:00
-                    </span>
-                  ) : layer.type === 'specific' ? (
-                    <span className="layer-accordion-thumb">◎</span>
-                  ) : layer.type === 'circularBars' ? (
-                    <span className="layer-accordion-thumb">
-                      <CircleDot aria-hidden />
-                    </span>
-                  ) : layer.type === 'waveform' ? (
-                    <span className="layer-accordion-thumb">
-                      <AudioWaveform aria-hidden />
-                    </span>
-                  ) : layer.type === 'stereoTrace' ? (
-                    <span className="layer-accordion-thumb">
-                      <Activity aria-hidden />
-                    </span>
-                  ) : layer.type === 'snow' ? (
-                    <span className="layer-accordion-thumb">
-                      <Snowflake aria-hidden />
-                    </span>
-                  ) : layer.type === 'stars' ? (
-                    <span className="layer-accordion-thumb">
-                      <Sparkles aria-hidden />
-                    </span>
-                  ) : layer.type === 'cassette' ? (
-                    <span className="layer-accordion-thumb">
-                      <CassetteTape aria-hidden />
-                    </span>
-                  ) : layer.type === 'color' ? (
-                    <span
-                      className="layer-accordion-thumb"
-                      style={{
-                        background:
-                          color?.fillType === 'solid'
-                            ? color.solidColor
-                            : `linear-gradient(135deg, ${color?.gradientStartColor ?? '#6366f1'}, ${color?.gradientEndColor ?? '#ec4899'})`,
+                  <span className="layer-reorder-controls">
+                    <button
+                      type="button"
+                      className={cn(appBtn('layer-move-up'), 'layer-reorder-step')}
+                      title="Move up"
+                      aria-label="Move layer up"
+                      disabled={index === 0}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setLayers(moveLayerToIndex(layers, layer.id, index - 1))
                       }}
-                    />
-                  ) : layer.type === 'shape' ? (
-                    <span
-                      className="layer-accordion-thumb"
-                      style={{ background: shape?.fillColor ?? '#8dba13' }}
                     >
+                      <ChevronUp aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      className={cn(appBtn('layer-move-down'), 'layer-reorder-step')}
+                      title="Move down"
+                      aria-label="Move layer down"
+                      disabled={index === layers.length - 1}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setLayers(moveLayerToIndex(layers, layer.id, index + 1))
+                      }}
+                    >
+                      <ChevronDown aria-hidden />
+                    </button>
+                  </span>
+                  <span className="layer-toggle-controls">
+                    <button
+                      type="button"
+                      className={cn(appBtn('layer-toggle-visibility'), 'layer-icon-btn')}
+                      title={layer.visible ? 'Hide layer' : 'Show layer'}
+                      aria-label={layer.visible ? 'Hide layer' : 'Show layer'}
+                      onClick={(e) => toggleVisibility(layer, e)}
+                    >
+                      {layer.visible ? (
+                        <Eye className="icon-xs" aria-hidden />
+                      ) : (
+                        <EyeOff className="icon-xs" aria-hidden />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className={cn(
+                        appBtn('layer-toggle-lock'),
+                        'layer-icon-btn',
+                        layer.locked && 'layer-icon-btn-primary-active',
+                      )}
+                      title={
+                        layer.locked
+                          ? 'Unlock layer (allow canvas select and drag)'
+                          : 'Lock layer (clicks pass through to layers below)'
+                      }
+                      aria-label={layer.locked ? 'Unlock layer' : 'Lock layer'}
+                      aria-pressed={layer.locked}
+                      onClick={(e) => toggleLock(layer, e)}
+                    >
+                      {layer.locked ? (
+                        <Lock className="icon-xs" aria-hidden />
+                      ) : (
+                        <LockOpen className="icon-xs" aria-hidden />
+                      )}
+                    </button>
+                  </span>
+                  <span
+                    className={cn(
+                      'layer-accordion-thumb',
+                      'layer-accordion-thumb-draggable',
+                      !THUMB_LAYER_TYPES.has(layer.type) && 'layer-accordion-thumb-dashed',
+                    )}
+                    style={
+                      layer.type === 'timer'
+                        ? { fontFamily: 'ui-monospace, monospace' }
+                        : layer.type === 'color'
+                          ? {
+                              background:
+                                color?.fillType === 'solid'
+                                  ? color.solidColor
+                                  : `linear-gradient(135deg, ${color?.gradientStartColor ?? '#6366f1'}, ${color?.gradientEndColor ?? '#ec4899'})`,
+                            }
+                          : layer.type === 'shape'
+                            ? { background: shape?.fillColor ?? '#8dba13' }
+                            : undefined
+                    }
+                    title="Click to open, drag to reorder"
+                    onClick={(e) => {
+                      // A still press bubbles to the header (expand / shift-select);
+                      // the click after a drag does not.
+                      if (!reorderSuppressClickRef.current) return
+                      reorderSuppressClickRef.current = false
+                      e.stopPropagation()
+                    }}
+                    onPointerDown={(e) => handleReorderPointerDown(e, layer.id, index)}
+                    onPointerMove={handleReorderPointerMove}
+                    onPointerUp={handleReorderPointerUp}
+                    onPointerCancel={() => {
+                      reorderPressRef.current = null
+                      cancelReorderDrag()
+                    }}
+                    onLostPointerCapture={() => {
+                      reorderPressRef.current = null
+                      if (reorderDrag) cancelReorderDrag()
+                    }}
+                  >
+                    {layer.type === 'image' && img?.imageUrl ? (
+                      <img src={img.imageUrl} alt="" draggable={false} />
+                    ) : layer.type === 'video' && video?.videoUrl ? (
+                      <>
+                        <video src={video.videoUrl} muted playsInline preload="metadata" />
+                        <span className="layer-accordion-thumb-overlay">
+                          <Film aria-hidden />
+                        </span>
+                      </>
+                    ) : layer.type === 'video' ? (
+                      <Film className="layer-accordion-thumb-dim" aria-hidden />
+                    ) : layer.type === 'text' ? (
+                      'Aa'
+                    ) : layer.type === 'timer' ? (
+                      '0:00'
+                    ) : layer.type === 'specific' ? (
+                      '◎'
+                    ) : layer.type === 'circularBars' ? (
+                      <CircleDot aria-hidden />
+                    ) : layer.type === 'waveform' ? (
+                      <AudioWaveform aria-hidden />
+                    ) : layer.type === 'stereoTrace' ? (
+                      <Activity aria-hidden />
+                    ) : layer.type === 'snow' ? (
+                      <Snowflake aria-hidden />
+                    ) : layer.type === 'stars' ? (
+                      <Sparkles aria-hidden />
+                    ) : layer.type === 'cassette' ? (
+                      <CassetteTape aria-hidden />
+                    ) : layer.type === 'color' ? null : layer.type === 'shape' ? (
                       <Shapes aria-hidden />
-                    </span>
-                  ) : layer.type === 'text3d' || layer.type === 'object3d' ? (
-                    <span className="layer-accordion-thumb">
+                    ) : layer.type === 'text3d' || layer.type === 'object3d' ? (
                       <Box aria-hidden />
-                    </span>
-                  ) : layer.type === 'shader' ? (
-                    <span className="layer-accordion-thumb">
+                    ) : layer.type === 'shader' ? (
                       <FlaskConical aria-hidden />
-                    </span>
-                  ) : (
-                    <span className="layer-accordion-thumb layer-accordion-thumb-dashed">?</span>
-                  )}
+                    ) : (
+                      '?'
+                    )}
+                  </span>
                   <span className="layer-accordion-name">
                     <LayerNameInput
                       layerId={layer.id}
@@ -1657,7 +1872,6 @@ function LayersPanelInner({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <span className="layer-accordion-toggle">{expanded ? '−' : '+'}</span>
                 </span>
               </div>
 
