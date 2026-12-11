@@ -474,7 +474,9 @@
   @media (max-width: #{$bp-sm - 1px}) {
     width: 100%;
     flex: 0 0 auto;
-    max-height: min(50vh, 24rem);
+    // Fixed height so content loading in (e.g. the layer list) doesn't push the canvas down.
+    height: min(40vh, 17rem);
+    max-height: min(40vh, 17rem);
     transition: max-height 180ms ease;
   }
 }
@@ -492,7 +494,7 @@
   @media (max-width: #{$bp-sm - 1px}) {
     width: 100%;
     min-width: 0;
-    max-height: min(50vh, 24rem);
+    max-height: min(40vh, 17rem);
   }
 }
 

@@ -145,55 +145,71 @@ export const VisualizerPixi = forwardRef<VisualizerPixiHandle, VisualizerPixiPro
       if (!isReady || !boxRef.current) return
 
       let disposed = false
-      const engine = new PixiVisualEngine({
-        container: boxRef.current,
-        settings: settingsRef.current,
-        transparent,
-        enableLayerSelection: layerSelection,
-        onLayerSelect: (layerId, options) => onLayerSelectRef.current?.(layerId, options),
-        onLayerTransform: (layerId, patch) => onLayerTransformRef.current?.(layerId, patch),
-      })
-
+      let engine: PixiVisualEngine | null = null
       const onContextLost = (event: Event) => {
         event.preventDefault()
         // Remount engine after browser kills the WebGL context (common after Remotion export).
         setEngineEpoch((epoch) => epoch + 1)
       }
 
-      void engine.ready().then(() => {
-        if (disposed) {
-          engine.dispose()
-          return
-        }
-        engine.setAudio(audio, frequencyData ?? undefined, sampleRate, fftSize)
-        engine.setShaderPresets(shaderPresetsRef.current)
-        engine.setObject3DTemplates(object3dTemplatesRef.current)
-        engine.setLayerSelection(
-          !!layerSelection,
-          layerSelection
-            ? (layerId, options) => onLayerSelectRef.current?.(layerId, options)
-            : undefined,
-          layerSelection
-            ? (layerId, patch) => onLayerTransformRef.current?.(layerId, patch)
-            : undefined,
-        )
-        engine.setLayerSnapEnabled(!!layerSnapEnabledRef.current)
-        engine.resize()
-        engine.setExportFrozen(!!suspendedRef.current)
-        engine.setPlaybackActive(isPlayingRef.current && !suspendedRef.current)
-        engineRef.current = engine
-
-        engine.getCanvas()?.addEventListener('webglcontextlost', onContextLost)
+      // Start Pixi one frame after the first paint, so the page (and the editor tour's welcome
+      // card) shows before WebGL setup and the first heavy frame block the main thread.
+      let timeoutId = 0
+      const rafId = requestAnimationFrame(() => {
+        timeoutId = window.setTimeout(startEngine, 0)
       })
+
+      function startEngine() {
+        if (disposed || !boxRef.current) return
+        const created = new PixiVisualEngine({
+          container: boxRef.current,
+          settings: settingsRef.current,
+          transparent,
+          enableLayerSelection: layerSelection,
+          onLayerSelect: (layerId, options) => onLayerSelectRef.current?.(layerId, options),
+          onLayerTransform: (layerId, patch) => onLayerTransformRef.current?.(layerId, patch),
+        })
+
+        engine = created
+
+        void created.ready().then(() => {
+          const engine = created
+          if (disposed) {
+            engine.dispose()
+            return
+          }
+          engine.setAudio(audio, frequencyData ?? undefined, sampleRate, fftSize)
+          engine.setShaderPresets(shaderPresetsRef.current)
+          engine.setObject3DTemplates(object3dTemplatesRef.current)
+          engine.setLayerSelection(
+            !!layerSelection,
+            layerSelection
+              ? (layerId, options) => onLayerSelectRef.current?.(layerId, options)
+              : undefined,
+            layerSelection
+              ? (layerId, patch) => onLayerTransformRef.current?.(layerId, patch)
+              : undefined,
+          )
+          engine.setLayerSnapEnabled(!!layerSnapEnabledRef.current)
+          engine.resize()
+          engine.setExportFrozen(!!suspendedRef.current)
+          engine.setPlaybackActive(isPlayingRef.current && !suspendedRef.current)
+          engineRef.current = engine
+
+          engine.getCanvas()?.addEventListener('webglcontextlost', onContextLost)
+        })
+      }
 
       return () => {
         disposed = true
+        cancelAnimationFrame(rafId)
+        window.clearTimeout(timeoutId)
         const current = engineRef.current
         engineRef.current = null
         current?.getCanvas()?.removeEventListener('webglcontextlost', onContextLost)
         current?.dispose()
         // Always dispose the local instance if ready() never assigned it.
-        if (current !== engine) engine.dispose()
+        if (engine && current !== engine) engine.dispose()
       }
     }, [isReady, transparent, layerSelection, engineEpoch])
 

@@ -1,5 +1,6 @@
 'use client'
 
+import '@/styles/studio.scss'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { Object3DStudio } from '@/components/admin/Object3DStudio'
 import { HomeHeader } from '@/components/home/HomeHeader'

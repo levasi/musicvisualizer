@@ -27,7 +27,12 @@ export class EssentiaClient {
       this.mapped.value = null
       return
     }
-    this.ensureWorker()
+    // The worker + WASM start on `start()`, once audio is actually playing — not at mount.
+  }
+
+  /** Spin up the analysis worker if enabled; cheap to call every frame. */
+  start() {
+    if (this.enabled) this.ensureWorker()
   }
 
   setAnalysisRateHz(hz: number) {

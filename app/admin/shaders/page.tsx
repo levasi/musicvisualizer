@@ -1,5 +1,6 @@
 'use client'
 
+import '@/styles/studio.scss'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { ShaderStudio } from '@/components/admin/ShaderStudio'
 import { HomeHeader } from '@/components/home/HomeHeader'

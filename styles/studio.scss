@@ -1,0 +1,9 @@
+// Editor + admin studio styles — loaded only on those routes, not the homepage.
+
+@use 'studio/panels';
+@use 'studio/layer-settings';
+@use 'studio/audio';
+@use 'studio/export';
+@use 'studio/tour';
+@use 'studio/graph';
+@use 'admin/studio';
