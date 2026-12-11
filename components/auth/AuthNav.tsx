@@ -1,12 +1,11 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useDesignSystem } from '@/lib/providers/design-system-provider'
 import { Button } from '@/components/ui/button'
-import { Box, FlaskConical, Palette, User } from 'lucide-react'
+import { Box, FlaskConical, Palette } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,44 +17,7 @@ import {
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 import { editorLoginRedirect } from '@/utils/editorUrl'
-import type { AuthUser } from '@/types/auth'
-
-function userLabel(user: AuthUser): string {
-  return user.name || user.email
-}
-
-/** Google profile URLs default to small sizes; request a sharper image for the header. */
-function profilePictureUrl(url: string, size = 128): string {
-  if (!url.includes('googleusercontent.com')) return url
-  if (/=s\d+/.test(url)) return url.replace(/=s\d+(-c)?/, `=s${size}$1`)
-  const sep = url.includes('?') ? '&' : '?'
-  return `${url}${sep}sz=${size}`
-}
-
-function UserAvatar({ user, className }: { user: AuthUser; className?: string }) {
-  const label = userLabel(user)
-
-  if (user.picture) {
-    return (
-      <Image
-        src={profilePictureUrl(user.picture)}
-        alt={label}
-        width={64}
-        height={64}
-        referrerPolicy="no-referrer"
-        className={cn('auth-nav-avatar', className)}
-      />
-    )
-  }
-
-  const initial = (user.name?.trim() || user.email).charAt(0).toUpperCase()
-
-  return (
-    <span className={cn('auth-nav-avatar-fallback', className)} aria-hidden="true">
-      {initial || <User />}
-    </span>
-  )
-}
+import { UserAvatar, userLabel } from '@/components/auth/UserAvatar'
 
 export function AuthNav({
   className,

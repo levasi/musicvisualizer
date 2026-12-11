@@ -138,15 +138,6 @@
     background: color-mix(in oklch, var(--accent) 60%, transparent);
   }
 
-  img,
-  .auth-nav-avatar,
-  .auth-nav-avatar-fallback {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    object-fit: cover;
-  }
 }
 
 .ui-btn-destructive {
