@@ -9,6 +9,7 @@ import {
   Wand2,
 } from 'lucide-react'
 import { EditorCanvasSettingsMenu } from '@/components/editor/EditorCanvasSettingsMenu'
+import { EditorRail } from '@/components/editor/EditorRail/EditorRail'
 import { EditorStackedTooltip } from '@/components/editor/EditorStackedTooltip'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -92,7 +93,7 @@ export function EditorSidebar({
       data-editor-chrome
       className={cn('editor-sidebar', !panelOpen && 'editor-sidebar-collapsed')}
     >
-      <nav className="editor-sidebar-rail" aria-label="Editor sections">
+      <EditorRail side="start" divider={panelOpen} aria-label="Editor sections">
         {SIDEBAR_TABS.map((item) => {
           const Icon = item.icon
           const active = tab === item.id
@@ -125,7 +126,7 @@ export function EditorSidebar({
             {canvasTools}
           </EditorCanvasSettingsMenu>
         ) : null}
-      </nav>
+      </EditorRail>
 
       <div
         id="editor-sidebar-panel"

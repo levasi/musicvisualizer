@@ -1,0 +1,54 @@
+@use 'mixins' as *;
+
+// Narrow strip of `rail` buttons framing the editor workspace.
+// This module owns every property on the rail element itself; global stylesheets may only
+// style the (still global) content placed inside it.
+
+.rail {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--card);
+}
+
+.railStart {
+  border-right: 1px solid var(--border);
+
+  // Phones: the start rail becomes a top bar.
+  @media (max-width: #{$bp-sm - 1px}) {
+    flex-direction: row;
+    width: 100%;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.railEnd {
+  // End rail holds groups of tools separated by dividers.
+  gap: 0.5rem;
+  border-left: 1px solid var(--border);
+}
+
+// Nothing beside the rail to separate from (e.g. the sidebar panel is collapsed).
+.railNoDivider {
+  border-right: 0;
+  border-left: 0;
+
+  @media (max-width: #{$bp-sm - 1px}) {
+    border-bottom: 0;
+  }
+}
+
+.railDesktopOnly {
+  display: none;
+
+  @include sm {
+    display: flex;
+  }
+}

@@ -32,6 +32,7 @@ import { EditorBandsPanel } from '@/components/editor/EditorBandsPanel'
 import { EditorExportDialog } from '@/components/editor/EditorExportDialog'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
 import { EditorCanvasToolsCluster } from '@/components/editor/EditorCanvasToolsCluster'
+import { EditorRail } from '@/components/editor/EditorRail/EditorRail'
 import { EditorPlaybackChrome } from '@/components/editor/EditorPlaybackChrome'
 import { EditorProjectLoader } from '@/components/editor/EditorProjectLoader'
 import { ExportTemplateDialog } from '@/components/editor/ExportTemplateDialog'
@@ -596,12 +597,15 @@ export function EditorPageClient({
             />
           </section>
 
-          <aside
-            className="studio-editor-settings-rail"
+          <EditorRail
+            as="aside"
+            side="end"
+            desktopOnly
+            className="editor-canvas-settings-rail"
             aria-label="Canvas settings"
           >
             <EditorCanvasToolsCluster {...canvasToolsProps} />
-          </aside>
+          </EditorRail>
         </main>
       </div>
 
