@@ -110,8 +110,18 @@ export async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleUs
   return data
 }
 
+const REDIRECT_CHECK_BASE = 'http://redirect-check.invalid'
+
+/**
+ * Only same-site paths. Browsers read `\` as `/`, so `/\evil.example` would leave the
+ * site: reject backslashes and control characters, then confirm the resolved origin.
+ */
 export function sanitizeAuthRedirect(path: string | null): string {
-  if (!path || !path.startsWith('/') || path.startsWith('//')) {
+  if (!path || !path.startsWith('/') || path.startsWith('//')) return '/'
+  if (/[\\\x00-\x1f]/.test(path)) return '/'
+  try {
+    if (new URL(path, REDIRECT_CHECK_BASE).origin !== REDIRECT_CHECK_BASE) return '/'
+  } catch {
     return '/'
   }
   return path
