@@ -61,7 +61,7 @@ export function WaveformLayerSettings({
             onPatch({ style: value as WaveformStyle })
           }}
         >
-          <SelectTrigger className="design-input-sm">
+          <SelectTrigger className="ui-input-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

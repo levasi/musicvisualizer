@@ -52,6 +52,7 @@ import {
   DEFAULT_BUILTIN_PRESET_ID,
   findMatchingBuiltinPresetId,
 } from '@/utils/builtinDesignPresets'
+import styles from './DesignSystemDialog.module.scss'
 
 interface DesignSystemDialogProps {
   open: boolean
@@ -60,14 +61,14 @@ interface DesignSystemDialogProps {
 
 function TokenPreview() {
   return (
-    <div className="design-preview">
+    <div className={styles.preview}>
       <p className="studio-section-label">Live preview</p>
-      <div className="design-preview-stack">
-        <p className="design-preview-text-heading">Heading font sample</p>
-        <p className="design-preview-text-body">Sans body text for buttons, labels, and UI copy.</p>
-        <p className="design-preview-text-mono">Mono: const tempo = 128;</p>
+      <div className={styles.previewStack}>
+        <p className={styles.previewTextHeading}>Heading font sample</p>
+        <p className={styles.previewTextBody}>Sans body text for buttons, labels, and UI copy.</p>
+        <p className={styles.previewTextMono}>Mono: const tempo = 128;</p>
       </div>
-      <div className="design-preview-buttons">
+      <div className={styles.previewButtons}>
         <Button type="button" size="sm" appButton="design-system-preview-primary">
           Primary
         </Button>
@@ -79,9 +80,9 @@ function TokenPreview() {
         </Button>
         <Badge>Badge</Badge>
       </div>
-      <div className="design-preview-card">
-        <p className="design-preview-card-title">Card surface</p>
-        <p className="design-preview-card-text">Muted helper text on a card background.</p>
+      <div className={styles.previewCard}>
+        <p className={styles.previewCardTitle}>Card surface</p>
+        <p className={styles.previewCardText}>Muted helper text on a card background.</p>
         <Input placeholder="Input field" aria-label="Preview input" />
       </div>
     </div>
@@ -101,8 +102,8 @@ function FontTokenRow({
   const selectValue = resolveFontSelectValue(options, value)
 
   return (
-    <div className="design-font-row">
-      <Label htmlFor={`font-${tokenKey}`} className="design-font-row-label">
+    <div className={styles.fontRow}>
+      <Label htmlFor={`font-${tokenKey}`} className={styles.fontRowLabel}>
         {formatFontTokenLabel(tokenKey)}
       </Label>
       <Select
@@ -115,7 +116,7 @@ function FontTokenRow({
           onChange(option.family)
         }}
       >
-        <SelectTrigger className="design-input-sm">
+        <SelectTrigger className="ui-input-sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -133,7 +134,7 @@ function FontTokenRow({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder='e.g. "Inter", ui-sans-serif, system-ui, sans-serif'
-          className="design-input-sm design-input-mono"
+          className="ui-input-sm ui-input-mono"
         />
       ) : null}
     </div>
@@ -152,22 +153,22 @@ function TokenRow({
   const showPicker = supportsColorPicker(value)
 
   return (
-    <div className="design-token-row">
-      <Label htmlFor={`token-${tokenKey}`} className="design-token-row-label">
+    <div className={styles.tokenRow}>
+      <Label htmlFor={`token-${tokenKey}`} className={styles.tokenRowLabel}>
         {formatTokenLabel(tokenKey)}
       </Label>
-      <div className="design-token-row-input-group">
+      <div className={styles.tokenRowInputGroup}>
         {showPicker ? (
           <input
             type="color"
             value={colorPickerValue(value)}
             onChange={(e) => onChange(e.target.value)}
-            className="design-token-row-swatch"
+            className={styles.tokenRowSwatch}
             aria-label={`${formatTokenLabel(tokenKey)} color`}
           />
         ) : (
           <span
-            className="design-token-row-preview"
+            className={styles.tokenRowPreview}
             style={{ backgroundColor: value.includes('gradient') ? undefined : value }}
             aria-hidden
           />
@@ -176,7 +177,7 @@ function TokenRow({
           id={`token-${tokenKey}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="design-input-sm design-input-mono"
+          className="ui-input-sm ui-input-mono"
         />
       </div>
     </div>
@@ -277,10 +278,10 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
         else onOpenChange(next)
       }}
     >
-      <DialogContent className="design-dialog">
-        <DialogHeader className="design-dialog-header">
-          <DialogTitle className="design-dialog-title">
-            <Palette className="design-dialog-title-icon" aria-hidden />
+      <DialogContent className={styles.dialog}>
+        <DialogHeader className={styles.dialogHeader}>
+          <DialogTitle className={styles.dialogTitle}>
+            <Palette className={styles.dialogTitleIcon} aria-hidden />
             Design system
           </DialogTitle>
           <DialogDescription>
@@ -288,24 +289,24 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
           </DialogDescription>
         </DialogHeader>
 
-        <div className="design-dialog-body">
-          <aside className="design-dialog-sidebar">
-            <div className="design-presets">
+        <div className={styles.dialogBody}>
+          <aside className={styles.dialogSidebar}>
+            <div className={styles.presets}>
               <p className="studio-section-label">Built-in</p>
-              <ul className="design-presets-list">
+              <ul className={styles.presetsList}>
                 {BUILTIN_DESIGN_PRESETS.map((preset) => (
-                  <li key={preset.id} className="design-presets-item">
+                  <li key={preset.id} className={styles.presetsItem}>
                     <button
                       type="button"
                       onClick={() => handleLoadPreset(preset)}
                       className={cn(
-                        'design-presets-btn',
-                        activePresetId === preset.id && 'design-presets-btn-active',
+                        styles.presetsBtn,
+                        activePresetId === preset.id && styles.presetsBtnActive,
                       )}
                     >
-                      <span className="design-presets-btn-name">{preset.name}</span>
+                      <span className={styles.presetsBtnName}>{preset.name}</span>
                       {preset.description ? (
-                        <span className="design-presets-btn-desc">{preset.description}</span>
+                        <span className={styles.presetsBtnDesc}>{preset.description}</span>
                       ) : null}
                     </button>
                   </li>
@@ -313,14 +314,14 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
               </ul>
             </div>
 
-            <div className="design-presets">
+            <div className={styles.presets}>
               <p className="studio-section-label">Your presets</p>
-              <div className="design-presets-save-row">
+              <div className={styles.presetsSaveRow}>
                 <Input
                   value={presetName}
                   onChange={(e) => setPresetName(e.target.value)}
                   placeholder="Preset name"
-                  className="design-input-sm"
+                  className="ui-input-sm"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleSavePreset()
                   }}
@@ -340,19 +341,19 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
               </div>
             </div>
 
-            <ul className="design-presets-list">
+            <ul className={styles.presetsList}>
               {sortedPresets.map((preset) => (
-                <li key={preset.id} className="design-presets-item">
+                <li key={preset.id} className={styles.presetsItem}>
                   <button
                     type="button"
                     onClick={() => handleLoadPreset(preset)}
                     className={cn(
-                      'design-presets-btn',
-                      activePresetId === preset.id && 'design-presets-btn-active',
+                      styles.presetsBtn,
+                      activePresetId === preset.id && styles.presetsBtnActive,
                     )}
                   >
-                    <span className="design-presets-btn-name">{preset.name}</span>
-                    <span className="design-presets-btn-desc">
+                    <span className={styles.presetsBtnName}>{preset.name}</span>
+                    <span className={styles.presetsBtnDesc}>
                       {new Date(preset.createdAt).toLocaleDateString()}
                     </span>
                   </button>
@@ -361,7 +362,7 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
                     variant="ghost"
                     size="icon-sm"
                     appButton="design-system-delete-preset"
-                    className="design-presets-delete-btn"
+                    className={styles.presetsDeleteBtn}
                     onClick={() => handleDeletePreset(preset.id)}
                     title={`Delete ${preset.name}`}
                   >
@@ -371,18 +372,18 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
                 </li>
               ))}
               {sortedPresets.length === 0 ? (
-                <li className="design-presets-empty">No custom presets saved yet.</li>
+                <li className={styles.presetsEmpty}>No custom presets saved yet.</li>
               ) : null}
             </ul>
           </aside>
 
-          <div className="design-dialog-main">
+          <div className={styles.dialogMain}>
             <TokenPreview />
 
             {DESIGN_TOKEN_GROUPS.map((group) => (
-              <section key={group.label} className="design-section">
+              <section key={group.label} className={styles.section}>
                 <h3 className="studio-section-label">{group.label}</h3>
-                <div className="design-section-body">
+                <div className={styles.sectionBody}>
                   {group.label === 'Typography'
                     ? group.tokens.map((tokenKey) => (
                       <FontTokenRow
@@ -406,7 +407,7 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
           </div>
         </div>
 
-        <DialogFooter className="design-dialog-footer">
+        <DialogFooter className={styles.dialogFooter}>
           <Button
             type="button"
             variant="outline"
@@ -416,7 +417,7 @@ export function DesignSystemDialog({ open, onOpenChange }: DesignSystemDialogPro
             <RotateCcw className="icon-xs" aria-hidden />
             Reset to default
           </Button>
-          <div className="design-dialog-footer-actions">
+          <div className={styles.dialogFooterActions}>
             <Button type="button" variant="outline" appButton="design-system-cancel" onClick={handleCancel}>
               Cancel
             </Button>

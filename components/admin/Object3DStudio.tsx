@@ -433,7 +433,7 @@ export function Object3DStudio() {
                       value={def.name}
                       onChange={(e) => patchOptionDef(index, { name: e.target.value })}
                       placeholder="name"
-                      className="design-input-sm design-input-mono"
+                      className="ui-input-sm ui-input-mono"
                     />
                     <Input
                       value={def.label}

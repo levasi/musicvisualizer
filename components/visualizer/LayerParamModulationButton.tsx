@@ -459,7 +459,7 @@ export function LayerParamModulationButton({
                     min={0}
                     max={60}
                     step={0.1}
-                    className="design-input-sm"
+                    className="ui-input-sm"
                     value={resolved.timeline!.delay}
                     onChange={(e) =>
                       emitMod({
@@ -536,7 +536,7 @@ export function LayerParamModulationButton({
                   <ModField label="Bezier (x1, y1, x2, y2)">
                     <Input
                       type="text"
-                      className="design-input-sm design-input-mono"
+                      className="ui-input-sm ui-input-mono"
                       value={bezierString(shared.bezier)}
                       placeholder="0.42, 0, 0.58, 1"
                       onChange={(e) =>
@@ -560,7 +560,7 @@ export function LayerParamModulationButton({
                       min={0.1}
                       max={60}
                       step={0.1}
-                      className="design-input-sm"
+                      className="ui-input-sm"
                       value={resolved.timeline!.duration}
                       onChange={(e) =>
                         emitMod({
@@ -579,7 +579,7 @@ export function LayerParamModulationButton({
                       min={0}
                       max={60}
                       step={0.1}
-                      className="design-input-sm"
+                      className="ui-input-sm"
                       value={resolved.timeline!.delay}
                       onChange={(e) =>
                         emitMod({

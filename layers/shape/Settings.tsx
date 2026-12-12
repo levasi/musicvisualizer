@@ -66,7 +66,7 @@ export function ShapeLayerSettings({
           value={layer.shape}
           onValueChange={(value) => onPatch({ shape: value as ShapeKind })}
         >
-          <SelectTrigger className="design-input-sm">
+          <SelectTrigger className="ui-input-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

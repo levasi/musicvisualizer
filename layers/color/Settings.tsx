@@ -71,7 +71,7 @@ export function ColorLayerSettings({
           value={layer.fillType}
           onValueChange={(value) => onPatch({ fillType: value as ColorFillType })}
         >
-          <SelectTrigger className="design-input-sm">
+          <SelectTrigger className="ui-input-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

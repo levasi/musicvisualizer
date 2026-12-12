@@ -65,7 +65,7 @@ export function CircularBarsLayerSettings({
             onPatch({ style: value as Exclude<CircularSpectrumStyle, 'concentric'> })
           }}
         >
-          <SelectTrigger className="design-input-sm">
+          <SelectTrigger className="ui-input-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

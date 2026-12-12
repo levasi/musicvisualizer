@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { DesignSystemDialog } from '@/components/design-system/DesignSystemDialog'
+import { DesignSystemDialog } from '@/components/design-system/DesignSystemDialog/DesignSystemDialog'
 import { applyDesignTokens, loadSavedDesignTokens } from '@/utils/designTokens'
 import { isEditorPathname } from '@/utils/accountThemes'
 

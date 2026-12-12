@@ -1,0 +1,11 @@
+// Size / font modifiers for form controls (inputs and select triggers).
+// Loaded after `form` and `menu` so they override `.ui-input` and `.ui-select-trigger`.
+
+.ui-input-sm {
+  height: 2rem;
+  font-size: var(--text-xs);
+}
+
+.ui-input-mono {
+  font-family: var(--font-mono);
+}

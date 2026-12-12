@@ -89,7 +89,7 @@ export function ShaderLayerSettings({
               })
             }}
           >
-            <SelectTrigger className="design-input-sm">
+            <SelectTrigger className="ui-input-sm">
               <SelectValue placeholder="Choose a shader…" />
             </SelectTrigger>
             <SelectContent>
