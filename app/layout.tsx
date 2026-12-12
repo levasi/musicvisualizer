@@ -9,8 +9,8 @@ import { ConfirmDialogProvider } from '@/lib/providers/confirm-dialog-provider'
 import { DuplicateProjectNameProvider } from '@/lib/providers/duplicate-project-name-provider'
 import { NamePromptProvider } from '@/lib/providers/name-prompt-provider'
 import { ConfirmDialog } from '@/components/visualizer/ConfirmDialog'
-import { DuplicateProjectNameDialog } from '@/components/visualizer/DuplicateProjectNameDialog/DuplicateProjectNameDialog'
-import { NamePromptDialog } from '@/components/visualizer/NamePromptDialog/NamePromptDialog'
+import { LazyDuplicateProjectNameDialog } from '@/components/visualizer/DuplicateProjectNameDialog/LazyDuplicateProjectNameDialog'
+import { LazyNamePromptDialog } from '@/components/visualizer/NamePromptDialog/LazyNamePromptDialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PRODUCTION_SITE_URL } from '@/lib/site-config'
 import { Geist, Geist_Mono } from 'next/font/google'
@@ -48,8 +48,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       <DuplicateProjectNameProvider>
                         {children}
                         <ConfirmDialog />
-                        <NamePromptDialog />
-                        <DuplicateProjectNameDialog />
+                        <LazyNamePromptDialog />
+                        <LazyDuplicateProjectNameDialog />
                       </DuplicateProjectNameProvider>
                     </NamePromptProvider>
                   </ConfirmDialogProvider>

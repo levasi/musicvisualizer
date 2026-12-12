@@ -1,8 +1,8 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
-import { DesignSystemDialog } from '@/components/design-system/DesignSystemDialog/DesignSystemDialog'
 import { applyDesignTokens, loadSavedDesignTokens } from '@/utils/designTokens'
 import { isEditorPathname } from '@/utils/accountThemes'
 
@@ -12,9 +12,20 @@ interface DesignSystemContextValue {
 
 const DesignSystemContext = createContext<DesignSystemContextValue | null>(null)
 
+// Loaded on first open so the dialog (and its CSS) stays out of every route's initial bundle.
+const DesignSystemDialog = dynamic(
+  () =>
+    import('@/components/design-system/DesignSystemDialog/DesignSystemDialog').then(
+      (m) => m.DesignSystemDialog,
+    ),
+  { ssr: false },
+)
+
 export function DesignSystemProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const [dialogOpen, setDialogOpen] = useState(false)
+  // Stays true after the first open so the dialog can animate closed.
+  const [dialogMounted, setDialogMounted] = useState(false)
 
   useEffect(() => {
     if (isEditorPathname(pathname)) return
@@ -23,6 +34,7 @@ export function DesignSystemProvider({ children }: { children: ReactNode }) {
   }, [pathname])
 
   const openDialog = useCallback(() => {
+    setDialogMounted(true)
     setDialogOpen(true)
   }, [])
 
@@ -31,7 +43,7 @@ export function DesignSystemProvider({ children }: { children: ReactNode }) {
   return (
     <DesignSystemContext.Provider value={value}>
       {children}
-      <DesignSystemDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      {dialogMounted ? <DesignSystemDialog open={dialogOpen} onOpenChange={setDialogOpen} /> : null}
     </DesignSystemContext.Provider>
   )
 }

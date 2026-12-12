@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { LoginDialog } from '@/components/auth/LoginDialog/LoginDialog'
+import dynamic from 'next/dynamic'
 import { useAuth } from '@/lib/providers/auth-provider'
 
 /** Runs right before the browser leaves for OAuth (e.g. stash unsaved work). */
@@ -30,9 +30,17 @@ interface AuthUiContextValue {
 
 const AuthUiContext = createContext<AuthUiContextValue | null>(null)
 
+// Loaded on first open so the dialog (and its CSS) stays out of every route's initial bundle.
+const LoginDialog = dynamic(
+  () => import('@/components/auth/LoginDialog/LoginDialog').then((m) => m.LoginDialog),
+  { ssr: false },
+)
+
 export function AuthUiProvider({ children }: { children: ReactNode }) {
   const { isLoggedIn, loaded, clearSignInError } = useAuth()
   const [open, setOpen] = useState(false)
+  // Stays true after the first open so the dialog can animate closed.
+  const [dialogMounted, setDialogMounted] = useState(false)
   const [redirect, setRedirect] = useState('/')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const beforeSignInRef = useRef<BeforeSignInHandler | null>(null)
@@ -42,6 +50,7 @@ export function AuthUiProvider({ children }: { children: ReactNode }) {
       setRedirect(redirectTo.startsWith('/') ? redirectTo : '/')
       setErrorMessage(typeof error === 'string' ? error : null)
       clearSignInError()
+      setDialogMounted(true)
       setOpen(true)
     },
     [clearSignInError],
@@ -92,7 +101,7 @@ export function AuthUiProvider({ children }: { children: ReactNode }) {
   return (
     <AuthUiContext.Provider value={value}>
       {children}
-      <LoginDialog />
+      {dialogMounted ? <LoginDialog /> : null}
     </AuthUiContext.Provider>
   )
 }
