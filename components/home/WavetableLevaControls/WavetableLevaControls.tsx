@@ -12,6 +12,7 @@ import {
   type HeroBackgroundMode,
   type WavetableParams,
 } from '@/components/home/wavetableBackgroundTypes'
+import styles from './WavetableLevaControls.module.scss'
 
 export type { HeroBackgroundMode }
 
@@ -274,8 +275,8 @@ export function WavetableLevaControls({
   }, [wavetableParams, fieldTransform, onParamsChange])
 
   return (
-    <div className="hero-leva-shell">
-      <div className="hero-leva-panel">
+    <div className={styles.shell}>
+      <div className={styles.panel}>
         <LevaPanel
           store={store}
           flat

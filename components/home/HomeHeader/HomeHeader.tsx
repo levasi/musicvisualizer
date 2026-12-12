@@ -5,6 +5,7 @@ import { AudioWaveform } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { Button } from '@/components/ui/button'
 import { DEFAULT_EDITOR_HREF } from '@/utils/templates'
+import styles from './HomeHeader.module.scss'
 
 const NAV_LINKS = [
   { href: '/#templates', label: 'Templates' },
@@ -12,29 +13,29 @@ const NAV_LINKS = [
 
 export function HomeHeader() {
   return (
-    <header className="home-header">
-      <div className="home-header-inner">
-        <div className="home-header-brand-group">
-          <Link href="/" className="home-header-logo">
-            <span className="home-header-logo-icon">
+    <header className={styles.header}>
+      <div className={styles.inner}>
+        <div className={styles.brandGroup}>
+          <Link href="/" className={styles.logo}>
+            <span className={styles.logoIcon}>
               <AudioWaveform aria-hidden />
             </span>
-            <span className="home-header-logo-text">Music Visualizer</span>
+            <span className={styles.logoText}>Music Visualizer</span>
           </Link>
-          <nav className="home-header-nav" aria-label="Main">
+          <nav className={styles.nav} aria-label="Main">
             {NAV_LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className="home-header-nav-link">
+              <Link key={link.href} href={link.href} className={styles.navLink}>
                 {link.label}
               </Link>
             ))}
           </nav>
         </div>
-        <div className="home-header-actions">
+        <div className={styles.actions}>
           <Button
             variant="cta"
             size="sm"
             appButton="home-header-get-started"
-            className="home-header-cta"
+            className={styles.cta}
             asChild
           >
             <Link href={DEFAULT_EDITOR_HREF}>Get Started</Link>

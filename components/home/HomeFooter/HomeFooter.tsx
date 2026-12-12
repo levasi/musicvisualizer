@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { AudioWaveform } from 'lucide-react'
+import styles from './HomeFooter.module.scss'
 
 const FOOTER_LINKS = {
   Product: [
@@ -11,27 +12,27 @@ const FOOTER_LINKS = {
 
 export function HomeFooter() {
   return (
-    <footer className="home-footer">
-      <div className="home-footer-inner">
-        <div className="home-footer-grid">
-          <div className="home-footer-brand">
-            <Link href="/" className="home-footer-logo">
-              <span className="home-footer-logo-icon">
+    <footer className={styles.footer}>
+      <div className={styles.inner}>
+        <div className={styles.grid}>
+          <div className={styles.brand}>
+            <Link href="/" className={styles.logo}>
+              <span className={styles.logoIcon}>
                 <AudioWaveform aria-hidden />
               </span>
-              <span className="home-footer-logo-text">Music Visualizer</span>
+              <span className={styles.logoText}>Music Visualizer</span>
             </Link>
-            <p className="home-footer-tagline">
+            <p className={styles.tagline}>
               Create cinematic, audio-reactive visuals. Export videos or embed anywhere.
             </p>
           </div>
           {Object.entries(FOOTER_LINKS).map(([title, links]) => (
             <div key={title}>
-              <h3 className="home-footer-section-title">{title}</h3>
-              <ul className="home-footer-links">
+              <h3 className={styles.sectionTitle}>{title}</h3>
+              <ul className={styles.links}>
                 {links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="home-footer-link">
+                    <Link href={link.href} className={styles.link}>
                       {link.label}
                     </Link>
                   </li>
@@ -40,7 +41,7 @@ export function HomeFooter() {
             </div>
           ))}
         </div>
-        <div className="home-footer-bottom">
+        <div className={styles.bottom}>
           <p>© {new Date().getFullYear()} Music Visualizer. All rights reserved.</p>
           <p>WebGL · layer compositing · frequency-driven motion · video export</p>
         </div>

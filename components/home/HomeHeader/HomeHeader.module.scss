@@ -1,0 +1,111 @@
+@use 'mixins' as *;
+
+.header {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: var(--z-dropdown);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--background) 55%, transparent);
+  backdrop-filter: blur(24px);
+
+  @supports (backdrop-filter: blur(24px)) {
+    background: color-mix(in oklch, var(--background) 40%, transparent);
+  }
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 4rem;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+
+  @include sm {
+    padding-inline: var(--space-6);
+  }
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+  text-decoration: none;
+
+  &:hover .logoText {
+    color: color-mix(in oklch, var(--foreground) 90%, transparent);
+  }
+}
+
+.logoIcon {
+  @include flex-center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(to bottom right, var(--primary), color-mix(in oklch, var(--primary) 70%, transparent));
+  box-shadow: 0 4px 12px color-mix(in oklch, var(--primary) 25%, transparent);
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    color: var(--primary-foreground);
+  }
+}
+
+.logoText {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  transition: color 0.15s;
+}
+
+.nav {
+  display: none;
+  align-items: center;
+  gap: var(--space-6);
+
+  @include lg {
+    display: flex;
+  }
+}
+
+.navLink {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  text-decoration: none;
+  transition: color 0.15s;
+
+  &:hover {
+    color: var(--foreground);
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  @include sm {
+    gap: var(--space-3);
+  }
+}
+
+.cta {
+  display: none;
+
+  @include sm {
+    display: inline-flex;
+  }
+}

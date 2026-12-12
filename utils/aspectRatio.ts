@@ -21,9 +21,6 @@ export const LISTING_ASPECT_RATIO_OPTIONS = ASPECT_RATIO_OPTIONS.filter(
     option.value === '9:16' || option.value === '16:9',
 )
 
-/** Template gallery: 1 col mobile → 5 cols on xl desktop */
-export const LISTING_TEMPLATE_GRID_CLASS = 'home-templates-grid-responsive'
-
 export function isAspectRatio(value: string): value is AspectRatio {
   return ASPECT_RATIO_OPTIONS.some((option) => option.value === value)
 }

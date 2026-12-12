@@ -1,7 +1,6 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
-import { cn } from '@/lib/utils'
 import { WavetableScene } from '@/components/home/wavetableScene'
 import type {
   WavetableBackgroundHandle,
@@ -133,7 +132,7 @@ const WavetableBackground = forwardRef<WavetableBackgroundHandle, WavetableBackg
       <div
         ref={containerRef}
         aria-hidden
-        className={cn('home-bg', className)}
+        className={className}
       />
     )
   },

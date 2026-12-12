@@ -19,11 +19,10 @@ import {
   listCatalogTemplates,
 } from '@/utils/catalogTemplates'
 import { Button } from '@/components/ui/button'
-import { ListingAspectRatioToggle } from '@/components/home/ListingAspectRatioToggle'
+import { ListingAspectRatioToggle } from '@/components/home/ListingAspectRatioToggle/ListingAspectRatioToggle'
 import {
   aspectRatioToCss,
   DEFAULT_LISTING_ASPECT_RATIO,
-  LISTING_TEMPLATE_GRID_CLASS,
   type ListingAspectRatio,
 } from '@/utils/aspectRatio'
 import { useShaderPresets } from '@/lib/hooks/useShaderPresets'
@@ -31,6 +30,7 @@ import { useObject3DTemplates } from '@/lib/hooks/useObject3DTemplates'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
 import { cn } from '@/lib/utils'
+import styles from './TemplatesGallery.module.scss'
 
 /** Pixi touches `navigator` at import time — keep it off the SSR graph. */
 const TemplatePreviewPixi = dynamic(
@@ -40,9 +40,9 @@ const TemplatePreviewPixi = dynamic(
 )
 
 const BADGE_MODIFIERS = {
-  popular: 'template-card-badge-popular',
-  new: 'template-card-badge-new',
-  hot: 'template-card-badge-hot',
+  popular: styles.cardBadgePopular,
+  new: styles.cardBadgeNew,
+  hot: styles.cardBadgeHot,
 } as const
 
 function templatePreviewSettings(template: GalleryTemplate) {
@@ -187,12 +187,12 @@ export function TemplatesGallery() {
   }, [galleryTemplates])
 
   return (
-    <section id="templates" className="home-templates">
-      <div className="home-templates-inner">
-        <div className="home-templates-header">
+    <section id="templates" className={styles.section}>
+      <div className={styles.inner}>
+        <div className={styles.header}>
           <div>
-            <h2 className="home-templates-title">Templates</h2>
-            <p className="home-templates-subtitle">
+            <h2 className={styles.title}>Templates</h2>
+            <p className={styles.subtitle}>
               Pick a starting point, then customize layers, frequency bands, and export a video.
             </p>
           </div>
@@ -202,7 +202,7 @@ export function TemplatesGallery() {
           />
         </div>
 
-        <ul className={cn('home-templates-grid', LISTING_TEMPLATE_GRID_CLASS)}>
+        <ul className={styles.grid}>
           {galleryTemplates.map((template) => {
             const previewSettings = previewSettingsById.get(template.id)
             if (!previewSettings) return null
@@ -212,27 +212,27 @@ export function TemplatesGallery() {
             const deleteId = getTemplateDeleteId(template)
 
             return (
-              <li key={template.id} className="template-card">
+              <li key={template.id} className={styles.card}>
                 <div
                   data-template-card
                   data-template-id={template.id}
                   className={cn(
-                    'template-card-container',
-                    showAdminControls && 'template-card-container-admin',
+                    styles.cardContainer,
+                    showAdminControls && styles.cardContainerAdmin,
                   )}
                   onMouseEnter={() => setHoveredTemplateId(template.id)}
                   onMouseLeave={() => setHoveredTemplateId(null)}
                 >
                   <Link
                     href={getTemplateEditorHref(template)}
-                    className="template-card-link"
+                    className={styles.cardLink}
                     onClick={() => {
                       // Stop listing WebGL before the editor mounts a new Pixi context.
                       setHoveredTemplateId(null)
                     }}
                   >
                     <div
-                      className="template-card-preview"
+                      className={styles.cardPreview}
                       style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
                     >
                       <TemplatePreviewPixi
@@ -243,40 +243,41 @@ export function TemplatesGallery() {
                         shaderPresets={shaderPresets}
                         object3dTemplates={object3dTemplates}
                       />
-                      <div className="template-card-overlay" />
+                      <div className={styles.cardOverlay} />
                       {template.badge ? (
-                        <span className={cn('template-card-badge', BADGE_MODIFIERS[template.badge])}>
+                        <span className={cn(styles.cardBadge, BADGE_MODIFIERS[template.badge])}>
                           {template.badge}
                         </span>
                       ) : null}
                       {template.source === 'catalog' ? (
                         <span
                           className={cn(
-                            'template-card-badge template-card-badge-studio',
-                            showAdminControls && 'template-card-badge-admin',
+                            styles.cardBadge,
+                            styles.cardBadgeStudio,
+                            showAdminControls && styles.cardBadgeAdmin,
                           )}
                         >
                           Studio
                         </span>
                       ) : null}
-                      <span className="template-card-play-icon">
-                        <span className="template-card-play-button">
+                      <span className={styles.cardPlayIcon}>
+                        <span className={styles.cardPlayButton}>
                           <Play fill="currentColor" aria-hidden />
                         </span>
                       </span>
-                      <div className="template-card-info">
-                        <p className="template-card-name">{template.name}</p>
+                      <div className={styles.cardInfo}>
+                        <p className={styles.cardName}>{template.name}</p>
                       </div>
                     </div>
                   </Link>
 
                   {showAdminControls ? (
-                    <div className="template-card-admin-controls">
+                    <div className={styles.cardAdminControls}>
                       <Button
                         asChild
                         variant="secondary"
                         size="icon-sm"
-                        className="template-card-admin-btn"
+                        className={styles.cardAdminBtn}
                       >
                         <Link
                           href={getTemplateEditorHref(template, { edit: true })}
@@ -294,7 +295,7 @@ export function TemplatesGallery() {
                           type="button"
                           variant="destructive"
                           size="icon-sm"
-                          className="template-card-admin-btn template-card-admin-btn-danger"
+                          className={cn(styles.cardAdminBtn, styles.cardAdminBtnDanger)}
                           title={`Delete “${template.name}”`}
                           aria-label={`Delete “${template.name}”`}
                           disabled={deletingId === deleteId}

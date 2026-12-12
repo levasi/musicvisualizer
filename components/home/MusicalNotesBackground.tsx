@@ -1,7 +1,6 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
-import { cn } from '@/lib/utils'
 import { MusicalNotesScene } from '@/components/home/musicalNotesScene'
 import type { MusicalNotesBackgroundHandle } from '@/components/home/musicalNotesBackgroundTypes'
 
@@ -121,7 +120,7 @@ const MusicalNotesBackground = forwardRef<MusicalNotesBackgroundHandle, MusicalN
       <div
         ref={containerRef}
         aria-hidden
-        className={cn('home-bg', className)}
+        className={className}
       />
     )
   },

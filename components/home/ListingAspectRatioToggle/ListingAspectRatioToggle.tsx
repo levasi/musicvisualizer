@@ -5,6 +5,7 @@ import type { ListingAspectRatio } from '@/utils/aspectRatio'
 import { LISTING_ASPECT_RATIO_OPTIONS } from '@/utils/aspectRatio'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
+import styles from './ListingAspectRatioToggle.module.scss'
 
 interface ListingAspectRatioToggleProps {
   value: ListingAspectRatio
@@ -19,11 +20,11 @@ export function ListingAspectRatioToggle({
 }: ListingAspectRatioToggleProps) {
   return (
     <div
-      className={cn('listing-aspect-toggle', className)}
+      className={cn(styles.toggle, className)}
       role="group"
       aria-label="Preview aspect ratio"
     >
-      <div className="listing-aspect-toggle-group">
+      <div className={styles.group}>
         {LISTING_ASPECT_RATIO_OPTIONS.map((option) => {
           const active = value === option.value
           return (
@@ -35,17 +36,17 @@ export function ListingAspectRatioToggle({
               onClick={() => onChange(option.value)}
               className={cn(
                 appBtn(`home-listing-aspect-${option.value.replace(':', '-')}`),
-                'listing-aspect-toggle-btn',
-                active && 'listing-aspect-toggle-btn-active',
+                styles.button,
+                active && styles.buttonActive,
               )}
             >
               <AspectFrameIcon
                 frameW={option.frameW}
                 frameH={option.frameH}
-                wrapClassName="listing-aspect-toggle-icon"
-                frameClassName="listing-aspect-toggle-frame"
+                wrapClassName={styles.icon}
+                frameClassName={styles.frame}
               />
-              <span className="listing-aspect-toggle-label">{option.label}</span>
+              <span className={styles.label}>{option.label}</span>
             </button>
           )
         })}

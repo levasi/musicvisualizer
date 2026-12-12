@@ -1,0 +1,285 @@
+@use 'mixins' as *;
+
+.section {
+  padding-bottom: 5rem;
+  background: var(--background);
+
+  @include sm {
+    padding-bottom: 7rem;
+  }
+}
+
+.inner {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+
+  @include sm {
+    padding-inline: var(--space-6);
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: 2.5rem;
+
+  @include sm {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.title {
+  font-size: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  margin-top: var(--space-4);
+  margin-bottom: 0;
+
+  @include sm {
+    font-size: 2.25rem;
+  }
+}
+
+.subtitle {
+  margin-top: 0;
+  font-size: var(--text-lg);
+  color: var(--muted-foreground);
+  max-width: 42rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  @include md {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @include lg {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @include xl {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+}
+
+.cardContainer {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: color-mix(in oklch, var(--card) 30%, transparent);
+  transition: all 0.3s;
+
+  &:hover {
+    border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+    box-shadow: 0 25px 50px -12px color-mix(in oklch, var(--primary) 10%, transparent);
+    transform: translateY(-4px);
+  }
+}
+
+.cardContainerAdmin:hover {
+  border-color: color-mix(in oklch, var(--primary) 50%, transparent);
+}
+
+.cardLink {
+  display: block;
+  height: 100%;
+  text-decoration: none;
+  // Prefer vertical scroll over click-delay / gesture capture on the card.
+  touch-action: pan-y;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--ring);
+  }
+}
+
+.cardPreview {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--background);
+  // Contain the Pixi canvas so z-index: -1 stays inside the card.
+  isolation: isolate;
+
+  > :global(.fill-frame) {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    // Decorative listing canvas — don't steal touch (Pixi sets touch-action: none inline).
+    pointer-events: none;
+
+    canvas {
+      pointer-events: none;
+      touch-action: pan-y !important;
+    }
+  }
+}
+
+.cardOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.2);
+  transition: background 0.15s;
+
+  .card:hover & {
+    background: rgba(0, 0, 0, 0.1);
+  }
+}
+
+.cardPlayIcon {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cardPlayButton {
+  @include flex-center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.45);
+  color: white;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+
+  .card:hover & {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-left: 2px;
+  }
+}
+
+.cardInfo {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 2rem var(--space-3) 0.625rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.4), transparent);
+  pointer-events: none;
+}
+
+.cardName {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: white;
+  @include truncate;
+}
+
+.cardBadge {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 2;
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  border: none;
+}
+
+.cardBadgePopular {
+  background: color-mix(in oklch, var(--primary) 90%, transparent);
+  color: var(--primary-foreground);
+}
+
+.cardBadgeNew {
+  background: rgba(59, 130, 246, 0.9);
+  color: white;
+}
+
+.cardBadgeHot {
+  background: rgba(244, 63, 94, 0.9);
+  color: white;
+}
+
+.cardBadgeStudio {
+  left: auto;
+  right: var(--space-3);
+  background: rgba(139, 92, 246, 0.9);
+  color: white;
+
+  &.cardBadgeAdmin {
+    right: 3.5rem;
+  }
+}
+
+.cardAdminControls {
+  position: absolute;
+  right: var(--space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.cardAdminBtn {
+  @include flex-center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+  transition: background 0.15s;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.85);
+  }
+
+  svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+
+.cardAdminBtnDanger {
+  background: rgba(225, 29, 72, 0.9);
+
+  &:hover {
+    background: rgba(225, 29, 72, 1);
+  }
+}

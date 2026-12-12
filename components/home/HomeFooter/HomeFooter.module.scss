@@ -1,0 +1,112 @@
+@use 'mixins' as *;
+
+.footer {
+  background: var(--background);
+  border-top: 1px solid var(--border);
+}
+
+.inner {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 3.5rem var(--space-4);
+
+  @include sm {
+    padding-inline: var(--space-6);
+  }
+}
+
+.grid {
+  display: grid;
+  gap: 2.5rem;
+
+  @include sm {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @include lg {
+    grid-template-columns: 2fr repeat(3, 1fr);
+  }
+}
+
+.brand {
+  @include lg {
+    grid-column: span 1;
+  }
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  text-decoration: none;
+}
+
+.logoIcon {
+  @include flex-center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(to bottom right, var(--primary), color-mix(in oklch, var(--primary) 70%, transparent));
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    color: var(--primary-foreground);
+  }
+}
+
+.logoText {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.tagline {
+  margin-top: var(--space-4);
+  max-width: 20rem;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  line-height: 1.6;
+}
+
+.sectionTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground);
+  margin-bottom: var(--space-4);
+}
+
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.link {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  text-decoration: none;
+  transition: color 0.15s;
+
+  &:hover {
+    color: var(--foreground);
+  }
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: 3rem;
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+
+  @include sm {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}

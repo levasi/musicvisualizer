@@ -9,7 +9,7 @@ import { DEFAULT_EDITOR_HREF, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
 import {
   WavetableLevaControls,
   type HeroBackgroundMode,
-} from '@/components/home/WavetableLevaControls'
+} from '@/components/home/WavetableLevaControls/WavetableLevaControls'
 import type { MusicalNotesBackgroundHandle } from '@/components/home/musicalNotesBackgroundTypes'
 import {
   loadHeroBackgroundMode,
@@ -17,6 +17,7 @@ import {
   type WavetableBackgroundHandle,
   type WavetableParams,
 } from '@/components/home/wavetableBackgroundTypes'
+import styles from './HomeHero.module.scss'
 
 const MusicalNotesBackground = dynamic(
   () => import('@/components/home/MusicalNotesBackground'),
@@ -82,7 +83,7 @@ export function HomeHero() {
 
   return (
     <section
-      className="home-hero"
+      className={styles.hero}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
@@ -96,47 +97,48 @@ export function HomeHero() {
       {backgroundMode === 'wavetable' ? (
         isMobile === false && (
           <WavetableBackground
+            className={styles.background}
             params={wavetableParams}
             onReady={onWavetableBackgroundReady}
           />
         )
       ) : (
-        <MusicalNotesBackground onReady={onNotesBackgroundReady} />
+        <MusicalNotesBackground className={styles.background} onReady={onNotesBackgroundReady} />
       )}
 
       <div
         aria-hidden
-        className="home-hero-veil"
+        className={styles.veil}
       />
       <div
         aria-hidden
-        className="home-hero-glow"
+        className={styles.glow}
       />
 
-      <div className="home-hero-content">
-        <div className="home-hero-inner">
+      <div className={styles.content}>
+        <div className={styles.inner}>
           <div>
-            <span className="home-hero-badge">
+            <span className={styles.badge}>
               <Sparkles aria-hidden />
               Real-time audio reactivity
               <ArrowRight aria-hidden />
             </span>
           </div>
 
-          <h1 className="home-hero-title">
+          <h1 className={styles.title}>
             Create stunning{' '}
-            <span className="home-hero-accent">
+            <span className={styles.accent}>
               music visualizers
             </span>{' '}
             in minutes.
           </h1>
 
-          <p className="home-hero-lede">
+          <p className={styles.lede}>
             Upload a song, customize animations with layers and frequency bands, and export
             professional videos—or embed a live player anywhere.
           </p>
 
-          <div className="home-hero-actions">
+          <div className={styles.actions}>
             <Button
               variant="cta"
               size="hero"
