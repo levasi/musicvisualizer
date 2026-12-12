@@ -5,6 +5,9 @@ import '@/styles/studio.scss'
 // Importing the modules here puts the same hashed classes in the route's static stylesheet.
 import '@/components/editor/EditorRail/EditorRail.module.scss'
 import '@/components/editor/tour/EditorTour/EditorTour.module.scss'
+import '@/components/visualizer/AddLayerDialog/AddLayerDialog.module.scss'
+import '@/components/visualizer/LayerTypeCard/LayerTypeCard.module.scss'
+import '@/components/visualizer/PresetPickerDialog/PresetPickerDialog.module.scss'
 import { EditorPageLazy } from '@/components/editor/EditorPageLazy'
 
 export const metadata: Metadata = {

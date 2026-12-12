@@ -19,7 +19,7 @@ import {
   Timer,
   Type,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { LayerTypeCard } from '@/components/visualizer/LayerTypeCard/LayerTypeCard'
 import {
   Dialog,
   DialogContent,
@@ -31,6 +31,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { listAddableLayerCatalog } from '@/layers/registry'
 import type { LayerType } from '@/layers/shared/base'
+import styles from './AddLayerDialog.module.scss'
 
 type LayerCategoryId = 'all' | 'media' | 'shapes' | 'text' | '3d' | 'spectrum' | 'effects'
 
@@ -227,30 +228,30 @@ export function AddLayerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="add-layer-dialog">
-        <DialogHeader className="add-layer-dialog-header">
+      <DialogContent className={styles.dialog}>
+        <DialogHeader className={styles.header}>
           <DialogTitle>Add layer</DialogTitle>
           <DialogDescription>Choose a layer type to add to your project.</DialogDescription>
-          <div className="add-layer-dialog-search">
+          <div className={styles.search}>
             <Search
-              className="add-layer-dialog-search-icon"
+              className={styles.searchIcon}
               aria-hidden
             />
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search layer types…"
-              className="add-layer-dialog-search-input"
+              className={styles.searchInput}
               aria-label="Search layer types"
               autoFocus
             />
           </div>
         </DialogHeader>
 
-        <div className="add-layer-dialog-body">
+        <div className={styles.body}>
           <nav
             aria-label="Layer categories"
-            className="add-layer-dialog-nav"
+            className={styles.nav}
           >
             {CATEGORIES.map((item) => {
               const Icon = item.icon
@@ -261,15 +262,15 @@ export function AddLayerDialog({
                   key={item.id}
                   type="button"
                   className={cn(
-                    'add-layer-dialog-nav-btn',
-                    active && 'add-layer-dialog-nav-btn-active',
+                    styles.navBtn,
+                    active && styles.navBtnActive,
                   )}
                   aria-pressed={active}
                   onClick={() => setCategory(item.id)}
                 >
-                  <Icon className="add-layer-dialog-nav-icon" aria-hidden />
-                  <span className="add-layer-dialog-nav-label">{item.label}</span>
-                  <span className="add-layer-dialog-nav-count">
+                  <Icon className={styles.navIcon} aria-hidden />
+                  <span className={styles.navLabel}>{item.label}</span>
+                  <span className={styles.navCount}>
                     {count}
                   </span>
                 </button>
@@ -277,32 +278,23 @@ export function AddLayerDialog({
             })}
           </nav>
 
-          <div className="add-layer-dialog-grid-wrap">
+          <div className={styles.gridWrap}>
             {filtered.length === 0 ? (
-              <p className="add-layer-dialog-empty">
+              <p className={styles.empty}>
                 {`No layer types match "${search.trim()}".`}
               </p>
             ) : (
-              <div className="add-layer-dialog-grid">
-                {filtered.map((option) => {
-                  const Icon = option.icon
-                  return (
-                    <Button
-                      key={option.id}
-                      type="button"
-                      variant="outline"
-                      appButton={option.appButton}
-                      className="layer-type-card"
-                      onClick={option.onSelect}
-                    >
-                      <Icon className="layer-type-card-icon" aria-hidden />
-                      <span className="layer-type-card-name">{option.label}</span>
-                      <span className="layer-type-card-desc">
-                        {option.description}
-                      </span>
-                    </Button>
-                  )
-                })}
+              <div className={styles.grid}>
+                {filtered.map((option) => (
+                  <LayerTypeCard
+                    key={option.id}
+                    icon={option.icon}
+                    name={option.label}
+                    description={option.description}
+                    appButton={option.appButton}
+                    onClick={option.onSelect}
+                  />
+                ))}
               </div>
             )}
           </div>

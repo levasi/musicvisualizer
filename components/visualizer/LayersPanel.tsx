@@ -76,7 +76,7 @@ import {
   isLayerAtResetBaseline,
   layerResetValue,
 } from '@/utils/layerResetBaseline'
-import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog'
+import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog/AddLayerDialog'
 import { SpecificLayerSettings } from '@/layers/specific/Settings'
 import { CircularBarsLayerSettings } from '@/layers/circularBars/Settings'
 import { WaveformLayerSettings } from '@/layers/waveform/Settings'

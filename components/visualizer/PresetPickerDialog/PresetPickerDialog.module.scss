@@ -1,0 +1,22 @@
+@use 'mixins' as *;
+
+.dialog {
+  @include dialog-frame(32rem);
+}
+
+.empty {
+  padding: 1rem 0;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.grid {
+  display: grid;
+  max-height: 60vh;
+  gap: 0.5rem;
+  overflow-y: auto;
+
+  @include sm {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

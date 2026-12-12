@@ -16,6 +16,7 @@ import {
   useDuplicateProjectNameDialog,
   useDuplicateProjectNameEscape,
 } from '@/lib/providers/duplicate-project-name-provider'
+import styles from './DuplicateProjectNameDialog.module.scss'
 
 export function DuplicateProjectNameDialog() {
   const {
@@ -41,18 +42,18 @@ export function DuplicateProjectNameDialog() {
     <AlertDialog open={isOpen} onOpenChange={(open) => { if (!open) cancel() }}>
       <AlertDialogContent
         data-duplicate-project-dialog
-        className="duplicate-name-dialog"
+        className={styles.dialog}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <AlertDialogHeader className="duplicate-name-dialog-header">
+        <AlertDialogHeader className={styles.header}>
           <AlertDialogTitle>{entityTitle} name already in use</AlertDialogTitle>
-          <AlertDialogDescription className="duplicate-name-dialog-desc">
+          <AlertDialogDescription className={styles.desc}>
             {`A ${entityLabel} named "${request.existingName}" already exists. Overwrite that ${entityLabel} or save under a different name.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="duplicate-name-dialog-body">
-          <Label htmlFor="duplicate-project-name" className="duplicate-name-dialog-label">
+        <div className={styles.body}>
+          <Label htmlFor="duplicate-project-name" className={styles.label}>
             {entityTitle} name
           </Label>
           <Input
@@ -67,11 +68,11 @@ export function DuplicateProjectNameDialog() {
             }}
           />
           {validationError ? (
-            <p className="duplicate-name-dialog-error">{validationError}</p>
+            <p className={styles.error}>{validationError}</p>
           ) : null}
         </div>
 
-        <AlertDialogFooter className="duplicate-name-dialog-footer">
+        <AlertDialogFooter className={styles.footer}>
           <Button type="button" variant="destructive" onClick={overwrite}>
             Overwrite existing {entityLabel}
           </Button>

@@ -16,6 +16,7 @@ import {
   useNamePromptDialog,
   useNamePromptEscape,
 } from '@/lib/providers/name-prompt-provider'
+import styles from './NamePromptDialog.module.scss'
 
 export function NamePromptDialog() {
   const {
@@ -36,20 +37,20 @@ export function NamePromptDialog() {
     <AlertDialog open={isOpen} onOpenChange={(open) => { if (!open) cancel() }}>
       <AlertDialogContent
         data-name-prompt-dialog
-        className="name-prompt-dialog"
+        className={styles.dialog}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <AlertDialogHeader className="name-prompt-dialog-header">
+        <AlertDialogHeader className={styles.header}>
           <AlertDialogTitle>{request.title}</AlertDialogTitle>
           {request.description ? (
-            <AlertDialogDescription className="name-prompt-dialog-desc">
+            <AlertDialogDescription className={styles.desc}>
               {request.description}
             </AlertDialogDescription>
           ) : null}
         </AlertDialogHeader>
 
-        <div className="name-prompt-dialog-body">
-          <Label htmlFor="name-prompt-input" className="name-prompt-dialog-label">
+        <div className={styles.body}>
+          <Label htmlFor="name-prompt-input" className={styles.label}>
             {request.label ?? 'Name'}
           </Label>
           <Input
@@ -66,7 +67,7 @@ export function NamePromptDialog() {
             }}
           />
           {validationError ? (
-            <p className="name-prompt-dialog-error">{validationError}</p>
+            <p className={styles.error}>{validationError}</p>
           ) : null}
         </div>
 

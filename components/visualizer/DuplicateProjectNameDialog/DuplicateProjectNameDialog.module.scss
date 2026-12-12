@@ -1,0 +1,40 @@
+@use 'mixins' as *;
+
+.dialog {
+  @include dialog-frame(28rem);
+}
+
+.header {
+  text-align: left;
+}
+
+.desc {
+  text-align: left;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.error {
+  font-size: var(--text-xs);
+  color: oklch(0.65 0.2 15);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  @include sm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

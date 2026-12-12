@@ -1,14 +1,7 @@
 'use client'
 
 import { FlaskConical } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { PresetPickerDialog } from '@/components/visualizer/PresetPickerDialog/PresetPickerDialog'
 import type { ShaderPreset } from '@/types/shaderPreset'
 
 interface ShaderPresetPickerDialogProps {
@@ -25,36 +18,21 @@ export function ShaderPresetPickerDialog({
   onSelect,
 }: ShaderPresetPickerDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="preset-picker-dialog">
-        <DialogHeader>
-          <DialogTitle>Choose a shader</DialogTitle>
-          <DialogDescription>Pick a shader from the preset library to add as a layer.</DialogDescription>
-        </DialogHeader>
-        {presets.length === 0 ? (
-          <p className="preset-picker-dialog-empty">
-            No shader presets yet. An admin can create one from the account menu&apos;s Shaders studio page.
-          </p>
-        ) : (
-          <div className="preset-picker-dialog-grid">
-            {presets.map((preset) => (
-              <Button
-                key={preset.id}
-                type="button"
-                variant="outline"
-                className="layer-type-card"
-                onClick={() => onSelect(preset)}
-              >
-                <FlaskConical className="layer-type-card-icon" aria-hidden />
-                <span className="layer-type-card-name">{preset.name}</span>
-                <span className="layer-type-card-desc">
-                  {preset.data.uniformDefs.length} editable propert{preset.data.uniformDefs.length === 1 ? 'y' : 'ies'}
-                </span>
-              </Button>
-            ))}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+    <PresetPickerDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Choose a shader"
+      description="Pick a shader from the preset library to add as a layer."
+      emptyMessage={
+        <>No shader presets yet. An admin can create one from the account menu&apos;s Shaders studio page.</>
+      }
+      icon={FlaskConical}
+      items={presets}
+      describeItem={(preset) => {
+        const count = preset.data.uniformDefs.length
+        return `${count} editable propert${count === 1 ? 'y' : 'ies'}`
+      }}
+      onSelect={onSelect}
+    />
   )
 }
