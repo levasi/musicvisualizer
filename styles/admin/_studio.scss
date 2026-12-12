@@ -461,8 +461,7 @@
   }
 }
 
-.column-resize-handle:active,
-.column-resize-handle-dragging {
+.column-resize-handle:active {
   background: color-mix(in oklch, var(--primary) 70%, transparent);
 }
 
@@ -476,63 +475,6 @@
   @include xl {
     display: block;
   }
-}
-
-// —— Object3D Studio ——
-
-.studio-3d-body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-}
-
-.studio-3d-form-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.studio-3d-form-section-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(1, 1fr);
-
-  @include sm {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.studio-3d-form-section-wide {
-  @include sm {
-    grid-column: span 2;
-  }
-}
-
-.studio-3d-hint {
-  padding: 0.25rem 0.25rem 0.5rem;
-  font-size: var(--text-xs);
-  color: var(--muted-foreground);
-}
-
-.studio-3d-upload-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.studio-3d-upload-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-xs);
-  color: var(--muted-foreground);
-}
-
-.studio-3d-error {
-  font-size: var(--text-xs);
-  color: var(--destructive);
 }
 
 // —— Shader Studio ——

@@ -584,62 +584,6 @@
   cursor: pointer;
 }
 
-// Stack helpers
-
-.studio-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.studio-stack-xs {
-  gap: 0.25rem;
-}
-
-.studio-stack-sm {
-  gap: 0.5rem;
-}
-
-.studio-stack-md {
-  gap: 0.75rem;
-}
-
-.studio-stack-lg {
-  gap: 1rem;
-}
-
-// Layer add-below fab
-
-.layer-add-below-fab-wrap {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 10;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-  transform: translateY(50%);
-}
-
-.layer-add-below-fab {
-  pointer-events: auto;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 9999px;
-  background: var(--popover);
-  color: var(--muted-foreground);
-  font-size: var(--text-sm);
-  line-height: 1;
-  border: 1px solid var(--border);
-  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
-
-  &:hover {
-    color: var(--foreground);
-    border-color: color-mix(in oklch, var(--primary) 50%, transparent);
-    background: var(--accent);
-  }
-}
-
 // Layer textarea
 
 .layer-textarea {
@@ -647,10 +591,6 @@
   letter-spacing: normal;
   resize: vertical;
   min-height: 72px;
-}
-
-.layer-textarea-short {
-  min-height: 56px;
 }
 
 .layer-inline-row {

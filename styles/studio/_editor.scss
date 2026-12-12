@@ -168,15 +168,6 @@
   }
 }
 
-.studio-canvas-frame-stage-skeleton {
-  width: 100%;
-  height: 100%;
-  min-height: 12rem;
-  background:
-    radial-gradient(ellipse 70% 55% at 50% 45%, color-mix(in oklch, var(--primary) 10%, transparent), transparent),
-    var(--card);
-}
-
 // —— Header ——
 
 .editor-header {
@@ -319,10 +310,6 @@
 
 .editor-header-dot-saved {
   background: #34d399;
-}
-
-.editor-header-dot-dirty {
-  background: #fbbf24;
 }
 
 .editor-header-desktop-only {
