@@ -610,3 +610,14 @@ html.dark .audio-player-empty p {
     text-align: center;
   }
 }
+
+// Replace / remove track buttons (EditorAudioPanel)
+
+.audio-panel-replace {
+  flex: 1;
+  font-size: var(--text-sm);
+}
+
+.audio-panel-remove {
+  padding-inline: 0.75rem;
+}

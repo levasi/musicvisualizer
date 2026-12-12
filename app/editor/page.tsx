@@ -11,6 +11,9 @@ import '@/components/visualizer/PresetPickerDialog/PresetPickerDialog.module.scs
 import '@/components/editor/EditorBandsPanel/EditorBandsPanel.module.scss'
 import '@/components/visualizer/AudioFrequencyGraph/AudioFrequencyGraph.module.scss'
 import '@/components/visualizer/FrequencyBandSettings/FrequencyBandSettings.module.scss'
+import '@/components/editor/EditorExportDialog/EditorExportDialog.module.scss'
+import '@/components/editor/EditorExportPanel/EditorExportPanel.module.scss'
+import '@/components/editor/ExportProgressDialog/ExportProgressDialog.module.scss'
 import { EditorPageLazy } from '@/components/editor/EditorPageLazy'
 
 export const metadata: Metadata = {

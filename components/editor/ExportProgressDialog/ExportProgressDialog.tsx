@@ -13,6 +13,7 @@ import {
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import type { ExportStatus } from '@/lib/hooks/useVisualizationExport'
+import styles from './ExportProgressDialog.module.scss'
 
 function exportStageLabel(status: ExportStatus | undefined): string {
   switch (status) {
@@ -72,16 +73,16 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
     >
       <DialogContent
         showCloseButton={false}
-        className="export-progress-dialog"
+        className={styles.dialog}
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle className="export-progress-title">
-            {busy ? <Loader2 className="export-progress-spin" aria-hidden /> : null}
+          <DialogTitle className={styles.title}>
+            {busy ? <Loader2 className={styles.spin} aria-hidden /> : null}
             {succeeded ? (
-              <CheckCircle2 className="export-progress-ok" aria-hidden />
+              <CheckCircle2 className={styles.ok} aria-hidden />
             ) : null}
             {title}
           </DialogTitle>
@@ -89,14 +90,14 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
         </DialogHeader>
 
         {busy ? (
-          <div className="export-progress">
-            <div className="export-progress-meta">
+          <div className={styles.progress}>
+            <div className={styles.meta}>
               <span>{exportStageLabel(live?.exportStatus)}</span>
               <span>{percent}%</span>
             </div>
-            <div className="export-progress-track">
+            <div className={styles.track}>
               <div
-                className="export-progress-fill"
+                className={styles.fill}
                 style={{ width: `${percent}%` }}
               />
             </div>
@@ -109,7 +110,7 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
               variant="outline"
               size="sm"
               appButton="editor-export-stop"
-              className="export-progress-stop"
+              className={styles.stop}
               onClick={() => void visualizerRef.current?.stopExportEarly()}
             >
               Stop
@@ -120,7 +121,7 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
               variant="cta"
               size="sm"
               appButton={failed ? 'editor-export-dismiss' : 'editor-export-done'}
-              className="export-progress-close"
+              className={styles.close}
               onClick={dismiss}
             >
               {failed ? 'Dismiss' : 'Done'}

@@ -1,0 +1,60 @@
+@use 'mixins' as *;
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.track {
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.fill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 150ms ease;
+}
+
+.spin {
+  width: 1rem;
+  height: 1rem;
+  color: var(--primary);
+  animation: ui-spin 0.8s linear infinite;
+}
+
+.ok {
+  width: 1rem;
+  height: 1rem;
+  color: #10b981;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dialog {
+  @include dialog-frame(28rem);
+}
+
+.stop {
+  justify-self: start;
+}
+
+.close {
+  justify-self: end;
+}

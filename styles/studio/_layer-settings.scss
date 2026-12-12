@@ -363,3 +363,16 @@
   letter-spacing: normal;
   text-transform: none;
 }
+// Compact select triggers (shader layer uniform rows)
+
+.layer-select-compact {
+  height: 1.75rem;
+  flex: 1;
+  font-size: 11px;
+}
+
+.layer-select-narrow {
+  width: 5rem;
+  height: 1.75rem;
+  font-size: 11px;
+}

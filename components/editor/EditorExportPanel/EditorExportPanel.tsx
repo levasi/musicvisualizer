@@ -25,6 +25,7 @@ import { formatTrackTime } from '@/utils/formatTrackTime'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 import { copy } from '@/content/copy'
+import styles from './EditorExportPanel.module.scss'
 
 interface EditorExportPanelProps {
   visualizerRef: RefObject<MusicVisualizerHandle | null>
@@ -81,10 +82,10 @@ export function EditorExportPanel({
   const settingsDisabled = isBusy
 
   return (
-    <div className="export-panel">
-      <div className="export-panel-body studio-sidebar-scroll">
-        <div className="export-panel-field">
-          <Label className="export-panel-label">Platform preset</Label>
+    <div className={styles.panel}>
+      <div className={cn(styles.body, 'studio-sidebar-scroll')}>
+        <div className={styles.field}>
+          <Label className={styles.label}>Platform preset</Label>
           <Select
             value={form.platformPreset}
             disabled={settingsDisabled}
@@ -103,9 +104,9 @@ export function EditorExportPanel({
           </Select>
         </div>
 
-        <div className="export-panel-grid">
-          <div className="export-panel-field">
-            <Label className="export-panel-label">Format</Label>
+        <div className={styles.grid}>
+          <div className={styles.field}>
+            <Label className={styles.label}>Format</Label>
             <Select
               value={form.format}
               disabled={settingsDisabled}
@@ -121,8 +122,8 @@ export function EditorExportPanel({
             </Select>
           </div>
 
-          <div className="export-panel-field">
-            <Label className="export-panel-label">Resolution</Label>
+          <div className={styles.field}>
+            <Label className={styles.label}>Resolution</Label>
             <Select
               value={form.resolution}
               disabled={settingsDisabled}
@@ -139,8 +140,8 @@ export function EditorExportPanel({
             </Select>
           </div>
 
-          <div className="export-panel-field">
-            <Label className="export-panel-label">Frame rate</Label>
+          <div className={styles.field}>
+            <Label className={styles.label}>Frame rate</Label>
             <Select
               value={String(form.fps)}
               disabled={settingsDisabled}
@@ -157,8 +158,8 @@ export function EditorExportPanel({
             </Select>
           </div>
 
-          <div className="export-panel-field">
-            <Label className="export-panel-label">Quality</Label>
+          <div className={styles.field}>
+            <Label className={styles.label}>Quality</Label>
             <Select
               value={form.quality}
               disabled={settingsDisabled}
@@ -177,17 +178,17 @@ export function EditorExportPanel({
         </div>
 
         {!supportsRemotion ? (
-          <p className="export-panel-warn">
+          <p className={styles.warn}>
             Canvas mode records in real time and exports WebM only.
           </p>
         ) : null}
 
-        <div className="export-panel-box">
-          <div className="export-panel-box-head">
+        <div className={styles.box}>
+          <div className={styles.boxHead}>
             <Label>Trim</Label>
             <button
               type="button"
-              className={cn(appBtn('export-trim-reset'), 'export-panel-reset')}
+              className={cn(appBtn('export-trim-reset'), styles.reset)}
               title="Reset trim"
               disabled={settingsDisabled || form.isTrimDefault}
               onClick={form.resetTrim}
@@ -211,8 +212,8 @@ export function EditorExportPanel({
           />
         </div>
 
-        <div className="export-panel-field">
-          <Label htmlFor="export-filename" className="export-panel-label">
+        <div className={styles.field}>
+          <Label htmlFor="export-filename" className={styles.label}>
             Filename
           </Label>
           <Input
@@ -223,10 +224,10 @@ export function EditorExportPanel({
           />
         </div>
 
-        <div className="export-panel-dest">
-          <Label className="export-panel-label">Export to</Label>
+        <div className={styles.dest}>
+          <Label className={styles.label}>Export to</Label>
           <div
-            className="export-panel-dest-path"
+            className={styles.destPath}
             title={
               form.destination === 'picker' && form.pickerDisplayPath
                 ? form.pickerDisplayPath
@@ -253,8 +254,8 @@ export function EditorExportPanel({
           ) : null}
         </div>
 
-        <div className="export-panel-checks">
-          <div className="export-panel-check">
+        <div className={styles.checks}>
+          <div className={styles.check}>
             <Checkbox
               id="export-transparent"
               checked={form.transparent}
@@ -263,7 +264,7 @@ export function EditorExportPanel({
             />
             <Label htmlFor="export-transparent">Transparent background</Label>
           </div>
-          <div className="export-panel-check">
+          <div className={styles.check}>
             <Checkbox
               id="export-remember"
               checked={form.rememberSettings}
@@ -274,21 +275,21 @@ export function EditorExportPanel({
           </div>
         </div>
 
-        <div className="export-panel-history">
+        <div className={styles.history}>
           <button
             type="button"
-            className="export-panel-history-toggle"
+            className={styles.historyToggle}
             onClick={() => form.setShowHistory((value) => !value)}
           >
             <History aria-hidden />
             Recent exports ({form.history.length})
           </button>
           {form.showHistory && form.history.length > 0 ? (
-            <ul className="export-panel-history-list">
+            <ul className={styles.historyList}>
               {form.history.map((entry) => (
-                <li key={entry.id} className="export-panel-history-item">
-                  <span className="export-panel-history-name">{entry.filename}</span>
-                  <span className="export-panel-history-meta">{entry.resolution}</span>
+                <li key={entry.id} className={styles.historyItem}>
+                  <span className={styles.historyName}>{entry.filename}</span>
+                  <span className={styles.historyMeta}>{entry.resolution}</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -312,20 +313,20 @@ export function EditorExportPanel({
             </ul>
           ) : null}
           {folderRevealMessage ? (
-            <p className="export-panel-hint export-panel-hint-warn">{folderRevealMessage}</p>
+            <p className={cn(styles.hint, styles.hintWarn)}>{folderRevealMessage}</p>
           ) : null}
           {form.cloudRecommended ? (
-            <p className="export-panel-hint">{copy.editor.export.cloudHint}</p>
+            <p className={styles.hint}>{copy.editor.export.cloudHint}</p>
           ) : null}
         </div>
 
         {!canExport && !isBusy ? (
-          <p className="export-panel-hint">{copy.editor.export.needAudioReady}</p>
+          <p className={styles.hint}>{copy.editor.export.needAudioReady}</p>
         ) : null}
       </div>
 
-      <div className="export-panel-footer">
-        <div className="export-panel-estimate">
+      <div className={styles.footer}>
+        <div className={styles.estimate}>
           <Info aria-hidden />
           <p>
             {form.estimate.durationLabel} · {form.estimate.fileSizeLabel} ·{' '}
@@ -338,7 +339,7 @@ export function EditorExportPanel({
           size="sm"
           appButton="editor-export-video"
           disabled={!canExport || !form.canStart || isBusy}
-          className="export-panel-submit"
+          className={styles.submit}
           onClick={() => void handleExport()}
         >
           <Upload className="icon-xs" aria-hidden />

@@ -1,0 +1,17 @@
+@use 'mixins' as *;
+
+.dialog {
+  display: flex;
+  @include dialog-frame(32rem);
+  max-height: min(90vh, 44rem);
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.header {
+  flex-shrink: 0;
+  padding: 0.75rem 3rem 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}

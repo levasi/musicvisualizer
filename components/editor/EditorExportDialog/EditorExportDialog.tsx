@@ -2,7 +2,7 @@
 
 import type { RefObject } from 'react'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
-import { EditorExportPanel } from '@/components/editor/EditorExportPanel'
+import { EditorExportPanel } from '@/components/editor/EditorExportPanel/EditorExportPanel'
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { copy } from '@/content/copy'
+import styles from './EditorExportDialog.module.scss'
 
 interface EditorExportDialogProps {
   open: boolean
@@ -27,8 +28,8 @@ export function EditorExportDialog({
 }: EditorExportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="export-dialog">
-        <DialogHeader className="export-dialog-header">
+      <DialogContent className={styles.dialog}>
+        <DialogHeader className={styles.header}>
           <DialogTitle>{copy.editor.export.dialogTitle}</DialogTitle>
           <DialogDescription>{copy.editor.export.dialogDescription}</DialogDescription>
         </DialogHeader>
