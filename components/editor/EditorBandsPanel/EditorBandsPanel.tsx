@@ -5,9 +5,10 @@ import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { VisualizerLayer } from '@/types/layers'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { FrequencyBandSettings } from '@/components/visualizer/FrequencyBandSettings'
+import { FrequencyBandSettings } from '@/components/visualizer/FrequencyBandSettings/FrequencyBandSettings'
 import { formatSpectrumHz } from '@/utils/frequencySpectrum'
 import { cn } from '@/lib/utils'
+import styles from './EditorBandsPanel.module.scss'
 
 interface EditorBandsPanelProps {
   bands: SpectrumFrequencyBand[]
@@ -28,25 +29,25 @@ export function EditorBandsPanel({
   const selectedBand = bands.find((band) => band.id === selectedBandId) ?? null
 
   return (
-    <Card className="bands-panel">
+    <Card className={styles.panel}>
       <CardHeader className="studio-panel-header">
         <CardTitle className="studio-panel-title">Frequency bands</CardTitle>
       </CardHeader>
 
       <CardContent className="studio-panel-body studio-sidebar-scroll">
         {bands.length === 0 ? (
-          <p className="bands-panel-hint">
+          <p className={styles.hint}>
             Double-click the spectrum graph below the canvas to add a band.
           </p>
         ) : (
-          <ul className="bands-panel-list">
+          <ul className={styles.list}>
             {bands.map((band) => (
-              <li key={band.id} className="bands-panel-row">
+              <li key={band.id} className={styles.row}>
                 <button
                   type="button"
                   className={cn(
-                    'bands-panel-item',
-                    band.id === selectedBandId && 'bands-panel-item-active',
+                    styles.item,
+                    band.id === selectedBandId && styles.itemActive,
                   )}
                   aria-pressed={band.id === selectedBandId}
                   onClick={() =>
@@ -54,19 +55,19 @@ export function EditorBandsPanel({
                   }
                 >
                   <span
-                    className="bands-panel-swatch"
+                    className={styles.swatch}
                     style={band.color ? { background: band.color } : undefined}
                     aria-hidden
                   />
-                  <span className="bands-panel-name">{band.name}</span>
-                  <span className="bands-panel-hz">{formatSpectrumHz(band.centerHz)}</span>
+                  <span className={styles.name}>{band.name}</span>
+                  <span className={styles.hz}>{formatSpectrumHz(band.centerHz)}</span>
                 </button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
                   appButton="spectrum-band-delete"
-                  className="bands-panel-delete"
+                  className={styles.delete}
                   aria-label={`Delete ${band.name}`}
                   title="Delete band"
                   onClick={() => {
@@ -98,7 +99,7 @@ export function EditorBandsPanel({
             }
           />
         ) : bands.length ? (
-          <p className="bands-panel-hint">Select a band to edit its settings.</p>
+          <p className={styles.hint}>Select a band to edit its settings.</p>
         ) : null}
       </CardContent>
     </Card>

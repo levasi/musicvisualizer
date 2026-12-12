@@ -8,6 +8,9 @@ import '@/components/editor/tour/EditorTour/EditorTour.module.scss'
 import '@/components/visualizer/AddLayerDialog/AddLayerDialog.module.scss'
 import '@/components/visualizer/LayerTypeCard/LayerTypeCard.module.scss'
 import '@/components/visualizer/PresetPickerDialog/PresetPickerDialog.module.scss'
+import '@/components/editor/EditorBandsPanel/EditorBandsPanel.module.scss'
+import '@/components/visualizer/AudioFrequencyGraph/AudioFrequencyGraph.module.scss'
+import '@/components/visualizer/FrequencyBandSettings/FrequencyBandSettings.module.scss'
 import { EditorPageLazy } from '@/components/editor/EditorPageLazy'
 
 export const metadata: Metadata = {

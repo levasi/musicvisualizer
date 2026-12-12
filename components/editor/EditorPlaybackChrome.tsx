@@ -12,7 +12,7 @@ const PLAYBACK_HEIGHT_VAR = '--editor-playback-height'
 
 const AudioFrequencyGraph = dynamic(
   () =>
-    import('@/components/visualizer/AudioFrequencyGraph').then(
+    import('@/components/visualizer/AudioFrequencyGraph/AudioFrequencyGraph').then(
       (m) => m.AudioFrequencyGraph,
     ),
   { ssr: false },

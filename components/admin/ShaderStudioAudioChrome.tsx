@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
-import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph'
+import { AudioFrequencyGraph } from '@/components/visualizer/AudioFrequencyGraph/AudioFrequencyGraph'
 import type { ShaderPreviewAudioFrame } from '@/components/admin/ShaderPreviewCanvas'
 import { useAudioAnalyzer } from '@/lib/hooks/useAudioAnalyzer'
 import { useAudioReactive } from '@/lib/hooks/useAudioReactive'

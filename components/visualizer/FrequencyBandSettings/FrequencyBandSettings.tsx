@@ -25,6 +25,8 @@ import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Label } from '@/components/ui/label'
 import { toColorInputValue } from '@/utils/colorInput'
+import { cn } from '@/lib/utils'
+import styles from './FrequencyBandSettings.module.scss'
 
 /** Accepts "440", "440 Hz", "2.5k", "2.5 kHz". */
 function parseBandHzInput(raw: string): number | null {
@@ -90,11 +92,11 @@ function BandRow({
   children: React.ReactNode
 }) {
   return (
-    <div className="freq-graph-control-row">
-      <Label htmlFor={htmlFor} className="freq-graph-control-label">
+    <div className={styles.controlRow}>
+      <Label htmlFor={htmlFor} className={styles.controlLabel}>
         {label}
       </Label>
-      <div className="freq-graph-control-body">{children}</div>
+      <div className={styles.controlBody}>{children}</div>
     </div>
   )
 }
@@ -116,7 +118,7 @@ function BandSliderRow({
     <BandRow label={label} htmlFor={id}>
       <Slider
         id={id}
-        className="freq-graph-slider"
+        className={styles.slider}
         min={0}
         max={100}
         step={1}
@@ -124,7 +126,7 @@ function BandSliderRow({
         onValueChange={(value) => onT((value[0] ?? 0) / 100)}
         aria-label={label}
       />
-      <span className="freq-graph-control-value">{valueText}</span>
+      <span className={styles.controlValue}>{valueText}</span>
     </BandRow>
   )
 }
@@ -159,7 +161,7 @@ function BandTextInput<T>({
       inputMode={hz ? 'decimal' : undefined}
       aria-label={label}
       defaultValue={value}
-      className={hz ? 'freq-graph-band-input freq-graph-band-input-tabular' : 'freq-graph-band-input'}
+      className={hz ? cn(styles.bandInput, styles.bandInputTabular) : styles.bandInput}
       onBlur={(e) => commit(e.currentTarget)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -199,9 +201,9 @@ export function FrequencyBandSettings({
   const usedBy = useMemo(() => layersUsingBand(layers, band.id), [layers, band.id])
 
   return (
-    <div className="freq-graph-controls">
+    <div className={styles.controls}>
       <BandRow label="Preset">
-        <div className="freq-graph-band-presets">
+        <div className={styles.bandPresets}>
           {SPECTRUM_BAND_PRESETS.map((preset) => (
             <Button
               key={preset.name}
@@ -244,7 +246,7 @@ export function FrequencyBandSettings({
             onPatch({ centerHz: snapSpectrumDragHz(hz) })
           }
         />
-        <span className="freq-graph-control-value">Hz</span>
+        <span className={styles.controlValue}>Hz</span>
       </BandRow>
 
       <BandRow label="Range" htmlFor={`band-low-${band.id}`}>
@@ -258,7 +260,7 @@ export function FrequencyBandSettings({
             onPatch(logCenterFromHzRange(lowHz, range.highHz))
           }
         />
-        <span className="freq-graph-band-range-text" aria-hidden>–</span>
+        <span className={styles.bandRangeText} aria-hidden>–</span>
         <BandTextInput
           id={`band-high-${band.id}`}
           label="Band high frequency"
@@ -269,7 +271,7 @@ export function FrequencyBandSettings({
             onPatch(logCenterFromHzRange(range.lowHz, highHz))
           }
         />
-        <span className="freq-graph-band-range-text">Hz</span>
+        <span className={styles.bandRangeText}>Hz</span>
       </BandRow>
 
       <BandSliderRow
@@ -309,7 +311,7 @@ export function FrequencyBandSettings({
         <input
           id={`band-color-${band.id}`}
           type="color"
-          className="freq-graph-band-color"
+          className={styles.bandColor}
           value={toColorInputValue(band.color, '#888888')}
           onChange={(e) => onPatch({ color: e.target.value })}
         />
@@ -342,7 +344,7 @@ export function FrequencyBandSettings({
       </BandRow>
 
       <BandRow label="Used by">
-        <span className="freq-graph-band-usage">
+        <span className={styles.bandUsage}>
           {usedBy.length
             ? usedBy.map((layer) => LAYER_TYPE_LABELS[layer.type] ?? layer.type).join(', ')
             : 'No layers yet'}

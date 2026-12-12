@@ -34,6 +34,7 @@ import {
   type BandOverlayStyle,
 } from '@/components/visualizer/audioFrequencyGraphTheme'
 import { cn } from '@/lib/utils'
+import styles from './AudioFrequencyGraph.module.scss'
 
 export interface AudioFrequencyGraphProps {
   getFrame: () => FrequencySpectrumFrame | null | undefined
@@ -304,15 +305,15 @@ export function AudioFrequencyGraph({
     const isSelected = selectedBandIdRef.current === bandId
 
     if (isHit) {
-      return 'freq-graph-band-label freq-graph-band-label-hit'
+      return cn(styles.bandLabel, styles.bandLabelHit)
     }
     if (isSelected) {
-      return 'freq-graph-band-label freq-graph-band-label-selected'
+      return cn(styles.bandLabel, styles.bandLabelSelected)
     }
     if (level > 0.12) {
-      return 'freq-graph-band-label freq-graph-band-label-active'
+      return cn(styles.bandLabel, styles.bandLabelActive)
     }
-    return 'freq-graph-band-label freq-graph-band-label-idle'
+    return cn(styles.bandLabel, styles.bandLabelIdle)
   }, [])
 
   const customBandLabelStyle = useCallback(
@@ -968,17 +969,17 @@ export function AudioFrequencyGraph({
   return (
     <Card
       className={cn(
-        'freq-graph',
-        isDark && 'freq-graph-dark',
+        styles.graph,
+        isDark && styles.dark,
         className,
       )}
     >
-      <CardContent className="freq-graph-content">
+      <CardContent className={styles.content}>
         <div
           ref={wrapRef}
           className={cn(
-            'freq-graph-canvas-wrap',
-            isDark && 'freq-graph-canvas-wrap-dark',
+            styles.canvasWrap,
+            isDark && styles.canvasWrapDark,
           )}
           onPointerDown={onWrapPointerDown}
           onDoubleClick={onWrapDoubleClick}
@@ -988,7 +989,7 @@ export function AudioFrequencyGraph({
         >
           <canvas
             ref={canvasRef}
-            className="freq-graph-canvas"
+            className={styles.canvas}
             aria-label="Real-time audio frequency spectrum"
             onPointerMove={onPointerMove}
             onPointerLeave={onPointerLeave}
@@ -1001,10 +1002,10 @@ export function AudioFrequencyGraph({
                     data-band-chip
                     data-band-id={band.id}
                     className={cn(
-                      'freq-graph-band-chip',
-                      selectedBandId === band.id && !isDraggingBand && 'freq-graph-band-chip-selected',
-                      isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph-band-chip-dragging',
-                      !isSpectrumBandLive(band, anySolo) && 'freq-graph-band-chip-muted',
+                      styles.bandChip,
+                      selectedBandId === band.id && !isDraggingBand && styles.bandChipSelected,
+                      isDraggingBand && dragStateRef.current.dragBandId === band.id && styles.bandChipDragging,
+                      !isSpectrumBandLive(band, anySolo) && styles.bandChipMuted,
                     )}
                     style={customBandLabelStyle(band)}
                     onPointerDown={(event) => onBandPointerDown(event, band)}
@@ -1026,9 +1027,9 @@ export function AudioFrequencyGraph({
                 data-band-drag-zone
                 data-band-id={band.id}
                 className={cn(
-                  'freq-graph-band-zone',
-                  isDraggingBand && dragStateRef.current.dragBandId === band.id && 'freq-graph-band-zone-dragging',
-                  selectedBandId === band.id && !isDraggingBand && 'freq-graph-band-zone-selected',
+                  styles.bandZone,
+                  isDraggingBand && dragStateRef.current.dragBandId === band.id && styles.bandZoneDragging,
+                  selectedBandId === band.id && !isDraggingBand && styles.bandZoneSelected,
                 )}
                 style={customBandDragZoneStyle(band)}
                 aria-hidden="true"
@@ -1038,7 +1039,7 @@ export function AudioFrequencyGraph({
           ))}
           {tooltipHz != null && (
             <div
-              className="freq-graph-tooltip"
+              className={styles.tooltip}
               style={{ left: `${tooltipXCss}px`, top: `${tooltipTopCss}px` }}
             >
               {formatSpectrumHz(tooltipHz)}
