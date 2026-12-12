@@ -20,7 +20,7 @@ export function ConfirmDialog() {
 
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => { if (!open) dismiss() }}>
-      <AlertDialogContent>
+      <AlertDialogContent data-confirm-dialog>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>

@@ -288,30 +288,6 @@
   color: #fbbf24;
 }
 
-.editor-header-saved {
-  display: none;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0 0.5rem;
-  font-size: var(--text-xs);
-  color: color-mix(in oklch, #34d399 90%, transparent);
-
-  @include sm {
-    display: inline-flex;
-  }
-}
-
-.editor-header-dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  flex-shrink: 0;
-  border-radius: 999px;
-}
-
-.editor-header-dot-saved {
-  background: #34d399;
-}
-
 .editor-header-desktop-only {
   display: none;
 
@@ -581,14 +557,6 @@
   }
 }
 
-.project-menu-trigger-dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: #fbbf24;
-}
-
 .project-menu-chevron {
   width: 0.75rem;
   height: 0.75rem;
@@ -645,14 +613,6 @@
   color: var(--muted-foreground);
 }
 
-.project-menu-hint-warn {
-  color: #d97706;
-}
-
-.project-menu-hint-fork {
-  color: color-mix(in oklch, #c4b5fd 90%, transparent);
-}
-
 .project-menu-name-row {
   display: flex;
   align-items: center;
@@ -663,7 +623,7 @@
 .project-menu-name {
   margin: 0;
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--text-sm);
@@ -685,10 +645,6 @@
   min-width: 0;
   max-width: none;
   font-size: var(--text-sm);
-}
-
-.project-menu-edit-input-compact {
-  max-width: 10rem;
 }
 
 .project-menu-edit-action {
@@ -731,6 +687,26 @@
   text-align: left;
 }
 
+// Name + "Open" badge on one line inside a saved-project entry.
+.project-menu-open-title {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+// "Not saved" / "Open" tags marking the open document in the project menu.
+.project-menu-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+}
+
+// Keep the rename button at the row's end now that the name only takes its own width.
+.project-menu-name-row .project-menu-edit-action {
+  margin-left: auto;
+}
+
 .project-menu-open-active {
   background: var(--muted);
   color: var(--foreground);
@@ -738,6 +714,8 @@
 
 .project-menu-open-name {
   display: block;
+  // Lets long names truncate inside the name + badge row.
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -848,12 +826,6 @@
 
   50% {
     opacity: 0.45;
-  }
-}
-
-@keyframes ui-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 

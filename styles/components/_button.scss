@@ -345,3 +345,19 @@
 .ui-btn-block {
   width: 100%;
 }
+
+// Busy state: a button's icon is swapped for this spinner while its action runs; the label stays.
+// `ui-spin` is also used by the editor loader.
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ui-btn-spinner {
+  animation: ui-spin 0.8s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 2.4s;
+  }
+}

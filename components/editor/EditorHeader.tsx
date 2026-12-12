@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { AudioWaveform, HelpCircle, Upload } from 'lucide-react'
+import { AudioWaveform, HelpCircle, Loader2, Save, Upload } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
-import { ProjectMenu } from '@/components/visualizer/ProjectMenu'
+import { ProjectMenu } from '@/components/visualizer/ProjectMenu/ProjectMenu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EditorThemeDropdown } from '@/components/editor/EditorThemeDropdown'
@@ -78,12 +78,6 @@ export function EditorHeader({
   onStartTour,
   onExport,
 }: EditorHeaderProps) {
-  const showSaved =
-    authLoaded &&
-    isLoggedIn &&
-    (currentProjectId || isEditingGalleryTemplate) &&
-    !isDirty &&
-    !projectBusy
   const saveLabel = isEditingGalleryTemplate
     ? copy.editor.header.saveTemplate
     : copy.common.save
@@ -139,34 +133,33 @@ export function EditorHeader({
               onExportTemplateJson={isAdmin ? onExportTemplateJson : undefined}
             />
 
-            {showSaved ? (
-              <span className="editor-header-saved">
-                <span className="editor-header-dot editor-header-dot-saved" aria-hidden />
-                {copy.common.saved}
-              </span>
-            ) : isLoggedIn ? (
+            {isLoggedIn ? (
+              // One button for every state, so saving never swaps in a differently styled control.
               <Button
                 type="button"
-                variant="ghost"
+                variant="default"
                 size="sm"
                 appButton="editor-save"
                 className="editor-header-desktop-only"
                 disabled={projectBusy || !studioReady || !isDirty}
                 title={
-                  isDirty
-                    ? copy.editor.header.saveShortcutTitle
-                    : copy.editor.header.noChangesToSave
+                  !studioReady
+                    ? copy.common.loading
+                    : isDirty
+                      ? copy.editor.header.saveShortcutTitle
+                      : copy.editor.header.noChangesToSave
                 }
+                aria-busy={projectBusy || !studioReady || undefined}
                 onClick={onSave}
               >
-                {isDirty && !projectBusy && studioReady && (
-                  <span className="editor-header-dot editor-header-dot-dirty" aria-hidden />
+                {/* The label never changes; only the icon turns into a spinner while the editor is
+                    loading or a save is running. */}
+                {projectBusy || !studioReady ? (
+                  <Loader2 className="ui-btn-spinner" aria-hidden />
+                ) : (
+                  <Save aria-hidden />
                 )}
-                {projectBusy
-                  ? copy.common.saving
-                  : !studioReady
-                    ? copy.common.loading
-                    : saveLabel}
+                {saveLabel}
               </Button>
             ) : authLoaded ? (
               <Button

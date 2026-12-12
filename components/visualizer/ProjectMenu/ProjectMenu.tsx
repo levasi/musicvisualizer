@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { StoredProjectMeta } from '@/utils/projectStore'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -43,6 +44,13 @@ function formatWhen(iso: string) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
+/** A modal dialog (delete confirm, duplicate name, …) is open on top of the menu. */
+function isModalDialogOpen() {
+  return !!document.querySelector(
+    '[role="alertdialog"][data-state="open"], [role="dialog"][data-state="open"]',
+  )
+}
+
 function isConfirmDialogTarget(target: EventTarget | null) {
   return (
     target instanceof Element &&
@@ -59,8 +67,6 @@ export function ProjectMenu({
   busy,
   currentProjectId,
   projectName,
-  isDirty,
-  saveAsMode,
   isLoggedIn,
   authLoaded,
   onOpenChange,
@@ -73,8 +79,6 @@ export function ProjectMenu({
   onLogin,
   onCreateNew,
   triggerClassName,
-  isForkedBuiltinTemplate,
-  forkTemplateName,
   onSaveAsTemplate,
   onExportTemplateJson,
 }: ProjectMenuProps) {
@@ -159,7 +163,9 @@ export function ProjectMenu({
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (isConfirmDialogTarget(e.target)) return
+      // Clicks in a dialog opened from the menu (its buttons or its backdrop) are not
+      // "outside the menu": closing here would dismiss the menu after e.g. confirming a delete.
+      if (isConfirmDialogTarget(e.target) || isModalDialogOpen()) return
       const el = menuRef.current
       if (!el || el.contains(e.target as Node)) return
       onOpenChange(false)
@@ -172,12 +178,17 @@ export function ProjectMenu({
     if (!open) cancelRename()
   }, [open])
 
-  const renderEditControls = (compact = false) => (
+  function keepEditFocus(e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  const renderEditControls = () => (
     <>
       <Input
         ref={editInputRef}
         type="text"
-        className={cn('project-menu-edit-input', compact && 'project-menu-edit-input-compact')}
+        className="project-menu-edit-input"
         value={draftName}
         placeholder="Project name"
         disabled={busy}
@@ -193,15 +204,17 @@ export function ProjectMenu({
         className="project-menu-edit-action"
         title="Apply name"
         disabled={busy}
-        onMouseDown={(e) => {
-          // Commit before input blur / menu dismiss can clear editing state.
-          e.preventDefault()
+        // Mouse-down only keeps focus in the input; commit on click. Committing on mouse-down
+        // swapped this row for the shorter name row mid-click, so the mouse-up landed on the
+        // control that moved under the pointer (e.g. "Create new", which closes the menu).
+        onMouseDown={keepEditFocus}
+        onClick={(e) => {
           e.stopPropagation()
           commitRename()
         }}
       >
         <svg
-          className={compact ? 'icon-xs-svg' : 'icon-sm-svg'}
+          className="icon-sm-svg"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -219,14 +232,14 @@ export function ProjectMenu({
         className="project-menu-edit-action"
         title="Cancel"
         disabled={busy}
-        onMouseDown={(e) => {
-          e.preventDefault()
+        onMouseDown={keepEditFocus}
+        onClick={(e) => {
           e.stopPropagation()
           cancelRename()
         }}
       >
         <svg
-          className={compact ? 'icon-xs-svg' : 'icon-sm-svg'}
+          className="icon-sm-svg"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -255,9 +268,6 @@ export function ProjectMenu({
           onToggle()
         }}
       >
-        {isDirty && (
-          <span className="project-menu-trigger-dot" aria-hidden="true" />
-        )}
         <span>Project</span>
         <svg
           className={cn('project-menu-chevron', open && 'project-menu-chevron-open')}
@@ -279,35 +289,8 @@ export function ProjectMenu({
           role="menu"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="project-menu-section">
-            <p className="studio-section-label">Project</p>
-            {!authLoaded && (
-              <p className="project-menu-hint">Checking account…</p>
-            )}
-            {authLoaded && isLoggedIn && saveAsMode && (
-              <p className="project-menu-hint project-menu-hint-warn">
-                Save as new — next save creates a separate project.
-              </p>
-            )}
-            {authLoaded && isLoggedIn && !saveAsMode && isDirty && (
-              <p className="project-menu-hint">Unsaved changes</p>
-            )}
-            {isForkedBuiltinTemplate && (
-              <p className="project-menu-hint project-menu-hint-fork">
-                {isLoggedIn
-                  ? `Editing a copy of ${forkTemplateName ?? 'this template'} — save to keep it in your account.`
-                  : `Editing a copy of ${forkTemplateName ?? 'this template'} — sign in to save it to your account.`}
-              </p>
-            )}
-            {authLoaded && !isLoggedIn && !isForkedBuiltinTemplate && (
-              <p className="project-menu-hint">
-                Sign in to save this project to your account.
-              </p>
-            )}
-          </div>
-
           <div className="project-menu-section project-menu-section-name">
-            <p className="studio-section-label">Name</p>
+            <p className="studio-section-label">Open project</p>
             {isEditingCurrent ? (
               <div className="project-menu-edit-row">
                 {renderEditControls()}
@@ -317,6 +300,11 @@ export function ProjectMenu({
                 <p className="project-menu-name" title={projectName}>
                   {projectName}
                 </p>
+                {!currentProjectId && (
+                  <Badge variant="outline" className="project-menu-badge">
+                    Not saved
+                  </Badge>
+                )}
                 <Button
                   type="button"
                   variant="ghost"
@@ -420,73 +408,58 @@ export function ProjectMenu({
           {isLoggedIn && (
             <div className="project-menu-projects">
               <p className="studio-section-label">Your projects</p>
-              {projectsLoading && <p className="project-menu-hint">Loading…</p>}
+              {/* Keep showing the last list while it refreshes; "Loading…" only before the first one. */}
+              {projectsLoading && projects.length === 0 && (
+                <p className="project-menu-hint">Loading…</p>
+              )}
               {!projectsLoading && projects.length === 0 && (
                 <p className="project-menu-hint">No saved projects yet.</p>
               )}
-              {!projectsLoading && projects.length > 0 && (
+              {projects.length > 0 && (
                 <ul className="project-menu-list studio-sidebar-scroll">
                   {projects.map((item) => (
                     <li key={item.id} className="project-menu-item">
-                      {editingKey === item.id ? (
-                        <>
-                          {renderEditControls(true)}
-                        </>
-                      ) : (
-                        <>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            appButton="project-open"
-                            className={cn(
-                              'project-menu-open',
-                              item.id === currentProjectId && 'project-menu-open-active',
-                            )}
-                            disabled={busy}
-                            onClick={() => onOpenProject(item.id)}
-                          >
-                            <span className="project-menu-open-name">{item.name}</span>
-                            <span className="project-menu-open-meta">{formatWhen(item.savedAt)}</span>
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            appButton="project-rename-saved"
-                            disabled={busy}
-                            title="Rename"
-                            onClick={(e) => startRename(item.id, item.name, e)}
-                          >
-                            <svg className="icon-xs-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
-                              />
-                            </svg>
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            appButton="project-delete-saved"
-                            disabled={busy}
-                            title="Delete"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              onDelete({ id: item.id, name: item.name })
-                            }}
-                          >
-                            <svg className="icon-xs-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                              />
-                            </svg>
-                          </Button>
-                        </>
-                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        appButton="project-open"
+                        className={cn(
+                          'project-menu-open',
+                          item.id === currentProjectId && 'project-menu-open-active',
+                        )}
+                        disabled={busy}
+                        onClick={() => onOpenProject(item.id)}
+                      >
+                        <span className="project-menu-open-title">
+                          <span className="project-menu-open-name">{item.name}</span>
+                          {item.id === currentProjectId && (
+                            <Badge variant="secondary" className="project-menu-badge">
+                              Open
+                            </Badge>
+                          )}
+                        </span>
+                        <span className="project-menu-open-meta">{formatWhen(item.savedAt)}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        appButton="project-delete-saved"
+                        disabled={busy}
+                        title="Delete"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onDelete({ id: item.id, name: item.name })
+                        }}
+                      >
+                        <svg className="icon-xs-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                          />
+                        </svg>
+                      </Button>
                     </li>
                   ))}
                 </ul>
