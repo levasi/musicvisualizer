@@ -12,20 +12,34 @@ styles/
   _base.scss                # reset + body
   components/
     _button.scss            # .ui-btn (components/ui/button.tsx)
-    _auth.scss              # login / setup notice
+    _control-modifiers.scss # .ui-input-sm / .ui-input-mono (after form + menu)
   studio/
     _chrome.scss            # preview viewport, studio chrome
     _editor.scss            # editor shell (header, sidebar, canvas rails, project menu)
-  home/
-    _page.scss              # marketing home (hero, header, footer, templates, etc.)
+  studio.scss               # editor + admin entry (imported from those routes only)
+```
+
+Component styles live next to the component, not here:
+
+```
+components/home/HomeHero/
+  HomeHero.tsx
+  HomeHero.module.scss
 ```
 
 ## Conventions
 
 1. **Tokens first** — use `var(--primary)`, `var(--space-3)`, etc. Do not hard-code theme colors in components.
-2. **No BEM** — short, hyphenated class names: `.ui-btn`, `.ui-btn-ghost`, `.auth-form-error`.
+2. **No BEM** — global classes are short and hyphenated: `.ui-btn`, `.ui-btn-ghost`.
    Write every class name in full in SCSS (`.ui-btn-ghost { … }`, not `&-ghost` inside `.ui-btn`) so names are greppable.
-3. **CSS modules for local layouts** — colocate `Foo.module.scss` next to the component when styles are not shared.
+3. **CSS modules by default** — a component's styles go in `Foo/Foo.module.scss` beside `Foo/Foo.tsx`,
+   with camelCase class names (`styles.logoIcon`). Global SCSS is only for tokens, base, utilities and the
+   `components/ui/*` primitives. When two components need the same styles, extract a component
+   (e.g. `LayerTypeCard`) instead of sharing a global class.
+   - To override a global primitive, pair with its class for specificity: `.card:global(.ui-btn-outline)`.
+   - Components under the editor's `next/dynamic` tree: also import their module in `app/editor/page.tsx`
+     (dev HMR can drop runtime-injected module CSS).
+   - Components mounted from root-layout providers ship their CSS on every route; lazy-load them to avoid that.
 4. **No inline Tailwind utility classes** — give the element a descriptive class and style it in SCSS.
 5. **`cn()`** — still fine for combining class strings; stop relying on `tailwind-merge` behavior for new styles.
 
@@ -56,13 +70,6 @@ styles/
 | Tooltip | `.ui-tooltip` |
 | Dropdown / Select | `.ui-menu`, `.ui-select-trigger`, … |
 | Card | `.ui-card`, `-header`, `-title`, … |
-| Home Page | `.home-page`, `-main` |
-| Home Header | `.home-header`, `-logo`, `-nav`, `-actions` |
-| Home Hero | `.home-hero`, `-title`, `-accent`, `-lede`, `-actions`, `-badge` |
-| Home Footer | `.home-footer`, `-grid`, `-brand`, `-links` |
-| Templates | `.home-templates`, `-header`, `-grid` |
-| Template Card | `.template-card`, `-container`, `-preview`, `-badge`, `-info`, `-admin` |
-| Aspect Toggle | `.listing-aspect-toggle`, `-group`, `-btn`, `-icon` |
 
 ## Sass setup
 
