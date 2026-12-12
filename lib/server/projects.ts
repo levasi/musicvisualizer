@@ -3,7 +3,7 @@ import type { ProjectKind } from '@/types/template'
 import { PROJECT_FILE_VERSION } from '@/types/project'
 import { ApiError } from './api-error'
 import { getDatabase } from './database'
-import { normalizeProjectName } from '@/utils/projectName'
+import { findDuplicateProjectName, normalizeProjectName, projectNameSlug } from '@/utils/projectName'
 
 const MAX_PROJECT_BYTES = 100 * 1024 * 1024
 
@@ -86,28 +86,16 @@ export function assertUniqueProjectName(
   kind: ProjectKind,
   excludeId?: string | null,
 ): void {
-  const normalized = normalizeProjectName(name).toLowerCase()
-  const row = excludeId
-    ? (getDatabase()
-        .prepare(
-          `SELECT id FROM projects
-           WHERE user_id = ? AND kind = ? AND LOWER(TRIM(name)) = ? AND id != ?
-           LIMIT 1`,
-        )
-        .get(userId, kind, normalized, excludeId) as { id: string } | undefined)
-    : (getDatabase()
-        .prepare(
-          `SELECT id FROM projects
-           WHERE user_id = ? AND kind = ? AND LOWER(TRIM(name)) = ?
-           LIMIT 1`,
-        )
-        .get(userId, kind, normalized) as { id: string } | undefined)
+  const rows = getDatabase()
+    .prepare(`SELECT id, name, kind FROM projects WHERE user_id = ? AND kind = ?`)
+    .all(userId, kind) as { id: string; name: string; kind: ProjectKind }[]
+  const clash = findDuplicateProjectName(rows, name, { excludeId, kind })
 
-  if (row) {
+  if (clash) {
     const label = kind === 'template' ? 'template' : 'project'
     throw new ApiError(
       409,
-      `A ${label} named “${normalizeProjectName(name)}” already exists. Choose a different name.`,
+      `A ${label} named “${normalizeProjectName(clash.name)}” already exists. Choose a different name.`,
     )
   }
 }
@@ -119,4 +107,37 @@ export function deserializeProject(data: string): MusicVisualizerProject {
     if (err instanceof ApiError) throw err
     throw new ApiError(500, 'Corrupt project data')
   }
+}
+
+const FULL_ID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** Earlier links looked like /editor/<name>-<first 8 chars of the id>. */
+const LEGACY_SHORT_ID_PATTERN = /(?:^|-)([0-9a-f]{8})$/i
+
+/**
+ * Full id of the user's project for the path segment after /editor, or null.
+ * Matches the name slug first (preferring `kind`, then the most recently saved: only legacy data
+ * can share a slug, and the editor links those by id), then the
+ * older id-based links: a full id, or a name followed by the id's first 8 characters.
+ */
+export function resolveProjectIdForUser(
+  userId: string,
+  segment: string,
+  kind: ProjectKind = 'project',
+): string | null {
+  const rows = getDatabase()
+    .prepare(`SELECT id, name, kind FROM projects WHERE user_id = ? ORDER BY saved_at DESC`)
+    .all(userId) as { id: string; name: string; kind: ProjectKind | null }[]
+
+  // Normalize the segment the same way names are, so /editor/Café finds "cafe".
+  const slug = projectNameSlug(segment)
+  const bySlug = rows.filter((row) => projectNameSlug(row.name) === slug)
+  const byName = bySlug.find((row) => (row.kind ?? 'project') === kind) ?? bySlug[0]
+  if (byName) return byName.id
+
+  const full = FULL_ID_PATTERN.exec(segment)?.[0].toLowerCase()
+  if (full) return rows.find((row) => row.id === full)?.id ?? null
+  const short = LEGACY_SHORT_ID_PATTERN.exec(segment)?.[1].toLowerCase()
+  if (!short) return null
+  const byShortId = rows.filter((row) => row.id.startsWith(short))
+  return byShortId.length === 1 ? byShortId[0].id : null
 }

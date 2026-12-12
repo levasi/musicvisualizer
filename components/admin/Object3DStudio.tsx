@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
 import { oneDark } from '@codemirror/theme-one-dark'
-import { Box, Plus, Trash2, Upload } from 'lucide-react'
+import { Box, Loader2, Plus, Save, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -490,8 +490,14 @@ export function Object3DStudio() {
           </div>
 
           <div className="studio-3d-form-footer">
-            <Button type="button" onClick={() => void save()} disabled={saving || !name.trim()}>
-              {saving ? 'Saving…' : selectedId ? 'Save' : 'Create'}
+            <Button
+              type="button"
+              onClick={() => void save()}
+              disabled={saving || !name.trim()}
+              aria-busy={saving || undefined}
+            >
+              {saving ? <Loader2 className="ui-btn-spinner" aria-hidden /> : <Save aria-hidden />}
+              {selectedId ? 'Save' : 'Create'}
             </Button>
             {selectedId ? (
               <Button type="button" variant="destructive" onClick={() => void remove()} disabled={deleting}>

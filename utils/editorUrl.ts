@@ -1,6 +1,16 @@
+import { projectNameSlug } from '@/utils/projectName'
+
+export const EDITOR_PATH = '/editor'
+
+/** Editor path for a saved project: /editor/<name slug>. Names are unique per account. */
+export function editorProjectPath(name: string): string {
+  return `${EDITOR_PATH}/${encodeURIComponent(projectNameSlug(name))}`
+}
+
 /** Keep the editor URL in sync with the loaded/saved project so refresh restores it. */
 export function syncEditorProjectUrl(
-  projectId: string | null,
+  /** `byId` links with ?project=<id>: for templates and for names whose URL another project shares. */
+  project: { id: string; name: string; byId?: boolean } | null,
   templateId?: string | null,
   catalogId?: string | null,
   editTemplate = false,
@@ -8,10 +18,11 @@ export function syncEditorProjectUrl(
   if (typeof window === 'undefined') return
 
   const url = new URL(window.location.href)
-  const path = url.pathname
+  const path = project && !project.byId ? editorProjectPath(project.name) : EDITOR_PATH
 
-  if (projectId) {
-    url.searchParams.set('project', projectId)
+  if (project) {
+    if (project.byId) url.searchParams.set('project', project.id)
+    else url.searchParams.delete('project')
     url.searchParams.delete('template')
     url.searchParams.delete('catalog')
   } else if (catalogId) {

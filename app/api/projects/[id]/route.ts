@@ -31,7 +31,8 @@ export async function GET(_request: Request, context: RouteContext) {
     if (!row) throw new ApiError(404, 'Project not found')
 
     return NextResponse.json({
-      project: deserializeProject(row.data),
+      // The row's name is authoritative: renames update it without re-saving the project.
+      project: { ...deserializeProject(row.data), name: row.name },
       meta: rowToMeta(row),
     })
   } catch (err) {
@@ -87,9 +88,13 @@ export async function PATCH(request: Request, context: RouteContext) {
     const kind = existing.kind === 'template' ? 'template' : 'project'
     assertUniqueProjectName(user.id, name, kind, id)
 
+    // Keep the name stored inside the project data in step with the column.
     const result = getDatabase()
-      .prepare(`UPDATE projects SET name = ? WHERE id = ? AND user_id = ?`)
-      .run(name, id, user.id)
+      .prepare(
+        `UPDATE projects SET name = ?, data = json_set(data, '$.name', ?)
+         WHERE id = ? AND user_id = ?`,
+      )
+      .run(name, name, id, user.id)
 
     if (result.changes === 0) throw new ApiError(404, 'Project not found')
 

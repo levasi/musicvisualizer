@@ -184,6 +184,7 @@ export function getTemplateEditorHref(template: GalleryTemplate, options?: { edi
     return `/editor?catalog=${template.catalogId}${edit}`
   }
   if (template.source === 'user') {
+    // By id: a template may share its name (and so its /editor/<name> URL) with a project.
     return `/editor?project=${template.projectId}${edit}`
   }
   return `/editor?template=${template.id}${edit}`

@@ -25,7 +25,7 @@ import {
   downloadTemplateJson,
   type ExportTemplateCatalogInput,
 } from '@/utils/templateExport'
-import type { PublishTemplateCatalog } from '@/types/template'
+import type { ProjectKind, PublishTemplateCatalog } from '@/types/template'
 import {
   catalogMetaToPublishCatalog,
   fetchBuiltinCatalog,
@@ -41,6 +41,7 @@ import { saveSignInDraft, takeSignInDraft } from '@/utils/signInDraftStore'
 import {
   duplicateProjectNameMessage,
   findDuplicateProjectName,
+  projectSlugIsShared,
   suggestUniqueProjectName,
 } from '@/utils/projectName'
 import { useAuth } from '@/lib/providers/auth-provider'
@@ -120,6 +121,22 @@ export function useStudioProjects(options: {
   const [menuOpen, setMenuOpen] = useState(false)
   const [projects, setProjects] = useState<StoredProjectMeta[]>([])
   const [projectsLoading, setProjectsLoading] = useState(false)
+  const projectsRef = useRef(projects)
+  useEffect(() => {
+    projectsRef.current = projects
+  }, [projects])
+  const saveInFlightRef = useRef(false)
+
+  /**
+   * Point the URL at a saved entry: /editor/<name> for projects, ?project=<id> for templates
+   * (a template may share its name with a project) and for legacy names another project shares.
+   */
+  const syncProjectUrl = useCallback((id: string, name: string, kind: ProjectKind = 'project') => {
+    const byId = kind === 'template' || projectSlugIsShared(projectsRef.current, id, name, kind)
+    const editTemplate =
+      kind === 'template' && new URLSearchParams(window.location.search).get('editTemplate') === '1'
+    syncEditorProjectUrl({ id, name, byId }, null, null, editTemplate)
+  }, [])
   const [busy, setBusy] = useState(false)
   const [message, setMessageState] = useState<string | null>(null)
 
@@ -245,6 +262,13 @@ export function useStudioProjects(options: {
       setProjectsLoading(false)
     }
   }, [isLoggedIn, setMessage])
+
+  // Fetch the list once on sign-in, so the first time the menu opens it already has projects
+  // to show (opening the menu still refreshes it in the background).
+  useEffect(() => {
+    if (isLoggedIn) void refreshProjects()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per sign-in, not per refresh identity
+  }, [isLoggedIn])
 
   const toggleMenu = useCallback(async () => {
     setMenuOpen((open) => {
@@ -401,10 +425,10 @@ export function useStudioProjects(options: {
       setProjectName(meta.name)
       setCurrentKind(meta.kind ?? 'project')
       rememberProject(id)
-      syncEditorProjectUrl(id)
+      syncProjectUrl(id, meta.name, meta.kind ?? 'project')
       return meta
     },
-    [currentProjectId, currentKind, loadKnownProjects, rememberProject, sourceTemplateId],
+    [currentProjectId, currentKind, loadKnownProjects, rememberProject, sourceTemplateId, syncProjectUrl],
   )
 
   const renameProjectById = useCallback(
@@ -412,23 +436,38 @@ export function useStudioProjects(options: {
       if (!requireAuth('rename projects')) return
 
       const trimmed = name.trim() || 'Untitled project'
+      const isCurrent = currentProjectId === id
+      const previousName = isCurrent ? projectName : null
+      const previousProjects = projects
+
+      // Show the new name right away; the server call confirms it (or we roll back below).
+      if (isCurrent) setProjectName(trimmed)
+      setProjects((list) => list.map((p) => (p.id === id ? { ...p, name: trimmed } : p)))
+      const rollback = () => {
+        if (previousName !== null) setProjectName(previousName)
+        setProjects(previousProjects)
+      }
+
       setBusy(true)
       setMessage(null)
       try {
         const knownProjects = await loadKnownProjects()
         const duplicate = findDuplicateProjectName(knownProjects, trimmed, { excludeId: id })
         if (duplicate) {
+          rollback()
           setMessage(duplicateProjectNameMessage(trimmed), true)
           return
         }
 
         const meta = await renameProjectInAccount(id, trimmed)
-        if (currentProjectId === id) {
+        if (isCurrent) {
           setProjectName(meta.name)
+          syncProjectUrl(id, meta.name, currentKind)
         }
         if (menuOpen) await refreshProjects()
         setMessage(`Renamed to “${meta.name}”.`)
       } catch (err) {
+        rollback()
         setMessage(apiError(err, 'Could not rename project'), true)
       } finally {
         setBusy(false)
@@ -437,23 +476,20 @@ export function useStudioProjects(options: {
     [
       requireAuth,
       currentProjectId,
+      currentKind,
+      projectName,
+      projects,
       loadKnownProjects,
       menuOpen,
       refreshProjects,
       setMessage,
+      syncProjectUrl,
     ],
   )
 
-  const setDraftProjectName = useCallback(
-    (name: string) => {
-      setProjectName(name.trim() || 'Untitled project')
-      markDirty()
-    },
-    [markDirty],
-  )
-
   const save = useCallback(
-    async (asNew = false) => {
+    /** `nameOverride` saves under that name (state updates from a rename land a render later). */
+    async (asNew = false, nameOverride?: string) => {
       if (!requireAuth('save projects')) return
       if (!studioReady) {
         setMessage('Project is still loading — wait a moment and try again.', true)
@@ -463,10 +499,13 @@ export function useStudioProjects(options: {
 
       const forceNew = asNew || saveAsMode
       // No-op when nothing changed (⌘S / Save should not hit the network).
-      if (!isDirty && !forceNew) return
+      if (!isDirty && !forceNew && nameOverride === undefined) return
 
-      let name = projectName.trim() || 'Untitled project'
+      let name = (nameOverride ?? projectName).trim() || 'Untitled project'
 
+      // One save at a time: a second call would still see no project id and create a duplicate.
+      if (saveInFlightRef.current) return
+      saveInFlightRef.current = true
       setBusy(true)
       setMessage(null)
       try {
@@ -513,6 +552,7 @@ export function useStudioProjects(options: {
       } catch (err) {
         setMessage(apiError(err, 'Could not save project'), true)
       } finally {
+        saveInFlightRef.current = false
         setBusy(false)
       }
     },
@@ -534,6 +574,25 @@ export function useStudioProjects(options: {
       refreshProjects,
       setMessage,
     ],
+  )
+
+  /**
+   * Rename a project that isn't in the account yet (e.g. a copy of a template).
+   * Signed in, applying the name saves the project, so the rename survives a refresh;
+   * otherwise it only changes the name locally until the next save.
+   */
+  const setDraftProjectName = useCallback(
+    (name: string) => {
+      const trimmed = name.trim() || 'Untitled project'
+      // Applying the same name (rename opened, then ✓) changes nothing and must not save.
+      if (trimmed === (projectName.trim() || 'Untitled project')) return
+      setProjectName(trimmed)
+      markDirty()
+      if (isLoggedIn && studioReady && currentKind === 'project') {
+        void save(false, trimmed)
+      }
+    },
+    [currentKind, isLoggedIn, markDirty, projectName, save, studioReady],
   )
 
   const saveAsTemplate = useCallback(async () => {
@@ -743,7 +802,7 @@ export function useStudioProjects(options: {
         setDocument({ id, name: project.name, kind: 'project', sourceTemplateId: null })
         syncCleanSnapshot(project.preset, mergeProjectSettings(project))
         rememberProject(id)
-        syncEditorProjectUrl(id)
+        syncProjectUrl(id, project.name)
         setMessage(`Opened “${project.name}”.`)
         closeMenu()
       } catch (err) {
@@ -753,6 +812,7 @@ export function useStudioProjects(options: {
       }
     },
     [
+      syncProjectUrl,
       requireAuth,
       isDirty,
       currentProjectId,
@@ -762,41 +822,6 @@ export function useStudioProjects(options: {
       syncCleanSnapshot,
       rememberProject,
       closeMenu,
-      setMessage,
-    ],
-  )
-
-  const removeProject = useCallback(
-    async (id: string, name: string) => {
-      if (!requireAuth('delete projects')) return
-      const confirmed = await confirm(`Delete “${name}”? This cannot be undone.`, {
-        title: 'Delete project',
-        confirmLabel: 'Delete',
-        destructive: true,
-      })
-      if (!confirmed) return
-
-      try {
-        await deleteProjectFromAccount(id)
-        if (currentProjectId === id) {
-          setCurrentProjectId(null)
-          markDirty()
-        }
-        const key = lastProjectStorageKey()
-        if (key && localStorage.getItem(key) === id) localStorage.removeItem(key)
-        await refreshProjects()
-        setMessage(`Deleted “${name}”.`)
-      } catch (err) {
-        setMessage(apiError(err, 'Could not delete project'), true)
-      }
-    },
-    [
-      requireAuth,
-      confirm,
-      currentProjectId,
-      markDirty,
-      lastProjectStorageKey,
-      refreshProjects,
       setMessage,
     ],
   )
@@ -823,6 +848,18 @@ export function useStudioProjects(options: {
     syncCleanSnapshot(project.preset, mergeProjectSettings(project))
   }, [setDocument, syncCleanSnapshot])
 
+  /** Replace the open document with a blank, unsaved project (no confirmation, menu untouched). */
+  const loadBlankProject = useCallback(async () => {
+    const key = lastProjectStorageKey()
+    if (key) localStorage.removeItem(key)
+    const project = createEmptyProject()
+    setDocument({ id: null, name: project.name, kind: 'project', sourceTemplateId: null })
+    syncEditorProjectUrl(null, null)
+    await optionsRef.current.applyLoadedProject(project)
+    await optionsRef.current.onNewProject?.()
+    syncCleanSnapshot(project.preset, mergeProjectSettings(project))
+  }, [setDocument, syncCleanSnapshot, lastProjectStorageKey])
+
   const createNew = useCallback(async () => {
     if (isDirty) {
       const leave = await confirm('You have unsaved changes. Start a new project anyway?')
@@ -832,20 +869,54 @@ export function useStudioProjects(options: {
     setBusy(true)
     setMessage(null)
     try {
-      const key = lastProjectStorageKey()
-      if (key) localStorage.removeItem(key)
-      const project = createEmptyProject()
-      setDocument({ id: null, name: project.name, kind: 'project', sourceTemplateId: null })
-      syncEditorProjectUrl(null, null)
-      await optionsRef.current.applyLoadedProject(project)
-      await optionsRef.current.onNewProject?.()
-      syncCleanSnapshot(project.preset, mergeProjectSettings(project))
+      await loadBlankProject()
       closeMenu()
       setMessage('New project started.')
     } finally {
       setBusy(false)
     }
-  }, [isDirty, confirm, setDocument, syncCleanSnapshot, closeMenu, setMessage, lastProjectStorageKey])
+  }, [isDirty, confirm, loadBlankProject, closeMenu, setMessage])
+
+  const removeProject = useCallback(
+    async (id: string, name: string) => {
+      if (!requireAuth('delete projects')) return
+      const confirmed = await confirm(`Delete “${name}”? This cannot be undone.`, {
+        title: 'Delete project',
+        confirmLabel: 'Delete',
+        destructive: true,
+      })
+      if (!confirmed) return
+
+      setBusy(true)
+      try {
+        await deleteProjectFromAccount(id)
+        const key = lastProjectStorageKey()
+        if (key && localStorage.getItem(key) === id) localStorage.removeItem(key)
+        if (currentProjectId === id) {
+          // Keep the content open as an unsaved copy, so the user can save it again.
+          setCurrentProjectId(null)
+          markDirty()
+          // Drop the project from the URL: a refresh would try to open the deleted project and discard the copy.
+          syncEditorProjectUrl(null, null)
+        }
+        await refreshProjects()
+        setMessage(`Deleted “${name}”.`)
+      } catch (err) {
+        setMessage(apiError(err, 'Could not delete project'), true)
+      } finally {
+        setBusy(false)
+      }
+    },
+    [
+      requireAuth,
+      confirm,
+      currentProjectId,
+      markDirty,
+      lastProjectStorageKey,
+      refreshProjects,
+      setMessage,
+    ],
+  )
 
   const initializeStudio = useCallback(async () => {
     if (studioInitialized.current || studioInitInFlight.current || !authLoaded) return
@@ -959,7 +1030,7 @@ export function useStudioProjects(options: {
             kind: meta.kind === 'template' ? 'template' : 'project',
             sourceTemplateId: meta.sourceTemplateId ?? null,
           })
-          syncEditorProjectUrl(meta.id)
+          syncProjectUrl(meta.id, project.name, meta.kind === 'template' ? 'template' : 'project')
           syncCleanSnapshot(project.preset, mergeProjectSettings(project))
           setMessage(`Opened “${project.name}”.`)
           studioInitialized.current = true
@@ -978,7 +1049,7 @@ export function useStudioProjects(options: {
             if (!isBlankStudioProject(project)) {
               await optionsRef.current.applyLoadedProject(project)
               setDocument({ id, name: project.name, kind: 'project', sourceTemplateId: null })
-              syncEditorProjectUrl(id)
+              syncProjectUrl(id, project.name)
               syncCleanSnapshot(project.preset, mergeProjectSettings(project))
               setMessage(`Restored “${project.name}”.`)
               studioInitialized.current = true
@@ -998,6 +1069,7 @@ export function useStudioProjects(options: {
       setStudioReady(true)
     }
   }, [
+    syncProjectUrl,
     authLoaded,
     isLoggedIn,
     user,

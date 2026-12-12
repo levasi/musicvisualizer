@@ -119,7 +119,8 @@ export function GettingStartedArticle() {
           <DocsStrong>New</DocsStrong> in the project menu for a blank canvas.
         </DocsLi>
         <DocsLi>
-          Saved project: <DocsInlineCode>/editor?project=&lt;id&gt;</DocsInlineCode>
+          Saved project: <DocsInlineCode>/editor/&lt;project name&gt;</DocsInlineCode>, for example{' '}
+          <DocsInlineCode>/editor/winter-cassette-mine</DocsInlineCode>
         </DocsLi>
         <DocsLi>
           Published catalog item: <DocsInlineCode>/editor?catalog=&lt;id&gt;</DocsInlineCode>

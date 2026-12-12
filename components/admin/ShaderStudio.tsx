@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } fr
 import CodeMirror from '@uiw/react-codemirror'
 import { cpp } from '@codemirror/lang-cpp'
 import { oneDark } from '@codemirror/theme-one-dark'
-import { Plus, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -256,8 +256,9 @@ export function ShaderStudio() {
               <Label className="studio-section-label">Preset name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Plasma waves" />
             </div>
-            <Button type="button" onClick={handleSave} disabled={!canSave}>
-              {saving ? 'Saving…' : selectedPresetId ? 'Update preset' : 'Save preset'}
+            <Button type="button" onClick={handleSave} disabled={!canSave} aria-busy={saving || undefined}>
+              {saving ? <Loader2 className="ui-btn-spinner" aria-hidden /> : <Save aria-hidden />}
+              {selectedPresetId ? 'Update preset' : 'Save preset'}
             </Button>
             {selectedPresetId ? (
               <Button type="button" variant="outline" onClick={handleDelete} disabled={deleting}>

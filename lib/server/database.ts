@@ -110,6 +110,13 @@ function migrateProjectsSchema(database: Database.Database) {
   if (!names.has('catalog_gradient')) {
     database.exec(`ALTER TABLE projects ADD COLUMN catalog_gradient TEXT`)
   }
+  // Covering index for the project/template lists. Columns added by ALTER TABLE sit after the
+  // multi-MB `data` column on disk, so reading `kind` from the row walks every project's data;
+  // answering the list from this index never touches it.
+  database.exec(
+    `CREATE INDEX IF NOT EXISTS projects_user_kind_list_idx
+     ON projects (user_id, kind, saved_at, id, name, source_template_id)`,
+  )
 }
 
 function migrateUsersSchema(database: Database.Database) {
