@@ -2,8 +2,8 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo } from 'react'
-import { AuthFormCard } from '@/components/auth/AuthFormCard'
-import { LoginForm } from '@/components/auth/LoginForm'
+import { AuthFormCard } from '@/components/auth/AuthFormCard/AuthFormCard'
+import { LoginForm } from '@/components/auth/LoginForm/LoginForm'
 import { useAuth } from '@/lib/providers/auth-provider'
 
 export default function LoginPageContent() {

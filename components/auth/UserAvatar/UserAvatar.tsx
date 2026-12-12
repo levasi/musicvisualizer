@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { User } from 'lucide-react'
 import type { AuthUser } from '@/types/auth'
 import { cn } from '@/lib/utils'
+import styles from './UserAvatar.module.scss'
 
 /** Display name for a user: their name, or their email when they have none. */
 export function userLabel(user: AuthUser): string {
@@ -26,7 +27,7 @@ export function UserAvatar({ user, className }: { user: AuthUser; className?: st
         width={64}
         height={64}
         referrerPolicy="no-referrer"
-        className={cn('user-avatar', className)}
+        className={cn(styles.avatar, className)}
       />
     )
   }
@@ -34,7 +35,7 @@ export function UserAvatar({ user, className }: { user: AuthUser; className?: st
   const initial = (user.name?.trim() || user.email).charAt(0).toUpperCase()
 
   return (
-    <span className={cn('user-avatar-fallback', className)} aria-hidden="true">
+    <span className={cn(styles.fallback, className)} aria-hidden="true">
       {initial || <User />}
     </span>
   )

@@ -8,9 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { LoginForm } from '@/components/auth/LoginForm'
+import { LoginForm } from '@/components/auth/LoginForm/LoginForm'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
+import styles from './LoginDialog.module.scss'
 
 export function LoginDialog() {
   const { open, redirect, errorMessage, closeLogin, runBeforeSignIn } = useAuthUi()
@@ -36,7 +37,7 @@ export function LoginDialog() {
         if (!next) closeLogin()
       }}
     >
-      <DialogContent className="auth-login-dialog" showCloseButton>
+      <DialogContent className={styles.dialog} showCloseButton>
         <DialogHeader>
           <DialogTitle>Sign in</DialogTitle>
           <DialogDescription>

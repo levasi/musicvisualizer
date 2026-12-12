@@ -17,7 +17,7 @@ import {
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
 import { editorLoginRedirect } from '@/utils/editorUrl'
-import { UserAvatar, userLabel } from '@/components/auth/UserAvatar'
+import { UserAvatar, userLabel } from '@/components/auth/UserAvatar/UserAvatar'
 
 export function AuthNav({
   className,

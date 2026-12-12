@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { LoginDialog } from '@/components/auth/LoginDialog'
+import { LoginDialog } from '@/components/auth/LoginDialog/LoginDialog'
 import { useAuth } from '@/lib/providers/auth-provider'
 
 /** Runs right before the browser leaves for OAuth (e.g. stash unsaved work). */
