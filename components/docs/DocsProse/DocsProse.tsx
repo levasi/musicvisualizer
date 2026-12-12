@@ -1,18 +1,19 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import styles from './DocsProse.module.scss'
 
 export function DocsH1({ children }: { children: ReactNode }) {
-  return <h1 className="docs-h1">{children}</h1>
+  return <h1 className={styles.h1}>{children}</h1>
 }
 
 export function DocsLead({ children }: { children: ReactNode }) {
-  return <p className="docs-lead">{children}</p>
+  return <p className={styles.lead}>{children}</p>
 }
 
 export function DocsH2({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="docs-h2">
+    <h2 id={id} className={styles.h2}>
       {children}
     </h2>
   )
@@ -20,35 +21,40 @@ export function DocsH2({ id, children }: { id?: string; children: ReactNode }) {
 
 export function DocsH3({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <h3 id={id} className="docs-h3">
+    <h3 id={id} className={styles.h3}>
       {children}
     </h3>
   )
 }
 
 export function DocsP({ children }: { children: ReactNode }) {
-  return <p className="docs-p">{children}</p>
+  return <p className={styles.p}>{children}</p>
 }
 
 export function DocsUl({ children }: { children: ReactNode }) {
-  return <ul className="docs-ul">{children}</ul>
+  return <ul className={styles.ul}>{children}</ul>
+}
+
+/** Numbered walkthrough list. */
+export function DocsSteps({ children }: { children: ReactNode }) {
+  return <ol className={styles.steps}>{children}</ol>
 }
 
 export function DocsLi({ children }: { children: ReactNode }) {
-  return <li className="docs-li">{children}</li>
+  return <li className={styles.li}>{children}</li>
 }
 
 export function DocsStrong({ children }: { children: ReactNode }) {
-  return <strong className="docs-strong">{children}</strong>
+  return <strong className={styles.strong}>{children}</strong>
 }
 
 export function DocsInlineCode({ children }: { children: ReactNode }) {
-  return <code className="docs-code">{children}</code>
+  return <code className={styles.code}>{children}</code>
 }
 
 export function DocsCode({ children }: { children: string }) {
   return (
-    <pre className="docs-pre">
+    <pre className={styles.pre}>
       <code>{children}</code>
     </pre>
   )
@@ -56,8 +62,8 @@ export function DocsCode({ children }: { children: string }) {
 
 export function DocsCallout({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <aside className="docs-callout">
-      {title ? <p className="docs-callout-title">{title}</p> : null}
+    <aside className={styles.callout}>
+      {title ? <p className={styles.calloutTitle}>{title}</p> : null}
       {children}
     </aside>
   )
@@ -71,8 +77,8 @@ export function DocsTable({
   rows: ReactNode[][]
 }) {
   return (
-    <div className="docs-table-wrap">
-      <table className="docs-table">
+    <div className={styles.tableWrap}>
+      <table className={styles.table}>
         <thead>
           <tr>
             {headers.map((header, index) => (
@@ -99,7 +105,7 @@ export function DocsLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="docs-link"
+      className={styles.link}
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
     >
       {children}
@@ -115,19 +121,19 @@ export function DocsPager({
   next: { href: string; title: string } | null
 }) {
   return (
-    <nav className="docs-pager" aria-label="Docs pagination">
+    <nav className={styles.pager} aria-label="Docs pagination">
       {previous ? (
-        <Link href={previous.href} className="docs-pager-link">
-          <p className="docs-pager-label">Previous</p>
-          <p className="docs-pager-title">{previous.title}</p>
+        <Link href={previous.href} className={styles.pagerLink}>
+          <p className={styles.pagerLabel}>Previous</p>
+          <p className={styles.pagerTitle}>{previous.title}</p>
         </Link>
       ) : (
         <span />
       )}
       {next ? (
-        <Link href={next.href} className="docs-pager-link docs-pager-link-next">
-          <p className="docs-pager-label">Next</p>
-          <p className="docs-pager-title">{next.title}</p>
+        <Link href={next.href} className={cn(styles.pagerLink, styles.pagerLinkNext)}>
+          <p className={styles.pagerLabel}>Next</p>
+          <p className={styles.pagerTitle}>{next.title}</p>
         </Link>
       ) : null}
     </nav>

@@ -12,7 +12,7 @@ import {
   DocsStrong,
   DocsTable,
   DocsUl,
-} from '@/components/docs/DocsProse'
+} from '@/components/docs/DocsProse/DocsProse'
 
 export function EmbedArticle() {
   return (

@@ -4,16 +4,18 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { AudioWaveform, Menu, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DocsSidebar } from '@/components/docs/DocsSidebar'
+import { DocsSidebar } from '@/components/docs/DocsSidebar/DocsSidebar'
+import { cn } from '@/lib/utils'
+import styles from './DocsShell.module.scss'
 
 export function DocsShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="docs-shell">
-      <header className="docs-header">
-        <div className="docs-header-inner">
-          <div className="docs-header-left">
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <div className={styles.headerLeft}>
             <Button
               type="button"
               variant="ghost"
@@ -25,14 +27,14 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
             >
               {open ? <X className="icon-sm" /> : <Menu className="icon-sm" />}
             </Button>
-            <Link href="/" className="docs-header-brand">
-              <span className="docs-header-brand-icon">
+            <Link href="/" className={styles.headerBrand}>
+              <span className={styles.headerBrandIcon}>
                 <AudioWaveform aria-hidden />
               </span>
-              <span className="docs-header-brand-name">Music Visualizer</span>
+              <span className={styles.headerBrandName}>Music Visualizer</span>
             </Link>
-            <span className="docs-header-nav-sep">/</span>
-            <Link href="/docs" className="docs-header-nav-link">
+            <span className={styles.headerNavSep}>/</span>
+            <Link href="/docs" className={styles.headerNavLink}>
               Docs
             </Link>
           </div>
@@ -43,24 +45,24 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {open ? (
-        <div className="docs-mobile-nav lg-only-hidden">
+        <div className={cn(styles.mobileNav, 'lg-only-hidden')}>
           <button
             type="button"
-            className="docs-mobile-nav-backdrop"
+            className={styles.mobileNavBackdrop}
             aria-label="Close docs navigation"
             onClick={() => setOpen(false)}
           />
-          <aside className="docs-mobile-nav-panel">
+          <aside className={styles.mobileNavPanel}>
             <DocsSidebar onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       ) : null}
 
-      <div className="docs-layout">
-        <aside className="docs-sidebar">
+      <div className={styles.layout}>
+        <aside className={styles.sidebar}>
           <DocsSidebar />
         </aside>
-        <main className="docs-main">{children}</main>
+        <main className={styles.main}>{children}</main>
       </div>
     </div>
   )

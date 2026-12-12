@@ -11,7 +11,7 @@ import {
   DocsStrong,
   DocsTable,
   DocsUl,
-} from '@/components/docs/DocsProse'
+} from '@/components/docs/DocsProse/DocsProse'
 import { copy } from '@/content/copy'
 
 export function EditorArticle() {

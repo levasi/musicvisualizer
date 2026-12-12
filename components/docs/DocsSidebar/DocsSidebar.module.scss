@@ -1,0 +1,45 @@
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.navGroupTitle {
+  margin-bottom: 0.5rem;
+  padding: 0 0.5rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-foreground);
+}
+
+.navList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navItem {
+  margin: 0.125rem 0;
+}
+
+.navLink {
+  display: block;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  transition: color 150ms ease, background-color 150ms ease;
+
+  &:hover {
+    color: var(--foreground);
+    background: var(--accent);
+  }
+}
+
+.navLinkActive {
+  font-weight: 500;
+  color: var(--foreground);
+  background: color-mix(in oklch, var(--primary) 15%, transparent);
+}

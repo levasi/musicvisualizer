@@ -4,26 +4,27 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { DOCS_NAV } from '@/lib/docs/catalog'
+import styles from './DocsSidebar.module.scss'
 
 export function DocsSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
 
   return (
-    <nav aria-label="Documentation" className="docs-nav">
+    <nav aria-label="Documentation" className={styles.nav}>
       {DOCS_NAV.map((group) => (
         <div key={group.title}>
-          <p className="docs-nav-group-title">{group.title}</p>
-          <ul className="docs-nav-list">
+          <p className={styles.navGroupTitle}>{group.title}</p>
+          <ul className={styles.navList}>
             {group.items.map((item) => {
               const active = pathname === item.href
               return (
-                <li key={item.href} className="docs-nav-item">
+                <li key={item.href} className={styles.navItem}>
                   <Link
                     href={item.href}
                     onClick={onNavigate}
                     className={cn(
-                      'docs-nav-link',
-                      active && 'docs-nav-link-active',
+                      styles.navLink,
+                      active && styles.navLinkActive,
                     )}
                     aria-current={active ? 'page' : undefined}
                   >

@@ -8,10 +8,11 @@ import {
   DocsLi,
   DocsLink,
   DocsP,
+  DocsSteps,
   DocsStrong,
   DocsTable,
   DocsUl,
-} from '@/components/docs/DocsProse'
+} from '@/components/docs/DocsProse/DocsProse'
 import { copy } from '@/content/copy'
 
 export function OverviewArticle() {
@@ -88,12 +89,12 @@ export function OverviewArticle() {
 
 function DocsOlWalkthrough() {
   return (
-    <ol className="docs-steps">
+    <DocsSteps>
       <li>Add layers from the Layers panel.</li>
       <li>Load audio in the Audio tab (a demo track is already there).</li>
       <li>Play the track and bind layer parameters to spectrum bands.</li>
       <li>Set aspect ratio on the canvas rail, then export from the header.</li>
-    </ol>
+    </DocsSteps>
   )
 }
 
@@ -130,7 +131,7 @@ export function GettingStartedArticle() {
       </DocsCallout>
 
       <DocsH2 id="first-visual">Make a first visual</DocsH2>
-      <ol className="docs-steps">
+      <DocsSteps>
         <li>
           In <DocsStrong>Layers</DocsStrong>, click <DocsStrong>+</DocsStrong> and add an image, video,
           text, or color fill.
@@ -143,7 +144,7 @@ export function GettingStartedArticle() {
         <li>
           Open <DocsStrong>{copy.common.export}</DocsStrong> in the header, choose a platform preset, and render.
         </li>
-      </ol>
+      </DocsSteps>
 
       <DocsH2 id="accounts">Accounts</DocsH2>
       <DocsP>

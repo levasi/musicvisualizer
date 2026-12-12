@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { DOCS_ARTICLES } from '@/components/docs/articles'
-import { DocsPager } from '@/components/docs/DocsProse'
+import { DocsPager } from '@/components/docs/DocsProse/DocsProse'
 import { getDocsNeighbors } from '@/lib/docs/catalog'
 
 export function DocsArticleView({ slug }: { slug: string }) {
