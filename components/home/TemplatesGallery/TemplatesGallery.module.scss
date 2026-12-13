@@ -283,3 +283,53 @@
     background: rgba(225, 29, 72, 1);
   }
 }
+
+.skeletonCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted) 60%, transparent);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.skeletonName {
+  position: absolute;
+  bottom: 0.875rem;
+  left: var(--space-3);
+  width: 45%;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--muted-foreground) 20%, transparent);
+}
+
+.errorState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: 1rem;
+  text-align: center;
+}
+
+.errorText {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}

@@ -34,8 +34,7 @@ import styles from './TemplatesGallery.module.scss'
 
 /** Pixi touches `navigator` at import time — keep it off the SSR graph. */
 const TemplatePreviewPixi = dynamic(
-  () =>
-    import('@/components/templates/TemplatePreviewPixi').then((m) => m.TemplatePreviewPixi),
+  () => import('@/components/templates/TemplatePreviewPixi').then((m) => m.TemplatePreviewPixi),
   { ssr: false },
 )
 
@@ -44,6 +43,10 @@ const BADGE_MODIFIERS = {
   new: styles.cardBadgeNew,
   hot: styles.cardBadgeHot,
 } as const
+
+const SKELETON_CARD_COUNT = 8
+
+type GalleryStatus = 'loading' | 'ready' | 'error'
 
 function templatePreviewSettings(template: GalleryTemplate) {
   if (template.source === 'user') {
@@ -55,13 +58,15 @@ function templatePreviewSettings(template: GalleryTemplate) {
 export function TemplatesGallery() {
   const { isAdmin } = useAuth()
   const { confirm } = useConfirmDialog()
-  const [listingAspectRatio, setListingAspectRatio] =
-    useState<ListingAspectRatio>(DEFAULT_LISTING_ASPECT_RATIO)
+  const [listingAspectRatio, setListingAspectRatio] = useState<ListingAspectRatio>(
+    DEFAULT_LISTING_ASPECT_RATIO,
+  )
   const [catalogTemplates, setCatalogTemplates] = useState<CatalogStudioTemplate[]>([])
   const [builtinTemplates, setBuiltinTemplates] = useState<BuiltinStudioTemplate[]>([])
   const [hiddenBuiltinIds, setHiddenBuiltinIds] = useState<string[]>([])
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [hoveredTemplateId, setHoveredTemplateId] = useState<string | null>(null)
+  const [status, setStatus] = useState<GalleryStatus>('loading')
   const { presets: shaderPresets } = useShaderPresets()
   const { templates: object3dTemplates } = useObject3DTemplates()
 
@@ -69,15 +74,24 @@ export function TemplatesGallery() {
     return Promise.all([listCatalogTemplates(), fetchBuiltinCatalog()])
       .then(([catalogEntries, builtinCatalog]) => {
         setCatalogTemplates(catalogEntries.map((entry) => catalogMetaToGalleryTemplate(entry)))
-        setBuiltinTemplates(builtinCatalog.templates.map((entry) => builtinMetaToGalleryTemplate(entry)))
+        setBuiltinTemplates(
+          builtinCatalog.templates.map((entry) => builtinMetaToGalleryTemplate(entry)),
+        )
         setHiddenBuiltinIds(builtinCatalog.hidden)
+        setStatus('ready')
       })
       .catch(() => {
         setCatalogTemplates([])
         setBuiltinTemplates([])
         setHiddenBuiltinIds([])
+        setStatus('error')
       })
   }, [])
+
+  const retryGallery = useCallback(() => {
+    setStatus('loading')
+    void refreshGallery()
+  }, [refreshGallery])
 
   useEffect(() => {
     let cancelled = false
@@ -196,121 +210,145 @@ export function TemplatesGallery() {
               Pick a starting point, then customize layers, frequency bands, and export a video.
             </p>
           </div>
-          <ListingAspectRatioToggle
-            value={listingAspectRatio}
-            onChange={setListingAspectRatio}
-          />
+          <ListingAspectRatioToggle value={listingAspectRatio} onChange={setListingAspectRatio} />
         </div>
 
-        <ul className={styles.grid}>
-          {galleryTemplates.map((template) => {
-            const previewSettings = previewSettingsById.get(template.id)
-            if (!previewSettings) return null
-
-            const showAdminControls = isAdmin
-            const showDelete = isAdmin && (template.source === 'catalog' || template.source === 'builtin')
-            const deleteId = getTemplateDeleteId(template)
-
-            return (
-              <li key={template.id} className={styles.card}>
+        {status === 'loading' ? (
+          <ul className={styles.grid} aria-busy="true" aria-label="Loading templates">
+            {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
+              <li key={index} className={styles.card} aria-hidden>
                 <div
-                  data-template-card
-                  data-template-id={template.id}
-                  className={cn(
-                    styles.cardContainer,
-                    showAdminControls && styles.cardContainerAdmin,
-                  )}
-                  onMouseEnter={() => setHoveredTemplateId(template.id)}
-                  onMouseLeave={() => setHoveredTemplateId(null)}
+                  className={styles.skeletonCard}
+                  style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
                 >
-                  <Link
-                    href={getTemplateEditorHref(template)}
-                    className={styles.cardLink}
-                    onClick={() => {
-                      // Stop listing WebGL before the editor mounts a new Pixi context.
-                      setHoveredTemplateId(null)
-                    }}
-                  >
-                    <div
-                      className={styles.cardPreview}
-                      style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
-                    >
-                      <TemplatePreviewPixi
-                        key={`${template.id}-${template.savedAt}`}
-                        settings={previewSettings}
-                        aspectRatio={listingAspectRatio}
-                        animate={hoveredTemplateId === template.id}
-                        shaderPresets={shaderPresets}
-                        object3dTemplates={object3dTemplates}
-                      />
-                      <div className={styles.cardOverlay} />
-                      {template.badge ? (
-                        <span className={cn(styles.cardBadge, BADGE_MODIFIERS[template.badge])}>
-                          {template.badge}
-                        </span>
-                      ) : null}
-                      {template.source === 'catalog' ? (
-                        <span
-                          className={cn(
-                            styles.cardBadge,
-                            styles.cardBadgeStudio,
-                            showAdminControls && styles.cardBadgeAdmin,
-                          )}
-                        >
-                          Studio
-                        </span>
-                      ) : null}
-                      <span className={styles.cardPlayIcon}>
-                        <span className={styles.cardPlayButton}>
-                          <Play fill="currentColor" aria-hidden />
-                        </span>
-                      </span>
-                      <div className={styles.cardInfo}>
-                        <p className={styles.cardName}>{template.name}</p>
-                      </div>
-                    </div>
-                  </Link>
-
-                  {showAdminControls ? (
-                    <div className={styles.cardAdminControls}>
-                      <Button
-                        asChild
-                        variant="secondary"
-                        size="icon-sm"
-                        className={styles.cardAdminBtn}
-                      >
-                        <Link
-                          href={getTemplateEditorHref(template, { edit: true })}
-                          title={`Edit “${template.name}”`}
-                          aria-label={`Edit “${template.name}”`}
-                          onClick={() => {
-                            setHoveredTemplateId(null)
-                          }}
-                        >
-                          <Pencil aria-hidden />
-                        </Link>
-                      </Button>
-                      {showDelete ? (
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="icon-sm"
-                          className={cn(styles.cardAdminBtn, styles.cardAdminBtnDanger)}
-                          title={`Delete “${template.name}”`}
-                          aria-label={`Delete “${template.name}”`}
-                          disabled={deletingId === deleteId}
-                          onClick={() => void handleDeleteTemplate(template)}
-                        >
-                          <Trash2 aria-hidden />
-                        </Button>
-                      ) : null}
-                    </div>
-                  ) : null}
+                  <span className={styles.skeletonName} />
                 </div>
               </li>
-            )
-          })}
-        </ul>
+            ))}
+          </ul>
+        ) : null}
+
+        {status === 'error' ? (
+          <div className={styles.errorState} role="alert">
+            <p className={styles.errorText}>Templates couldn’t be loaded.</p>
+            <Button type="button" variant="outline" size="sm" onClick={retryGallery}>
+              Try again
+            </Button>
+          </div>
+        ) : null}
+
+        {status === 'ready' ? (
+          <ul className={styles.grid}>
+            {galleryTemplates.map((template) => {
+              const previewSettings = previewSettingsById.get(template.id)
+              if (!previewSettings) return null
+
+              const showAdminControls = isAdmin
+              const showDelete =
+                isAdmin && (template.source === 'catalog' || template.source === 'builtin')
+              const deleteId = getTemplateDeleteId(template)
+
+              return (
+                <li key={template.id} className={styles.card}>
+                  <div
+                    data-template-card
+                    data-template-id={template.id}
+                    className={cn(
+                      styles.cardContainer,
+                      showAdminControls && styles.cardContainerAdmin,
+                    )}
+                    onMouseEnter={() => setHoveredTemplateId(template.id)}
+                    onMouseLeave={() => setHoveredTemplateId(null)}
+                  >
+                    <Link
+                      href={getTemplateEditorHref(template)}
+                      className={styles.cardLink}
+                      onClick={() => {
+                        // Stop listing WebGL before the editor mounts a new Pixi context.
+                        setHoveredTemplateId(null)
+                      }}
+                    >
+                      <div
+                        className={styles.cardPreview}
+                        style={{ aspectRatio: aspectRatioToCss(listingAspectRatio) }}
+                      >
+                        <TemplatePreviewPixi
+                          key={`${template.id}-${template.savedAt}`}
+                          settings={previewSettings}
+                          aspectRatio={listingAspectRatio}
+                          animate={hoveredTemplateId === template.id}
+                          shaderPresets={shaderPresets}
+                          object3dTemplates={object3dTemplates}
+                        />
+                        <div className={styles.cardOverlay} />
+                        {template.badge ? (
+                          <span className={cn(styles.cardBadge, BADGE_MODIFIERS[template.badge])}>
+                            {template.badge}
+                          </span>
+                        ) : null}
+                        {template.source === 'catalog' ? (
+                          <span
+                            className={cn(
+                              styles.cardBadge,
+                              styles.cardBadgeStudio,
+                              showAdminControls && styles.cardBadgeAdmin,
+                            )}
+                          >
+                            Studio
+                          </span>
+                        ) : null}
+                        <span className={styles.cardPlayIcon}>
+                          <span className={styles.cardPlayButton}>
+                            <Play fill="currentColor" aria-hidden />
+                          </span>
+                        </span>
+                        <div className={styles.cardInfo}>
+                          <p className={styles.cardName}>{template.name}</p>
+                        </div>
+                      </div>
+                    </Link>
+
+                    {showAdminControls ? (
+                      <div className={styles.cardAdminControls}>
+                        <Button
+                          asChild
+                          variant="secondary"
+                          size="icon-sm"
+                          className={styles.cardAdminBtn}
+                        >
+                          <Link
+                            href={getTemplateEditorHref(template, { edit: true })}
+                            title={`Edit “${template.name}”`}
+                            aria-label={`Edit “${template.name}”`}
+                            onClick={() => {
+                              setHoveredTemplateId(null)
+                            }}
+                          >
+                            <Pencil aria-hidden />
+                          </Link>
+                        </Button>
+                        {showDelete ? (
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon-sm"
+                            className={cn(styles.cardAdminBtn, styles.cardAdminBtnDanger)}
+                            title={`Delete “${template.name}”`}
+                            aria-label={`Delete “${template.name}”`}
+                            disabled={deletingId === deleteId}
+                            onClick={() => void handleDeleteTemplate(template)}
+                          >
+                            <Trash2 aria-hidden />
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
       </div>
     </section>
   )
