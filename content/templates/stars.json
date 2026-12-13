@@ -17,7 +17,7 @@
   "project": {
     "version": 1,
     "name": "Stars",
-    "savedAt": "2026-12-12T15:25:15.176Z",
+    "savedAt": "2026-12-13T15:03:04.002Z",
     "preset": "neon-pulse",
     "settings": {
       "primaryColor": "#ff2d95",
@@ -109,9 +109,9 @@
           "barCount": 80,
           "ringCount": 1,
           "barWidth": 2.8,
-          "rotationSpeed": 4,
+          "rotationSpeed": 1,
           "style": "glow",
-          "offsetX": 0,
+          "offsetX": 0.0069,
           "offsetY": 0,
           "scale": 0.85,
           "rotation": 0,
@@ -137,7 +137,7 @@
           "scaleY": 1,
           "text": "Deep bass",
           "color": "#c88ce8",
-          "fontSize": 40,
+          "fontSize": 59,
           "fontFamily": "Inter, system-ui, sans-serif",
           "fontWeight": "600",
           "fontStyle": "normal",
@@ -191,7 +191,7 @@
           "shadowOffsetY": 8,
           "scale": 1,
           "offsetX": 0,
-          "offsetY": -0.12898703035421766,
+          "offsetY": -0.0963,
           "rotation": 0,
           "audioAnimation": {
             "scale": [],
@@ -201,14 +201,16 @@
           }
         }
       ],
-      "selectedLayerId": null,
-      "selectedLayerIds": [],
+      "selectedLayerId": "52e449d8-d3d4-4ce5-b4a9-26d5ba61b24a",
+      "selectedLayerIds": [
+        "52e449d8-d3d4-4ce5-b4a9-26d5ba61b24a"
+      ],
       "sensitivity": 1.2,
       "smoothing": 0.72,
       "projectBpm": 0,
       "glowIntensity": 0.75,
       "particleCount": 2048,
-      "aspectRatio": "1:1",
+      "aspectRatio": "9:16",
       "aspectLayouts": {
         "9:16": {
           "layers": {
@@ -240,7 +242,7 @@
             },
             "98551937-22a8-48c0-b83f-aa643293a315": {
               "offsetX": 0,
-              "offsetY": -0.08568836059070414,
+              "offsetY": -0.0857,
               "scale": 1,
               "scaleX": 1,
               "scaleY": 1,
@@ -284,7 +286,7 @@
             },
             "98551937-22a8-48c0-b83f-aa643293a315": {
               "offsetX": 0,
-              "offsetY": -0.12898703035421766,
+              "offsetY": -0.129,
               "scale": 1,
               "scaleX": 1,
               "scaleY": 1,
@@ -328,7 +330,7 @@
             },
             "98551937-22a8-48c0-b83f-aa643293a315": {
               "offsetX": 0,
-              "offsetY": -0.12898703035421766,
+              "offsetY": -0.129,
               "scale": 1,
               "scaleX": 1,
               "scaleY": 1,
@@ -382,7 +384,7 @@
         {
           "id": "bc1271cd-35af-4151-841b-2623925b3f5e",
           "name": "Band 1",
-          "centerHz": 445,
+          "centerHz": 120,
           "sensitivity": 1,
           "halfWidthLog": 0.0045,
           "threshold": 0.12,
