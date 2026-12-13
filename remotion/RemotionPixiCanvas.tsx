@@ -129,6 +129,7 @@ export function RemotionPixiCanvas({
         waveformDataR: entry.waveformDataR ?? entry.waveformDataL ?? entry.waveformData ?? null,
         sampleRate: baked.sampleRate,
         fftSize: baked.fftSize,
+        bandPulses: entry.bandPulses ?? null,
       })
 
       const canvas = engine.getCanvas()

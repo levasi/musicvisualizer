@@ -82,5 +82,6 @@ function calmFrame(frame: BakedAudioFrame, amount: number): BakedAudioFrame {
     waveformData: wave(frame.waveformData),
     waveformDataL: wave(frame.waveformDataL),
     waveformDataR: wave(frame.waveformDataR),
+    bandPulses: frame.bandPulses,
   }
 }

@@ -5,6 +5,7 @@ import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
 import type { ShaderPreset } from '~/types/shaderPreset'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import { parsePixiBackground } from '~/utils/pixiColor'
+import type { SpectrumBandPulses } from '~/utils/spectrumBandHits'
 
 import type { TextLayerTransformPatch } from '~/engine/pixi/PixiTextLayerTransform'
 
@@ -31,6 +32,8 @@ export interface RenderFrameAtTimeParams {
   sampleRate: number
   fftSize: number
   dt?: number
+  /** Baked band hit pulses for this frame; omit to detect hits from `frequencyData`. */
+  bandPulses?: SpectrumBandPulses | null
 }
 
 /**
@@ -491,6 +494,7 @@ export class PixiVisualEngine {
       sampleRate,
       fftSize,
       dt = 1 / 60,
+      bandPulses = null,
     } = params
     this.elapsed = timeSec
     this.audio = audio
@@ -510,15 +514,20 @@ export class PixiVisualEngine {
       intensity: Math.min(1, audio.intensity * this.settings.intensity),
     }
 
-    this.compositor.update(
-      {
-        settings: this.settings,
-        audio: scaledAudio,
-        size,
-        elapsed: timeSec,
-      },
-      dt,
-    )
+    this.compositor.setBakedBandPulses(bandPulses)
+    try {
+      this.compositor.update(
+        {
+          settings: this.settings,
+          audio: scaledAudio,
+          size,
+          elapsed: timeSec,
+        },
+        dt,
+      )
+    } finally {
+      this.compositor.setBakedBandPulses(null)
+    }
     this.app.render()
   }
 

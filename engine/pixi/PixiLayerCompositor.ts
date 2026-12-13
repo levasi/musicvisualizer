@@ -22,7 +22,11 @@ import { applyAnimatedParams, computeLayerModulationDeltas } from '~/utils/layer
 import { resolveSelectedLayerIds } from '~/utils/layerSelection'
 import { resolveShaderUniformValues } from '~/utils/shaderUniformModulation'
 import { hexToPixiTint } from '~/utils/pixiColor'
-import { SpectrumBandHitTrackerStore, type SpectrumDriveSnapshot } from '~/utils/spectrumBandHits'
+import {
+  SpectrumBandHitTrackerStore,
+  type SpectrumBandPulses,
+  type SpectrumDriveSnapshot,
+} from '~/utils/spectrumBandHits'
 import {
   PixiTextLayerTransform,
   unionSelectionBounds,
@@ -98,6 +102,8 @@ export class PixiLayerCompositor {
   private waveformDataL: Uint8Array | null = null
   private waveformDataR: Uint8Array | null = null
   private readonly bandHitStore = new SpectrumBandHitTrackerStore()
+  /** Pre-computed band pulses for the frame being rendered (export); null = detect live. */
+  private bakedBandPulses: SpectrumBandPulses | null = null
   private readonly legacyCircularSpectrum: PixiCircularSpectrum
   private readonly circularBarsLayers = new Map<string, PixiCircularSpectrum>()
   private readonly customLayers = new Map<string, LayerRenderer>()
@@ -377,6 +383,10 @@ export class PixiLayerCompositor {
       return layer
     }
     return null
+  }
+
+  setBakedBandPulses(pulses: SpectrumBandPulses | null) {
+    this.bakedBandPulses = pulses
   }
 
   setFrequencyData(data: Uint8Array, sampleRate = 44100, fftSize = 2048) {
@@ -1872,7 +1882,11 @@ export class PixiLayerCompositor {
   private withAnimatedParams(ctx: PixiCompositorContext): PixiCompositorContext {
     const { audio, settings, elapsed } = ctx
     const bands = settings.frequencyBands ?? []
-    this.bandHitStore.update(bands, this.spectrum, performance.now())
+    if (this.bakedBandPulses) {
+      this.bandHitStore.applyBakedPulses(bands, this.bakedBandPulses)
+    } else {
+      this.bandHitStore.update(bands, this.spectrum, performance.now())
+    }
     const source = settings.layers ?? []
     const mix = settings.intensity * audio.intensity
     const layers = source.map((layer) =>

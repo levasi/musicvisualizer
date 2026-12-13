@@ -13,6 +13,30 @@ import {
   createOfflineAnalyserScratch,
 } from '~/engine/export/offlineSpectrum'
 import type { BakedAudioExport, BakedAudioFrame } from '~/engine/export/exportBakeCache'
+import type { OfflineAnalyserScratch } from '~/engine/export/offlineSpectrum'
+import { ANALYSER_REFERENCE_FPS, ANALYSER_SMOOTHING } from '~/utils/frequencySpectrum'
+import { SpectrumBandHitTrackerStore } from '~/utils/spectrumBandHits'
+import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
+
+/**
+ * Per-frame smoothing that matches the live analyser over time: live preview applies
+ * ANALYSER_SMOOTHING once per read at ~60 fps, so at `fps` it compounds 60 / fps times.
+ */
+export function offlineAnalyserSmoothing(fps: number): number {
+  return ANALYSER_SMOOTHING ** (ANALYSER_REFERENCE_FPS / Math.max(1, fps))
+}
+
+/** Feed one frame into band hit detection, on song time so frame rate and render speed don't matter. */
+function trackBandHits(
+  store: SpectrumBandHitTrackerStore,
+  bands: SpectrumFrequencyBand[],
+  frequencyData: Uint8Array,
+  sampleRate: number,
+  fftSize: number,
+  timeSec: number,
+) {
+  store.update(bands, { data: frequencyData, sampleRate, fftSize }, timeSec * 1000)
+}
 
 export interface AudioBakeOptions {
   audioBuffer: AudioBuffer
@@ -37,11 +61,14 @@ async function warmupDetectors(
   beatDetector: BeatDetector,
   snareDetector: IsolatedOnsetDetector,
   untilSec: number,
+  scratch: OfflineAnalyserScratch,
+  smoothing: number,
+  bandHits: SpectrumBandHitTrackerStore,
+  bands: SpectrumFrequencyBand[],
 ) {
   if (untilSec <= 0) return
 
   const prevWaveform = new Float32Array(fftSize)
-  const scratch = createOfflineAnalyserScratch(fftSize)
   const ctx = { sampleRate, fftSize }
   const frames = durationInFrames(untilSec, fps)
 
@@ -53,7 +80,9 @@ async function warmupDetectors(
       timeSec,
       fftSize,
       scratch,
+      smoothing,
     )
+    if (bands.length) trackBandHits(bandHits, bands, frequencyData, sampleRate, fftSize, timeSec)
     analyzeAudioFrame(
       frequencyData,
       waveformData,
@@ -93,6 +122,11 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
 
   const beatDetector = new BeatDetector()
   const snareDetector = new IsolatedOnsetDetector()
+  // One scratch for warm-up and export so analyser smoothing carries across the trim point.
+  const scratch = createOfflineAnalyserScratch(fftSize)
+  const smoothing = offlineAnalyserSmoothing(fps)
+  const bands = settings.frequencyBands ?? []
+  const bandHits = new SpectrumBandHitTrackerStore()
   await warmupDetectors(
     channel,
     sampleRate,
@@ -102,10 +136,13 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
     beatDetector,
     snareDetector,
     trimStartSec,
+    scratch,
+    smoothing,
+    bandHits,
+    bands,
   )
 
   const prevWaveform = new Float32Array(fftSize)
-  const scratch = createOfflineAnalyserScratch(fftSize)
   const waveRScratch = new Uint8Array(fftSize)
   let smoothed = createEmptyReactive()
 
@@ -124,7 +161,9 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
       timeSec,
       fftSize,
       scratch,
+      smoothing,
     )
+    if (bands.length) trackBandHits(bandHits, bands, frequencyData, sampleRate, fftSize, timeSec)
     sampleOfflineWaveformBytes(channelR, sampleRate, timeSec, fftSize, waveRScratch)
 
     if (prevWaveform.length !== waveformData.length) {
@@ -162,6 +201,7 @@ export async function bakeAudioFrames(options: AudioBakeOptions): Promise<BakedA
       waveformData: new Uint8Array(waveformData),
       waveformDataL: new Uint8Array(waveformData),
       waveformDataR: new Uint8Array(waveRScratch),
+      bandPulses: bands.length ? bandHits.snapshotPulses(bands) : undefined,
     }
 
     if (onProgress && (frame === 0 || frame % 15 === 0 || frame === totalFrames - 1)) {

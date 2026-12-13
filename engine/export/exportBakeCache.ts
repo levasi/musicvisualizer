@@ -1,4 +1,5 @@
 import type { AudioReactiveState } from '~/types/visualizer'
+import type { SpectrumBandPulses } from '~/utils/spectrumBandHits'
 
 export interface BakedAudioFrame {
   reactive: AudioReactiveState
@@ -9,6 +10,11 @@ export interface BakedAudioFrame {
   waveformDataL?: Uint8Array
   /** Stereo right time-domain samples for Stereo Trace (falls back to waveformDataL). */
   waveformDataR?: Uint8Array
+  /**
+   * Band hit pulses, detected in order at bake time on song time. Rendering reads these
+   * so exported frames hit the same way whatever order or speed they're rendered in.
+   */
+  bandPulses?: SpectrumBandPulses
 }
 
 export interface BakedAudioExport {

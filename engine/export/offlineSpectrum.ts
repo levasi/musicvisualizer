@@ -1,17 +1,17 @@
-const MIN_DB = -100
-const MAX_DB = -30
+import { ANALYSER_MAX_DB, ANALYSER_MIN_DB } from '~/utils/frequencySpectrum'
 
-const hannCache = new Map<number, Float32Array>()
+const blackmanCache = new Map<number, Float32Array>()
 
-function getHannWindow(size: number): Float32Array {
-  const cached = hannCache.get(size)
+/** Blackman window (α = 0.16), the window the Web Audio AnalyserNode applies. */
+function getBlackmanWindow(size: number): Float32Array {
+  const cached = blackmanCache.get(size)
   if (cached) return cached
   const window = new Float32Array(size)
-  const denom = Math.max(1, size - 1)
   for (let i = 0; i < size; i++) {
-    window[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / denom))
+    const phase = (2 * Math.PI * i) / size
+    window[i] = 0.42 - 0.5 * Math.cos(phase) + 0.08 * Math.cos(2 * phase)
   }
-  hannCache.set(size, window)
+  blackmanCache.set(size, window)
   return window
 }
 
@@ -72,6 +72,8 @@ export interface OfflineAnalyserScratch {
   waveformData: Uint8Array
   floatWaveform: Float32Array
   frequencyData: Uint8Array
+  /** Smoothed linear magnitudes carried between frames (AnalyserNode smoothingTimeConstant). */
+  smoothedMagnitude: Float32Array
 }
 
 export function createOfflineAnalyserScratch(fftSize: number): OfflineAnalyserScratch {
@@ -81,11 +83,15 @@ export function createOfflineAnalyserScratch(fftSize: number): OfflineAnalyserSc
     waveformData: new Uint8Array(fftSize),
     floatWaveform: new Float32Array(fftSize),
     frequencyData: new Uint8Array(fftSize / 2),
+    smoothedMagnitude: new Float32Array(fftSize / 2),
   }
 }
 
 /**
  * Extract AnalyserNode-style byte frequency + waveform data at a point in time.
+ * Follows the Web Audio spec: Blackman window, 1/N magnitude scaling, and
+ * `smoothing` blended with the previous call's magnitudes (pass the same scratch
+ * for consecutive frames). Use 0 for an unsmoothed snapshot.
  */
 export function sampleOfflineAnalyserFrame(
   channel: Float32Array,
@@ -93,29 +99,35 @@ export function sampleOfflineAnalyserFrame(
   timeSec: number,
   fftSize: number,
   scratch?: OfflineAnalyserScratch,
+  smoothing = 0,
 ): OfflineAnalyserFrame {
   const buffers = scratch ?? createOfflineAnalyserScratch(fftSize)
   const half = fftSize / 2
   const center = Math.floor(timeSec * sampleRate)
   const start = Math.max(0, center - half)
-  const hann = getHannWindow(fftSize)
+  const window = getBlackmanWindow(fftSize)
   const last = channel.length - 1
 
   buffers.imag.fill(0)
 
   for (let i = 0; i < fftSize; i++) {
     const sample = channel[Math.min(start + i, last)] ?? 0
-    buffers.real[i] = sample * hann[i]!
+    buffers.real[i] = sample * window[i]!
     buffers.floatWaveform[i] = sample
     buffers.waveformData[i] = Math.max(0, Math.min(255, Math.round((sample + 1) * 127.5)))
   }
 
   fft(buffers.real, buffers.imag)
 
+  const tau = Math.max(0, Math.min(1, smoothing))
+  const smoothed = buffers.smoothedMagnitude
   for (let i = 0; i < half; i++) {
-    const mag = Math.sqrt(buffers.real[i]! * buffers.real[i]! + buffers.imag[i]! * buffers.imag[i]!) / half
-    const db = 20 * Math.log10(mag + 1e-12)
-    const norm = (db - MIN_DB) / (MAX_DB - MIN_DB)
+    const mag = Math.sqrt(buffers.real[i]! * buffers.real[i]! + buffers.imag[i]! * buffers.imag[i]!) / fftSize
+    const prev = smoothed[i]!
+    const blended = tau * (Number.isFinite(prev) ? prev : 0) + (1 - tau) * mag
+    smoothed[i] = blended
+    const db = 20 * Math.log10(blended + 1e-12)
+    const norm = (db - ANALYSER_MIN_DB) / (ANALYSER_MAX_DB - ANALYSER_MIN_DB)
     buffers.frequencyData[i] = Math.max(0, Math.min(255, Math.round(norm * 255)))
   }
 

@@ -201,6 +201,7 @@ export function TemplatePreviewPixi({
               waveformDataR: frame.waveformDataR ?? null,
               sampleRate: musicLoop.sampleRate,
               fftSize: musicLoop.fftSize,
+              bandPulses: frame.bandPulses ?? null,
             })
             rafId = requestAnimationFrame(renderLoop)
             return
