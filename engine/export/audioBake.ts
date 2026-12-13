@@ -70,10 +70,12 @@ async function warmupDetectors(
 
   const prevWaveform = new Float32Array(fftSize)
   const ctx = { sampleRate, fftSize }
-  const frames = durationInFrames(untilSec, fps)
+  // Step back from `untilSec` on the export's frame grid, so the first export frame
+  // lands exactly one frame after the last warm-up sample (even for off-grid trims).
+  const frames = Math.floor(untilSec * fps + 1e-6)
 
   for (let frame = 0; frame < frames; frame++) {
-    const timeSec = frame / fps
+    const timeSec = untilSec - (frames - frame) / fps
     const { frequencyData, waveformData } = sampleOfflineAnalyserFrame(
       channel,
       sampleRate,

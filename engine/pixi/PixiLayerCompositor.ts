@@ -98,6 +98,12 @@ export class PixiLayerCompositor {
   private viewportKey = ''
   private lastCtx: PixiCompositorContext | null = null
   private spectrum: SpectrumDriveSnapshot | null = null
+  /**
+   * When `spectrum` arrived. Hits are timed by this, not by paint time: extra paints
+   * (pointer drags) reuse the same spectrum, and timing them by the clock would divide
+   * the next real energy change by a tiny step and fire spurious hits.
+   */
+  private spectrumAt = 0
   private waveformData: Uint8Array | null = null
   private waveformDataL: Uint8Array | null = null
   private waveformDataR: Uint8Array | null = null
@@ -391,6 +397,7 @@ export class PixiLayerCompositor {
 
   setFrequencyData(data: Uint8Array, sampleRate = 44100, fftSize = 2048) {
     this.spectrum = { data, sampleRate, fftSize }
+    this.spectrumAt = performance.now()
   }
 
   setWaveformData(data: Uint8Array | null) {
@@ -1885,7 +1892,7 @@ export class PixiLayerCompositor {
     if (this.bakedBandPulses) {
       this.bandHitStore.applyBakedPulses(bands, this.bakedBandPulses)
     } else {
-      this.bandHitStore.update(bands, this.spectrum, performance.now())
+      this.bandHitStore.update(bands, this.spectrum, this.spectrumAt)
     }
     const source = settings.layers ?? []
     const mix = settings.intensity * audio.intensity

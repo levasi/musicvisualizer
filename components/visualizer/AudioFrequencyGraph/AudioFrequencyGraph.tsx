@@ -27,7 +27,11 @@ import {
   SPECTRUM_MIN_HZ,
   type SpectrumView,
 } from '@/utils/frequencySpectrum'
-import type { FrequencySpectrumFrame, SpectrumFrequencyBand } from '@/types/frequencySpectrum'
+import type {
+  DetailSpectrumFrame,
+  FrequencySpectrumFrame,
+  SpectrumFrequencyBand,
+} from '@/types/frequencySpectrum'
 import {
   bandEnergyForSpectrumBand,
   isSpectrumBandLive,
@@ -181,6 +185,8 @@ export function AudioFrequencyGraph({
 
   // Curve buffers reused across frames; peak hold is kept per FFT bin so it survives zooming.
   const curveRef = useRef(new Float32Array(0))
+  /** Copy of the last detail spectrum read while playing; drawn while paused. */
+  const heldDetailRef = useRef<DetailSpectrumFrame | null>(null)
   const peakCurveRef = useRef(new Float32Array(0))
   const peakBinsRef = useRef(new Float32Array(0))
   const lastCurveDrawMsRef = useRef(0)
@@ -757,7 +763,21 @@ export function AudioFrequencyGraph({
     }
 
     // Prefer the high-resolution analyser; fall back to the hit-detection bytes.
-    const detail = frame.getDetail?.()
+    // While paused the detail analyser keeps taking in silence, so redraw the copy
+    // kept from the last playing frame (it matches the frozen hit-detection bytes).
+    let detail: DetailSpectrumFrame | null = null
+    if (frame.isActive) {
+      const live = frame.getDetail?.() ?? null
+      if (live) {
+        const held = heldDetailRef.current
+        const db = held?.db.length === live.db.length ? held.db : new Float32Array(live.db.length)
+        db.set(live.db)
+        heldDetailRef.current = { ...live, db }
+        detail = heldDetailRef.current
+      }
+    } else {
+      detail = heldDetailRef.current
+    }
     const source = detail
       ? curveSourceFromDb(detail.db, detail.sampleRate, detail.fftSize, detail.minDb, detail.maxDb)
       : curveSourceFromBytes(frame.data, frame.sampleRate, frame.fftSize)

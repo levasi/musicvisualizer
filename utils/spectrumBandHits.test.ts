@@ -38,6 +38,15 @@ describe('sampleSpectrumBandHit', () => {
     expect(next.latched).toBe(false)
   })
 
+  it('ignores repeat samples of the same spectrum (extra paints)', () => {
+    const tracker = createSpectrumBandHitTracker(0)
+    sampleSpectrumBandHit(0.2, tracker, 1000, 0.12, 220)
+    // A drag repaint reuses the same spectrum and timestamp: no rise, no hit.
+    expect(sampleSpectrumBandHit(0.2, tracker, 1000, 0.12, 220).latched).toBe(false)
+    // The next real frame rises 0.01 over a full frame: below the 0.04 delta.
+    expect(sampleSpectrumBandHit(0.21, tracker, 1016.7, 0.12, 220).latched).toBe(false)
+  })
+
   it('can hit at song time 0 (no hold before the first hit)', () => {
     const tracker = createSpectrumBandHitTracker(0)
     sampleSpectrumBandHit(0, tracker, 0, 0.12, 220)
