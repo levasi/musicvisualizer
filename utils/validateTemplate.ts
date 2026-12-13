@@ -109,6 +109,17 @@ export function validateTemplateDefinition(raw: unknown): TemplateDefinition {
   }
 }
 
+/** Decimal places kept in saved template JSON: under a pixel of error even at 4K. */
+export const TEMPLATE_JSON_DECIMALS = 4
+const TEMPLATE_JSON_SCALE = 10 ** TEMPLATE_JSON_DECIMALS
+
+function roundTemplateNumber(_key: string, value: unknown): unknown {
+  if (typeof value !== 'number' || !Number.isFinite(value) || Number.isInteger(value)) return value
+  // `+ 0` turns -0 into 0 so tiny negatives don't serialize as "-0".
+  return Math.round(value * TEMPLATE_JSON_SCALE) / TEMPLATE_JSON_SCALE + 0
+}
+
+/** Serialize a template, rounding decimals so saved files stay short and readable. */
 export function definitionToTemplateJson(definition: TemplateDefinition): string {
-  return JSON.stringify(definition, null, 2)
+  return JSON.stringify(definition, roundTemplateNumber, 2)
 }
