@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react'
 import dynamic from 'next/dynamic'
-import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
+import type { FrequencySpectrumFrame, SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
@@ -29,12 +29,7 @@ interface EditorPlaybackChromeProps {
   isDefaultAudio?: boolean
   onOpenAudioTab?: () => void
   onFrequencyBandsChange: (bands: SpectrumFrequencyBand[]) => void
-  getFrame: () => {
-    data: Uint8Array
-    sampleRate: number
-    fftSize: number
-    isActive: boolean
-  } | null
+  getFrame: () => FrequencySpectrumFrame | null
 }
 
 export function EditorPlaybackChrome({

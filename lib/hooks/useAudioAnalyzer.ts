@@ -3,6 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { extractFrequencyBands, smoothBands } from '@/utils/frequencyBands'
 import type { FrequencyBands } from '@/types/visualizer'
+import type { DetailSpectrumFrame } from '@/types/frequencySpectrum'
+import { ANALYSER_MAX_DB, ANALYSER_MIN_DB, ANALYSER_SMOOTHING } from '@/utils/frequencySpectrum'
+
+/**
+ * FFT size of the display-only analyser behind the frequency graph: ~2.7–2.9 Hz per bin
+ * at 44.1/48 kHz, so individual low notes are visible. Hit detection keeps the small,
+ * fast analyser — a 16384-sample window reacts too slowly (~350 ms) for transients.
+ */
+export const DETAIL_SPECTRUM_FFT_SIZE = 16384
+const DETAIL_SPECTRUM_SMOOTHING = 0.6
 
 export interface AudioAnalyzerState {
   isPlaying: boolean
@@ -37,6 +47,8 @@ export function useAudioAnalyzer(options?: {
   const analyserRef = useRef<AnalyserNode | null>(null)
   const analyserLRef = useRef<AnalyserNode | null>(null)
   const analyserRRef = useRef<AnalyserNode | null>(null)
+  const detailAnalyserRef = useRef<AnalyserNode | null>(null)
+  const detailDbRef = useRef<Float32Array<ArrayBuffer> | null>(null)
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null)
   const gainNodeRef = useRef<GainNode | null>(null)
 
@@ -112,7 +124,9 @@ export function useAudioAnalyzer(options?: {
       const ctx = new AudioContext()
       const analyserNode = ctx.createAnalyser()
       analyserNode.fftSize = fftSize
-      analyserNode.smoothingTimeConstant = 0.8
+      analyserNode.smoothingTimeConstant = ANALYSER_SMOOTHING
+      analyserNode.minDecibels = ANALYSER_MIN_DB
+      analyserNode.maxDecibels = ANALYSER_MAX_DB
 
       const gain = ctx.createGain()
       gain.gain.value = playbackMuted ? 0 : playbackVolume
@@ -122,15 +136,22 @@ export function useAudioAnalyzer(options?: {
       source.connect(gain)
       gain.connect(ctx.destination)
 
+      const detailAnalyser = ctx.createAnalyser()
+      detailAnalyser.fftSize = DETAIL_SPECTRUM_FFT_SIZE
+      detailAnalyser.smoothingTimeConstant = DETAIL_SPECTRUM_SMOOTHING
+      detailAnalyser.minDecibels = ANALYSER_MIN_DB
+      detailAnalyser.maxDecibels = ANALYSER_MAX_DB
+      source.connect(detailAnalyser)
+
       let analyserL: AnalyserNode | null = null
       let analyserR: AnalyserNode | null = null
       if (resolveEnableStereo()) {
         analyserL = ctx.createAnalyser()
         analyserL.fftSize = fftSize
-        analyserL.smoothingTimeConstant = 0.8
+        analyserL.smoothingTimeConstant = ANALYSER_SMOOTHING
         analyserR = ctx.createAnalyser()
         analyserR.fftSize = fftSize
-        analyserR.smoothingTimeConstant = 0.8
+        analyserR.smoothingTimeConstant = ANALYSER_SMOOTHING
         const splitter = ctx.createChannelSplitter(2)
         source.connect(splitter)
         splitter.connect(analyserL, 0)
@@ -141,6 +162,8 @@ export function useAudioAnalyzer(options?: {
       analyserRef.current = analyserNode
       analyserLRef.current = analyserL
       analyserRRef.current = analyserR
+      detailAnalyserRef.current = detailAnalyser
+      detailDbRef.current = new Float32Array(detailAnalyser.frequencyBinCount)
       gainNodeRef.current = gain
       sourceNodeRef.current = source
 
@@ -207,6 +230,22 @@ export function useAudioAnalyzer(options?: {
     },
     [getSmoothingFactor],
   )
+
+  /** Reads the high-resolution display spectrum (runs a 16k FFT; call only when drawing it). */
+  const sampleDetailSpectrum = useCallback((): DetailSpectrumFrame | null => {
+    const node = detailAnalyserRef.current
+    const ctx = audioContextRef.current
+    const db = detailDbRef.current
+    if (!node || !ctx || !db) return null
+    node.getFloatFrequencyData(db)
+    return {
+      db,
+      sampleRate: ctx.sampleRate,
+      fftSize: node.fftSize,
+      minDb: node.minDecibels,
+      maxDb: node.maxDecibels,
+    }
+  }, [])
 
   const applyGainLevel = useCallback(() => {
     const gain = gainNodeRef.current
@@ -605,6 +644,8 @@ export function useAudioAnalyzer(options?: {
     analyserRef.current = null
     analyserLRef.current = null
     analyserRRef.current = null
+    detailAnalyserRef.current = null
+    detailDbRef.current = null
     sourceNodeRef.current = null
     gainNodeRef.current = null
   }, [pause])
@@ -649,6 +690,7 @@ export function useAudioAnalyzer(options?: {
     beginScrub,
     endScrub,
     sampleFrame,
+    sampleDetailSpectrum,
     getAudioBlob,
     clearLoadedAudio,
     playbackVolume,

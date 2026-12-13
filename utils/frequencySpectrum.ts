@@ -7,6 +7,13 @@ export const SPECTRUM_MIN_HZ = 20
 export const SPECTRUM_MAX_HZ = 16_000
 export const SPECTRUM_HZ_MIN_GAP = 80
 
+/** Live AnalyserNode settings. Offline export analysis mirrors them so band hits match the preview. */
+export const ANALYSER_SMOOTHING = 0.8
+export const ANALYSER_MIN_DB = -100
+export const ANALYSER_MAX_DB = -30
+/** Rate live preview reads the analyser at; AnalyserNode smoothing applies once per read. */
+export const ANALYSER_REFERENCE_FPS = 60
+
 export function hzToBin(hz: number, sampleRate: number, fftSize: number): number {
   return Math.min(
     Math.floor((fftSize / 2) - 1),
@@ -348,4 +355,175 @@ export function shapeSpectrumBarHeight(
     const shaped = norm ** 0.72
     return Math.max(2, shaped * cap)
   })
+}
+
+/** Visible frequency window of the zoomable spectrum graph. */
+export interface SpectrumView {
+  minHz: number
+  maxHz: number
+}
+
+export const FULL_SPECTRUM_VIEW: SpectrumView = { minHz: SPECTRUM_MIN_HZ, maxHz: SPECTRUM_MAX_HZ }
+
+/** Narrowest zoom: 0.15 decades (~41% ratio, e.g. 40–56 Hz). */
+export const MIN_SPECTRUM_VIEW_LOG_SPAN = 0.15
+
+export function isFullSpectrumView(view: SpectrumView): boolean {
+  return view.minHz <= SPECTRUM_MIN_HZ * 1.001 && view.maxHz >= SPECTRUM_MAX_HZ * 0.999
+}
+
+/** Keep a view inside 20 Hz–16 kHz and no narrower than the minimum zoom span. */
+export function clampSpectrumView(view: SpectrumView): SpectrumView {
+  const fullLo = Math.log10(SPECTRUM_MIN_HZ)
+  const fullHi = Math.log10(SPECTRUM_MAX_HZ)
+  let lo = Math.log10(Math.max(1, view.minHz))
+  let hi = Math.log10(Math.max(1, view.maxHz))
+  if (hi < lo) [lo, hi] = [hi, lo]
+  const span = Math.min(fullHi - fullLo, Math.max(MIN_SPECTRUM_VIEW_LOG_SPAN, hi - lo))
+  const center = (lo + hi) / 2
+  lo = center - span / 2
+  hi = center + span / 2
+  if (lo < fullLo) {
+    hi += fullLo - lo
+    lo = fullLo
+  }
+  if (hi > fullHi) {
+    lo -= hi - fullHi
+    hi = fullHi
+  }
+  return { minHz: 10 ** Math.max(fullLo, lo), maxHz: 10 ** Math.min(fullHi, hi) }
+}
+
+/** Zoom around `anchorHz`; factor < 1 zooms in, > 1 zooms out. */
+export function zoomSpectrumView(view: SpectrumView, anchorHz: number, factor: number): SpectrumView {
+  const lo = Math.log10(view.minHz)
+  const hi = Math.log10(view.maxHz)
+  const anchor = Math.log10(Math.max(view.minHz, Math.min(view.maxHz, anchorHz)))
+  const span = hi - lo
+  const fullSpan = Math.log10(SPECTRUM_MAX_HZ) - Math.log10(SPECTRUM_MIN_HZ)
+  const nextSpan = Math.max(MIN_SPECTRUM_VIEW_LOG_SPAN, Math.min(fullSpan, span * factor))
+  // Keep the anchor at the same screen fraction.
+  const t = span > 0 ? (anchor - lo) / span : 0.5
+  const nextLo = anchor - t * nextSpan
+  return clampSpectrumView({ minHz: 10 ** nextLo, maxHz: 10 ** (nextLo + nextSpan) })
+}
+
+/** Pan by a fraction of the visible width (positive moves toward higher Hz). */
+export function panSpectrumView(view: SpectrumView, widthFraction: number): SpectrumView {
+  const lo = Math.log10(view.minHz)
+  const hi = Math.log10(view.maxHz)
+  const shift = (hi - lo) * widthFraction
+  const fullLo = Math.log10(SPECTRUM_MIN_HZ)
+  const fullHi = Math.log10(SPECTRUM_MAX_HZ)
+  const clampedShift = Math.max(fullLo - lo, Math.min(fullHi - hi, shift))
+  return { minHz: 10 ** (lo + clampedShift), maxHz: 10 ** (hi + clampedShift) }
+}
+
+/** X position of `hz` in a view; not clamped, so off-screen frequencies land outside 0…width. */
+export function hzToViewX(hz: number, width: number, view: SpectrumView): number {
+  const lo = Math.log10(view.minHz)
+  const hi = Math.log10(view.maxHz)
+  return ((Math.log10(Math.max(1, hz)) - lo) / (hi - lo)) * width
+}
+
+/** Axis ticks on a 1-2-5 grid, spaced at least `minSpacingPx` apart. */
+export function spectrumViewTicks(view: SpectrumView, width: number, minSpacingPx: number): number[] {
+  const candidates: number[] = []
+  const startDecade = Math.floor(Math.log10(view.minHz))
+  const endDecade = Math.ceil(Math.log10(view.maxHz))
+  for (const steps of [[1], [1, 5], [1, 2, 5], [1, 2, 3, 4, 5, 6, 7, 8, 9]]) {
+    const ticks: number[] = []
+    for (let d = startDecade; d <= endDecade; d++) {
+      for (const m of steps) {
+        const hz = m * 10 ** d
+        if (hz >= view.minHz && hz <= view.maxHz) ticks.push(hz)
+      }
+    }
+    let ok = true
+    for (let i = 1; i < ticks.length; i++) {
+      if (hzToViewX(ticks[i]!, width, view) - hzToViewX(ticks[i - 1]!, width, view) < minSpacingPx) {
+        ok = false
+        break
+      }
+    }
+    if (!ok) break
+    candidates.splice(0, candidates.length, ...ticks)
+  }
+  return candidates
+}
+
+export function formatSpectrumTick(hz: number): string {
+  if (hz >= 1000) {
+    const k = hz / 1000
+    return `${Number.isInteger(k) ? k : k.toFixed(1)}k`
+  }
+  return String(Math.round(hz))
+}
+
+/** Spectrum values with a linear mapping to 0–1: unit = (value − offset) × scale. */
+export interface SpectrumCurveSource {
+  values: ArrayLike<number>
+  sampleRate: number
+  fftSize: number
+  offset: number
+  scale: number
+}
+
+export function curveSourceFromBytes(data: Uint8Array, sampleRate: number, fftSize: number): SpectrumCurveSource {
+  return { values: data, sampleRate, fftSize, offset: 0, scale: 1 / 255 }
+}
+
+export function curveSourceFromDb(
+  db: Float32Array,
+  sampleRate: number,
+  fftSize: number,
+  minDb: number,
+  maxDb: number,
+): SpectrumCurveSource {
+  return { values: db, sampleRate, fftSize, offset: minDb, scale: 1 / Math.max(1e-6, maxDb - minDb) }
+}
+
+/**
+ * Sample a spectrum into `out.length` log-spaced columns across `view` (0–1 each).
+ * Columns wider than a bin take the peak bin; narrower columns interpolate between
+ * neighbouring bins so the low end draws as a smooth curve instead of steps.
+ */
+export function sampleSpectrumCurve(source: SpectrumCurveSource, view: SpectrumView, out: Float32Array): Float32Array {
+  const { values, sampleRate, fftSize, offset, scale } = source
+  const n = out.length
+  const binCount = Math.min(values.length, fftSize / 2)
+  if (n === 0 || binCount < 2 || sampleRate <= 0) {
+    out.fill(0)
+    return out
+  }
+  const binPerHz = fftSize / sampleRate
+  const lo = Math.log10(view.minHz)
+  const span = Math.log10(view.maxHz) - lo
+  const lastBin = binCount - 1
+  const unit = (v: number) => {
+    const u = (v - offset) * scale
+    return u > 0 ? (u < 1 ? u : 1) : 0
+  }
+
+  for (let i = 0; i < n; i++) {
+    const f0 = 10 ** (lo + (span * i) / n) * binPerHz
+    const f1 = 10 ** (lo + (span * (i + 1)) / n) * binPerHz
+    if (f1 - f0 >= 1) {
+      const b0 = Math.max(0, Math.ceil(f0))
+      const b1 = Math.min(lastBin, Math.floor(f1))
+      let peak = -Infinity
+      for (let b = b0; b <= b1; b++) {
+        const v = values[b]!
+        if (v > peak) peak = v
+      }
+      out[i] = peak === -Infinity ? 0 : unit(peak)
+    } else {
+      const f = Math.min(lastBin, Math.max(0, (f0 + f1) / 2))
+      const b = Math.min(lastBin - 1, Math.floor(f))
+      const t = f - b
+      // Interpolate in the source's own units (dB stays perceptually smooth).
+      out[i] = unit(values[b]! * (1 - t) + values[b + 1]! * t)
+    }
+  }
+  return out
 }

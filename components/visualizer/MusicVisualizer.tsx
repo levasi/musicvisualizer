@@ -59,12 +59,7 @@ export interface MusicVisualizerHandle extends VisualizerAPI {
   getAudioBlob: () => Promise<{ blob: Blob; name: string } | null>
   getBands: () => import('@/types/visualizer').FrequencyBands
   getReactive: () => AudioReactiveState
-  getFrequencyFrame: () => {
-    data: Uint8Array
-    sampleRate: number
-    fftSize: number
-    isActive: boolean
-  } | null
+  getFrequencyFrame: () => import('@/types/frequencySpectrum').FrequencySpectrumFrame | null
   captureFrame: () => Promise<Blob | null>
   stopExportEarly: () => Promise<void>
   exportStatus: ExportStatus
@@ -621,6 +616,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
             sampleRate: ctx.sampleRate,
             fftSize: node.fftSize,
             isActive: a.state.isPlaying,
+            getDetail: a.sampleDetailSpectrum,
           }
         },
         captureFrame: () => pixiRef.current?.captureFrame() ?? Promise.resolve(null),

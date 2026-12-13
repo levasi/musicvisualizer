@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FULL_SPECTRUM_VIEW,
+  MIN_SPECTRUM_VIEW_LOG_SPAN,
   SPECTRUM_HZ_MIN_GAP,
   SPECTRUM_MAX_HZ,
   SPECTRUM_MIN_HZ,
   bandEnergy,
   clampSpectrumBandPass,
+  curveSourceFromBytes,
+  curveSourceFromDb,
+  hzToViewX,
+  isFullSpectrumView,
+  panSpectrumView,
+  sampleSpectrumCurve,
+  spectrumViewTicks,
+  zoomSpectrumView,
   formatSpectrumHz,
   hzFromLogT,
   hzToLogX,
@@ -120,5 +130,72 @@ describe('sampleSpectrumBars / shapeSpectrumBarHeight', () => {
     const heights = shapeSpectrumBarHeight(bars, 100)
     expect(heights).toHaveLength(8)
     expect(heights.every((h) => h >= 2)).toBe(true)
+  })
+})
+
+describe('spectrum view zoom/pan', () => {
+  it('zooms around the anchor and keeps it at the same screen position', () => {
+    const before = hzToViewX(100, 1000, FULL_SPECTRUM_VIEW)
+    const zoomed = zoomSpectrumView(FULL_SPECTRUM_VIEW, 100, 0.5)
+    expect(zoomed.maxHz / zoomed.minHz).toBeLessThan(SPECTRUM_MAX_HZ / SPECTRUM_MIN_HZ)
+    expect(hzToViewX(100, 1000, zoomed)).toBeCloseTo(before, 6)
+  })
+
+  it('never zooms out past the full range or in past the minimum span', () => {
+    expect(isFullSpectrumView(zoomSpectrumView(FULL_SPECTRUM_VIEW, 1000, 4))).toBe(true)
+    let v = FULL_SPECTRUM_VIEW
+    for (let i = 0; i < 50; i++) v = zoomSpectrumView(v, 60, 0.5)
+    expect(Math.log10(v.maxHz / v.minHz)).toBeCloseTo(MIN_SPECTRUM_VIEW_LOG_SPAN, 6)
+    expect(v.minHz).toBeGreaterThanOrEqual(SPECTRUM_MIN_HZ)
+  })
+
+  it('pans within the full range', () => {
+    const v = panSpectrumView({ minHz: 40, maxHz: 400 }, -10)
+    expect(v.minHz).toBeCloseTo(SPECTRUM_MIN_HZ, 6)
+    expect(v.maxHz / v.minHz).toBeCloseTo(10, 6)
+  })
+})
+
+describe('spectrumViewTicks', () => {
+  it('adds finer ticks when zoomed in', () => {
+    const full = spectrumViewTicks(FULL_SPECTRUM_VIEW, 600, 30)
+    const zoomed = spectrumViewTicks({ minHz: 40, maxHz: 200 }, 600, 30)
+    expect(full).toContain(100)
+    expect(zoomed).toEqual(expect.arrayContaining([50, 100, 200]))
+    expect(zoomed.length).toBeGreaterThan(3)
+  })
+})
+
+describe('sampleSpectrumCurve', () => {
+  it('interpolates between bins when columns are narrower than a bin', () => {
+    const fftSize = 2048
+    const sampleRate = 48_000
+    const data = new Uint8Array(fftSize / 2)
+    data[2] = 0
+    data[3] = 255
+    const view = { minHz: 2 * (sampleRate / fftSize), maxHz: 3 * (sampleRate / fftSize) }
+    const out = sampleSpectrumCurve(curveSourceFromBytes(data, sampleRate, fftSize), view, new Float32Array(10))
+    for (let i = 1; i < out.length; i++) expect(out[i]!).toBeGreaterThan(out[i - 1]!)
+  })
+
+  it('takes the peak bin when a column spans many bins', () => {
+    const data = new Uint8Array(1024)
+    data[500] = 255
+    const out = sampleSpectrumCurve(
+      curveSourceFromBytes(data, 48_000, 2048),
+      { minHz: 20, maxHz: 16_000 },
+      new Float32Array(4),
+    )
+    expect(Math.max(...out)).toBe(1)
+  })
+
+  it('maps dB with -Infinity (silence) to 0', () => {
+    const db = new Float32Array(8192).fill(-Infinity)
+    const out = sampleSpectrumCurve(
+      curveSourceFromDb(db, 48_000, 16384, -100, -25),
+      { minHz: 20, maxHz: 200 },
+      new Float32Array(50),
+    )
+    expect(Array.from(out).every((v) => v === 0)).toBe(true)
   })
 })

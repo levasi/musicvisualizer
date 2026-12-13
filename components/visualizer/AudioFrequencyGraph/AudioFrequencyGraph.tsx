@@ -5,20 +5,27 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   DEFAULT_BAND_THRESHOLD,
   DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG,
+  FULL_SPECTRUM_VIEW,
+  curveSourceFromBytes,
+  curveSourceFromDb,
   formatSpectrumHz,
+  formatSpectrumTick,
   hzFromLogDragOffset,
   hzRangeFromLogCenter,
-  hzToLogX,
+  hzToViewX,
+  isFullSpectrumView,
   logXToHz,
   normalizeSpectrumBand,
   clampSpectrumHz,
-  sampleSpectrumBars,
-  shapeSpectrumBarHeight,
+  panSpectrumView,
+  sampleSpectrumCurve,
   snapSpectrumDragHz,
   spectrumBandHitHalfWidthLog,
-  SPECTRUM_HZ_LABELS,
+  spectrumViewTicks,
+  zoomSpectrumView,
   SPECTRUM_MAX_HZ,
   SPECTRUM_MIN_HZ,
+  type SpectrumView,
 } from '@/utils/frequencySpectrum'
 import type { FrequencySpectrumFrame, SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import {
@@ -49,7 +56,17 @@ export interface AudioFrequencyGraphProps {
 }
 
 const PLOT_BOTTOM_PAD_RATIO = 0.14
-const BAR_COUNT = 72
+/** One curve sample every 2 CSS px. */
+const CURVE_STEP_CSS_PX = 2
+/** Full-scale spectrum reaches the plot top — the same 0–1 scale as the threshold line and energy fill. */
+const CURVE_FILL_RATIO = 1
+/** Peak-hold line falls this much of the plot height per second while playing. */
+const PEAK_DECAY_PER_SEC = 0.35
+const TICK_MIN_SPACING_CSS_PX = 40
+const WHEEL_ZOOM_SPEED = 0.0025
+const BUTTON_ZOOM_FACTOR = 0.5
+/** Below one decade on screen, drags snap to whole Hz instead of 5/10/25 Hz steps. */
+const FINE_SNAP_VIEW_LOG_SPAN = 1
 const MIN_HZ = SPECTRUM_MIN_HZ
 const MAX_HZ = SPECTRUM_MAX_HZ
 const BAND_DRAG_THRESHOLD_PX = 4
@@ -90,6 +107,16 @@ function safeReleasePointerCapture(element: HTMLElement | null | undefined, poin
   }
 }
 
+function viewLogSpan(view: SpectrumView) {
+  return Math.log10(view.maxHz) - Math.log10(view.minHz)
+}
+
+/** Hz readout; whole Hz when zoomed in, so kHz values don't hide the detail. */
+function formatGraphHz(hz: number, view: SpectrumView) {
+  if (viewLogSpan(view) < FINE_SNAP_VIEW_LOG_SPAN) return `${Math.round(hz)} Hz`
+  return formatSpectrumHz(hz)
+}
+
 function bandHalfWidthLog(band: SpectrumFrequencyBand) {
   return band.halfWidthLog ?? DEFAULT_SPECTRUM_BAND_HALF_WIDTH_LOG
 }
@@ -124,6 +151,8 @@ export function AudioFrequencyGraph({
     fineSnap: false,
     pointerId: -1,
     captureElement: null as HTMLElement | null,
+    /** View at pointer-down on empty space; dragging pans from here when zoomed. */
+    panStartView: null as SpectrumView | null,
   })
   const dragPreviewHzRef = useRef<number | null>(null)
   const dragPointerXRef = useRef(0)
@@ -143,6 +172,18 @@ export function AudioFrequencyGraph({
   }, [])
   const [isDraggingBand, setIsDraggingBand] = useState(false)
   const [bandHitLevels, setBandHitLevels] = useState<Record<string, number>>({})
+  const [view, setViewState] = useState<SpectrumView>(FULL_SPECTRUM_VIEW)
+  const viewRef = useRef(view)
+  const setView = useCallback((next: SpectrumView) => {
+    viewRef.current = next
+    setViewState(next)
+  }, [])
+
+  // Curve buffers reused across frames; peak hold is kept per FFT bin so it survives zooming.
+  const curveRef = useRef(new Float32Array(0))
+  const peakCurveRef = useRef(new Float32Array(0))
+  const peakBinsRef = useRef(new Float32Array(0))
+  const lastCurveDrawMsRef = useRef(0)
 
   const frequencyBandsRef = useRef(frequencyBands)
   frequencyBandsRef.current = frequencyBands
@@ -158,11 +199,9 @@ export function AudioFrequencyGraph({
 
   const primaryColorRef = useRef('')
   const cardColorRef = useRef('')
-  const ringColorRef = useRef('')
   useEffect(() => {
     primaryColorRef.current = readThemeColor('--primary', wrapRef.current)
     cardColorRef.current = readThemeColor('--card', wrapRef.current)
-    ringColorRef.current = readThemeColor('--ring', wrapRef.current)
   }, [theme, canvasLayoutTick])
 
   const syncBandHitLevelsState = useCallback(() => {
@@ -234,14 +273,14 @@ export function AudioFrequencyGraph({
     if (!canvas) return MIN_HZ
     const rect = canvas.getBoundingClientRect()
     const xCss = clientX - rect.left
-    return logXToHz(xCss, rect.width, MIN_HZ, MAX_HZ)
+    return logXToHz(xCss, rect.width, viewRef.current.minHz, viewRef.current.maxHz)
   }, [])
 
   const resolveDragHz = useCallback((clientX: number, _bandName: string) => {
     const pointerHz = clampSpectrumHz(clientXToHz(clientX))
     const raw = hzFromLogDragOffset(pointerHz, dragStateRef.current.dragOffsetLog, MIN_HZ, MAX_HZ)
     const snapped = snapSpectrumDragHz(raw, {
-      fine: dragStateRef.current.fineSnap,
+      fine: dragStateRef.current.fineSnap || viewLogSpan(viewRef.current) < FINE_SNAP_VIEW_LOG_SPAN,
       minHz: MIN_HZ,
       maxHz: MAX_HZ,
     })
@@ -322,7 +361,8 @@ export function AudioFrequencyGraph({
       if (!canvas) return { display: 'none' } as const
       const rect = canvas.getBoundingClientRect()
       const centerHz = bandCenterHz(band)
-      const x = hzToLogX(centerHz, rect.width, MIN_HZ, MAX_HZ)
+      const x = hzToViewX(centerHz, rect.width, viewRef.current)
+      if (x < 0 || x > rect.width) return { display: 'none' } as const
       return {
         left: `${x}px`,
         top: '4px',
@@ -338,8 +378,9 @@ export function AudioFrequencyGraph({
       if (!canvas) return { display: 'none' } as const
       const rect = canvas.getBoundingClientRect()
       const { lowHz, highHz } = bandRange(band)
-      const xLo = hzToLogX(lowHz, rect.width, MIN_HZ, MAX_HZ)
-      const xHi = hzToLogX(highHz, rect.width, MIN_HZ, MAX_HZ)
+      const xLo = Math.max(0, hzToViewX(lowHz, rect.width, viewRef.current))
+      const xHi = Math.min(rect.width, hzToViewX(highHz, rect.width, viewRef.current))
+      if (xHi <= 0 || xLo >= rect.width) return { display: 'none' } as const
       const top = BAND_PILL_STRIP_HEIGHT_PX
       const height = Math.max(
         10,
@@ -387,6 +428,7 @@ export function AudioFrequencyGraph({
       dragStateRef.current.dragBandId = null
       dragStateRef.current.dragBandName = ''
       dragStateRef.current.dragOffsetLog = 0
+      dragStateRef.current.panStartView = null
       dragStateRef.current.pointerDownClientX = 0
       dragStateRef.current.startCenterHz = 0
       dragStateRef.current.pointerId = -1
@@ -434,8 +476,19 @@ export function AudioFrequencyGraph({
 
   handleWindowPointerMoveRef.current = (event: PointerEvent) => {
     if (event.pointerId !== dragStateRef.current.pointerId) return
-    const { dragBandId, dragBandName } = dragStateRef.current
-    if (!dragBandId) return
+    const { dragBandId, dragBandName, panStartView } = dragStateRef.current
+    if (!dragBandId) {
+      // Drag on empty space pans the zoomed view.
+      if (!panStartView || isFullSpectrumView(panStartView)) return
+      const rect = canvasRef.current?.getBoundingClientRect()
+      if (!rect || rect.width <= 0) return
+      const dx = event.clientX - dragStateRef.current.pointerDownClientX
+      if (Math.abs(dx) <= BAND_DRAG_THRESHOLD_PX && !dragStateRef.current.didDrag) return
+      event.preventDefault()
+      dragStateRef.current.didDrag = true
+      setView(panSpectrumView(panStartView, -dx / rect.width))
+      return
+    }
 
     event.preventDefault()
 
@@ -531,6 +584,7 @@ export function AudioFrequencyGraph({
 
       setSelectedBandId(null)
       dragStateRef.current.dragBandId = null
+      dragStateRef.current.panStartView = viewRef.current
       safeSetPointerCapture(wrapRef.current, event.pointerId)
       attachWindowPointerListeners()
     },
@@ -604,8 +658,9 @@ export function AudioFrequencyGraph({
       thresholdY: number,
       energyY: number,
     ) => {
-      const xLo = hzToLogX(lowHz, w, MIN_HZ, MAX_HZ)
-      const xHi = hzToLogX(highHz, w, MIN_HZ, MAX_HZ)
+      const xLo = hzToViewX(lowHz, w, viewRef.current)
+      const xHi = hzToViewX(highHz, w, viewRef.current)
+      if (xHi < 0 || xLo > w) return
       const bandW = Math.max(1, xHi - xLo)
 
       ctx.fillStyle = style.mask
@@ -670,12 +725,10 @@ export function AudioFrequencyGraph({
     const plotTop = padTop
     const plotBottom = h - padBottom
     const plotH = Math.max(8, plotBottom - plotTop)
-    const maxBarH = plotH
 
     const dark = themeRef.current === 'dark'
     const cardBg = cardColorRef.current || (dark ? '#0e0e14' : '#fffaf0')
     const primary = primaryColorRef.current || (dark ? '#8dba13' : '#4f8f0e')
-    const ring = ringColorRef.current || (dark ? '#6ef65c' : '#7ab81f')
 
     ctx.clearRect(0, 0, w, h)
     ctx.fillStyle = dark ? '#0e0e14' : cardBg
@@ -690,57 +743,78 @@ export function AudioFrequencyGraph({
       return
     }
 
-    for (const hz of SPECTRUM_HZ_LABELS) {
-      const x = hzToLogX(hz, w, MIN_HZ, MAX_HZ)
-      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(79,143,14,0.16)'
+    const view = viewRef.current
+    const dpr = window.devicePixelRatio || 1
+    const ticks = spectrumViewTicks(view, w, TICK_MIN_SPACING_CSS_PX * dpr)
+    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(79,143,14,0.16)'
+    ctx.lineWidth = 1
+    for (const hz of ticks) {
+      const x = hzToViewX(hz, w, view)
       ctx.beginPath()
       ctx.moveTo(x, plotTop)
       ctx.lineTo(x, plotBottom)
       ctx.stroke()
     }
 
-    const bars = sampleSpectrumBars(
-      frame.data,
-      frame.sampleRate,
-      frame.fftSize,
-      BAR_COUNT,
-      MIN_HZ,
-      MAX_HZ,
-    )
-    const barW = w / BAR_COUNT
-    const gap = Math.max(1, Math.floor(barW * 0.12))
-    const barHeights = shapeSpectrumBarHeight(bars, maxBarH, 0.58)
+    // Prefer the high-resolution analyser; fall back to the hit-detection bytes.
+    const detail = frame.getDetail?.()
+    const source = detail
+      ? curveSourceFromDb(detail.db, detail.sampleRate, detail.fftSize, detail.minDb, detail.maxDb)
+      : curveSourceFromBytes(frame.data, frame.sampleRate, frame.fftSize)
 
-    for (let i = 0; i < barHeights.length; i++) {
-      const v = bars[i] ?? 0
-      const barH = barHeights[i] ?? 2
-      const x = i * barW + gap / 2
-      const y = plotBottom - barH
-      const t = i / Math.max(1, barHeights.length - 1)
-
-      const grad = ctx.createLinearGradient(0, y, 0, plotBottom)
-      if (dark) {
-        grad.addColorStop(0, t < 0.5 ? '#a855f7' : '#38bdf8')
-        grad.addColorStop(1, t < 0.5 ? '#7c3aed' : '#2563eb')
-      } else {
-        if (t < 0.42) {
-          grad.addColorStop(0, '#c8ef5a')
-          grad.addColorStop(0.45, ring)
-          grad.addColorStop(1, '#2f5c0a')
-        } else if (t < 0.72) {
-          grad.addColorStop(0, '#9ad42a')
-          grad.addColorStop(0.5, primary)
-          grad.addColorStop(1, '#3d7a0c')
-        } else {
-          grad.addColorStop(0, '#f0c14a')
-          grad.addColorStop(0.5, '#d4921a')
-          grad.addColorStop(1, '#a65a10')
-        }
-      }
-      ctx.fillStyle = grad
-      ctx.globalAlpha = dark ? 0.45 + Math.min(1, v) * 0.55 : 0.58 + Math.min(1, v) * 0.42
-      ctx.fillRect(x, y, barW - gap, barH)
+    const columns = Math.max(16, Math.ceil(w / Math.max(1, CURVE_STEP_CSS_PX * dpr)))
+    if (curveRef.current.length !== columns) {
+      curveRef.current = new Float32Array(columns)
+      peakCurveRef.current = new Float32Array(columns)
     }
+    const curve = sampleSpectrumCurve(source, view, curveRef.current)
+
+    // Peak hold per bin: falls while playing, freezes while paused so peaks can be inspected.
+    const nowMs = performance.now()
+    const dt = Math.min(0.1, Math.max(0, (nowMs - lastCurveDrawMsRef.current) / 1000))
+    lastCurveDrawMsRef.current = nowMs
+    if (peakBinsRef.current.length !== source.values.length) {
+      peakBinsRef.current = new Float32Array(source.values.length).fill(-Infinity)
+    }
+    const peakBins = peakBinsRef.current
+    const decay = frame.isActive ? (PEAK_DECAY_PER_SEC * dt) / source.scale : 0
+    for (let b = 0; b < peakBins.length; b++) {
+      const v = source.values[b]!
+      const held = peakBins[b]! - decay
+      peakBins[b] = v > held ? v : held
+    }
+    const peakCurve = sampleSpectrumCurve({ ...source, values: peakBins }, view, peakCurveRef.current)
+
+    const colW = w / columns
+    const fillH = plotH * CURVE_FILL_RATIO
+    const yAt = (v: number) => plotBottom - v * fillH
+
+    ctx.beginPath()
+    ctx.moveTo(0, plotBottom)
+    ctx.lineTo(0, yAt(curve[0] ?? 0))
+    for (let i = 0; i < columns; i++) ctx.lineTo((i + 0.5) * colW, yAt(curve[i]!))
+    ctx.lineTo(w, yAt(curve[columns - 1] ?? 0))
+    ctx.lineTo(w, plotBottom)
+    ctx.closePath()
+    ctx.fillStyle = primary
+    ctx.globalAlpha = dark ? 0.3 : 0.24
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.moveTo(0, yAt(curve[0] ?? 0))
+    for (let i = 0; i < columns; i++) ctx.lineTo((i + 0.5) * colW, yAt(curve[i]!))
+    ctx.strokeStyle = primary
+    ctx.globalAlpha = 0.95
+    ctx.lineWidth = Math.max(1, 1.5 * dpr)
+    ctx.lineJoin = 'round'
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.moveTo(0, yAt(peakCurve[0] ?? 0))
+    for (let i = 0; i < columns; i++) ctx.lineTo((i + 0.5) * colW, yAt(peakCurve[i]!))
+    ctx.globalAlpha = dark ? 0.5 : 0.45
+    ctx.lineWidth = Math.max(1, dpr)
+    ctx.stroke()
     ctx.globalAlpha = 1
 
     for (const band of frequencyBandsRef.current) {
@@ -764,10 +838,9 @@ export function AudioFrequencyGraph({
     ctx.fillStyle = dark ? 'rgba(255,255,255,0.45)' : 'rgba(28,36,18,0.62)'
     ctx.font = `${Math.max(9, Math.floor(h * 0.1))}px Manrope, Inter, system-ui, sans-serif`
     ctx.textAlign = 'center'
-    for (const hz of SPECTRUM_HZ_LABELS) {
-      const label = hz >= 1000 ? `${hz / 1000}k` : String(hz)
-      const x = hzToLogX(hz, w, MIN_HZ, MAX_HZ)
-      ctx.fillText(label, x, h - Math.floor(padBottom * 0.35))
+    for (const hz of ticks) {
+      const x = hzToViewX(hz, w, view)
+      ctx.fillText(formatSpectrumTick(hz), x, h - Math.floor(padBottom * 0.35))
     }
 
     const hx = hoverCanvasXRef.current
@@ -795,7 +868,7 @@ export function AudioFrequencyGraph({
   // Redraw on band edits and drag moves when the live loop isn't already drawing.
   useEffect(() => {
     if (!liveRef.current) drawRef.current()
-  }, [frequencyBands, dragPreviewHz])
+  }, [frequencyBands, dragPreviewHz, view])
   const getFrameRef = useRef(getFrame)
   getFrameRef.current = getFrame
   const bandCenterHzRef = useRef(bandCenterHz)
@@ -818,7 +891,7 @@ export function AudioFrequencyGraph({
       const scale = canvas.width / rect.width
       setHoverXCss(xCss)
       hoverCanvasXRef.current = xCss * scale
-      setHoverHz(logXToHz(xCss, rect.width, MIN_HZ, MAX_HZ))
+      setHoverHz(logXToHz(xCss, rect.width, viewRef.current.minHz, viewRef.current.maxHz))
       drawRef.current()
     },
     [],
@@ -920,6 +993,46 @@ export function AudioFrequencyGraph({
     }
   }, [resizeCanvas])
 
+  // Wheel zooms around the cursor; horizontal scroll (or Shift + wheel) pans.
+  // Fully zoomed out, scrolling down falls through to the page.
+  useEffect(() => {
+    const wrap = wrapRef.current
+    if (!wrap) return
+    const onWheel = (event: WheelEvent) => {
+      const rect = canvasRef.current?.getBoundingClientRect()
+      if (!rect || rect.width <= 0) return
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.width : 1
+      const dx = (event.shiftKey ? event.deltaY : event.deltaX) * unit
+      const dy = event.shiftKey ? 0 : event.deltaY * unit
+      const current = viewRef.current
+      const zoomedOut = isFullSpectrumView(current)
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (zoomedOut) return
+        event.preventDefault()
+        setView(panSpectrumView(current, dx / rect.width))
+        return
+      }
+      if (!dy || (dy > 0 && zoomedOut)) return
+      event.preventDefault()
+      const anchorHz = logXToHz(event.clientX - rect.left, rect.width, current.minHz, current.maxHz)
+      setView(zoomSpectrumView(current, anchorHz, Math.exp(dy * WHEEL_ZOOM_SPEED)))
+    }
+    wrap.addEventListener('wheel', onWheel, { passive: false })
+    return () => wrap.removeEventListener('wheel', onWheel)
+  }, [setView])
+
+  /** Zoom buttons anchor on the selected band when it's on screen, else the view centre. */
+  const zoomBy = useCallback((factor: number) => {
+    const current = viewRef.current
+    const selected = frequencyBandsRef.current.find((b) => b.id === selectedBandIdRef.current)
+    const anchorHz =
+      selected && selected.centerHz >= current.minHz && selected.centerHz <= current.maxHz
+        ? selected.centerHz
+        : Math.sqrt(current.minHz * current.maxHz)
+    setView(zoomSpectrumView(current, anchorHz, factor))
+  }, [setView])
+
   useEffect(() => {
     return () => {
       removeWindowPointerListenersRef.current?.()
@@ -940,7 +1053,8 @@ export function AudioFrequencyGraph({
     const canvas = canvasRef.current
     if (!canvas) return 0
     const rect = canvas.getBoundingClientRect()
-    return hzToLogX(bandCenterHz(selectedBand), rect.width, MIN_HZ, MAX_HZ)
+    view
+    return hzToViewX(bandCenterHz(selectedBand), rect.width, viewRef.current)
   })()
 
   const tooltipHz =
@@ -1037,12 +1151,48 @@ export function AudioFrequencyGraph({
               />
             </div>
           ))}
+          <div className={styles.zoomBar}>
+            {!isFullSpectrumView(view) && (
+              <span className={styles.zoomRange}>
+                {formatGraphHz(view.minHz, view)} – {formatGraphHz(view.maxHz, view)}
+              </span>
+            )}
+            <button
+              type="button"
+              className={styles.zoomButton}
+              onClick={() => zoomBy(1 / BUTTON_ZOOM_FACTOR)}
+              disabled={isFullSpectrumView(view)}
+              aria-label="Zoom out"
+              title="Zoom out"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className={styles.zoomButton}
+              onClick={() => zoomBy(BUTTON_ZOOM_FACTOR)}
+              aria-label="Zoom in (or scroll on the graph)"
+              title="Zoom in — or scroll on the graph; drag empty space to pan"
+            >
+              +
+            </button>
+            {!isFullSpectrumView(view) && (
+              <button
+                type="button"
+                className={styles.zoomButton}
+                onClick={() => setView(FULL_SPECTRUM_VIEW)}
+                title="Show 20 Hz – 16 kHz"
+              >
+                Reset
+              </button>
+            )}
+          </div>
           {tooltipHz != null && (
             <div
               className={styles.tooltip}
               style={{ left: `${tooltipXCss}px`, top: `${tooltipTopCss}px` }}
             >
-              {formatSpectrumHz(tooltipHz)}
+              {formatGraphHz(tooltipHz, view)}
             </div>
           )}
         </div>

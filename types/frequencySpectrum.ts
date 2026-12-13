@@ -1,8 +1,25 @@
+/** High-resolution spectrum in dB, used only for drawing the frequency graph. */
+export interface DetailSpectrumFrame {
+  /** dB per bin (fftSize / 2 values), as returned by AnalyserNode.getFloatFrequencyData. */
+  db: Float32Array
+  sampleRate: number
+  fftSize: number
+  /** dB that maps to 0 on the graph. */
+  minDb: number
+  /** dB that maps to 1 on the graph. */
+  maxDb: number
+}
+
 export interface FrequencySpectrumFrame {
   data: Uint8Array
   sampleRate: number
   fftSize: number
   isActive: boolean
+  /**
+   * Reads the high-resolution display spectrum. Called lazily, only by the graph,
+   * so the large FFT runs only while the graph is drawing.
+   */
+  getDetail?: () => DetailSpectrumFrame | null
 }
 
 /** User-defined band on the frequency spectrum graph. */

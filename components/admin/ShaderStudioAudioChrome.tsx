@@ -104,6 +104,7 @@ export function useShaderStudioAudio() {
       sampleRate: ctx.sampleRate,
       fftSize: node.fftSize,
       isActive,
+      getDetail: a.sampleDetailSpectrum,
     }
   }, [])
 
