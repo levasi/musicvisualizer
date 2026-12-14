@@ -1,11 +1,11 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
-import { WavetableScene } from '@/components/home/wavetableScene'
+import { WavetableScene } from '@/components/home/wavetable/wavetableScene'
 import type {
   WavetableBackgroundHandle,
   WavetableParams,
-} from '@/components/home/wavetableBackgroundTypes'
+} from '@/components/home/wavetable/wavetableBackgroundTypes'
 
 interface WavetableBackgroundProps {
   className?: string

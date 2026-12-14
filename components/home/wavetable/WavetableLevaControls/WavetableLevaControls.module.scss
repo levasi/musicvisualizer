@@ -1,0 +1,34 @@
+.shell {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dropdown);
+}
+
+.panel {
+  pointer-events: auto;
+}
+
+// Leva positions itself; the save result sits in the bottom-right corner of the viewport.
+.status {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  max-width: 22rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md, 0.5rem);
+  border: 1px solid var(--border);
+  background: var(--popover, var(--background));
+  color: var(--foreground);
+  font-size: 0.75rem;
+  line-height: 1.4;
+
+  &[data-state='saved'] {
+    border-color: color-mix(in oklch, var(--primary) 50%, transparent);
+  }
+
+  &[data-state='error'] {
+    border-color: var(--destructive);
+    color: var(--destructive);
+  }
+}

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import {
   DEFAULT_WAVETABLE_PARAMS,
   type WavetableParams,
-} from '@/components/home/wavetableBackgroundTypes'
+} from '@/components/home/wavetable/wavetableBackgroundTypes'
 
 const TABLE_SIZE = 256
 const TABLE_COUNT = 48

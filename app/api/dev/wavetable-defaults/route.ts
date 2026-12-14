@@ -2,11 +2,15 @@ import { NextResponse } from 'next/server'
 import {
   normalizeWavetableParams,
   type HeroBackgroundMode,
-} from '@/components/home/wavetableBackgroundTypes'
-import { saveWavetableDefaultsToSource } from '@/lib/server/save-wavetable-defaults'
+} from '@/components/home/wavetable/wavetableBackgroundTypes'
+import { normalizeSpectrogramParams } from '@/components/home/spectrogram/spectrogramBackgroundTypes'
+import {
+  saveSpectrogramDefaultsToSource,
+  saveWavetableDefaultsToSource,
+} from '@/lib/server/save-wavetable-defaults'
 
 function isHeroBackgroundMode(value: unknown): value is HeroBackgroundMode {
-  return value === 'wavetable' || value === 'musical-notes'
+  return value === 'spectrogram' || value === 'wavetable' || value === 'musical-notes'
 }
 
 export async function POST(request: Request) {
@@ -20,6 +24,7 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       params?: unknown
+      spectrogramParams?: unknown
       backgroundMode?: unknown
     }
 
@@ -29,15 +34,22 @@ export async function POST(request: Request) {
         : null,
     )
 
+    const spectrogramParams = normalizeSpectrogramParams(
+      body.spectrogramParams && typeof body.spectrogramParams === 'object'
+        ? (body.spectrogramParams as Record<string, unknown>)
+        : null,
+    )
+
     const backgroundMode = isHeroBackgroundMode(body.backgroundMode)
       ? body.backgroundMode
-      : 'wavetable'
+      : 'spectrogram'
 
     saveWavetableDefaultsToSource(params, backgroundMode)
+    saveSpectrogramDefaultsToSource(spectrogramParams)
 
     return NextResponse.json({
       ok: true,
-      file: 'components/home/wavetableBackgroundTypes.ts',
+      file: 'components/home/wavetable/wavetableBackgroundTypes.ts and components/home/spectrogram/spectrogramBackgroundTypes.ts',
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to save defaults'

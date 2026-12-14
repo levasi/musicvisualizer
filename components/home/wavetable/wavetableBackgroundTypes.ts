@@ -54,9 +54,9 @@ export interface WavetableBackgroundHandle {
 export const WAVETABLE_PARAMS_STORAGE_KEY = 'musicvisualizer:wavetable-params'
 export const HERO_BACKGROUND_STORAGE_KEY = 'musicvisualizer:hero-background-mode'
 
-export type HeroBackgroundMode = 'wavetable' | 'musical-notes'
+export type HeroBackgroundMode = 'spectrogram' | 'wavetable' | 'musical-notes'
 
-export const DEFAULT_HERO_BACKGROUND_MODE: HeroBackgroundMode = 'wavetable'
+export const DEFAULT_HERO_BACKGROUND_MODE: HeroBackgroundMode = 'spectrogram'
 
 export const WAVETABLE_PARAM_KEYS = Object.keys(DEFAULT_WAVETABLE_PARAMS) as (keyof WavetableParams)[]
 
@@ -139,6 +139,7 @@ export function loadHeroBackgroundMode(): HeroBackgroundMode {
 
   try {
     const raw = window.localStorage.getItem(HERO_BACKGROUND_STORAGE_KEY)
+    if (raw === 'spectrogram') return 'spectrogram'
     if (raw === 'musical-notes') return 'musical-notes'
     if (raw === 'wavetable') return 'wavetable'
     return DEFAULT_HERO_BACKGROUND_MODE

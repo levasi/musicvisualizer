@@ -9,14 +9,20 @@ import { DEFAULT_EDITOR_HREF, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
 import {
   WavetableLevaControls,
   type HeroBackgroundMode,
-} from '@/components/home/WavetableLevaControls/WavetableLevaControls'
+} from '@/components/home/wavetable/WavetableLevaControls/WavetableLevaControls'
 import type { MusicalNotesBackgroundHandle } from '@/components/home/musicalNotesBackgroundTypes'
+import type {
+  WavetableBackgroundHandle,
+  WavetableParams,
+} from '@/components/home/wavetable/wavetableBackgroundTypes'
+import type { SpectrogramParams } from '@/components/home/spectrogram/spectrogramBackgroundTypes'
 import {
-  loadHeroBackgroundMode,
-  loadWavetableParams,
-  type WavetableBackgroundHandle,
-  type WavetableParams,
-} from '@/components/home/wavetableBackgroundTypes'
+  DEFAULT_HERO_SETTINGS,
+  HERO_SETTINGS_API,
+  normalizeHeroSettings,
+  type HeroSettings,
+} from '@/components/home/heroSettings'
+import { useAuth } from '@/lib/providers/auth-provider'
 import styles from './HomeHero.module.scss'
 
 const MusicalNotesBackground = dynamic(
@@ -24,23 +30,105 @@ const MusicalNotesBackground = dynamic(
   { ssr: false },
 )
 
-const WavetableBackground = dynamic(
-  () => import('@/components/home/WavetableBackground'),
+const SpectrogramBackground = dynamic(
+  () => import('@/components/home/spectrogram/SpectrogramBackground'),
   { ssr: false },
 )
+
+const WavetableBackground = dynamic(
+  () => import('@/components/home/wavetable/WavetableBackground'),
+  { ssr: false },
+)
+
+/** The published hero config, or null if none was saved. Throws on a failed request. */
+async function fetchHeroSettings(url: string, init: RequestInit): Promise<HeroSettings | null> {
+  const res = await fetch(url, init)
+  if (!res.ok) throw new Error(`Hero settings request failed (${res.status})`)
+  const data = (await res.json()) as { settings: unknown }
+  return data.settings ? normalizeHeroSettings(data.settings) : null
+}
 
 export function HomeHero() {
   const notesBgRef = useRef<MusicalNotesBackgroundHandle | null>(null)
   const wavetableBgRef = useRef<WavetableBackgroundHandle | null>(null)
-  const [backgroundMode, setBackgroundMode] = useState<HeroBackgroundMode>(() => loadHeroBackgroundMode())
-  const [wavetableParams, setWavetableParams] = useState<WavetableParams>(() => loadWavetableParams())
-  const initialWavetableParams = useRef(wavetableParams)
-  // null until measured, so the wavetable chunk never loads on mobile.
+  const { isAdmin } = useAuth()
+  // The published config; null until fetched, so the hero never starts on the wrong look.
+  const [publishedSettings, setPublishedSettings] = useState<HeroSettings | null>(null)
+  // Live values: the published config, then whatever the admin changes in the panel.
+  const [backgroundMode, setBackgroundMode] = useState<HeroBackgroundMode>(
+    DEFAULT_HERO_SETTINGS.backgroundMode,
+  )
+  const [wavetableParams, setWavetableParams] = useState<WavetableParams>(
+    DEFAULT_HERO_SETTINGS.wavetable,
+  )
+  const [spectrogramParams, setSpectrogramParams] = useState<SpectrogramParams>(
+    DEFAULT_HERO_SETTINGS.spectrogram,
+  )
+  // Last change made directly on the spectrogram (drag, pan, zoom), mirrored into the sliders.
+  const [spectrogramViewChange, setSpectrogramViewChange] =
+    useState<Partial<SpectrogramParams> | null>(null)
+  // null until measured, so the three.js background chunks never load on mobile.
   const [isMobile, setIsMobile] = useState<boolean | null>(null)
 
   useEffect(() => {
     setIsMobile(window.matchMedia('(max-width: 639px)').matches)
   }, [])
+
+  const applySettings = useCallback((settings: HeroSettings) => {
+    setBackgroundMode(settings.backgroundMode)
+    setWavetableParams(settings.wavetable)
+    setSpectrogramParams(settings.spectrogram)
+    setPublishedSettings(settings)
+  }, [])
+
+  // Settings the admin panel starts from. Fetched past the CDN cache: a panel seeded from a
+  // stale copy would republish the old look on its next save.
+  const [adminSettings, setAdminSettings] = useState<HeroSettings | null>(null)
+  const adminSettingsLoadedRef = useRef(false)
+
+  useEffect(() => {
+    const abort = new AbortController()
+
+    void (async () => {
+      let settings = DEFAULT_HERO_SETTINGS
+      try {
+        settings = (await fetchHeroSettings(HERO_SETTINGS_API, { signal: abort.signal })) ?? settings
+      } catch (error) {
+        if (abort.signal.aborted) return
+        console.error('Could not load hero settings; using defaults.', error)
+      }
+      // The admin's fresh copy wins if it arrived first.
+      if (abort.signal.aborted || adminSettingsLoadedRef.current) return
+      applySettings(settings)
+    })()
+
+    return () => abort.abort()
+  }, [applySettings])
+
+  useEffect(() => {
+    if (!isAdmin) return
+    const abort = new AbortController()
+
+    void (async () => {
+      try {
+        const settings =
+          (await fetchHeroSettings(`${HERO_SETTINGS_API}?fresh=1`, {
+            signal: abort.signal,
+            cache: 'no-store',
+          })) ?? DEFAULT_HERO_SETTINGS
+        if (abort.signal.aborted) return
+        adminSettingsLoadedRef.current = true
+        applySettings(settings)
+        setAdminSettings(settings)
+      } catch (error) {
+        if (abort.signal.aborted) return
+        // No panel rather than one that could save over newer settings.
+        console.error('Could not load fresh hero settings; hiding the tuning panel.', error)
+      }
+    })()
+
+    return () => abort.abort()
+  }, [isAdmin, applySettings])
 
   const onNotesBackgroundReady = useCallback((handle: MusicalNotesBackgroundHandle) => {
     notesBgRef.current = handle
@@ -48,6 +136,11 @@ export function HomeHero() {
 
   const onWavetableBackgroundReady = useCallback((handle: WavetableBackgroundHandle) => {
     wavetableBgRef.current = handle
+  }, [])
+
+  const onSpectrogramViewChange = useCallback((change: Partial<SpectrogramParams>) => {
+    setSpectrogramParams((prev) => ({ ...prev, ...change }))
+    setSpectrogramViewChange(change)
   }, [])
 
   const onWavetableParamsChange = useCallback((params: WavetableParams) => {
@@ -88,13 +181,27 @@ export function HomeHero() {
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
     >
-      {/* <WavetableLevaControls
-        initialParams={initialWavetableParams.current}
-        onParamsChange={onWavetableParamsChange}
-        onBackgroundModeChange={setBackgroundMode}
-      /> */}
+      {/* Admin-only tuning panel; "Save for everyone" publishes it as the public hero. */}
+      {isAdmin && adminSettings && (
+        <WavetableLevaControls
+          initialSettings={adminSettings}
+          onParamsChange={onWavetableParamsChange}
+          onBackgroundModeChange={setBackgroundMode}
+          onSpectrogramParamsChange={setSpectrogramParams}
+          spectrogramViewChange={spectrogramViewChange}
+        />
+      )}
 
-      {backgroundMode === 'wavetable' ? (
+      {!publishedSettings ? null : backgroundMode === 'spectrogram' ? (
+        isMobile === false && (
+          <SpectrogramBackground
+            className={styles.background}
+            params={spectrogramParams}
+            onViewChange={onSpectrogramViewChange}
+            interactive={isAdmin}
+          />
+        )
+      ) : backgroundMode === 'wavetable' ? (
         isMobile === false && (
           <WavetableBackground
             className={styles.background}

@@ -43,3 +43,6 @@ Thumbs.db
 skills-lock.json
 .vercel
 .env*
+
+# Published homepage hero config (local stand-in for Vercel Blob)
+data/hero-settings.json
