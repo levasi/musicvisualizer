@@ -214,6 +214,32 @@ export {
 import type { SnowLayer } from '@/layers/snow/model'
 
 export {
+  MIST_LAYER_DEFAULTS,
+  MIST_LAYER_LABEL,
+  MIST_LAYER_PARAM_KEYS,
+  createMistLayer,
+  isMistAtFactoryDefaults,
+  mistLayersMatch,
+  resetMistToFactory,
+  type MistLayer,
+} from '@/layers/mist/model'
+import type { MistLayer } from '@/layers/mist/model'
+import { MIST_LAYER_LABEL } from '@/layers/mist/model'
+
+export {
+  MIST3D_LAYER_DEFAULTS,
+  MIST3D_LAYER_LABEL,
+  MIST3D_LAYER_PARAM_KEYS,
+  createMist3DLayer,
+  isMist3DAtFactoryDefaults,
+  mist3dLayersMatch,
+  resetMist3DToFactory,
+  type Mist3DLayer,
+} from '@/layers/mist3d/model'
+import type { Mist3DLayer } from '@/layers/mist3d/model'
+import { MIST3D_LAYER_LABEL } from '@/layers/mist3d/model'
+
+export {
   STARS_LAYER_DEFAULTS,
   STARS_LAYER_LABEL,
   STARS_LAYER_PARAM_KEYS,
@@ -225,6 +251,19 @@ export {
 } from '@/layers/stars/model'
 import type { StarsLayer } from '@/layers/stars/model'
 import { STARS_LAYER_LABEL } from '@/layers/stars/model'
+
+export {
+  SPECTROGRAM_LAYER_DEFAULTS,
+  SPECTROGRAM_LAYER_LABEL,
+  SPECTROGRAM_LAYER_PARAM_KEYS,
+  createSpectrogramLayer,
+  isSpectrogramAtFactoryDefaults,
+  spectrogramLayersMatch,
+  resetSpectrogramToFactory,
+  type SpectrogramLayer,
+} from '@/layers/spectrogram/model'
+import type { SpectrogramLayer } from '@/layers/spectrogram/model'
+import { SPECTROGRAM_LAYER_LABEL } from '@/layers/spectrogram/model'
 
 export {
   CASSETTE_LAYER_DEFAULTS,
@@ -254,7 +293,10 @@ export type VisualizerLayer =
   | Object3DLayer
   | ShaderLayer
   | SnowLayer
+  | MistLayer
+  | Mist3DLayer
   | StarsLayer
+  | SpectrogramLayer
   | CassetteLayer
 
 export type TextLikeLayer = TextLayer | TimerLayer
@@ -274,6 +316,9 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   object3d: OBJECT3D_LAYER_LABEL,
   shader: SHADER_LAYER_LABEL,
   snow: SNOW_LAYER_LABEL,
+  mist: MIST_LAYER_LABEL,
+  mist3d: MIST3D_LAYER_LABEL,
   stars: STARS_LAYER_LABEL,
+  spectrogram: SPECTROGRAM_LAYER_LABEL,
   cassette: CASSETTE_LAYER_LABEL,
 }

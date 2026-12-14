@@ -150,6 +150,26 @@ import {
   snowLayersMatch,
   resetSnowToFactory,
 } from '@/layers/snow/model'
+import type { MistLayer } from '@/layers/mist/model'
+import {
+  MIST_LAYER_DEFAULTS,
+  MIST_LAYER_LABEL,
+  MIST_LAYER_PARAM_KEYS,
+  createMistLayer,
+  isMistAtFactoryDefaults,
+  mistLayersMatch,
+  resetMistToFactory,
+} from '@/layers/mist/model'
+import type { Mist3DLayer } from '@/layers/mist3d/model'
+import {
+  MIST3D_LAYER_DEFAULTS,
+  MIST3D_LAYER_LABEL,
+  MIST3D_LAYER_PARAM_KEYS,
+  createMist3DLayer,
+  isMist3DAtFactoryDefaults,
+  mist3dLayersMatch,
+  resetMist3DToFactory,
+} from '@/layers/mist3d/model'
 import type { StarsLayer } from '@/layers/stars/model'
 import {
   STARS_LAYER_DEFAULTS,
@@ -160,6 +180,16 @@ import {
   starsLayersMatch,
   resetStarsToFactory,
 } from '@/layers/stars/model'
+import type { SpectrogramLayer } from '@/layers/spectrogram/model'
+import {
+  SPECTROGRAM_LAYER_DEFAULTS,
+  SPECTROGRAM_LAYER_LABEL,
+  SPECTROGRAM_LAYER_PARAM_KEYS,
+  createSpectrogramLayer,
+  isSpectrogramAtFactoryDefaults,
+  resetSpectrogramToFactory,
+  spectrogramLayersMatch,
+} from '@/layers/spectrogram/model'
 import type { CassetteLayer } from '@/layers/cassette/model'
 import {
   CASSETTE_LAYER_DEFAULTS,
@@ -511,6 +541,56 @@ const snowDefinition = {
   },
 } satisfies LayerDefinition<'snow'>
 
+const mistDefinition = {
+  type: 'mist' as const,
+  label: MIST_LAYER_LABEL,
+  paramKeys: MIST_LAYER_PARAM_KEYS,
+  defaults: MIST_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createMistLayer(partial as Partial<MistLayer>),
+  isAtFactoryDefaults: (layer: { type: 'mist' }) =>
+    isMistAtFactoryDefaults(layer as MistLayer),
+  matchesBaseline: (layer: { type: 'mist' }, baseline: { type: 'mist' }) =>
+    mistLayersMatch(layer as MistLayer, baseline as MistLayer),
+  resetToFactory: (layer: { type: 'mist'; id: string }) =>
+    resetMistToFactory(layer as MistLayer),
+  mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'custom',
+  catalog: {
+    category: 'effects',
+    description: 'Drifting fog and low-lying haze',
+    keywords: ['fog', 'haze', 'smoke', 'cloud', 'atmosphere', 'weather'],
+    icon: 'mist',
+    appButton: 'add-layer-mist',
+  },
+} satisfies LayerDefinition<'mist'>
+
+const mist3dDefinition = {
+  type: 'mist3d' as const,
+  label: MIST3D_LAYER_LABEL,
+  paramKeys: MIST3D_LAYER_PARAM_KEYS,
+  defaults: MIST3D_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createMist3DLayer(partial as Partial<Mist3DLayer>),
+  isAtFactoryDefaults: (layer: { type: 'mist3d' }) =>
+    isMist3DAtFactoryDefaults(layer as Mist3DLayer),
+  matchesBaseline: (layer: { type: 'mist3d' }, baseline: { type: 'mist3d' }) =>
+    mist3dLayersMatch(layer as Mist3DLayer, baseline as Mist3DLayer),
+  resetToFactory: (layer: { type: 'mist3d'; id: string }) =>
+    resetMist3DToFactory(layer as Mist3DLayer),
+  mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'custom',
+  catalog: {
+    category: '3d',
+    description: 'Fly through volumetric fog rendered in three.js',
+    keywords: ['fog', 'haze', 'smoke', 'cloud', 'volumetric', 'atmosphere', '3d', 'three'],
+    icon: 'mist3d',
+    appButton: 'add-layer-mist3d',
+  },
+} satisfies LayerDefinition<'mist3d'>
+
 const starsDefinition = {
   type: 'stars' as const,
   label: STARS_LAYER_LABEL,
@@ -535,6 +615,31 @@ const starsDefinition = {
     appButton: 'add-layer-stars',
   },
 } satisfies LayerDefinition<'stars'>
+
+const spectrogramDefinition = {
+  type: 'spectrogram' as const,
+  label: SPECTROGRAM_LAYER_LABEL,
+  paramKeys: SPECTROGRAM_LAYER_PARAM_KEYS,
+  defaults: SPECTROGRAM_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createSpectrogramLayer(partial as Partial<SpectrogramLayer>),
+  isAtFactoryDefaults: (layer: { type: 'spectrogram' }) =>
+    isSpectrogramAtFactoryDefaults(layer as SpectrogramLayer),
+  matchesBaseline: (layer: { type: 'spectrogram' }, baseline: { type: 'spectrogram' }) =>
+    spectrogramLayersMatch(layer as SpectrogramLayer, baseline as SpectrogramLayer),
+  resetToFactory: (layer: { type: 'spectrogram'; id: string }) =>
+    resetSpectrogramToFactory(layer as SpectrogramLayer),
+  mergeTransformsForSave: true,
+  audioNeeds: ['fft', 'reactive'],
+  renderMode: 'custom',
+  catalog: {
+    category: 'spectrum',
+    description: 'Scrolling time × frequency heatmap of the track',
+    keywords: ['spectrogram', 'waterfall', 'heatmap', 'fft', 'frequency', 'sonogram'],
+    icon: 'spectrogram',
+    appButton: 'add-layer-spectrogram',
+  },
+} satisfies LayerDefinition<'spectrogram'>
 
 const cassetteDefinition = {
   type: 'cassette' as const,
@@ -565,7 +670,10 @@ export const LAYER_DEFINITIONS = {
   waveform: waveformDefinition,
   stereoTrace: stereoTraceDefinition,
   snow: snowDefinition,
+  mist: mistDefinition,
+  mist3d: mist3dDefinition,
   stars: starsDefinition,
+  spectrogram: spectrogramDefinition,
   cassette: cassetteDefinition,
   circularBars: circularBarsDefinition,
   image: imageDefinition,

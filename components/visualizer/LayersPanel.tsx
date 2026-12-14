@@ -14,6 +14,9 @@ import {
   createStereoTraceLayer,
   createSnowLayer,
   createStarsLayer,
+  createSpectrogramLayer,
+  createMistLayer,
+  createMist3DLayer,
   createCassetteLayer,
   createColorLayer,
   createShapeLayer,
@@ -23,6 +26,9 @@ import {
   resetStereoTraceToFactory,
   resetSnowToFactory,
   resetStarsToFactory,
+  resetSpectrogramToFactory,
+  resetMistToFactory,
+  resetMist3DToFactory,
   resetCassetteToFactory,
   resetImageToFactory,
   resetVideoToFactory,
@@ -45,6 +51,9 @@ import {
   type StereoTraceLayer,
   type SnowLayer,
   type StarsLayer,
+  type SpectrogramLayer,
+  type MistLayer,
+  type Mist3DLayer,
   type CassetteLayer,
   type ColorLayer,
   type ShapeLayer,
@@ -83,6 +92,9 @@ import { WaveformLayerSettings } from '@/layers/waveform/Settings'
 import { StereoTraceLayerSettings } from '@/layers/stereoTrace/Settings'
 import { SnowLayerSettings } from '@/layers/snow/Settings'
 import { StarsLayerSettings } from '@/layers/stars/Settings'
+import { SpectrogramLayerSettings } from '@/layers/spectrogram/Settings'
+import { MistLayerSettings } from '@/layers/mist/Settings'
+import { Mist3DLayerSettings } from '@/layers/mist3d/Settings'
 import { CassetteLayerSettings } from '@/layers/cassette/Settings'
 import { ColorLayerSettings } from '@/layers/color/Settings'
 import { ShapeLayerSettings } from '@/layers/shape/Settings'
@@ -107,6 +119,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import {
   Activity,
+  AudioLines,
   AudioWaveform,
   CircleDot,
   Box,
@@ -119,6 +132,8 @@ import {
   MoreVertical,
   Shapes,
   CassetteTape,
+  CloudFog,
+  Cloudy,
   Snowflake,
   Sparkles,
   Trash2,
@@ -139,7 +154,7 @@ const REORDER_DRAG_THRESHOLD_PX = 4
 /** Layer types with a dedicated header thumbnail; anything else gets the dashed "?" placeholder. */
 const THUMB_LAYER_TYPES = new Set<string>([
   'image', 'video', 'text', 'timer', 'specific', 'circularBars', 'waveform', 'stereoTrace',
-  'snow', 'stars', 'cassette', 'color', 'shape', 'text3d', 'object3d', 'shader',
+  'snow', 'mist', 'mist3d', 'stars', 'spectrogram', 'cassette', 'color', 'shape', 'text3d', 'object3d', 'shader',
 ])
 
 const EMPTY_LAYER_AUDIO_ANIMATION: LayerAudioAnimation = {
@@ -195,8 +210,20 @@ function asSnow(layer: VisualizerLayer): SnowLayer {
   return layer as SnowLayer
 }
 
+function asMist(layer: VisualizerLayer): MistLayer {
+  return layer as MistLayer
+}
+
+function asMist3D(layer: VisualizerLayer): Mist3DLayer {
+  return layer as Mist3DLayer
+}
+
 function asStars(layer: VisualizerLayer): StarsLayer {
   return layer as StarsLayer
+}
+
+function asSpectrogram(layer: VisualizerLayer): SpectrogramLayer {
+  return layer as SpectrogramLayer
 }
 
 function asCassette(layer: VisualizerLayer): CassetteLayer {
@@ -239,6 +266,9 @@ function layerHasContent(layer: VisualizerLayer) {
   if (layer.type === 'stereoTrace') return true
   if (layer.type === 'snow') return true
   if (layer.type === 'stars') return true
+  if (layer.type === 'spectrogram') return true
+  if (layer.type === 'mist') return true
+  if (layer.type === 'mist3d') return true
   if (layer.type === 'cassette') return true
   if (layer.type === 'color') return true
   if (layer.type === 'shape') return true
@@ -1006,6 +1036,36 @@ function LayersPanelInner({
         })
         return
       }
+      if (layer.type === 'mist') {
+        const reset = resetMistToFactory(asMist(layer))
+        patchLayer(layer.id, {
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          paramModulations: resetLayerParamModulations(layer),
+        })
+        return
+      }
+      if (layer.type === 'spectrogram') {
+        const reset = resetSpectrogramToFactory(asSpectrogram(layer))
+        patchLayer(layer.id, {
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          paramModulations: resetLayerParamModulations(layer),
+        })
+        return
+      }
+      if (layer.type === 'mist3d') {
+        const reset = resetMist3DToFactory(asMist3D(layer))
+        patchLayer(layer.id, {
+          ...reset,
+          id: layer.id,
+          name: layer.name,
+          paramModulations: resetLayerParamModulations(layer),
+        })
+        return
+      }
       if (layer.type === 'stars') {
         const reset = resetStarsToFactory(asStars(layer))
         patchLayer(layer.id, {
@@ -1199,6 +1259,42 @@ function LayersPanelInner({
     [closeAddLayerDialog, layers, setExpanded, setLayers],
   )
 
+  const insertMistLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createMistLayer({
+        name: clampLayerName(`Mist ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
+  const insertSpectrogramLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createSpectrogramLayer({
+        name: clampLayerName(`Spectrogram ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
+  const insertMist3DLayerAfter = useCallback(
+    (afterIndex: number) => {
+      const layer = createMist3DLayer({
+        name: clampLayerName(`Mist 3D ${layers.length + 1}`),
+      })
+      setLayers(insertLayerAfter(layers, afterIndex, layer), layer.id)
+      setExpanded(layer.id, true)
+      closeAddLayerDialog()
+    },
+    [closeAddLayerDialog, layers, setExpanded, setLayers],
+  )
+
   const insertStarsLayerAfter = useCallback(
     (afterIndex: number) => {
       const layer = createStarsLayer({
@@ -1312,6 +1408,21 @@ function LayersPanelInner({
     if (addLayerAfterIndex === null) return
     insertSnowLayerAfter(addLayerAfterIndex)
   }, [addLayerAfterIndex, insertSnowLayerAfter])
+
+  const handleAddMistLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertMistLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertMistLayerAfter])
+
+  const handleAddSpectrogramLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertSpectrogramLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertSpectrogramLayerAfter])
+
+  const handleAddMist3DLayer = useCallback(() => {
+    if (addLayerAfterIndex === null) return
+    insertMist3DLayerAfter(addLayerAfterIndex)
+  }, [addLayerAfterIndex, insertMist3DLayerAfter])
 
   const handleAddStarsLayer = useCallback(() => {
     if (addLayerAfterIndex === null) return
@@ -1532,6 +1643,9 @@ function LayersPanelInner({
         onSelectStereoTrace={handleAddStereoTraceLayer}
         onSelectSnow={handleAddSnowLayer}
         onSelectStars={handleAddStarsLayer}
+        onSelectSpectrogram={handleAddSpectrogramLayer}
+        onSelectMist={handleAddMistLayer}
+        onSelectMist3D={handleAddMist3DLayer}
         onSelectCassette={handleAddCassetteLayer}
         onSelectColor={handleAddColorLayer}
         onSelectShape={handleAddShapeLayer}
@@ -1598,6 +1712,9 @@ function LayersPanelInner({
           const stereoTrace = layer.type === 'stereoTrace' ? asStereoTrace(layer) : null
           const snow = layer.type === 'snow' ? asSnow(layer) : null
           const stars = layer.type === 'stars' ? asStars(layer) : null
+          const spectrogram = layer.type === 'spectrogram' ? asSpectrogram(layer) : null
+          const mist = layer.type === 'mist' ? asMist(layer) : null
+          const mist3d = layer.type === 'mist3d' ? asMist3D(layer) : null
           const cassette = layer.type === 'cassette' ? asCassette(layer) : null
           const color = layer.type === 'color' ? asColor(layer) : null
           const shape = layer.type === 'shape' ? asShape(layer) : null
@@ -1782,6 +1899,12 @@ function LayersPanelInner({
                       <Snowflake aria-hidden />
                     ) : layer.type === 'stars' ? (
                       <Sparkles aria-hidden />
+                    ) : layer.type === 'spectrogram' ? (
+                      <AudioLines aria-hidden />
+                    ) : layer.type === 'mist' ? (
+                      <CloudFog aria-hidden />
+                    ) : layer.type === 'mist3d' ? (
+                      <Cloudy aria-hidden />
                     ) : layer.type === 'cassette' ? (
                       <CassetteTape aria-hidden />
                     ) : layer.type === 'color' ? null : layer.type === 'shape' ? (
@@ -1819,6 +1942,12 @@ function LayersPanelInner({
                                   ? 'Snowfall'
                                 : layer.type === 'stars'
                                   ? 'Starfield'
+                                : layer.type === 'spectrogram'
+                                  ? 'Spectrogram'
+                                : layer.type === 'mist'
+                                  ? 'Drifting fog'
+                                : layer.type === 'mist3d'
+                                  ? 'Volumetric fog'
                                 : layer.type === 'cassette'
                                   ? 'Cassette tape'
                                 : layer.type === 'color'
@@ -2058,6 +2187,75 @@ function LayersPanelInner({
                     baselineLayer={
                       layerBaseline?.type === 'snow'
                         ? (layerBaseline as SnowLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'mist' && mist && (
+                <div
+                  className={cn(
+                    'layer-accordion-body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <MistLayerSettings
+                    layer={mist}
+                    baselineLayer={
+                      layerBaseline?.type === 'mist'
+                        ? (layerBaseline as MistLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'spectrogram' && spectrogram && (
+                <div
+                  className={cn(
+                    'layer-accordion-body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <SpectrogramLayerSettings
+                    layer={spectrogram}
+                    baselineLayer={
+                      layerBaseline?.type === 'spectrogram'
+                        ? (layerBaseline as SpectrogramLayer)
+                        : undefined
+                    }
+                    frequencyBands={frequencyBands}
+                    layerFieldResetBtnClass={layerFieldResetBtnClass}
+                    studio={isStudio}
+                    onPatch={(partial) => patchLayer(layer.id, partial)}
+                    onPatchModulations={(mod) => patchLayerModulations(layer.id, mod)}
+                  />
+                </div>
+              )}
+
+              {expanded && layer.type === 'mist3d' && mist3d && (
+                <div
+                  className={cn(
+                    'layer-accordion-body',
+                    studioLayerOptionsSurfaceClassName,
+                  )}
+                >
+                  <Mist3DLayerSettings
+                    layer={mist3d}
+                    baselineLayer={
+                      layerBaseline?.type === 'mist3d'
+                        ? (layerBaseline as Mist3DLayer)
                         : undefined
                     }
                     frequencyBands={frequencyBands}

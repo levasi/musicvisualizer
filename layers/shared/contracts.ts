@@ -92,6 +92,8 @@ export interface LayerRenderer {
   ): void
   /** Optional: request a paint after async work (e.g. cassette style bake). */
   setInvalidateHandler?(handler: (() => void) | null): void
+  /** Optional: settles once async setup (e.g. a lazily loaded chunk) is done; export waits on it. */
+  whenReady?(): Promise<void>
 }
 
 export type LayerRendererFactory = (root: Container) => LayerRenderer

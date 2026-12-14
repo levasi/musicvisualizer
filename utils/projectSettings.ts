@@ -8,6 +8,9 @@ import {
   createStereoTraceLayer,
   createSnowLayer,
   createStarsLayer,
+  createSpectrogramLayer,
+  createMistLayer,
+  createMist3DLayer,
   createCassetteLayer,
   createColorLayer,
   createShapeLayer,
@@ -24,6 +27,9 @@ import {
   type StereoTraceLayer,
   type SnowLayer,
   type StarsLayer,
+  type SpectrogramLayer,
+  type MistLayer,
+  type Mist3DLayer,
   type CassetteLayer,
   type ColorLayer,
   type ShapeLayer,
@@ -153,6 +159,30 @@ function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
           : snow.name,
       }),
       id: snow.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'mist') {
+    const mist = layer as MistLayer
+    return {
+      ...createMistLayer(mist),
+      id: mist.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'spectrogram') {
+    const spectrogram = layer as SpectrogramLayer
+    return {
+      ...createSpectrogramLayer(spectrogram),
+      id: spectrogram.id,
+      paramModulations,
+    }
+  }
+  if (layer.type === 'mist3d') {
+    const mist3d = layer as Mist3DLayer
+    return {
+      ...createMist3DLayer(mist3d),
+      id: mist3d.id,
       paramModulations,
     }
   }
@@ -299,6 +329,9 @@ export function mergeLayerTransformsForSave(
       && layer.type !== 'stereoTrace'
       && layer.type !== 'snow'
       && layer.type !== 'stars'
+      && layer.type !== 'spectrogram'
+      && layer.type !== 'mist'
+      && layer.type !== 'mist3d'
       && layer.type !== 'cassette'
       && layer.type !== 'color'
       && layer.type !== 'shape'
@@ -317,6 +350,9 @@ export function mergeLayerTransformsForSave(
         && snap.type !== 'stereoTrace'
         && snap.type !== 'snow'
         && snap.type !== 'stars'
+        && snap.type !== 'spectrogram'
+        && snap.type !== 'mist'
+        && snap.type !== 'mist3d'
         && snap.type !== 'cassette'
         && snap.type !== 'color'
         && snap.type !== 'shape'
@@ -325,8 +361,8 @@ export function mergeLayerTransformsForSave(
       return layer
     }
 
-    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | StarsLayer | CassetteLayer | ColorLayer | ShapeLayer
-    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | StarsLayer | CassetteLayer | ColorLayer | ShapeLayer
+    const fromEditor = layer as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | MistLayer | Mist3DLayer | StarsLayer | SpectrogramLayer | CassetteLayer | ColorLayer | ShapeLayer
+    const fromSnapshot = snap as TextLikeLayer | CircularBarsLayer | WaveformLayer | StereoTraceLayer | SnowLayer | MistLayer | Mist3DLayer | StarsLayer | SpectrogramLayer | CassetteLayer | ColorLayer | ShapeLayer
     const offsetX = fromSnapshot.offsetX ?? fromEditor.offsetX
     const offsetY = fromSnapshot.offsetY ?? fromEditor.offsetY
     const scale = fromSnapshot.scale ?? fromEditor.scale

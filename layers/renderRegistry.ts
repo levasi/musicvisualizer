@@ -9,8 +9,13 @@ import { PixiWaveformRenderer } from '@/layers/waveform/Renderer'
 import type { WaveformLayer } from '@/layers/waveform/model'
 import { PixiSnowRenderer } from '@/layers/snow/Renderer'
 import { SNOW_BRIGHTNESS_MOD_GAIN, type SnowLayer } from '@/layers/snow/model'
+import { PixiMistRenderer } from '@/layers/mist/Renderer'
+import { MIST_THICKNESS_MOD_GAIN, type MistLayer } from '@/layers/mist/model'
+import { createMist3DLayerRenderer } from '@/layers/mist3d/lazyRenderer'
 import { PixiStarsRenderer } from '@/layers/stars/Renderer'
 import type { StarsLayer } from '@/layers/stars/model'
+import { PixiSpectrogramRenderer } from '@/layers/spectrogram/Renderer'
+import type { SpectrogramLayer } from '@/layers/spectrogram/model'
 import { PixiCassetteRenderer } from '@/layers/cassette/Renderer'
 import type { CassetteLayer } from '@/layers/cassette/model'
 import { PixiStereoTraceRenderer } from '@/layers/stereoTrace/Renderer'
@@ -87,6 +92,73 @@ function createSnowRenderer(root: Container): LayerRenderer {
     getBoundsRect: () => impl.getBoundsRect(),
     containsTarget: (node) => impl.containsTarget(node),
     setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+  }
+}
+
+function createMistRenderer(root: Container): LayerRenderer {
+  const impl = new PixiMistRenderer(root)
+  return {
+    update(ctx: LayerRenderContext) {
+      const layer = ctx.layer as MistLayer
+      impl.update(
+        layer,
+        { width: ctx.size.width, height: ctx.size.height },
+        ctx.elapsed,
+        {
+          offsetX: ctx.transform.offsetX,
+          offsetY: ctx.transform.offsetY,
+          scale: ctx.transform.scale,
+          scaleX: ctx.transform.scaleX,
+          scaleY: ctx.transform.scaleY,
+          rotation: ctx.transform.rotation,
+          opacity: ctx.transform.opacity,
+          zIndex: ctx.transform.zIndex,
+          thickness:
+            (layer.thickness ?? 1) + (ctx.transform.intensityAdd ?? 0) * MIST_THICKNESS_MOD_GAIN,
+        },
+      )
+    },
+    dispose: () => impl.dispose(),
+    getContainer: () => impl.getContainer(),
+    getBoundsRect: () => impl.getBoundsRect(),
+    containsTarget: (node) => impl.containsTarget(node),
+    setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+  }
+}
+
+function createSpectrogramRenderer(root: Container): LayerRenderer {
+  const impl = new PixiSpectrogramRenderer(root)
+  return {
+    update(ctx: LayerRenderContext) {
+      const layer = ctx.layer as SpectrogramLayer
+      impl.update(
+        layer,
+        { width: ctx.size.width, height: ctx.size.height },
+        ctx.audio.frequencyData,
+        ctx.audio.sampleRate > 0 && ctx.audio.fftSize > 0
+          ? { sampleRate: ctx.audio.sampleRate, fftSize: ctx.audio.fftSize }
+          : null,
+        // Song time drives the scroll, so it matches between preview and export.
+        ctx.audio.analysis?.time ?? ctx.elapsed,
+        {
+          offsetX: ctx.transform.offsetX,
+          offsetY: ctx.transform.offsetY,
+          scale: ctx.transform.scale,
+          scaleX: ctx.transform.scaleX,
+          scaleY: ctx.transform.scaleY,
+          rotation: ctx.transform.rotation,
+          opacity: ctx.transform.opacity,
+          zIndex: ctx.transform.zIndex,
+        },
+      )
+    },
+    dispose: () => impl.dispose(),
+    getContainer: () => impl.getContainer(),
+    getBoundsRect: () => impl.getBoundsRect(),
+    containsTarget: (node) => impl.containsTarget(node),
+    setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+    setInvalidateHandler: (handler) => impl.setInvalidateHandler(handler),
+    whenReady: () => impl.ready,
   }
 }
 
@@ -205,7 +277,10 @@ function createStereoTraceRenderer(root: Container): LayerRenderer {
 export const LAYER_RENDERER_FACTORIES: Partial<Record<LayerType, LayerRendererFactory>> = {
   waveform: createWaveformRenderer,
   snow: createSnowRenderer,
+  mist: createMistRenderer,
+  mist3d: createMist3DLayerRenderer,
   stars: createStarsRenderer,
+  spectrogram: createSpectrogramRenderer,
   cassette: createCassetteRenderer,
   stereoTrace: createStereoTraceRenderer,
 }

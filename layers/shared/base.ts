@@ -15,7 +15,10 @@ export type LayerType =
   | 'object3d'
   | 'shader'
   | 'snow'
+  | 'mist'
+  | 'mist3d'
   | 'stars'
+  | 'spectrogram'
   | 'cassette'
 
 /** Live audio signals that can drive layer motion. */

@@ -3,10 +3,13 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import {
   Activity,
+  AudioLines,
   AudioWaveform,
   Box,
   CassetteTape,
   CircleDot,
+  CloudFog,
+  Cloudy,
   Film,
   FlaskConical,
   ImageIcon,
@@ -51,6 +54,9 @@ interface AddLayerDialogProps {
   onSelectShader: () => void
   onSelectSnow: () => void
   onSelectStars: () => void
+  onSelectSpectrogram: () => void
+  onSelectMist: () => void
+  onSelectMist3D: () => void
   onSelectCassette: () => void
 }
 
@@ -98,6 +104,9 @@ const CATALOG_ICONS: Record<
   shader: FlaskConical,
   snow: Snowflake,
   stars: Sparkles,
+  spectrogram: AudioLines,
+  mist: CloudFog,
+  mist3d: Cloudy,
   cassette: CassetteTape,
 }
 
@@ -125,6 +134,9 @@ export function AddLayerDialog({
   onSelectShader,
   onSelectSnow,
   onSelectStars,
+  onSelectSpectrogram,
+  onSelectMist,
+  onSelectMist3D,
   onSelectCassette,
 }: AddLayerDialogProps) {
   const [search, setSearch] = useState('')
@@ -151,6 +163,9 @@ export function AddLayerDialog({
       shader: onSelectShader,
       snow: onSelectSnow,
       stars: onSelectStars,
+      spectrogram: onSelectSpectrogram,
+      mist: onSelectMist,
+      mist3d: onSelectMist3D,
       cassette: onSelectCassette,
     }
 
@@ -191,6 +206,9 @@ export function AddLayerDialog({
     onSelectShader,
     onSelectSnow,
     onSelectStars,
+    onSelectSpectrogram,
+    onSelectMist,
+    onSelectMist3D,
     onSelectText,
     onSelectText3D,
     onSelectTimer,

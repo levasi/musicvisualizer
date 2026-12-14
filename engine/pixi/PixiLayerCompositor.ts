@@ -378,7 +378,10 @@ export class PixiLayerCompositor {
       || layer.type === 'waveform'
       || layer.type === 'stereoTrace'
       || layer.type === 'snow'
+      || layer.type === 'mist'
+      || layer.type === 'mist3d'
       || layer.type === 'stars'
+      || layer.type === 'spectrogram'
       || layer.type === 'cassette'
       || layer.type === 'color'
       || layer.type === 'shape'
@@ -604,7 +607,10 @@ export class PixiLayerCompositor {
     if (layer.type === 'waveform') return true
     if (layer.type === 'stereoTrace') return true
     if (layer.type === 'snow') return true
+    if (layer.type === 'mist') return true
+    if (layer.type === 'mist3d') return true
     if (layer.type === 'stars') return true
+    if (layer.type === 'spectrogram') return true
     if (layer.type === 'cassette') return true
     if (layer.type === 'image') return !!(layer as ImageLayer).imageUrl
     if (layer.type === 'video') return !!(layer as VideoLayer).videoUrl
@@ -748,7 +754,10 @@ export class PixiLayerCompositor {
         || layer.type === 'waveform'
         || layer.type === 'stereoTrace'
         || layer.type === 'snow'
+        || layer.type === 'mist'
+        || layer.type === 'mist3d'
         || layer.type === 'stars'
+        || layer.type === 'spectrogram'
         || layer.type === 'cassette'
       ) {
         if (layer.visible) stackIndex += 1
@@ -856,6 +865,8 @@ export class PixiLayerCompositor {
       if (!this.customLayers.has(layer.id)) {
         const renderer = factory(this.root)
         renderer.setInvalidateHandler?.(() => this.onInvalidate?.())
+        const ready = renderer.whenReady?.()
+        if (ready) this.trackPendingLoad(layer.id, ready)
         this.customLayers.set(layer.id, renderer)
         this.customLayerTypes.set(layer.id, layer.type)
         if (this.layerSelectionEnabled) {
@@ -1986,8 +1997,17 @@ export class PixiLayerCompositor {
         if (l.type === 'snow') {
           return `${l.id}:snow:${l.visible}`
         }
+        if (l.type === 'mist') {
+          return `${l.id}:mist:${l.visible}`
+        }
+        if (l.type === 'mist3d') {
+          return `${l.id}:mist3d:${l.visible}`
+        }
         if (l.type === 'stars') {
           return `${l.id}:stars:${l.visible}`
+        }
+        if (l.type === 'spectrogram') {
+          return `${l.id}:spectrogram:${l.visible}`
         }
         if (l.type === 'cassette') {
           const cassette = l as CassetteLayer

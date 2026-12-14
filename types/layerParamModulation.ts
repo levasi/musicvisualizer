@@ -13,7 +13,13 @@ import { TEXT3D_LAYER_PARAM_KEYS } from '@/layers/text3d/model'
 import { OBJECT3D_LAYER_PARAM_KEYS } from '@/layers/object3d/model'
 import { SHADER_LAYER_PARAM_KEYS } from '@/layers/shader/model'
 import { SNOW_LAYER_PARAM_KEYS, SNOW_PARAM_RANGES } from '@/layers/snow/model'
+import { MIST_LAYER_PARAM_KEYS, MIST_PARAM_RANGES } from '@/layers/mist/model'
+import { MIST3D_LAYER_PARAM_KEYS, MIST3D_PARAM_RANGES } from '@/layers/mist3d/model'
 import { STARS_LAYER_PARAM_KEYS, STARS_PARAM_RANGES } from '@/layers/stars/model'
+import {
+  SPECTROGRAM_LAYER_PARAM_KEYS,
+  SPECTROGRAM_PARAM_RANGES,
+} from '@/layers/spectrogram/model'
 import { CASSETTE_LAYER_PARAM_KEYS, CASSETTE_PARAM_RANGES } from '@/layers/cassette/model'
 
 export {
@@ -31,6 +37,8 @@ export {
   OBJECT3D_LAYER_PARAM_KEYS,
   SHADER_LAYER_PARAM_KEYS,
   SNOW_LAYER_PARAM_KEYS,
+  MIST_LAYER_PARAM_KEYS,
+  MIST3D_LAYER_PARAM_KEYS,
   STARS_LAYER_PARAM_KEYS,
   CASSETTE_LAYER_PARAM_KEYS,
 }
@@ -54,7 +62,10 @@ export type ParamRanges = Readonly<Record<string, ParamRange>>
 export const PARAM_RANGES_BY_TYPE = {
   image: IMAGE_PARAM_RANGES,
   snow: SNOW_PARAM_RANGES,
+  mist: MIST_PARAM_RANGES,
+  mist3d: MIST3D_PARAM_RANGES,
   stars: STARS_PARAM_RANGES,
+  spectrogram: SPECTROGRAM_PARAM_RANGES,
   cassette: CASSETTE_PARAM_RANGES,
   waveform: WAVEFORM_PARAM_RANGES,
   stereoTrace: STEREO_TRACE_PARAM_RANGES,
@@ -271,7 +282,10 @@ const BUILTIN_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   object3d: OBJECT3D_LAYER_PARAM_KEYS,
   shader: SHADER_LAYER_PARAM_KEYS,
   snow: SNOW_LAYER_PARAM_KEYS,
+  mist: MIST_LAYER_PARAM_KEYS,
+  mist3d: MIST3D_LAYER_PARAM_KEYS,
   stars: STARS_LAYER_PARAM_KEYS,
+  spectrogram: SPECTROGRAM_LAYER_PARAM_KEYS,
   cassette: CASSETTE_LAYER_PARAM_KEYS,
 }
 
