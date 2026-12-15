@@ -206,7 +206,7 @@
   --tooltip-bg: color-mix(in oklch, var(--popover) 94%, var(--primary));
   --tooltip-border: color-mix(in oklch, var(--primary) 28%, var(--border));
 
-  z-index: var(--z-dropdown);
+  z-index: var(--z-popover);
   display: inline-flex;
   width: fit-content;
   max-width: 20rem;
@@ -262,7 +262,7 @@
 // Radix rotates the arrow wrapper per side, so locally the tip always points
 // down: the bottom + right edges of the rotated square form the visible point.
 .ui-tooltip-arrow {
-  z-index: var(--z-dropdown);
+  z-index: var(--z-popover);
   width: 0.625rem;
   height: 0.625rem;
   transform: translateY(calc(-50% - 1px)) rotate(45deg);

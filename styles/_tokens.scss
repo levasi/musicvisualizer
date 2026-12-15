@@ -52,9 +52,11 @@
   --shadow-lg: 0 12px 40px color-mix(in oklch, var(--foreground) 12%, transparent);
   --shadow-primary: 0 8px 24px color-mix(in oklch, var(--primary) 25%, transparent);
 
-  // Dropdowns/portals must sit above modals so Selects in dialogs can open.
+  // In-page layers (sticky panels, inline pickers) stay below modals; floating content
+  // portaled to <body> (selects, menus, tooltips) must sit above them so it works in dialogs.
   --z-dropdown: 150;
   --z-modal: 200;
+  --z-popover: 250;
   --z-toast: 300;
 
   --font-sans: var(--font-sans, system-ui, sans-serif);
