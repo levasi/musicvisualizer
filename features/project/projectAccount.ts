@@ -1,6 +1,6 @@
 import type { MusicVisualizerProject } from '~/types/project'
 import type { ProjectKind, PublishTemplateCatalog } from '~/types/template'
-import type { StoredProjectMeta } from '~/utils/projectStore'
+import type { StoredProjectMeta } from '~/features/project/projectStore'
 
 export interface SaveAccountOptions {
   kind?: ProjectKind

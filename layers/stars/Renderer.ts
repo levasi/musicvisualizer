@@ -6,7 +6,7 @@ import {
   clampStarsParam,
   type StarsLayer,
 } from '@/layers/stars/model'
-import { hexToRgb } from '~/utils/frequencyBands'
+import { hexToRgb } from '~/features/audio/frequencyBands'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface StarsTransform {

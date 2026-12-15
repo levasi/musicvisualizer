@@ -7,7 +7,7 @@ import {
   type CatalogTemplateRow,
 } from '@/lib/server/catalog'
 import { deserializeProject } from '@/lib/server/projects'
-import { assetExtension, linkSettingsAssets } from '@/utils/projectAssets'
+import { assetExtension, linkSettingsAssets } from '@/features/project/projectAssets'
 
 const isRasterImage = (mime?: string) => /^image\/(jpeg|png|webp|avif)$/.test(mime ?? '')
 

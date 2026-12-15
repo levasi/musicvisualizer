@@ -17,7 +17,7 @@ import {
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 import {
 } from '@/layers/shared/fields/layerOptionsLayout'
 import { Label } from '@/components/ui/label'

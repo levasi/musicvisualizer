@@ -1,4 +1,4 @@
-import type { BpmDetectResponse } from '../workers/bpmDetect.worker'
+import type { BpmDetectResponse } from '../../workers/bpmDetect.worker'
 
 const WASM_URL = '/essentia/essentia-wasm.web.wasm'
 /** RhythmExtractor2013 expects 44.1 kHz audio. */
@@ -53,7 +53,7 @@ function middleWindowMono(buffer: AudioBuffer, seconds: number): Float32Array {
 
 function runBpmWorker(samples: Float32Array): Promise<BpmDetectResponse> {
   return new Promise((resolve) => {
-    const worker = new Worker(new URL('../workers/bpmDetect.worker.ts', import.meta.url), {
+    const worker = new Worker(new URL('../../workers/bpmDetect.worker.ts', import.meta.url), {
       type: 'module',
     })
     const timeoutId = setTimeout(() => finish({ error: 'BPM detection timed out' }), TIMEOUT_MS)

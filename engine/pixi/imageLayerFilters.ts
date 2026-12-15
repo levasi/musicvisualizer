@@ -2,7 +2,7 @@ import type { Filter, Sprite } from 'pixi.js'
 import { OldFilmFilter } from 'pixi-filters/old-film'
 import type { AudioReactiveState } from '~/types/visualizer'
 import type { LayerParamModulations } from '~/types/layerParamModulation'
-import { paramModulationDriver } from '~/utils/layerParamModulation'
+import { paramModulationDriver } from '~/layers/shared/layerParamModulation'
 import { ImageGlitchFilter } from '~/engine/pixi/ImageGlitchFilter'
 import {
   computeAudioReactiveGlitchAmount,

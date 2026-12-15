@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { AudioWaveform } from 'lucide-react'
 import { AuthNav } from '@/components/auth/AuthNav'
 import { Button } from '@/components/ui/button'
-import { DEFAULT_EDITOR_HREF } from '@/utils/templates'
+import { DEFAULT_EDITOR_HREF } from '@/features/templates/templates'
 import styles from './HomeHeader.module.scss'
 
 const NAV_LINKS = [

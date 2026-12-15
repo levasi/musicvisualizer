@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { aspectRatioToSize } from '@/utils/frequencyBands'
+import { aspectRatioToSize } from '@/features/audio/frequencyBands'
 import { aspectRatioToParts } from '@/utils/aspectRatio'
 import type { AspectRatio } from '@/types/visualizer'
 

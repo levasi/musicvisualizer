@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeSpectrumBand } from '~/utils/frequencySpectrum'
+import { normalizeSpectrumBand } from '~/features/audio/frequencySpectrum'
 import {
   createSpectrumBandHitTracker,
   sampleSpectrumBandHit,
   SpectrumBandHitTrackerStore,
-} from '~/utils/spectrumBandHits'
+} from '~/features/audio/spectrumBandHits'
 
 /** Energy ramps 0 → 0.6 over 200 ms (0.05 per 1/60 s); count hits when sampled at `fps`. */
 function hitsForRamp(fps: number) {

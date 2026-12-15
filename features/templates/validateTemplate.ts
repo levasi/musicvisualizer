@@ -6,7 +6,7 @@ import {
   type TemplateDefinition,
   type TemplatePreview,
 } from '~/types/template'
-import { normalizeVisualizerSettings } from '~/utils/projectSettings'
+import { normalizeVisualizerSettings } from '~/features/project/projectSettings'
 
 function parseTemplateProject(raw: unknown): MusicVisualizerProject {
   if (!raw || typeof raw !== 'object') {

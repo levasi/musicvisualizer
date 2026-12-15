@@ -61,8 +61,8 @@ Re-export from [`layers/index.ts`](../layers/index.ts) and keep a temporary shim
 
 | File | What to add |
 |------|-------------|
-| `utils/projectSettings.ts` | `normalizeLayer()` branch that calls `create*Layer` + `normalizeLayerParamModulations`; include the type in `mergeLayerTransformsForSave` when canvas drag applies |
-| `utils/layerResetBaseline.ts` | Dispatch via `getLayerDefinition` registry helpers |
+| `features/project/projectSettings.ts` | `normalizeLayer()` branch that calls `create*Layer` + `normalizeLayerParamModulations`; include the type in `mergeLayerTransformsForSave` when canvas drag applies |
+| `layers/shared/layerResetBaseline.ts` | Dispatch via `getLayerDefinition` registry helpers |
 
 List ops: `@/layers` / `@/layers/shared/listOps` (`insertLayerAfter`, `updateLayer`, `duplicateLayer`).
 

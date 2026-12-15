@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
-import { DEFAULT_PROJECT_NAME, createEmptyProject, isBlankStudioProject } from '@/utils/defaultProject'
+import { DEFAULT_PROJECT_NAME, createEmptyProject, isBlankStudioProject } from '@/features/project/defaultProject'
 import {
   deleteProjectFromAccount,
   listAccountProjects,
@@ -14,17 +14,17 @@ import {
   saveProjectToAccount,
   saveTemplateToAccount,
   updateProjectInAccount,
-} from '@/utils/projectAccount'
-import { buildProjectFile, mergeProjectSettings } from '@/utils/projectFile'
-import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/utils/projectSettings'
-import { resolveSettingsAssets } from '@/utils/projectAssets'
-import { stripLayerSelection } from '@/utils/settingsSelection'
-import type { StoredProjectMeta } from '@/utils/projectStore'
+} from '@/features/project/projectAccount'
+import { buildProjectFile, mergeProjectSettings } from '@/features/project/projectFile'
+import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/features/project/projectSettings'
+import { resolveSettingsAssets } from '@/features/project/projectAssets'
+import { stripLayerSelection } from '@/features/project/settingsSelection'
+import type { StoredProjectMeta } from '@/features/project/projectStore'
 import {
   buildTemplateDefinition,
   downloadTemplateJson,
   type ExportTemplateCatalogInput,
-} from '@/utils/templateExport'
+} from '@/features/templates/templateExport'
 import type { ProjectKind, PublishTemplateCatalog } from '@/types/template'
 import {
   catalogMetaToPublishCatalog,
@@ -34,16 +34,16 @@ import {
   loadCatalogTemplate,
   updateBuiltinTemplate,
   updateCatalogTemplate,
-} from '@/utils/catalogTemplates'
-import { createProjectFromTemplate, getStudioTemplate, resolveDefaultEditorTemplateId } from '@/utils/templates'
+} from '@/features/templates/catalogTemplates'
+import { createProjectFromTemplate, getStudioTemplate, resolveDefaultEditorTemplateId } from '@/features/templates/templates'
 import { editorLoginRedirect, syncEditorProjectUrl } from '@/utils/editorUrl'
-import { saveSignInDraft, takeSignInDraft } from '@/utils/signInDraftStore'
+import { saveSignInDraft, takeSignInDraft } from '@/features/project/signInDraftStore'
 import {
   duplicateProjectNameMessage,
   findDuplicateProjectName,
   projectSlugIsShared,
   suggestUniqueProjectName,
-} from '@/utils/projectName'
+} from '@/features/project/projectName'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'

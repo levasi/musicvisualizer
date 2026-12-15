@@ -17,10 +17,10 @@ import {
   defaultExportFilename,
   estimateExport,
   loadRememberedExportSettings,
-} from '@/utils/exportSettings'
-import { loadExportHistory } from '@/utils/exportHistory'
-import { pickExportLocation } from '@/utils/exportSave'
-import { buildExportDisplayPath } from '@/utils/exportPathResolver'
+} from '@/features/export/exportSettings'
+import { loadExportHistory } from '@/features/export/exportHistory'
+import { pickExportLocation } from '@/features/export/exportSave'
+import { buildExportDisplayPath } from '@/features/export/exportPathResolver'
 
 interface UseVideoExportFormOptions {
   trackTitle: string

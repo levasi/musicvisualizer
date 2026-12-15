@@ -6,7 +6,7 @@ import {
   clampMist3DParam,
   type Mist3DLayer,
 } from '@/layers/mist3d/model'
-import { hexToRgb } from '~/utils/frequencyBands'
+import { hexToRgb } from '~/features/audio/frequencyBands'
 
 export interface Mist3DTransform {
   offsetX: number

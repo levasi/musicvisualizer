@@ -1,4 +1,4 @@
-import { createEmptyReactive } from '@/utils/audioAnalysis'
+import { createEmptyReactive } from '@/features/audio/audioAnalysis'
 import type { AudioReactiveState } from '@/types/visualizer'
 
 export const PREVIEW_SAMPLE_RATE = 44100

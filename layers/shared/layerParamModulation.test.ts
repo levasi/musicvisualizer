@@ -6,7 +6,7 @@ import {
   DEFAULT_PARAM_AUDIO,
   DEFAULT_PARAM_TIMELINE,
 } from '@/types/layerParamModulation'
-import { createEmptyReactive } from '@/utils/audioAnalysis'
+import { createEmptyReactive } from '@/features/audio/audioAnalysis'
 import {
   applyAnimatedParams,
   enforceExclusiveParamDriver,
@@ -15,7 +15,7 @@ import {
   patchSharedParamFields,
   resolveParamModulation,
   setParamModulationDriver,
-} from '@/utils/layerParamModulation'
+} from '@/layers/shared/layerParamModulation'
 
 describe('param modulation drivers', () => {
   it('prefers audio when both bindings were enabled', () => {

@@ -4,7 +4,7 @@ import type {
   EssentiaWorkerOutMessage,
   MirMappedSignals,
 } from '@/types/audioMir'
-import { mapMirToSignals } from '@/utils/mirFeatureMap'
+import { mapMirToSignals } from '@/features/audio/mirFeatureMap'
 
 const WASM_URL = '/essentia/essentia-wasm.web.wasm'
 
@@ -84,7 +84,7 @@ export class EssentiaClient {
     this.status.value = 'loading'
     try {
       const worker = new Worker(
-        new URL('../workers/essentiaAnalyzer.worker.ts', import.meta.url),
+        new URL('../../workers/essentiaAnalyzer.worker.ts', import.meta.url),
         { type: 'module' },
       )
       worker.onmessage = (ev: MessageEvent<EssentiaWorkerOutMessage>) => {

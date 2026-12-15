@@ -10,8 +10,8 @@ import {
   hideBuiltinTemplate,
   isValidBuiltinTemplateId,
 } from '@/lib/server/hiddenBuiltinTemplates'
-import { isValidTemplateId } from '@/utils/templates'
-import { validateTemplateDefinition } from '@/utils/validateTemplate'
+import { isValidTemplateId } from '@/features/templates/templates'
+import { validateTemplateDefinition } from '@/features/templates/validateTemplate'
 import { requireUser } from '@/lib/server/session'
 
 type RouteContext = { params: Promise<{ id: string }> }

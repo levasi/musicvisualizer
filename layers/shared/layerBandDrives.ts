@@ -2,8 +2,8 @@ import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 import type { AudioReactiveState } from '~/types/visualizer'
 import type { LayerAudioDrive } from '~/types/layers'
 import { LAYER_AUDIO_DRIVE_LABELS } from '~/types/layers'
-import type { SpectrumBandHitTrackerStore } from '~/utils/spectrumBandHits'
-import { getAudioDriveValue } from '~/utils/layerAudioAnimation'
+import type { SpectrumBandHitTrackerStore } from '~/features/audio/spectrumBandHits'
+import { getAudioDriveValue } from '~/layers/shared/layerAudioAnimation'
 
 const LEGACY_AUDIO_DRIVES = new Set<string>(Object.keys(LAYER_AUDIO_DRIVE_LABELS))
 

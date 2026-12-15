@@ -72,7 +72,7 @@ The `useAudioAnalyzer` hook drives playback and frequency data. The `essentiaAna
 
 | API / Store | Role |
 |-------------|------|
-| **IndexedDB** | Local project persistence for guests (`utils/projectStore.ts`) |
+| **IndexedDB** | Local project persistence for guests (`features/project/projectStore.ts`) |
 | **MediaRecorder** + `canvas.captureStream()` | Video export (WebM/VP9, optional MP4) |
 | **`postMessage`** | Parent ↔ iframe communication for embed mode (`useEmbedMessaging`) |
 | **`localStorage`** | Last-opened project ID for studio session restore |

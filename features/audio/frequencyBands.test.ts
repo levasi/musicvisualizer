@@ -4,7 +4,7 @@ import {
   extractFrequencyBands,
   hexToRgb,
   smoothBands,
-} from '@/utils/frequencyBands'
+} from '@/features/audio/frequencyBands'
 
 describe('binToHz', () => {
   it('maps bin index through sampleRate / fftSize', () => {

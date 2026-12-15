@@ -1,7 +1,7 @@
 import type { MusicVisualizerProject } from '~/types/project'
 import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
 import type { CatalogTemplateMeta, TemplateBadge, TemplateCategory } from '~/types/template'
-import { validateTemplateDefinition } from '~/utils/validateTemplate'
+import { validateTemplateDefinition } from '~/features/templates/validateTemplate'
 
 import stars from '@/content/templates/stars.json'
 import whiteSnow from '@/content/templates/white-snow.json'

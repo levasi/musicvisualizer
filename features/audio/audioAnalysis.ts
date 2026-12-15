@@ -1,6 +1,6 @@
 import type { AudioReactiveState, FrequencyBands } from '~/types/visualizer'
-import { resolveKickIsolatedBand } from '~/utils/kickFrequency'
-import { resolveSnareIsolatedBand } from '~/utils/snareFrequency'
+import { resolveKickIsolatedBand } from '~/features/audio/kickFrequency'
+import { resolveSnareIsolatedBand } from '~/features/audio/snareFrequency'
 
 export interface AudioAnalysisContext {
   sampleRate: number

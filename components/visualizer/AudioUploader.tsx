@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { AUDIO_ACCEPTED_EXT, validateAudioFile } from '@/utils/audioUpload'
+import { AUDIO_ACCEPTED_EXT, validateAudioFile } from '@/features/audio/audioUpload'
 
 interface AudioUploaderProps {
   compact?: boolean

@@ -26,7 +26,7 @@ import {
   resolveParamModulation,
   setParamModulationDriver,
   updateParamModulation,
-} from '@/utils/layerParamModulation'
+} from '@/layers/shared/layerParamModulation'
 import { Info } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { RangeWithTooltip } from '@/components/ui/RangeWithTooltip'

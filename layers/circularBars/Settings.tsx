@@ -13,7 +13,7 @@ import {
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 import {
   LayerFieldResetButton,
 } from '@/layers/shared/fields/layerOptionsLayout'
@@ -31,7 +31,7 @@ import {
   formatSpectrumHz,
   hzFromLogT,
   logTFromHz,
-} from '@/utils/frequencySpectrum'
+} from '@/features/audio/frequencySpectrum'
 
 interface CircularBarsLayerSettingsProps {
   layer: CircularBarsLayer

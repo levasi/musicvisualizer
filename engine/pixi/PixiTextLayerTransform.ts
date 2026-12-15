@@ -1,6 +1,6 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
-import { snapLayerCenter, type LayerSnapResult } from '~/utils/layerSnap'
+import { snapLayerCenter, type LayerSnapResult } from '~/layers/shared/layerSnap'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface LayerTransformPatch {

@@ -1,5 +1,5 @@
 import type { AudioReactiveState } from '~/types/visualizer'
-import type { SpectrumBandPulses } from '~/utils/spectrumBandHits'
+import type { SpectrumBandPulses } from '~/features/audio/spectrumBandHits'
 
 export interface BakedAudioFrame {
   reactive: AudioReactiveState

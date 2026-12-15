@@ -20,9 +20,9 @@ import {
   type LayerParamTimelineBinding,
 } from '~/types/layerParamModulation'
 import { applyEasing, easingToBipolar } from '~/utils/easing'
-import { combineBandDrives, isLegacyAudioDrive } from '~/utils/layerBandDrives'
-import type { SpectrumBandHitTrackerStore } from '~/utils/spectrumBandHits'
-import { resolveLayerAudioAnimation } from '~/utils/layerAudioAnimation'
+import { combineBandDrives, isLegacyAudioDrive } from '~/layers/shared/layerBandDrives'
+import type { SpectrumBandHitTrackerStore } from '~/features/audio/spectrumBandHits'
+import { resolveLayerAudioAnimation } from '~/layers/shared/layerAudioAnimation'
 
 export const PARAM_MOD_SCALE_FACTOR = 0.14
 export const PARAM_MOD_OFFSET_RANGE = 0.05

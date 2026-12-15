@@ -12,17 +12,17 @@ import {
 } from '~/engine/export/exportDimensions'
 import type { VideoExportOptions } from '~/types/export'
 import type { VisualizerSettings } from '~/types/visualizer'
-import { appendExportHistory } from '~/utils/exportHistory'
+import { appendExportHistory } from '~/features/export/exportHistory'
 import {
   saveRememberedExportSettings,
   EXPORT_QUALITY_TO_REMOTION,
   resolutionShortSide,
-} from '~/utils/exportSettings'
-import { saveExportBlob } from '~/utils/exportSave'
-import { saveExportLocation } from '~/utils/exportLocationStore'
+} from '~/features/export/exportSettings'
+import { saveExportBlob } from '~/features/export/exportSave'
+import { saveExportLocation } from '~/features/export/exportLocationStore'
 import { sanitizeFilename } from '~/utils/download'
-import { getExportErrorMessage } from '~/utils/exportErrors'
-import { cloneVisualizerSettings } from '~/utils/settingsClone'
+import { getExportErrorMessage } from '~/features/export/exportErrors'
+import { cloneVisualizerSettings } from '~/features/project/settingsClone'
 
 export type ExportStatus = 'idle' | 'baking' | 'rendering' | 'recording' | 'processing'
 

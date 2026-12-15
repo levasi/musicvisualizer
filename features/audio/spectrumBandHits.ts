@@ -6,7 +6,7 @@ import {
   hzRangeFromLogCenter,
   normalizeBandSensitivity,
   SPECTRUM_BAND_HALF_WIDTH_LOG,
-} from '~/utils/frequencySpectrum'
+} from '~/features/audio/frequencySpectrum'
 
 export interface SpectrumDriveSnapshot {
   data: Uint8Array

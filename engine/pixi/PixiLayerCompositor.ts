@@ -6,7 +6,7 @@ import type { ShaderPreset } from '~/types/shaderPreset'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
-import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
+import { clampSpectrumBandPass } from '~/features/audio/frequencySpectrum'
 import { createTextLayerCanvas } from '~/utils/createTextLayerCanvas'
 import { colorLayerContentKey, createColorLayerCanvas } from '~/utils/createColorLayerCanvas'
 import { shapeLayerContentKey, createShapeLayerCanvas } from '~/utils/createShapeLayerCanvas'
@@ -18,15 +18,15 @@ import { computeTextPlaneSize, referenceViewportHeight } from '~/utils/textLayer
 import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { loadPixiVideoSource } from '~/utils/loadPixiVideoSource'
-import { applyAnimatedParams, computeLayerModulationDeltas } from '~/utils/layerParamModulation'
-import { resolveSelectedLayerIds } from '~/utils/layerSelection'
+import { applyAnimatedParams, computeLayerModulationDeltas } from '~/layers/shared/layerParamModulation'
+import { resolveSelectedLayerIds } from '~/layers/shared/layerSelection'
 import { resolveShaderUniformValues } from '~/utils/shaderUniformModulation'
 import { hexToPixiTint } from '~/utils/pixiColor'
 import {
   SpectrumBandHitTrackerStore,
   type SpectrumBandPulses,
   type SpectrumDriveSnapshot,
-} from '~/utils/spectrumBandHits'
+} from '~/features/audio/spectrumBandHits'
 import {
   PixiTextLayerTransform,
   unionSelectionBounds,

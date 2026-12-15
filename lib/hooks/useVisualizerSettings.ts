@@ -9,7 +9,7 @@ import {
 import {
   mergeVisualizerSettingsPatch,
   normalizeVisualizerSettings,
-} from '@/utils/projectSettings'
+} from '@/features/project/projectSettings'
 
 export type VisualizerSettingsPatch =
   | Partial<VisualizerSettings>

@@ -1,7 +1,7 @@
 import { PROJECT_FILE_VERSION, type MusicVisualizerProject } from '~/types/project'
 import { DEFAULT_SETTINGS, type VisualizerPreset } from '~/types/visualizer'
 
-import { normalizeVisualizerSettings } from '~/utils/projectSettings'
+import { normalizeVisualizerSettings } from '~/features/project/projectSettings'
 
 export const DEFAULT_PROJECT_NAME = 'Untitled project'
 export const DEFAULT_PROJECT_PRESET: VisualizerPreset = 'neon-pulse'

@@ -4,7 +4,7 @@ import {
   layerParamModulationsAtDefaults,
   paramModulationEquals,
   resolveParamModulation,
-} from '@/utils/layerParamModulation'
+} from '@/layers/shared/layerParamModulation'
 
 export function buildLayerBaselineMap(
   layers: VisualizerLayer[] | undefined,

@@ -1,6 +1,6 @@
 import type { CircularSpectrumStyle } from '~/types/visualizer'
 import type { LayerParamKey } from '~/types/layerParamModulation'
-import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
+import { clampSpectrumBandPass } from '~/features/audio/frequencySpectrum'
 import {
   BASE_LAYER_DEFAULTS,
   clampLayerName,

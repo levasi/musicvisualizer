@@ -74,17 +74,17 @@ import { useObject3DTemplates } from '@/lib/hooks/useObject3DTemplates'
 import type { Object3DTemplate } from '@/types/object3dTemplate'
 import { createObject3DLayerFromTemplate, migrateText3DLayerToObject3D } from '@/utils/object3dResolve'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
-import { duplicateLayer, insertLayerAfter, moveLayerToIndex, removeLayer, updateLayer } from '@/utils/layers'
-import { resolveSelectedLayerIds, selectOnlyLayer, toggleLayerInSelection } from '@/utils/layerSelection'
-import { registerImageBlobSource } from '@/utils/layerImageBlobStore'
+import { duplicateLayer, insertLayerAfter, moveLayerToIndex, removeLayer, updateLayer } from '@/layers/shared/layers'
+import { resolveSelectedLayerIds, selectOnlyLayer, toggleLayerInSelection } from '@/layers/shared/layerSelection'
+import { registerImageBlobSource } from '@/layers/shared/layerImageBlobStore'
 import {
   resetLayerParamModulations,
-} from '@/utils/layerParamModulation'
+} from '@/layers/shared/layerParamModulation'
 import {
   buildLayerBaselineMap,
   isLayerAtResetBaseline,
   layerResetValue,
-} from '@/utils/layerResetBaseline'
+} from '@/layers/shared/layerResetBaseline'
 import { AddLayerDialog } from '@/components/visualizer/AddLayerDialog/AddLayerDialog'
 import { SpecificLayerSettings } from '@/layers/specific/Settings'
 import { CircularBarsLayerSettings } from '@/layers/circularBars/Settings'

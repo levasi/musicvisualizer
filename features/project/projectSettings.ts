@@ -46,8 +46,8 @@ import {
   type CircularSpectrumSettings,
   type VisualizerSettings,
 } from '~/types/visualizer'
-import { normalizeLayerParamModulations } from '~/utils/layerParamModulation'
-import { sanitizeSelectedLayerIds } from '~/utils/layerSelection'
+import { normalizeLayerParamModulations } from '~/layers/shared/layerParamModulation'
+import { sanitizeSelectedLayerIds } from '~/layers/shared/layerSelection'
 import { migrateText3DLayerToObject3D } from '~/utils/object3dResolve'
 import { normalizeAspectLayouts } from '~/utils/aspectLayouts'
 import {
@@ -56,7 +56,7 @@ import {
   normalizeSpectrumBand,
   SPECTRUM_MAX_HZ,
   SPECTRUM_MIN_HZ,
-} from '~/utils/frequencySpectrum'
+} from '~/features/audio/frequencySpectrum'
 
 function normalizeFrequencyBand(
   band: Partial<SpectrumFrequencyBand>,

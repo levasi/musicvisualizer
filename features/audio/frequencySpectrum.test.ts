@@ -26,7 +26,7 @@ import {
   scaledBandEnergy,
   shapeSpectrumBarHeight,
   snapSpectrumDragHz,
-} from '@/utils/frequencySpectrum'
+} from '@/features/audio/frequencySpectrum'
 
 describe('hzToLogX / logXToHz', () => {
   it('round-trips frequencies on a log axis', () => {

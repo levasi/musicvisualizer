@@ -6,13 +6,13 @@ import {
   type WaveformLayer,
   type WaveformStyle,
 } from '@/layers/waveform/model'
-import { hexToRgb } from '~/utils/frequencyBands'
+import { hexToRgb } from '~/features/audio/frequencyBands'
 import {
   SPECTRUM_MAX_HZ,
   SPECTRUM_MIN_HZ,
   clampSpectrumBandPass,
   hzToBin,
-} from '~/utils/frequencySpectrum'
+} from '~/features/audio/frequencySpectrum'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface WaveformTransform {

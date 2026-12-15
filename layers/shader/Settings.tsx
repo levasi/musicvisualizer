@@ -18,7 +18,7 @@ import {
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 import {
   LayerFieldLabel,
 } from '@/layers/shared/fields/layerOptionsLayout'
@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { isLegacyAudioDrive } from '@/utils/layerBandDrives'
+import { isLegacyAudioDrive } from '@/layers/shared/layerBandDrives'
 
 const NO_DRIVE_VALUE = 'none'
 

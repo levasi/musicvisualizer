@@ -6,7 +6,7 @@ import {
   projectNameSlug,
   projectNamesMatch,
   projectSlugIsShared,
-} from '@/utils/projectName'
+} from '@/features/project/projectName'
 
 describe('editorLoginRedirect', () => {
   it('keeps the current path and query so OAuth returns to the same page', () => {

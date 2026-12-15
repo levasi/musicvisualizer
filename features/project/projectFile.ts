@@ -11,8 +11,8 @@ import {
   isProjectAssetRef,
   resolveSettingsAssets,
   serializeSettingsAssets,
-} from '~/utils/projectAssets'
-import { normalizeVisualizerSettings } from '~/utils/projectSettings'
+} from '~/features/project/projectAssets'
+import { normalizeVisualizerSettings } from '~/features/project/projectSettings'
 
 const MAX_AUDIO_BYTES = 80 * 1024 * 1024
 

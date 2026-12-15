@@ -19,7 +19,7 @@ import {
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
 import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
 import {

@@ -1,6 +1,6 @@
 import { TEMPLATE_SCHEMA_VERSION, type TemplateCategory, type TemplateDefinition } from '~/types/template'
 import type { MusicVisualizerProject } from '~/types/project'
-import { definitionToTemplateJson } from '~/utils/validateTemplate'
+import { definitionToTemplateJson } from '~/features/templates/validateTemplate'
 import { downloadBlob, sanitizeFilename } from '~/utils/download'
 
 export interface ExportTemplateCatalogInput {

@@ -4,7 +4,7 @@ import {
   clearDesignTokenOverrides,
   DEFAULT_DARK_TOKENS,
 } from '@/utils/designTokens'
-import { getBuiltinDesignPreset } from '@/utils/builtinDesignPresets'
+import { getBuiltinDesignPreset } from '@/features/templates/builtinDesignPresets'
 
 export const ACCOUNT_THEME_STORAGE_KEY = 'musicvisualizer:theme'
 

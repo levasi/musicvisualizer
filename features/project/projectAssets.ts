@@ -1,8 +1,8 @@
 import type { ProjectAsset } from '~/types/project'
 import type { ImageLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
 import type { VisualizerSettings } from '~/types/visualizer'
-import { getImageBlobSource, registerImageBlobSource } from '~/utils/layerImageBlobStore'
-import { cloneVisualizerSettings } from '~/utils/settingsClone'
+import { getImageBlobSource, registerImageBlobSource } from '~/layers/shared/layerImageBlobStore'
+import { cloneVisualizerSettings } from '~/features/project/settingsClone'
 
 export const PROJECT_ASSET_PREFIX = 'asset://'
 

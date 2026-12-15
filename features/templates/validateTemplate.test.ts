@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TemplateDefinition } from '~/types/template'
-import { definitionToTemplateJson } from '~/utils/validateTemplate'
+import { definitionToTemplateJson } from '~/features/templates/validateTemplate'
 
 function serialize(project: Record<string, unknown>) {
   return JSON.parse(

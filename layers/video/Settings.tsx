@@ -15,7 +15,7 @@ import {
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
 import { LayerMediaDropzone } from '@/layers/shared/fields/LayerMediaDropzone'
 import {

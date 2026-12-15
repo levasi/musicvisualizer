@@ -1,4 +1,4 @@
-import { ANALYSER_MAX_DB, ANALYSER_MIN_DB } from '~/utils/frequencySpectrum'
+import { ANALYSER_MAX_DB, ANALYSER_MIN_DB } from '~/features/audio/frequencySpectrum'
 
 const blackmanCache = new Map<number, Float32Array>()
 

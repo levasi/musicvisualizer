@@ -7,9 +7,9 @@ import {
   createEmptyReactive,
   IsolatedOnsetDetector,
   smoothReactive,
-} from '@/utils/audioAnalysis'
-import { fuseAudioReactive } from '@/utils/combinedAudioFusion'
-import { EssentiaClient } from '@/utils/essentiaClient'
+} from '@/features/audio/audioAnalysis'
+import { fuseAudioReactive } from '@/features/audio/combinedAudioFusion'
+import { EssentiaClient } from '@/features/audio/essentiaClient'
 import type { EssentiaStatus } from '@/types/audioMir'
 import type { AudioReactiveState, FrequencyBands } from '@/types/visualizer'
 

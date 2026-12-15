@@ -15,7 +15,7 @@ import {
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 
 interface MistLayerSettingsProps {
   layer: MistLayer

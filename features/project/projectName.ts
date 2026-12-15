@@ -1,4 +1,4 @@
-import type { StoredProjectMeta } from '@/utils/projectStore'
+import type { StoredProjectMeta } from '@/features/project/projectStore'
 
 export const FALLBACK_PROJECT_NAME = 'Untitled project'
 

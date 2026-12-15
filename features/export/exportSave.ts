@@ -3,7 +3,7 @@ import type { ExportFormat } from '~/types/export'
 import {
   buildExportDisplayPath,
   buildFileExportDisplayPath,
-} from '~/utils/exportPathResolver'
+} from '~/features/export/exportPathResolver'
 
 export function supportsSaveFilePicker(): boolean {
   return typeof window !== 'undefined' && 'showSaveFilePicker' in window

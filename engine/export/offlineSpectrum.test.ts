@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createOfflineAnalyserScratch, sampleOfflineAnalyserFrame } from '~/engine/export/offlineSpectrum'
 import { offlineAnalyserSmoothing } from '~/engine/export/audioBake'
-import { ANALYSER_MAX_DB, ANALYSER_MIN_DB, ANALYSER_SMOOTHING } from '~/utils/frequencySpectrum'
+import { ANALYSER_MAX_DB, ANALYSER_MIN_DB, ANALYSER_SMOOTHING } from '~/features/audio/frequencySpectrum'
 
 const SAMPLE_RATE = 48_000
 const FFT_SIZE = 2048

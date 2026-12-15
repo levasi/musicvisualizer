@@ -5,7 +5,7 @@ import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
 import type { ShaderPreset } from '~/types/shaderPreset'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import { parsePixiBackground } from '~/utils/pixiColor'
-import type { SpectrumBandPulses } from '~/utils/spectrumBandHits'
+import type { SpectrumBandPulses } from '~/features/audio/spectrumBandHits'
 
 import type { TextLayerTransformPatch } from '~/engine/pixi/PixiTextLayerTransform'
 

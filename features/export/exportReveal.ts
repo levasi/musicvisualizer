@@ -1,4 +1,4 @@
-import { getExportLocation } from '~/utils/exportLocationStore'
+import { getExportLocation } from '~/features/export/exportLocationStore'
 
 export type ShowInFolderResult =
   | { ok: true }

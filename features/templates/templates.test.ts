@@ -3,7 +3,7 @@ import {
   DEFAULT_TEMPLATE_ID,
   createProjectFromTemplate,
   resolveDefaultEditorTemplateId,
-} from '@/utils/templates'
+} from '@/features/templates/templates'
 
 describe('resolveDefaultEditorTemplateId', () => {
   it('defaults to White Snow', () => {

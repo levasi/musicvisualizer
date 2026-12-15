@@ -21,7 +21,7 @@ import {
   paramModulationEquals,
   paramModulationIsDefault,
   resolveParamModulation,
-} from '@/utils/layerParamModulation'
+} from '@/layers/shared/layerParamModulation'
 
 export interface LayerParamWithAnimationProps {
   label: string

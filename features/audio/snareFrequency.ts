@@ -1,4 +1,4 @@
-import type { KickIsolatedBand } from '~/utils/kickFrequency'
+import type { KickIsolatedBand } from '~/features/audio/kickFrequency'
 
 const CENTER_DEFAULT = 220
 const HALF_WIDTH_DEFAULT = 100
