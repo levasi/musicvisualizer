@@ -90,8 +90,9 @@ export function LayerParamWithAnimation({
       </span>
       <RangeWithTooltip
         value={value}
-        min={min ?? range?.min ?? 0}
-        max={max ?? range?.max ?? 1}
+        // Canvas handles can scale past the slider range; stretch it so the thumb shows the real value.
+        min={Math.min(min ?? range?.min ?? 0, value)}
+        max={Math.max(max ?? range?.max ?? 1, value)}
         step={step ?? range?.step ?? 0.01}
         format={format}
         aria-label={label}
