@@ -20,13 +20,15 @@ interface UseEditorKeyboardShortcutsOptions {
   onSave: () => void
   onUndo: () => void
   onRedo: () => void
+  onResetView: () => void
 }
 
-/** Cmd/Ctrl+S save, Cmd/Ctrl+Z undo, Cmd/Ctrl+Shift+Z / Y redo. */
+/** Cmd/Ctrl+S save, Cmd/Ctrl+Z undo, Cmd/Ctrl+Shift+Z / Y redo, Cmd/Ctrl+0 reset canvas view. */
 export function useEditorKeyboardShortcuts({
   onSave,
   onUndo,
   onRedo,
+  onResetView,
 }: UseEditorKeyboardShortcutsOptions) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -50,10 +52,17 @@ export function useEditorKeyboardShortcuts({
       if ((key === 'z' && event.shiftKey) || key === 'y') {
         event.preventDefault()
         onRedo()
+        return
+      }
+
+      // Replaces the browser's page-zoom reset while the editor is open.
+      if (key === '0') {
+        event.preventDefault()
+        onResetView()
       }
     }
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onRedo, onSave, onUndo])
+  }, [onRedo, onResetView, onSave, onUndo])
 }

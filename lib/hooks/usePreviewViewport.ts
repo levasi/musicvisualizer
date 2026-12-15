@@ -201,7 +201,9 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
     let panStartX = 0
     let panStartY = 0
 
-    const onMouseMove = (event: MouseEvent) => {
+    // Pointer events, not mouse events: preventDefault on the middle-button pointerdown
+    // suppresses mousemove/mouseup, which left the pan stuck to the cursor after release.
+    const onPointerMove = (event: PointerEvent) => {
       if (!panning) return
       event.preventDefault()
       panRef.current = {
@@ -215,11 +217,12 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
       if (!panning) return
       panning = false
       setIsPanning(false)
-      window.removeEventListener('mousemove', onMouseMove, true)
-      window.removeEventListener('mouseup', onMouseUp, true)
+      window.removeEventListener('pointermove', onPointerMove, true)
+      window.removeEventListener('pointerup', onPointerUp, true)
+      window.removeEventListener('pointercancel', endPan, true)
     }
 
-    const onMouseUp = (event: MouseEvent) => {
+    const onPointerUp = (event: PointerEvent) => {
       if (event.button !== MIDDLE_BUTTON && event.buttons !== 0) return
       endPan()
     }
@@ -232,8 +235,9 @@ export function usePreviewViewport(aspectRatio: AspectRatioSource) {
       panStartX = panRef.current.x
       panStartY = panRef.current.y
       setIsPanning(true)
-      window.addEventListener('mousemove', onMouseMove, true)
-      window.addEventListener('mouseup', onMouseUp, true)
+      window.addEventListener('pointermove', onPointerMove, true)
+      window.addEventListener('pointerup', onPointerUp, true)
+      window.addEventListener('pointercancel', endPan, true)
     }
 
     // Prefer mouse events for middle-button pan — most reliable across browsers.

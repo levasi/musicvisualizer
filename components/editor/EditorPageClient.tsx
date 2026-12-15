@@ -387,10 +387,13 @@ export function EditorPageClient({
     studioReady,
   ])
 
+  const handleResetView = useCallback(() => visualizerRef.current?.resetCanvasView(), [])
+
   useEditorKeyboardShortcuts({
     onSave: handleSaveShortcut,
     onUndo: handleUndo,
     onRedo: handleRedo,
+    onResetView: handleResetView,
   })
 
   const onLayerImage = useCallback(({ layerId, url }: { layerId: string; url: string }) => {
