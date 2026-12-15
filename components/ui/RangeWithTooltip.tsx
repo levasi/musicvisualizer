@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Slider } from '@/components/ui/slider'
+import { createDisplayValueMap } from '@/components/ui/rangeDisplayValue'
 
 interface RangeWithTooltipProps {
   value: number
@@ -12,6 +13,8 @@ interface RangeWithTooltipProps {
   inputClass?: string
   /** Accessible name for the slider thumb(s). */
   'aria-label'?: string
+  /** Show a text box left of the slider for typing an exact value (default on). */
+  showInput?: boolean
   onChange: (value: number) => void
 }
 
@@ -23,6 +26,7 @@ export function RangeWithTooltip({
   format,
   inputClass,
   'aria-label': ariaLabel,
+  showInput = true,
   onChange,
 }: RangeWithTooltipProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -50,6 +54,35 @@ export function RangeWithTooltip({
   }, [format, stepValue, value])
 
   const showTooltip = isHovering || isDragging
+
+  // Typed values are in the units the slider displays (35% → 0.35); null when the format
+  // isn't linear (e.g. log frequency), in which case no input is shown.
+  const displayMap = useMemo(
+    () =>
+      createDisplayValueMap(
+        format ?? ((v) => (stepValue >= 1 ? String(Math.round(v)) : String(v))),
+        minValue,
+        maxValue,
+      ),
+    [format, maxValue, minValue, stepValue],
+  )
+  const [draft, setDraft] = useState<string | null>(null)
+  /** Escape blurs the input; the blur must then discard the draft instead of committing it. */
+  const discardDraftRef = useRef(false)
+
+  const commitDraft = useCallback(() => {
+    const discard = discardDraftRef.current
+    discardDraftRef.current = false
+    setDraft(null)
+    // Untouched text is the rounded display value; committing it would round the real value
+    // (scale 1.2345 → 1.23) just from tabbing through the box.
+    if (discard || draft === null || draft === formattedValue || !displayMap) return
+    const parsed = displayMap.fromText(draft)
+    if (parsed === null) return
+    let next = Math.min(maxValue, Math.max(minValue, parsed))
+    if (stepValue >= 1) next = Math.round(next / stepValue) * stepValue
+    if (next !== value) onChange(next)
+  }, [displayMap, draft, formattedValue, maxValue, minValue, onChange, stepValue, value])
 
   const updateTooltipPosition = useCallback(() => {
     const wrap = wrapRef.current
@@ -106,7 +139,7 @@ export function RangeWithTooltip({
     }
   }, [onPointerUp])
 
-  return (
+  const slider = (
     <div
       ref={wrapRef}
       className="range-tooltip-wrap"
@@ -132,6 +165,34 @@ export function RangeWithTooltip({
         onPointerDown={onPointerDown}
         aria-label={ariaLabel}
       />
+    </div>
+  )
+
+  if (!showInput || !displayMap) return slider
+
+  return (
+    <div className="range-field">
+      <input
+        type="text"
+        inputMode="decimal"
+        className="ui-input ui-input-sm range-field-input"
+        aria-label={ariaLabel ? `${ariaLabel} value` : 'Value'}
+        value={draft ?? formattedValue}
+        onFocus={(e) => {
+          setDraft(formattedValue)
+          e.currentTarget.select()
+        }}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commitDraft}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            discardDraftRef.current = true
+            e.currentTarget.blur()
+          }
+        }}
+      />
+      {slider}
     </div>
   )
 }
