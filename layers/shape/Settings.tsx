@@ -13,8 +13,7 @@ import {
   formatRotationValue,
   formatScaleValue,
 } from '@/layers/shared/layerParamFormatters'
-import {
-} from '@/layers/shared/fields/layerOptionsLayout'
+import { LayerOptionsGroup } from '@/layers/shared/fields/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -58,6 +57,29 @@ export function ShapeLayerSettings({
   const showStarPoints = layer.shape === 'star'
   const showFill = layer.shape !== 'line'
 
+  const strokeFields = (
+    <>
+      <LayerColorField
+        label="Color"
+        value={layer.strokeColor}
+        defaultValue={resetValue((entry) => entry.strokeColor, defaults.strokeColor)}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(strokeColor) => onPatch({ strokeColor })}
+      />
+      <LayerRangeField
+        label={layer.shape === 'line' ? 'Thickness' : 'Width'}
+        value={layer.strokeWidth}
+        defaultValue={resetValue((entry) => entry.strokeWidth, defaults.strokeWidth)}
+        min={0}
+        max={48}
+        step={1}
+        format={formatPxValue}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(strokeWidth) => onPatch({ strokeWidth })}
+      />
+    </>
+  )
+
   return (
     <>
       <div className="layer-field">
@@ -88,24 +110,8 @@ export function ShapeLayerSettings({
           onChange={(fillColor) => onPatch({ fillColor })}
         />
       )}
-      <LayerColorField
-        label={layer.shape === 'line' ? 'Color' : 'Stroke'}
-        value={layer.strokeColor}
-        defaultValue={resetValue((entry) => entry.strokeColor, defaults.strokeColor)}
-        resetBtnClass={layerFieldResetBtnClass}
-        onChange={(strokeColor) => onPatch({ strokeColor })}
-      />
-      <LayerRangeField
-        label={layer.shape === 'line' ? 'Thickness' : 'Stroke width'}
-        value={layer.strokeWidth}
-        defaultValue={resetValue((entry) => entry.strokeWidth, defaults.strokeWidth)}
-        min={0}
-        max={48}
-        step={1}
-        format={formatPxValue}
-        resetBtnClass={layerFieldResetBtnClass}
-        onChange={(strokeWidth) => onPatch({ strokeWidth })}
-      />
+      {/* A line is all stroke: its color and thickness are the shape itself, not a border. */}
+      {layer.shape === 'line' && strokeFields}
       {showCornerRadius && (
         <LayerRangeField
           label="Corner radius"
@@ -228,6 +234,8 @@ export function ShapeLayerSettings({
         onValueChange={(opacity) => onPatch({ opacity })}
         onPatchModulations={onPatchModulations}
       />
+
+      {layer.shape !== 'line' && <LayerOptionsGroup title="Stroke">{strokeFields}</LayerOptionsGroup>}
     </>
   )
 }
