@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import type { VisualizerSettings } from '@/types/visualizer'
 import { ProjectBpmContext } from '@/layers/shared/fields/projectBpmContext'
@@ -64,6 +64,9 @@ const layerFieldResetBtnClass = cn(appBtn('layer-field-reset'), 'layer-field-res
 
 const BEFORE_FIRST_LAYER_INDEX = -1
 
+/** Header controls that keep their own pointer behaviour instead of starting a reorder drag. */
+const REORDER_IGNORE_SELECTOR = 'button, input, textarea, select, a, [role="menuitem"]'
+
 export interface LayersPanelProps {
   settings: VisualizerSettings
   onUpdateSettings: (partial: VisualizerSettingsPatch) => void
@@ -98,6 +101,8 @@ function LayersPanelInner({
   const { presets: shaderPresets } = useShaderPresets()
   const { templates: object3dTemplates } = useObject3DTemplates()
   const prevSelectedLayerIdRef = useRef<string | null>(settings.selectedLayerId)
+  /** Layer to scroll to the top of the list once its expanded row has rendered. */
+  const pendingRevealIdRef = useRef<string | null>(null)
 
   const layers = settings.layers ?? []
   const frequencyBands = settings.frequencyBands ?? []
@@ -642,20 +647,33 @@ function LayersPanelInner({
     const id = settings.selectedLayerId
     const prevId = prevSelectedLayerIdRef.current
     if (id && id !== prevId) {
-      const container = scrollContainerRef.current
-      const row = container?.querySelector<HTMLElement>(`[data-layer-id="${CSS.escape(id)}"]`)
-      if (row && container) {
-        const rowRect = row.getBoundingClientRect()
-        const containerRect = container.getBoundingClientRect()
-        const inView =
-          rowRect.top >= containerRect.top && rowRect.bottom <= containerRect.bottom
-        if (!inView) {
-          row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-        }
+      // Reveal a newly selected layer (e.g. clicked on the canvas): open it and scroll it to
+      // the top once the opened row has rendered (see the layout effect below). Not for
+      // shift-click multi-select, where opening every added row would be noise.
+      if (selectedIds.length <= 1) {
+        pendingRevealIdRef.current = id
+        setExpanded(id, true)
+      } else {
+        scrollContainerRef.current
+          ?.querySelector<HTMLElement>(`[data-layer-id="${CSS.escape(id)}"]`)
+          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
       }
     }
     prevSelectedLayerIdRef.current = id
+    // Only react to the primary selection changing, not to every multi-select array identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.selectedLayerId])
+
+  // Runs after React commits the expanded row, so the list is tall enough for the row to
+  // reach the top. Scrolling earlier hit the old (shorter) scroll limit and stopped short.
+  useLayoutEffect(() => {
+    const id = pendingRevealIdRef.current
+    if (!id || !expandedLayers[id]) return
+    pendingRevealIdRef.current = null
+    scrollContainerRef.current
+      ?.querySelector<HTMLElement>(`[data-layer-id="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: 'start' })
+  }, [expandedLayers])
 
   const layerIdSignature = layers.map((l) => l.id).join('|')
 
@@ -821,12 +839,32 @@ function LayersPanelInner({
                   selectedIdSet.has(layer.id) && 'layer-accordion-header-selected',
                 )}
                 onClick={(e) => {
+                  // The click the browser fires after a reorder drag is not an open/select.
+                  if (reorderSuppressClickRef.current) {
+                    reorderSuppressClickRef.current = false
+                    return
+                  }
                   if (e.shiftKey) {
                     e.preventDefault()
                     patch((prev) => toggleLayerInSelection(prev, layer.id))
                     return
                   }
                   toggleAccordion(layer.id)
+                }}
+                // The whole header is the reorder handle; presses on its controls stay theirs.
+                onPointerDown={(e) => {
+                  if ((e.target as HTMLElement).closest(REORDER_IGNORE_SELECTOR)) return
+                  handleReorderPointerDown(e, layer.id, index)
+                }}
+                onPointerMove={handleReorderPointerMove}
+                onPointerUp={handleReorderPointerUp}
+                onPointerCancel={() => {
+                  reorderPressRef.current = null
+                  cancelReorderDrag()
+                }}
+                onLostPointerCapture={() => {
+                  reorderPressRef.current = null
+                  if (reorderDrag) cancelReorderDrag()
                 }}
                 onKeyDown={(e) => {
                   // Enter/Space on a nested button (move, visibility…) belongs to that button.
@@ -906,29 +944,9 @@ function LayersPanelInner({
                   <span
                     className={cn(
                       'layer-accordion-thumb',
-                      'layer-accordion-thumb-draggable',
                       !THUMB_LAYER_TYPES.has(layer.type) && 'layer-accordion-thumb-dashed',
                     )}
                     style={layerThumbStyle(layer)}
-                    title="Click to open, drag to reorder"
-                    onClick={(e) => {
-                      // A still press bubbles to the header (expand / shift-select);
-                      // the click after a drag does not.
-                      if (!reorderSuppressClickRef.current) return
-                      reorderSuppressClickRef.current = false
-                      e.stopPropagation()
-                    }}
-                    onPointerDown={(e) => handleReorderPointerDown(e, layer.id, index)}
-                    onPointerMove={handleReorderPointerMove}
-                    onPointerUp={handleReorderPointerUp}
-                    onPointerCancel={() => {
-                      reorderPressRef.current = null
-                      cancelReorderDrag()
-                    }}
-                    onLostPointerCapture={() => {
-                      reorderPressRef.current = null
-                      if (reorderDrag) cancelReorderDrag()
-                    }}
                   >
                     <LayerThumbContent layer={layer} />
                   </span>
