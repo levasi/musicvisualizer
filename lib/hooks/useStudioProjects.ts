@@ -7,7 +7,6 @@ import { DEFAULT_PROJECT_NAME, createEmptyProject, isBlankStudioProject } from '
 import {
   deleteProjectFromAccount,
   listAccountProjects,
-  listAccountTemplates,
   loadProjectFromAccount,
   loadAccountEntry,
   renameProjectInAccount,
@@ -18,8 +17,12 @@ import {
 import { buildProjectFile, mergeProjectSettings } from '@/features/project/projectFile'
 import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/features/project/projectSettings'
 import { resolveSettingsAssets } from '@/features/project/projectAssets'
-import { stripLayerSelection } from '@/features/project/settingsSelection'
 import type { StoredProjectMeta } from '@/features/project/projectStore'
+import { captureProjectSnapshot } from '@/features/project/projectSnapshot'
+import { forgetLastProject, readLastProjectId, rememberLastProject } from '@/features/project/lastProjectStore'
+import { resolveDuplicateName } from '@/features/project/resolveDuplicateName'
+import { loadKnownTemplates } from '@/features/templates/knownTemplates'
+import { apiErrorMessage } from '@/utils/apiErrorMessage'
 import {
   buildTemplateDefinition,
   downloadTemplateJson,
@@ -28,8 +31,6 @@ import {
 import type { ProjectKind, PublishTemplateCatalog } from '@/types/template'
 import {
   catalogMetaToPublishCatalog,
-  fetchBuiltinCatalog,
-  listCatalogTemplates,
   loadBuiltinTemplateForEdit,
   loadCatalogTemplate,
   updateBuiltinTemplate,
@@ -42,32 +43,12 @@ import {
   duplicateProjectNameMessage,
   findDuplicateProjectName,
   projectSlugIsShared,
-  suggestUniqueProjectName,
 } from '@/features/project/projectName'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useConfirmDialog } from '@/lib/providers/confirm-dialog-provider'
 import { useDuplicateProjectNameDialog } from '@/lib/providers/duplicate-project-name-provider'
 import { useNamePromptDialog } from '@/lib/providers/name-prompt-provider'
-
-const LAST_PROJECT_KEY = 'mv-last-project-id'
-
-function captureProjectSnapshot(preset: VisualizerPreset, settings: VisualizerSettings): string {
-  return JSON.stringify({
-    preset,
-    // Selection is editor UI state — never marks the project dirty.
-    settings: stripLayerSelection(normalizeVisualizerSettings(settings)),
-  })
-}
-
-function apiError(err: unknown, fallback: string): string {
-  const data = err as { data?: { statusMessage?: string }; statusMessage?: string }
-  return (
-    data.data?.statusMessage ??
-    data.statusMessage ??
-    (err instanceof Error ? err.message : fallback)
-  )
-}
 
 type VisualizerHandle = {
   getAudioBlob: () => Promise<{ blob: Blob; name: string } | null>
@@ -82,13 +63,6 @@ type VisualizerHandle = {
 type GalleryEditTarget =
   | { kind: 'catalog'; id: string; catalog: PublishTemplateCatalog }
   | { kind: 'builtin'; id: string; catalog: PublishTemplateCatalog }
-
-/** A template a new name could collide with, plus what overwriting it needs. */
-type KnownTemplate = StoredProjectMeta & {
-  source: 'catalog' | 'builtin'
-  /** Existing catalog details to keep on overwrite (null when the template has none). */
-  catalog: PublishTemplateCatalog | null
-}
 
 export function useStudioProjects(options: {
   visualizerRef: RefObject<VisualizerHandle | null>
@@ -156,10 +130,6 @@ export function useStudioProjects(options: {
   const [baselineSettings, setBaselineSettings] = useState<VisualizerSettings | null>(null)
   const optionsRef = useRef(options)
   optionsRef.current = options
-
-  const lastProjectStorageKey = useCallback(() => {
-    return user ? `${LAST_PROJECT_KEY}:${user.id}` : null
-  }, [user])
 
   const syncCleanSnapshot = useCallback((preset?: VisualizerPreset, settings?: VisualizerSettings) => {
     const { preset: currentPreset, getSettings } = optionsRef.current
@@ -257,7 +227,7 @@ export function useStudioProjects(options: {
     try {
       setProjects(await listAccountProjects())
     } catch (err) {
-      setMessage(apiError(err, 'Could not load projects'), true)
+      setMessage(apiErrorMessage(err, 'Could not load projects'), true)
     } finally {
       setProjectsLoading(false)
     }
@@ -317,10 +287,9 @@ export function useStudioProjects(options: {
 
   const rememberProject = useCallback(
     (id: string) => {
-      const key = lastProjectStorageKey()
-      if (key) localStorage.setItem(key, id)
+      if (user) rememberLastProject(user.id, id)
     },
-    [lastProjectStorageKey],
+    [user],
   )
 
   const loadKnownProjects = useCallback(async () => {
@@ -336,62 +305,6 @@ export function useStudioProjects(options: {
     }
     return knownProjects
   }, [projects])
-
-  /**
-   * Every template a new one could collide with by name: published catalog
-   * templates, the user's own templates, and visible built-ins. Each entry
-   * remembers how to overwrite it and which catalog details to keep.
-   */
-  const loadKnownTemplates = useCallback(async (): Promise<KnownTemplate[]> => {
-    const byId = new Map<string, KnownTemplate>()
-    try {
-      const { hidden, templates } = await fetchBuiltinCatalog()
-      const hiddenIds = new Set(hidden)
-      for (const entry of templates) {
-        if (hiddenIds.has(entry.id)) continue
-        byId.set(entry.id, {
-          id: entry.id,
-          name: entry.name,
-          savedAt: entry.savedAt,
-          kind: 'template',
-          source: 'builtin',
-          catalog: catalogMetaToPublishCatalog(entry),
-        })
-      }
-    } catch {
-      // Built-ins are optional for duplicate checks.
-    }
-    try {
-      const catalog = await listCatalogTemplates()
-      for (const entry of catalog) {
-        byId.set(entry.id, {
-          id: entry.id,
-          name: entry.name,
-          savedAt: entry.savedAt,
-          kind: 'template',
-          source: 'catalog',
-          catalog: catalogMetaToPublishCatalog(entry),
-        })
-      }
-    } catch {
-      // Fall through to account templates.
-    }
-    try {
-      const accountTemplates = await listAccountTemplates()
-      for (const entry of accountTemplates) {
-        if (byId.has(entry.id)) continue
-        byId.set(entry.id, {
-          ...entry,
-          kind: 'template',
-          source: 'catalog',
-          catalog: null,
-        })
-      }
-    } catch {
-      // Duplicate checks still work with whatever we loaded.
-    }
-    return [...byId.values()]
-  }, [])
 
   const persistProject = useCallback(
     async (
@@ -468,7 +381,7 @@ export function useStudioProjects(options: {
         setMessage(`Renamed to “${meta.name}”.`)
       } catch (err) {
         rollback()
-        setMessage(apiError(err, 'Could not rename project'), true)
+        setMessage(apiErrorMessage(err, 'Could not rename project'), true)
       } finally {
         setBusy(false)
       }
@@ -512,27 +425,17 @@ export function useStudioProjects(options: {
         let overwriteId: string | undefined
 
         if (currentKind === 'project') {
-          const knownProjects = await loadKnownProjects()
-
-          while (true) {
-            const existingId = forceNew ? null : (currentProjectId ?? loadedProjectIdRef.current)
-            const duplicate = findDuplicateProjectName(knownProjects, name, { excludeId: existingId })
-            if (!duplicate) break
-
-            const resolution = await askDuplicateProjectName({
-              proposedName: name,
-              existingName: duplicate.name,
-              suggestedName: suggestUniqueProjectName(knownProjects, name, { excludeId: existingId }),
-            })
-
-            if (resolution.action === 'cancel') return
-            if (resolution.action === 'overwrite') {
-              overwriteId = duplicate.id
-              break
-            }
-            name = resolution.name
-            setProjectName(name)
-          }
+          const resolved = await resolveDuplicateName({
+            known: await loadKnownProjects(),
+            name,
+            kind: 'project',
+            excludeId: forceNew ? null : (currentProjectId ?? loadedProjectIdRef.current),
+            ask: askDuplicateProjectName,
+            onRename: setProjectName,
+          })
+          if (resolved.action === 'cancel') return
+          name = resolved.name
+          overwriteId = resolved.overwrite?.id
         }
 
         const project = await buildCurrentProject(name)
@@ -550,7 +453,7 @@ export function useStudioProjects(options: {
 
         if (menuOpen) await refreshProjects()
       } catch (err) {
-        setMessage(apiError(err, 'Could not save project'), true)
+        setMessage(apiErrorMessage(err, 'Could not save project'), true)
       } finally {
         saveInFlightRef.current = false
         setBusy(false)
@@ -621,28 +524,16 @@ export function useStudioProjects(options: {
     setBusy(true)
     setMessage(null)
     try {
-      const knownTemplates = await loadKnownTemplates()
-      let overwriteTarget: KnownTemplate | undefined
-
-      while (true) {
-        const duplicate = findDuplicateProjectName(knownTemplates, name, { kind: 'template' })
-        if (!duplicate) break
-
-        const resolution = await askDuplicateProjectName({
-          proposedName: name,
-          existingName: duplicate.name,
-          suggestedName: suggestUniqueProjectName(knownTemplates, name, { kind: 'template' }),
-          entity: 'template',
-        })
-
-        if (resolution.action === 'cancel') return
-        if (resolution.action === 'overwrite') {
-          overwriteTarget = knownTemplates.find((entry) => entry.id === duplicate.id)
-          break
-        }
-        name = resolution.name
-        catalogDefaults.description = `Template based on ${name}`
-      }
+      const resolved = await resolveDuplicateName({
+        known: await loadKnownTemplates(),
+        name,
+        kind: 'template',
+        ask: askDuplicateProjectName,
+      })
+      if (resolved.action === 'cancel') return
+      name = resolved.name
+      catalogDefaults.description = `Template based on ${name}`
+      const overwriteTarget = resolved.overwrite
 
       const project = await buildCurrentProject(name)
       if (!project) return
@@ -692,7 +583,7 @@ export function useStudioProjects(options: {
       )
       if (menuOpen) await refreshProjects()
     } catch (err) {
-      setMessage(apiError(err, 'Could not save template'), true)
+      setMessage(apiErrorMessage(err, 'Could not save template'), true)
     } finally {
       setBusy(false)
     }
@@ -701,7 +592,6 @@ export function useStudioProjects(options: {
     requireVisualizer,
     askName,
     projectName,
-    loadKnownTemplates,
     askDuplicateProjectName,
     buildCurrentProject,
     sourceTemplateId,
@@ -749,7 +639,7 @@ export function useStudioProjects(options: {
         setMessage(`Updated template “${name}”. Commit content/templates/${galleryEditTarget.id}.json to deploy.`)
       }
     } catch (err) {
-      setMessage(apiError(err, 'Could not save template'), true)
+      setMessage(apiErrorMessage(err, 'Could not save template'), true)
     } finally {
       setBusy(false)
     }
@@ -806,7 +696,7 @@ export function useStudioProjects(options: {
         setMessage(`Opened “${project.name}”.`)
         closeMenu()
       } catch (err) {
-        setMessage(apiError(err, 'Could not open project'), true)
+        setMessage(apiErrorMessage(err, 'Could not open project'), true)
       } finally {
         setBusy(false)
       }
@@ -850,15 +740,14 @@ export function useStudioProjects(options: {
 
   /** Replace the open document with a blank, unsaved project (no confirmation, menu untouched). */
   const loadBlankProject = useCallback(async () => {
-    const key = lastProjectStorageKey()
-    if (key) localStorage.removeItem(key)
+    if (user) forgetLastProject(user.id)
     const project = createEmptyProject()
     setDocument({ id: null, name: project.name, kind: 'project', sourceTemplateId: null })
     syncEditorProjectUrl(null, null)
     await optionsRef.current.applyLoadedProject(project)
     await optionsRef.current.onNewProject?.()
     syncCleanSnapshot(project.preset, mergeProjectSettings(project))
-  }, [setDocument, syncCleanSnapshot, lastProjectStorageKey])
+  }, [setDocument, syncCleanSnapshot, user])
 
   const createNew = useCallback(async () => {
     if (isDirty) {
@@ -890,8 +779,7 @@ export function useStudioProjects(options: {
       setBusy(true)
       try {
         await deleteProjectFromAccount(id)
-        const key = lastProjectStorageKey()
-        if (key && localStorage.getItem(key) === id) localStorage.removeItem(key)
+        if (user) forgetLastProject(user.id, id)
         if (currentProjectId === id) {
           // Keep the content open as an unsaved copy, so the user can save it again.
           setCurrentProjectId(null)
@@ -902,7 +790,7 @@ export function useStudioProjects(options: {
         await refreshProjects()
         setMessage(`Deleted “${name}”.`)
       } catch (err) {
-        setMessage(apiError(err, 'Could not delete project'), true)
+        setMessage(apiErrorMessage(err, 'Could not delete project'), true)
       } finally {
         setBusy(false)
       }
@@ -912,7 +800,7 @@ export function useStudioProjects(options: {
       confirm,
       currentProjectId,
       markDirty,
-      lastProjectStorageKey,
+      user,
       refreshProjects,
       setMessage,
     ],
@@ -1041,8 +929,7 @@ export function useStudioProjects(options: {
       }
 
       if (!pendingTemplateId && !pendingProjectId && isLoggedIn && user) {
-        const key = lastProjectStorageKey()
-        const id = key ? localStorage.getItem(key) : null
+        const id = readLastProjectId(user.id)
         if (id) {
           try {
             const project = await loadProjectFromAccount(id)
@@ -1055,9 +942,9 @@ export function useStudioProjects(options: {
               studioInitialized.current = true
               return
             }
-            if (key) localStorage.removeItem(key)
+            forgetLastProject(user.id)
           } catch {
-            if (key) localStorage.removeItem(key)
+            forgetLastProject(user.id)
           }
         }
       }
@@ -1073,7 +960,6 @@ export function useStudioProjects(options: {
     authLoaded,
     isLoggedIn,
     user,
-    lastProjectStorageKey,
     setDocument,
     syncCleanSnapshot,
     setMessage,
