@@ -9,7 +9,7 @@ import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
 import { clampSpectrumBandPass } from '~/features/audio/frequencySpectrum'
 import { createTextLayerCanvas } from '~/utils/createTextLayerCanvas'
 import { colorLayerContentKey, createColorLayerCanvas } from '~/utils/createColorLayerCanvas'
-import { shapeLayerContentKey, createShapeLayerCanvas } from '~/utils/createShapeLayerCanvas'
+import { shapeLayerContentKey, createShapeLayerCanvas, shapeRasterScale } from '~/utils/createShapeLayerCanvas'
 import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { loadPixiVideoSource } from '~/utils/loadPixiVideoSource'
@@ -80,6 +80,7 @@ export class PixiLayerCompositor {
   private layerStructureSignature = ''
   private viewportKey = ''
   private lastCtx: PixiCompositorContext | null = null
+  private renderResolution = 1
   private spectrum: SpectrumDriveSnapshot | null = null
   /**
    * When `spectrum` arrived. Hits are timed by this, not by paint time: extra paints
@@ -173,6 +174,11 @@ export class PixiLayerCompositor {
       getLayer: (layerId) => this.getSelectableLayerTransform(layerId),
       getViewport: () => this.lastCtx?.size ?? { width: 1, height: 1 },
     })
+  }
+
+  /** Renderer pixel density; shape textures are drawn at this resolution. */
+  setRenderResolution(resolution: number) {
+    this.renderResolution = resolution
   }
 
   setLayerSnapEnabled(enabled: boolean) {
@@ -802,7 +808,7 @@ export class PixiLayerCompositor {
         }
       } else if (layer.type === 'shape') {
         const shape = layer as ShapeLayer
-        const key = shapeLayerContentKey(shape, ctx.size.width, ctx.size.height)
+        const key = shapeLayerContentKey(shape, ctx.size.width, ctx.size.height, shapeRasterScale(shape, this.renderResolution))
         if (!entry) {
           entry = this.createSpriteEntry(shape, stackIndex, 'shape')
           this.applyShapeTexture(layer.id, shape, ctx)
@@ -867,7 +873,7 @@ export class PixiLayerCompositor {
     entry.contentKey = key
     if (entry.texture) this.releaseEntryTexture(entry)
 
-    const { canvas, width, height } = createColorLayerCanvas({
+    const { canvas, width, height, pad } = createColorLayerCanvas({
       layer,
       viewportWidth: ctx.size.width,
       viewportHeight: ctx.size.height,
@@ -878,6 +884,7 @@ export class PixiLayerCompositor {
     entry.sprite.texture = texture
     entry.sourceWidth = width
     entry.sourceHeight = height
+    entry.contentPad = pad
     fitColorLayer(this.layerSelectionEnabled, entry, layer, ctx)
   }
 
@@ -885,7 +892,7 @@ export class PixiLayerCompositor {
     const entry = this.layerSprites.get(layerId)
     if (!entry) return
 
-    const key = shapeLayerContentKey(layer, ctx.size.width, ctx.size.height)
+    const key = shapeLayerContentKey(layer, ctx.size.width, ctx.size.height, shapeRasterScale(layer, this.renderResolution))
     if (entry.contentKey === key && entry.texture) return
 
     entry.contentKey = key
@@ -895,6 +902,7 @@ export class PixiLayerCompositor {
       layer,
       viewportWidth: ctx.size.width,
       viewportHeight: ctx.size.height,
+      rasterScale: shapeRasterScale(layer, this.renderResolution),
     })
 
     const texture = Texture.from(canvas)
@@ -1235,7 +1243,7 @@ export class PixiLayerCompositor {
         const shape = layer as ShapeLayer
         const preview = this.textTransform.getDragPreview(layer.id)
         const effective = preview ? { ...shape, ...preview } : shape
-        const key = shapeLayerContentKey(effective, ctx.size.width, ctx.size.height)
+        const key = shapeLayerContentKey(effective, ctx.size.width, ctx.size.height, shapeRasterScale(effective, this.renderResolution))
         if (entry.contentKey !== key || !entry.texture) {
           this.applyShapeTexture(layer.id, effective, ctx)
         } else {

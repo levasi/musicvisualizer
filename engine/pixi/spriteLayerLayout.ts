@@ -260,8 +260,13 @@ export function fitColorLayer(selectionEnabled: boolean, entry: LayerSpriteEntry
   const heightFrac = Math.max(0.05, Math.min(1, layer.height ?? 1))
   const scale = layer.scale ?? 1
 
-  entry.fitWidth = view.width * widthFrac * scale
-  entry.fitHeight = view.height * heightFrac * scale
+  // Size the fill (not the padded texture) to the target, so the transparent margin
+  // falls outside it instead of showing as a border around a full-canvas color.
+  const pad = entry.contentPad ?? 0
+  const padScaleX = entry.sourceWidth / Math.max(1, entry.sourceWidth - pad * 2)
+  const padScaleY = entry.sourceHeight / Math.max(1, entry.sourceHeight - pad * 2)
+  entry.fitWidth = view.width * widthFrac * scale * padScaleX
+  entry.fitHeight = view.height * heightFrac * scale * padScaleY
   entry.sprite.alpha = layer.opacity
   applySpriteTransform(selectionEnabled, entry, layer, ctx)
 }

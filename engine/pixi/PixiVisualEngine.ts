@@ -127,6 +127,7 @@ export class PixiVisualEngine {
     this.layerRoot.eventMode = 'static'
     this.layerRoot.interactiveChildren = true
     app.stage.addChild(this.layerRoot)
+    this.compositor.setRenderResolution(app.renderer.resolution)
     this.app = app
 
     this.stagePointerDownHandler = (event) => {
@@ -434,8 +435,9 @@ export class PixiVisualEngine {
     const size = this.getContainerSize()
     if (size.width <= 0 || size.height <= 0) return
 
-    const dt = 1 / 60
-    if (advanceTime) this.elapsed += dt
+    // Repaints for edits/drags while paused must not advance animation (rotation, particles).
+    const dt = advanceTime ? 1 / 60 : 0
+    this.elapsed += dt
 
     const audio = {
       ...this.audio,

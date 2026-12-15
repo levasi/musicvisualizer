@@ -131,12 +131,26 @@ export interface ShapeLayerCanvasOptions {
   layer: ShapeLayer
   viewportWidth: number
   viewportHeight: number
+  /** Texture pixels per layout pixel (see shapeRasterScale). */
+  rasterScale?: number
+}
+
+/**
+ * How much larger than its layout size to draw a shape so it stays sharp: layer scale
+ * times screen pixel density, rounded up to a power of two so scaling (dragging handles,
+ * animated scale) only redraws when it crosses a step.
+ */
+export function shapeRasterScale(layer: ShapeLayer, resolution: number): number {
+  // Axis stretch (scaleX/scaleY) is drawn into the canvas size itself, so only uniform scale counts.
+  const wanted = Math.abs(layer.scale ?? 1) * resolution
+  return 2 ** Math.ceil(Math.log2(Math.max(1, wanted)))
 }
 
 export function shapeLayerContentKey(
   layer: ShapeLayer,
   viewportWidth: number,
   viewportHeight: number,
+  rasterScale = 1,
 ): string {
   return [
     layer.shape,
@@ -147,15 +161,18 @@ export function shapeLayerContentKey(
     layer.height,
     layer.cornerRadius,
     layer.starPoints,
+    layer.scaleX,
+    layer.scaleY,
     viewportWidth,
     viewportHeight,
+    rasterScale,
   ].join('|')
 }
 
 export function createShapeLayerCanvas(
   options: ShapeLayerCanvasOptions,
 ): { canvas: HTMLCanvasElement; width: number; height: number } {
-  const { layer, viewportWidth, viewportHeight } = options
+  const { layer, viewportWidth, viewportHeight, rasterScale = 1 } = options
   const widthFrac = clamp(layer.width ?? 0.35, 0.05, 1)
   const heightFrac = clamp(layer.height ?? 0.35, 0.05, 1)
   const strokeWidth = Math.max(0, layer.strokeWidth ?? 0)
@@ -177,38 +194,52 @@ export function createShapeLayerCanvas(
     rectH = Math.max(4, Math.round(viewportHeight * heightFrac))
   }
 
-  // Canvas matches the declared outer size. Stroke is center-aligned on a path
-  // inset by half the stroke so it stays inside the texture — no padding that
-  // would later get scaled into fitWidth/fitHeight and shrink the shape.
+  // Side handles stretch the shape via scaleX/scaleY. Draw that stretch into the canvas
+  // (geometry only) and stroke without it, so stroke thickness stays even on every side;
+  // the sprite then scales the texture uniformly.
+  const axisX = Math.max(1e-3, Math.abs(layer.scaleX ?? 1))
+  const axisY = Math.max(1e-3, Math.abs(layer.scaleY ?? 1))
+  const outW = rectW * axisX
+  const outH = rectH * axisY
+  // A line's thickness is its height, so it still follows the vertical handle.
+  const lineWidth = shape === 'line' ? lineStroke * axisY : strokeWidth
+
+  // Drawn at rasterScale (capped by the max texture size), in layout units via ctx.scale.
+  const pixelScale = Math.min(rasterScale, MAX_TEXTURE_SIZE / outW, MAX_TEXTURE_SIZE / outH)
   const canvas = document.createElement('canvas')
-  canvas.width = Math.min(MAX_TEXTURE_SIZE, rectW)
-  canvas.height = Math.min(MAX_TEXTURE_SIZE, rectH)
+  canvas.width = Math.max(1, Math.round(outW * pixelScale))
+  canvas.height = Math.max(1, Math.round(outH * pixelScale))
 
   const ctx = canvas.getContext('2d')!
   ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.scale(canvas.width / outW, canvas.height / outH)
 
-  const inset =
-    shape === 'line'
-      ? Math.min(canvas.width / 2, lineStroke / 2)
-      : strokeWidth > 0
-        ? Math.min(canvas.width / 2, canvas.height / 2, strokeWidth / 2)
-        : 0
-  const x = inset
-  const y = shape === 'line' ? 0 : inset
-  const drawW = Math.max(1, canvas.width - inset * 2)
-  const drawH = shape === 'line' ? canvas.height : Math.max(1, canvas.height - inset * 2)
+  // Stroke is center-aligned on a path inset by half its width (in output units) so it
+  // stays inside the texture; the inset is converted back into unstretched units.
+  const inset = shape === 'line'
+    ? Math.min(outW / 2, lineWidth / 2)
+    : lineWidth > 0
+      ? Math.min(outW / 2, outH / 2, lineWidth / 2)
+      : 0
+  const insetX = inset / axisX
+  const insetY = shape === 'line' ? 0 : inset / axisY
+  const drawW = Math.max(1e-3, rectW - insetX * 2)
+  const drawH = shape === 'line' ? rectH : Math.max(1e-3, rectH - insetY * 2)
   const cornerRadius = Math.max(0, (layer.cornerRadius ?? 0) - inset)
 
+  ctx.save()
+  ctx.scale(axisX, axisY)
   buildShapePath(
     ctx,
     shape,
-    x,
-    y,
+    insetX,
+    insetY,
     drawW,
     drawH,
     cornerRadius,
     layer.starPoints ?? 5,
   )
+  ctx.restore()
 
   if (shape !== 'line') {
     ctx.fillStyle = layer.fillColor || '#8dba13'
@@ -217,7 +248,7 @@ export function createShapeLayerCanvas(
 
   if (strokeWidth > 0 || shape === 'line') {
     ctx.strokeStyle = layer.strokeColor || '#ffffff'
-    ctx.lineWidth = shape === 'line' ? lineStroke : strokeWidth
+    ctx.lineWidth = lineWidth
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     ctx.stroke()

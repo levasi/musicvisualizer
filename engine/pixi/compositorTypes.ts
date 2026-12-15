@@ -21,6 +21,8 @@ export interface LayerSpriteEntry {
   sourceHeight: number
   fitWidth: number
   fitHeight: number
+  /** Transparent texture margin (px, each side) around the content, e.g. a color layer's blur room. */
+  contentPad?: number
   video?: HTMLVideoElement | null
   imageFilters?: ImageLayerFilterBundle
   pointerDownHandler?: (event: FederatedPointerEvent) => void
