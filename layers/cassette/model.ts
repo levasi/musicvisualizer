@@ -35,6 +35,8 @@ export interface CassetteLayer extends BaseLayer {
   authorOffsetX: number
   /** Art-local Y offset for the author line. */
   authorOffsetY: number
+  /** Label text color (#rrggbb) for title and author. */
+  textColor: string
   /** Float strength: how strongly live audio bobs / tilts the cassette (0–1). */
   audioReactive: number
   offsetX: number
@@ -81,6 +83,7 @@ export const CASSETTE_LAYER_DEFAULTS = {
   titleOffsetY: 0,
   authorOffsetX: 0,
   authorOffsetY: 0,
+  textColor: '#12181c',
   audioReactive: 0.03,
   offsetX: 0,
   offsetY: 0,
@@ -121,6 +124,7 @@ export function createCassetteLayer(partial?: Partial<CassetteLayer>): CassetteL
       'authorOffsetY',
       partial?.authorOffsetY ?? CASSETTE_LAYER_DEFAULTS.authorOffsetY,
     ),
+    textColor: partial?.textColor ?? CASSETTE_LAYER_DEFAULTS.textColor,
     audioReactive: clampCassetteParam(
       'audioReactive',
       partial?.audioReactive ?? CASSETTE_LAYER_DEFAULTS.audioReactive,
@@ -155,6 +159,7 @@ export function isCassetteAtFactoryDefaults(layer: CassetteLayer): boolean {
     && layer.titleOffsetY === CASSETTE_LAYER_DEFAULTS.titleOffsetY
     && layer.authorOffsetX === CASSETTE_LAYER_DEFAULTS.authorOffsetX
     && layer.authorOffsetY === CASSETTE_LAYER_DEFAULTS.authorOffsetY
+    && layer.textColor === CASSETTE_LAYER_DEFAULTS.textColor
     && layer.audioReactive === CASSETTE_LAYER_DEFAULTS.audioReactive
     && layer.scale === CASSETTE_LAYER_DEFAULTS.scale
     && layer.offsetX === CASSETTE_LAYER_DEFAULTS.offsetX
@@ -175,6 +180,7 @@ export function cassetteLayersMatch(a: CassetteLayer, b: CassetteLayer): boolean
     && a.titleOffsetY === b.titleOffsetY
     && a.authorOffsetX === b.authorOffsetX
     && a.authorOffsetY === b.authorOffsetY
+    && a.textColor === b.textColor
     && a.audioReactive === b.audioReactive
     && a.scale === b.scale
     && a.offsetX === b.offsetX

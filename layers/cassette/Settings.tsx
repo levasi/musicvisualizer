@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
+import { LayerColorField } from '@/layers/shared/fields/LayerColorField'
 
 interface CassetteLayerSettingsProps {
   layer: CassetteLayer
@@ -117,6 +118,14 @@ export function CassetteLayerSettings({
           onChange={(e) => onPatch({ title: clampCassetteLabel(e.target.value) })}
         />
       </div>
+
+      <LayerColorField
+        label="Text color"
+        value={layer.textColor}
+        defaultValue={resetValue((entry) => entry.textColor, defaults.textColor)}
+        resetBtnClass={layerFieldResetBtnClass}
+        onChange={(textColor) => onPatch({ textColor })}
+      />
 
       <LayerRangeField
         label="Float"

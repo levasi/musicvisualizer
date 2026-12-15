@@ -11,6 +11,7 @@ import {
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState } from '~/types/visualizer'
 import {
+  CASSETTE_LAYER_DEFAULTS,
   clampCassetteLabel,
   clampCassetteParam,
   resolveCassetteStyleId,
@@ -19,6 +20,7 @@ import {
 import { cassetteSvgSource, resolveCassetteStyle } from '@/layers/cassette/styles'
 import { ensureGoogleFontLoaded } from '~/utils/designFonts'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
+import { toColorInputValue } from '~/utils/colorInput'
 
 export interface CassetteTransform {
   offsetX: number
@@ -170,6 +172,7 @@ export class PixiCassetteRenderer {
   private labelWindowBound = false
   private labelsInteractive = false
   private labelsLocked = false
+  private labelColor: string | null = null
   private cassetteSelected = false
   private focusedLabel: LabelKind | null = null
   private lastViewW = 1
@@ -466,6 +469,12 @@ export class PixiCassetteRenderer {
     if (this.authorLabel.text.text !== author) this.authorLabel.text.text = author
     this.titleLabel.root.visible = title.length > 0
     this.authorLabel.root.visible = author.length > 0
+    const color = toColorInputValue(layer.textColor, CASSETTE_LAYER_DEFAULTS.textColor)
+    if (this.labelColor !== color) {
+      this.labelColor = color
+      this.titleLabel.text.style.fill = color
+      this.authorLabel.text.style.fill = color
+    }
   }
 
   private syncLabelPositions() {
