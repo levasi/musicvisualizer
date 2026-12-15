@@ -3,7 +3,7 @@
 import { toColorInputValue } from '@/utils/colorInput'
 import type { SpecificControl, SpecificLayer } from '@/layers/specific/model'
 import type { VisualizerSettings } from '@/types/visualizer'
-import { buildSettingsPatch, getSettingsValue } from '@/features/project/settingsPath'
+import { buildSettingsPatch, getSettingsValue } from '@/layers/specific/settingsPath'
 import { RangeWithTooltip } from '@/components/ui/RangeWithTooltip'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'

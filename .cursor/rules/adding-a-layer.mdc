@@ -15,7 +15,7 @@ Follow `docs/ADDING_A_LAYER.md`. Use `layers/waveform/` as the reference.
 3. `layers/<type>/Settings.tsx` + `Renderer.ts` (or reuse an existing renderer)
 4. `features/project/projectSettings.ts` — `normalizeLayer` (+ `mergeLayerTransformsForSave` if draggable)
 5. `layers/shared/layerResetBaseline.ts` — dispatch to type match helpers (prefer registry)
-6. `AddLayerDialog` + `LayersPanel` insert/settings/`reset*ToFactory`
+6. `layers/settingsRegistry.tsx` entry; `AddLayerDialog` + `LayersPanel` insert/`reset*ToFactory`
 7. `PixiLayerCompositor` reconcile/update/selection/modulation
 8. Audio only if not already FFT (`frequencyData`) or waveform (`waveformData`)
 

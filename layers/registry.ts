@@ -236,6 +236,7 @@ const waveformDefinition = {
   audioNeeds: ['fft', 'reactive'],
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Waveform',
     category: 'spectrum',
     description: 'Frequency ribbon across the canvas',
     keywords: ['fft', 'spectrum', 'oscilloscope', 'wave'],
@@ -261,6 +262,7 @@ const circularBarsDefinition = {
   audioNeeds: ['fft', 'reactive'],
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Bars',
     category: 'spectrum',
     description: 'Radial FFT bars around a center point',
     keywords: ['circle', 'bars', 'fft', 'radial'],
@@ -282,6 +284,7 @@ const imageDefinition = {
   audioNeeds: [],
   renderMode: 'sprite',
   catalog: {
+    namePrefix: 'Image',
     category: 'media',
     description: 'Upload or link an image asset',
     keywords: ['photo', 'picture', 'artwork', 'media'],
@@ -303,6 +306,7 @@ const videoDefinition = {
   audioNeeds: [],
   renderMode: 'sprite',
   catalog: {
+    namePrefix: 'Video',
     category: 'media',
     description: 'Play a video clip on the canvas',
     keywords: ['movie', 'clip', 'footage', 'media'],
@@ -325,6 +329,7 @@ const textDefinition = {
   audioNeeds: [],
   renderMode: 'sprite',
   catalog: {
+    namePrefix: 'Text',
     category: 'text',
     description: 'Styled 2D title or lyric line',
     keywords: ['title', 'font', 'label', 'type'],
@@ -347,6 +352,7 @@ const timerDefinition = {
   audioNeeds: [],
   renderMode: 'sprite',
   catalog: {
+    namePrefix: 'Timer',
     category: 'text',
     description: 'Elapsed / remaining time readout',
     keywords: ['clock', 'countdown', 'time'],
@@ -385,6 +391,7 @@ const colorDefinition = {
   audioNeeds: [],
   renderMode: 'sprite',
   catalog: {
+    namePrefix: 'Color',
     category: 'media',
     description: 'Solid fills, gradients, borders, and blur',
     keywords: ['fill', 'gradient', 'background'],
@@ -407,6 +414,7 @@ const shapeDefinition = {
   audioNeeds: [],
   renderMode: 'sprite',
   catalog: {
+    namePrefix: 'Shape',
     category: 'shapes',
     description: 'Rectangle, circle, star, and other vector shapes',
     keywords: [
@@ -508,6 +516,7 @@ const stereoTraceDefinition = {
   audioNeeds: ['stereo', 'waveform', 'reactive'],
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Stereo',
     category: 'spectrum',
     description: 'XY stereo oscilloscope trace',
     keywords: ['stereo', 'lissajous', 'xy', 'scope'],
@@ -533,6 +542,7 @@ const snowDefinition = {
   audioNeeds: [],
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Snow',
     category: 'effects',
     description: 'Falling snow atmosphere with wind and glow',
     keywords: ['particles', 'winter', 'weather', 'flake'],
@@ -558,6 +568,7 @@ const mistDefinition = {
   audioNeeds: [],
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Mist',
     category: 'effects',
     description: 'Drifting fog and low-lying haze',
     keywords: ['fog', 'haze', 'smoke', 'cloud', 'atmosphere', 'weather'],
@@ -583,6 +594,7 @@ const mist3dDefinition = {
   audioNeeds: [],
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Mist 3D',
     category: '3d',
     description: 'Fly through volumetric fog rendered in three.js',
     keywords: ['fog', 'haze', 'smoke', 'cloud', 'volumetric', 'atmosphere', '3d', 'three'],
@@ -608,6 +620,7 @@ const starsDefinition = {
   audioNeeds: ['reactive'] as const,
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Stars',
     category: 'effects',
     description: 'Parallax night sky that breathes with the track',
     keywords: ['stars', 'space', 'starfield', 'warp', 'parallax', 'cosmos'],
@@ -633,6 +646,7 @@ const spectrogramDefinition = {
   audioNeeds: ['fft', 'reactive'],
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Spectrogram',
     category: 'spectrum',
     description: 'Scrolling time × frequency heatmap of the track',
     keywords: ['spectrogram', 'waterfall', 'heatmap', 'fft', 'frequency', 'sonogram'],
@@ -658,6 +672,7 @@ const cassetteDefinition = {
   audioNeeds: ['reactive'] as const,
   renderMode: 'custom',
   catalog: {
+    namePrefix: 'Cassette',
     category: 'effects',
     description: 'Retro cassette tape that bobs with the track',
     keywords: ['cassette', 'tape', 'retro', 'audio', 'walkman'],

@@ -283,11 +283,21 @@ function clamp01(value: number, fallback: number): number {
 
 
 /** Deep-merge nested setting groups so partial patches keep sibling fields. */
+/** Upgrade legacy layer types (text3d → object3d) so the UI and engine only see current types. */
+export function migrateLegacyLayers(layers: VisualizerLayer[]): VisualizerLayer[] {
+  if (!layers.some((layer) => layer.type === 'text3d')) return layers
+  return layers.map((layer) => (layer.type === 'text3d' ? normalizeLayer(layer) : layer))
+}
+
 export function mergeVisualizerSettingsPatch(
   prev: VisualizerSettings,
   partial: Partial<VisualizerSettings>,
 ): VisualizerSettings {
   const next: VisualizerSettings = { ...prev, ...partial }
+
+  if (partial.layers !== undefined) {
+    next.layers = migrateLegacyLayers(partial.layers)
+  }
 
   if (partial.postFX !== undefined) {
     next.postFX = { ...prev.postFX, ...partial.postFX }

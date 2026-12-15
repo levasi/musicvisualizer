@@ -1,5 +1,5 @@
 import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { CassetteLayer, CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
+import type { CassetteLayer, CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
 import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey, videoLayerFit } from '~/types/layers'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import type { ShaderPreset } from '~/types/shaderPreset'
@@ -385,7 +385,6 @@ export class PixiLayerCompositor {
       || layer.type === 'cassette'
       || layer.type === 'color'
       || layer.type === 'shape'
-      || layer.type === 'text3d'
       || layer.type === 'object3d'
       || layer.type === 'shader'
     ) {
@@ -618,7 +617,6 @@ export class PixiLayerCompositor {
     if (layer.type === 'timer') return true
     if (layer.type === 'color') return true
     if (layer.type === 'shape') return true
-    if (layer.type === 'text3d') return !!(layer as Text3DLayer).text.trim()
     if (layer.type === 'object3d') {
       const obj = layer as Object3DLayer
       const template = this.object3dTemplates.get(obj.templateId)
@@ -2019,7 +2017,7 @@ export class PixiLayerCompositor {
         if (l.type === 'shape') {
           return `${l.id}:shape:${l.visible}`
         }
-        if (l.type === 'text3d' || l.type === 'object3d') {
+        if (l.type === 'object3d') {
           return `${l.id}:${l.type}:${l.visible}`
         }
         if (l.type === 'shader') {
