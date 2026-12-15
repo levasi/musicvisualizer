@@ -8,6 +8,9 @@ export type ExportPlatformPreset =
   | 'instagram-stories'
 
 export type ExportFormat = 'mp4' | 'webm'
+export type ImageExportFormat = 'png' | 'jpeg'
+/** Any file type the export flow can write. */
+export type ExportFileFormat = ExportFormat | ImageExportFormat
 export type ExportResolution = '720p' | '1080p' | '4k'
 export type ExportFps = 24 | 30 | 60
 export type ExportQualityPreset = 'fast' | 'balanced' | 'high'
@@ -34,12 +37,29 @@ export interface VideoExportOptions {
   rememberSettings: boolean
 }
 
+/** A single frame rendered through the video export pipeline at the export resolution. */
+export interface ImageExportOptions {
+  filename: string
+  format: ImageExportFormat
+  resolution: ExportResolution
+  aspectRatio: AspectRatio
+  /** Track time of the frame to render (the playhead when export starts). */
+  timeSec: number
+  /** PNG only — JPEG has no alpha channel. */
+  transparent: boolean
+  destination: ExportDestination
+  fileHandle: FileSystemFileHandle | null
+  directoryHandle: FileSystemDirectoryHandle | null
+  pickerDisplayPath: string | null
+}
+
 export interface ExportHistoryEntry {
   id: string
   filename: string
-  format: ExportFormat
+  format: ExportFileFormat
   resolution: ExportResolution
-  fps: ExportFps
+  /** Absent for image exports. */
+  fps?: ExportFps
   fileSizeBytes: number
   durationSec: number
   savedAt: string

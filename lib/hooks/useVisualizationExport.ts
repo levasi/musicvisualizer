@@ -247,5 +247,6 @@ export function useVisualizationExport(options: {
     seekStart: options.seekStart,
   })
 
-  return preferRemotion ? remotion : legacy
+  // Image export renders through Remotion; canvas (non-WebGL) mode has no image export.
+  return preferRemotion ? remotion : { ...legacy, exportImage: remotion.exportImage }
 }

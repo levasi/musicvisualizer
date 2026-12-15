@@ -1,5 +1,5 @@
 import { downloadBlob } from '~/utils/download'
-import type { ExportFormat } from '~/types/export'
+import type { ExportFileFormat } from '~/types/export'
 import {
   buildExportDisplayPath,
   buildFileExportDisplayPath,
@@ -9,9 +9,11 @@ export function supportsSaveFilePicker(): boolean {
   return typeof window !== 'undefined' && 'showSaveFilePicker' in window
 }
 
-const MIME_BY_FORMAT: Record<ExportFormat, string> = {
-  mp4: 'video/mp4',
-  webm: 'video/webm',
+const FILE_TYPES: Record<ExportFileFormat, { mime: string; description: string; ext: string[] }> = {
+  mp4: { mime: 'video/mp4', description: 'MP4 video', ext: ['.mp4'] },
+  webm: { mime: 'video/webm', description: 'WebM video', ext: ['.webm'] },
+  png: { mime: 'image/png', description: 'PNG image', ext: ['.png'] },
+  jpeg: { mime: 'image/jpeg', description: 'JPEG image', ext: ['.jpg', '.jpeg'] },
 }
 
 export type ExportLocationPick =
@@ -33,7 +35,7 @@ export function formatExportLocationPath(folderLabel: string, filename: string):
 
 export async function pickSaveFileHandle(
   suggestedName: string,
-  format: ExportFormat,
+  format: ExportFileFormat,
   startIn: SaveFilePickerOptions['startIn'] = 'downloads',
 ): Promise<FileSystemFileHandle | null> {
   if (!supportsSaveFilePicker()) return null
@@ -47,8 +49,8 @@ export async function pickSaveFileHandle(
       startIn,
       types: [
         {
-          description: format === 'mp4' ? 'MP4 video' : 'WebM video',
-          accept: { [MIME_BY_FORMAT[format]]: [`.${format}`] },
+          description: FILE_TYPES[format].description,
+          accept: { [FILE_TYPES[format].mime]: FILE_TYPES[format].ext },
         },
       ],
     })
@@ -66,7 +68,7 @@ export async function pickSaveFileHandle(
  */
 export async function pickExportLocation(
   suggestedName: string,
-  format: ExportFormat,
+  format: ExportFileFormat,
 ): Promise<ExportLocationPick | null> {
   const fileHandle = await pickSaveFileHandle(suggestedName, format, 'downloads')
   if (!fileHandle) return null
@@ -98,8 +100,11 @@ export type SaveExportOutcome =
   | (SaveExportResult & { fileHandle?: FileSystemFileHandle; status: 'saved' })
   | { status: 'cancelled' }
 
-function formatFromFilename(filename: string): ExportFormat {
-  return filename.toLowerCase().endsWith('.webm') ? 'webm' : 'mp4'
+function formatFromFilename(filename: string): ExportFileFormat {
+  const ext = filename.toLowerCase().split('.').pop()
+  if (ext === 'webm' || ext === 'png') return ext
+  if (ext === 'jpg' || ext === 'jpeg') return 'jpeg'
+  return 'mp4'
 }
 
 export async function saveExportBlob(

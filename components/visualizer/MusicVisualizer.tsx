@@ -37,7 +37,7 @@ import {
   projectLayersNeedStereo,
 } from '@/layers/registry'
 import { useVisualizationExport, type ExportStatus } from '@/lib/hooks/useVisualizationExport'
-import type { VideoExportOptions } from '@/types/export'
+import type { ImageExportOptions, VideoExportOptions } from '@/types/export'
 import { useFullscreenPreview } from '@/lib/hooks/useFullscreenPreview'
 import { VisualizerCanvas, type VisualizerCanvasHandle } from '@/components/visualizer/VisualizerCanvas'
 import { AudioPlayer } from '@/components/visualizer/AudioPlayer'
@@ -180,6 +180,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       clearSuccessMessage: clearExportSuccessMessage,
       clearError: clearExportError,
       exportFullVideo: runExport,
+      exportImage: runImageExport,
       stopExportEarly,
       isExporting,
     } = useVisualizationExport({
@@ -203,6 +204,14 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         await runExport(options)
       },
       [analyzer.pause, runExport],
+    )
+
+    const exportImage = useCallback(
+      async (options: ImageExportOptions) => {
+        analyzer.pause()
+        await runImageExport(options)
+      },
+      [analyzer.pause, runImageExport],
     )
 
     const { isFullscreen, isSupported, toggle: toggleFullscreen } = useFullscreenPreview(previewRef)
@@ -566,6 +575,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
         },
         toggleFullscreen,
         exportFullVideo,
+        exportImage,
         stopExport: stopExportEarly,
         getState: () => ({
           preset,
@@ -574,6 +584,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       }),
       [
         exportFullVideo,
+        exportImage,
         loadAudioUrl,
         loadImage,
         onUpdatePreset,

@@ -385,6 +385,8 @@ export interface VisualizerAPI {
   loadSettings: (next: VisualizerSettings) => void
   toggleFullscreen: () => Promise<void>
   exportFullVideo: (options: import('@/types/export').VideoExportOptions) => Promise<void>
+  /** Render one frame at `options.timeSec` at export resolution and save it as an image. */
+  exportImage: (options: import('@/types/export').ImageExportOptions) => Promise<void>
   stopExport: () => Promise<void>
   getState: () => { preset: VisualizerPreset; settings: VisualizerSettings }
 }
