@@ -8,8 +8,9 @@ import {
 } from '@/types/visualizer'
 import {
   mergeVisualizerSettingsPatch,
+  migrateLegacyLayers,
   normalizeVisualizerSettings,
-} from '@/utils/projectSettings'
+} from '@/features/project/projectSettings'
 
 export type VisualizerSettingsPatch =
   | Partial<VisualizerSettings>
@@ -19,10 +20,11 @@ export type VisualizerSettingsPatch =
  * Visualizer settings with merge support for embed props / URL params.
  */
 export function useVisualizerSettings(initial?: Partial<VisualizerSettings>) {
-  const [settings, setSettings] = useState<VisualizerSettings>({
+  const [settings, setSettings] = useState<VisualizerSettings>(() => ({
     ...DEFAULT_SETTINGS,
     ...initial,
-  })
+    layers: migrateLegacyLayers(initial?.layers ?? DEFAULT_SETTINGS.layers),
+  }))
   const [preset, setPresetState] = useState<VisualizerPreset>('neon-pulse')
 
   const updateSettings = useCallback((partial: VisualizerSettingsPatch) => {

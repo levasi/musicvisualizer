@@ -2,7 +2,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MusicVisualizerProject } from '@/types/project'
-import type { StoredProjectMeta } from '@/utils/projectStore'
+import type { StoredProjectMeta } from '@/features/project/projectStore'
 
 const account = vi.hoisted(() => ({
   projects: [] as StoredProjectMeta[],
@@ -23,11 +23,11 @@ vi.mock('@/lib/providers/duplicate-project-name-provider', () => ({
 vi.mock('@/lib/providers/name-prompt-provider', () => ({
   useNamePromptDialog: () => ({ ask: vi.fn(async () => null) }),
 }))
-vi.mock('@/utils/signInDraftStore', () => ({
+vi.mock('@/features/project/signInDraftStore', () => ({
   saveSignInDraft: vi.fn(async () => {}),
   takeSignInDraft: vi.fn(async () => null),
 }))
-vi.mock('@/utils/projectAccount', () => ({
+vi.mock('@/features/project/projectAccount', () => ({
   listAccountProjects: vi.fn(async () => account.projects),
   listAccountTemplates: vi.fn(async () => []),
   loadAccountEntry: vi.fn(),
@@ -51,8 +51,8 @@ vi.mock('@/utils/projectAccount', () => ({
 }))
 
 // Embedding template images needs network access; the saved payload's content is not under test.
-vi.mock('@/utils/projectFile', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/projectFile')>()),
+vi.mock('@/features/project/projectFile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/project/projectFile')>()),
   buildProjectFile: vi.fn(async (params: { name: string; preset: unknown; settings: unknown }) => ({
     version: 1,
     name: params.name,
@@ -63,7 +63,7 @@ vi.mock('@/utils/projectFile', async (importOriginal) => ({
 }))
 
 const { useStudioProjects } = await import('./useStudioProjects')
-const projectAccount = await import('@/utils/projectAccount')
+const projectAccount = await import('@/features/project/projectAccount')
 
 function renderStudio() {
   let settings = {} as never

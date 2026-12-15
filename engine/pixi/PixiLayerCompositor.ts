@@ -1,32 +1,26 @@
-import { Container, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
-import type { CassetteLayer, CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, Text3DLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
-import { imageLayerFit, normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey, videoLayerFit } from '~/types/layers'
+import { Container, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
+import type { CircularBarsLayer, ColorLayer, ImageLayer, Object3DLayer, ShaderLayer, ShapeLayer, TextLayer, TimerLayer, TextLikeLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
+import { normalizeCircularBarsStyle, textLayerContentKey, timerLayerContentKey } from '~/types/layers'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import type { ShaderPreset } from '~/types/shaderPreset'
 import type { EngineSize } from '~/engine/types'
-import type { AudioReactiveState, CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
+import type { CircularSpectrumSettings, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_CIRCULAR_SPECTRUM } from '~/types/visualizer'
-import { clampSpectrumBandPass } from '~/utils/frequencySpectrum'
+import { clampSpectrumBandPass } from '~/features/audio/frequencySpectrum'
 import { createTextLayerCanvas } from '~/utils/createTextLayerCanvas'
 import { colorLayerContentKey, createColorLayerCanvas } from '~/utils/createColorLayerCanvas'
-import { shapeLayerContentKey, createShapeLayerCanvas } from '~/utils/createShapeLayerCanvas'
-import {
-  computeContainPlaneSize,
-  computeCoverPlaneSize,
-} from '~/utils/imageLayerFit'
-import { computeTextPlaneSize, referenceViewportHeight } from '~/utils/textLayerFit'
+import { shapeLayerContentKey, createShapeLayerCanvas, shapeRasterScale } from '~/utils/createShapeLayerCanvas'
 import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { loadPixiVideoSource } from '~/utils/loadPixiVideoSource'
-import { applyAnimatedParams, computeLayerModulationDeltas } from '~/utils/layerParamModulation'
-import { resolveSelectedLayerIds } from '~/utils/layerSelection'
+import { applyAnimatedParams, computeLayerModulationDeltas } from '~/layers/shared/layerParamModulation'
+import { resolveSelectedLayerIds } from '~/layers/shared/layerSelection'
 import { resolveShaderUniformValues } from '~/utils/shaderUniformModulation'
-import { hexToPixiTint } from '~/utils/pixiColor'
 import {
   SpectrumBandHitTrackerStore,
   type SpectrumBandPulses,
   type SpectrumDriveSnapshot,
-} from '~/utils/spectrumBandHits'
+} from '~/features/audio/spectrumBandHits'
 import {
   PixiTextLayerTransform,
   unionSelectionBounds,
@@ -35,6 +29,17 @@ import {
   type SelectionBounds,
 } from '~/engine/pixi/PixiTextLayerTransform'
 import { PixiCircularSpectrum } from '@/layers/circularBars/Renderer'
+import type { LayerSpriteEntry, PixiCompositorContext } from '~/engine/pixi/compositorTypes'
+import {
+  applySpriteTransform,
+  fitColorLayer,
+  fitImageLayer,
+  fitShapeLayer,
+  fitTextLayer,
+  fitVideoLayer,
+  getSpriteSelectionBounds,
+} from '~/engine/pixi/spriteLayerLayout'
+import { layerStructureSignature } from '~/engine/pixi/layerStructureSignature'
 import { getLayerRendererFactory } from '@/layers/renderRegistry'
 import type { LayerRenderer } from '@/layers/shared/contracts'
 import type { LayerType } from '@/layers/shared/base'
@@ -61,31 +66,9 @@ import {
   createImageLayerFilterBundle,
   destroyImageLayerFilterBundle,
   syncImageLayerSpriteFilters,
-  type ImageLayerFilterBundle,
 } from '~/engine/pixi/imageLayerFilters'
 
-export interface PixiCompositorContext {
-  settings: VisualizerSettings
-  audio: AudioReactiveState
-  size: EngineSize
-  elapsed: number
-}
-
-interface LayerSpriteEntry {
-  sprite: Sprite
-  layerId: string
-  kind: 'image' | 'video' | 'text' | 'timer' | 'color' | 'shape'
-  contentKey: string | null
-  texture: Texture | null
-  assetKey: string | null
-  sourceWidth: number
-  sourceHeight: number
-  fitWidth: number
-  fitHeight: number
-  video?: HTMLVideoElement | null
-  imageFilters?: ImageLayerFilterBundle
-  pointerDownHandler?: (event: FederatedPointerEvent) => void
-}
+export type { PixiCompositorContext }
 
 /**
  * Composites user-defined image + text layers with PixiJS (2D editor preview).
@@ -97,6 +80,7 @@ export class PixiLayerCompositor {
   private layerStructureSignature = ''
   private viewportKey = ''
   private lastCtx: PixiCompositorContext | null = null
+  private renderResolution = 1
   private spectrum: SpectrumDriveSnapshot | null = null
   /**
    * When `spectrum` arrived. Hits are timed by this, not by paint time: extra paints
@@ -192,6 +176,11 @@ export class PixiLayerCompositor {
     })
   }
 
+  /** Renderer pixel density; shape textures are drawn at this resolution. */
+  setRenderResolution(resolution: number) {
+    this.renderResolution = resolution
+  }
+
   setLayerSnapEnabled(enabled: boolean) {
     this.textTransform.setSnapEnabled(enabled)
   }
@@ -214,7 +203,7 @@ export class PixiLayerCompositor {
 
     const spriteEntry = this.layerSprites.get(layerId)
     if (spriteEntry?.sprite.visible) {
-      return this.getSpriteSelectionBounds(spriteEntry, ctx)
+      return getSpriteSelectionBounds(spriteEntry, ctx)
     }
 
     const renderer = this.circularBarsLayers.get(layerId)
@@ -385,7 +374,6 @@ export class PixiLayerCompositor {
       || layer.type === 'cassette'
       || layer.type === 'color'
       || layer.type === 'shape'
-      || layer.type === 'text3d'
       || layer.type === 'object3d'
       || layer.type === 'shader'
     ) {
@@ -414,7 +402,7 @@ export class PixiLayerCompositor {
 
   syncLayers(layers: VisualizerLayer[], ctx: PixiCompositorContext) {
     this.lastCtx = ctx
-    const structSig = this.layerStructureSignatureOf(layers)
+    const structSig = layerStructureSignature(layers)
     if (structSig !== this.layerStructureSignature) {
       this.layerStructureSignature = structSig
       this.reconcileLayers(layers, ctx)
@@ -618,7 +606,6 @@ export class PixiLayerCompositor {
     if (layer.type === 'timer') return true
     if (layer.type === 'color') return true
     if (layer.type === 'shape') return true
-    if (layer.type === 'text3d') return !!(layer as Text3DLayer).text.trim()
     if (layer.type === 'object3d') {
       const obj = layer as Object3DLayer
       const template = this.object3dTemplates.get(obj.templateId)
@@ -821,7 +808,7 @@ export class PixiLayerCompositor {
         }
       } else if (layer.type === 'shape') {
         const shape = layer as ShapeLayer
-        const key = shapeLayerContentKey(shape, ctx.size.width, ctx.size.height)
+        const key = shapeLayerContentKey(shape, ctx.size.width, ctx.size.height, shapeRasterScale(shape, this.renderResolution))
         if (!entry) {
           entry = this.createSpriteEntry(shape, stackIndex, 'shape')
           this.applyShapeTexture(layer.id, shape, ctx)
@@ -876,286 +863,6 @@ export class PixiLayerCompositor {
     }
   }
 
-  private applyTransform(
-    entry: LayerSpriteEntry,
-    layer: ImageLayer | VideoLayer | TextLikeLayer | ColorLayer | ShapeLayer,
-    ctx: PixiCompositorContext,
-    flipH = false,
-    flipV = false,
-    tint = '#ffffff',
-    scaleMul = 1,
-    offsetXAdd = 0,
-    offsetYAdd = 0,
-    rotationAddDeg = 0,
-  ) {
-    const { width, height } = ctx.size
-    const baseX = (layer.offsetX ?? 0) * width * 0.5
-    const baseY = -(layer.offsetY ?? 0) * height * 0.5
-
-    entry.sprite.position.set(
-      width / 2 + baseX + offsetXAdd,
-      height / 2 + baseY + offsetYAdd,
-    )
-    entry.sprite.rotation = -(((layer.rotation ?? 0) + rotationAddDeg) * Math.PI) / 180
-
-    const texW = entry.sourceWidth || entry.texture?.width || 1
-    const texH = entry.sourceHeight || entry.texture?.height || 1
-    const axisScaleX = layer.scaleX ?? 1
-    const axisScaleY = layer.scaleY ?? 1
-    const sx = (entry.fitWidth / texW) * scaleMul * axisScaleX * (flipH ? -1 : 1)
-    const sy = (entry.fitHeight / texH) * scaleMul * axisScaleY * (flipV ? -1 : 1)
-    entry.sprite.scale.set(sx, sy)
-
-    if (layer.type === 'image' || layer.type === 'video') {
-      entry.sprite.tint = hexToPixiTint(tint)
-    } else {
-      entry.sprite.tint = 0xffffff
-    }
-
-    if (this.layerSelectionEnabled && entry.texture) {
-      const displayW = Math.max(1, entry.fitWidth * Math.abs(scaleMul) * Math.abs(axisScaleX))
-      const displayH = Math.max(1, entry.fitHeight * Math.abs(scaleMul) * Math.abs(axisScaleY))
-      const absSx = Math.max(1e-6, Math.abs(sx))
-      const absSy = Math.max(1e-6, Math.abs(sy))
-      entry.sprite.hitArea = new Rectangle(
-        -(displayW / absSx) / 2,
-        -(displayH / absSy) / 2,
-        displayW / absSx,
-        displayH / absSy,
-      )
-    } else {
-      entry.sprite.hitArea = null
-    }
-  }
-
-  private getSpriteDisplaySize(entry: LayerSpriteEntry): { width: number; height: number } {
-    const texW = Math.max(1, entry.sourceWidth)
-    const texH = Math.max(1, entry.sourceHeight)
-    const fitW = Math.max(1, entry.fitWidth)
-    const fitH = Math.max(1, entry.fitHeight)
-    const scaleMulX = (Math.abs(entry.sprite.scale.x) * texW) / fitW
-    const scaleMulY = (Math.abs(entry.sprite.scale.y) * texH) / fitH
-    return {
-      width: fitW * scaleMulX,
-      height: fitH * scaleMulY,
-    }
-  }
-
-  private getSpriteSelectionBounds(
-    entry: LayerSpriteEntry,
-    ctx: PixiCompositorContext,
-  ): SelectionBounds {
-    const sprite = entry.sprite
-    const { width: displayW, height: displayH } = this.getSpriteDisplaySize(entry)
-    const cx = sprite.x
-    const cy = sprite.y
-    const rot = sprite.rotation
-
-    let x: number
-    let y: number
-    let width: number
-    let height: number
-
-    if (Math.abs(rot) < 1e-6) {
-      x = cx - displayW / 2
-      y = cy - displayH / 2
-      width = displayW
-      height = displayH
-    } else {
-      const cos = Math.cos(rot)
-      const sin = Math.sin(rot)
-      const hw = displayW / 2
-      const hh = displayH / 2
-      const corners = [
-        { x: -hw, y: -hh },
-        { x: hw, y: -hh },
-        { x: hw, y: hh },
-        { x: -hw, y: hh },
-      ]
-      let minX = Infinity
-      let minY = Infinity
-      let maxX = -Infinity
-      let maxY = -Infinity
-      for (const c of corners) {
-        const gx = cx + c.x * cos - c.y * sin
-        const gy = cy + c.x * sin + c.y * cos
-        minX = Math.min(minX, gx)
-        minY = Math.min(minY, gy)
-        maxX = Math.max(maxX, gx)
-        maxY = Math.max(maxY, gy)
-      }
-      x = minX
-      y = minY
-      width = maxX - minX
-      height = maxY - minY
-    }
-
-    if (entry.kind === 'image' || entry.kind === 'video') {
-      const layer = ctx.settings.layers?.find((l) => l.id === entry.layerId)
-      const fit =
-        layer?.type === 'image'
-          ? imageLayerFit(layer)
-          : layer?.type === 'video'
-            ? videoLayerFit(layer)
-            : null
-      if (fit === 'cover') {
-        const viewW = ctx.size.width
-        const viewH = ctx.size.height
-        const overflows =
-          x < -0.5
-          || y < -0.5
-          || x + width > viewW + 0.5
-          || y + height > viewH + 0.5
-        if (overflows) {
-          const right = Math.min(viewW, x + width)
-          const bottom = Math.min(viewH, y + height)
-          x = Math.max(0, x)
-          y = Math.max(0, y)
-          width = Math.max(0, right - x)
-          height = Math.max(0, bottom - y)
-        }
-      }
-    }
-
-    return { x, y, width, height }
-  }
-
-  private fitImageLayer(entry: LayerSpriteEntry, layer: ImageLayer, ctx: PixiCompositorContext) {
-    if (!entry.texture) return
-
-    const view = pixelView(ctx.size)
-    const fit = imageLayerFit(layer)
-
-    if (fit === 'cover') {
-      const cover = computeCoverPlaneSize(
-        entry.sourceWidth,
-        entry.sourceHeight,
-        view,
-        layer.scale ?? 1,
-      )
-      entry.fitWidth = cover.width
-      entry.fitHeight = cover.height
-    } else {
-      const contain = computeContainPlaneSize(
-        entry.sourceWidth,
-        entry.sourceHeight,
-        view,
-        layer.scale ?? 1,
-      )
-      entry.fitWidth = contain.width
-      entry.fitHeight = contain.height
-    }
-
-    entry.sprite.alpha = layer.opacity
-    this.applyTransform(
-      entry,
-      layer,
-      ctx,
-      layer.flipH,
-      layer.flipV,
-      layer.tint || '#ffffff',
-    )
-  }
-
-  private fitVideoLayer(entry: LayerSpriteEntry, layer: VideoLayer, ctx: PixiCompositorContext) {
-    if (!entry.texture) return
-
-    const view = pixelView(ctx.size)
-    const fit = videoLayerFit(layer)
-
-    if (fit === 'cover') {
-      const cover = computeCoverPlaneSize(
-        entry.sourceWidth,
-        entry.sourceHeight,
-        view,
-        layer.scale ?? 1,
-      )
-      entry.fitWidth = cover.width
-      entry.fitHeight = cover.height
-    } else {
-      const contain = computeContainPlaneSize(
-        entry.sourceWidth,
-        entry.sourceHeight,
-        view,
-        layer.scale ?? 1,
-      )
-      entry.fitWidth = contain.width
-      entry.fitHeight = contain.height
-    }
-
-    entry.sprite.alpha = layer.opacity
-    this.applyTransform(
-      entry,
-      layer,
-      ctx,
-      layer.flipH,
-      layer.flipV,
-      layer.tint || '#ffffff',
-    )
-  }
-
-  private fitTextLayer(entry: LayerSpriteEntry, layer: TextLikeLayer, ctx: PixiCompositorContext) {
-    if (!entry.texture) return
-
-    const view = pixelView(ctx.size)
-    const plane = computeTextPlaneSize(
-      entry.sourceWidth,
-      entry.sourceHeight,
-      view,
-      ctx.size.height,
-      layer.fontSize,
-      layer.scale ?? 1,
-      {
-        relativeToViewport: true,
-        referenceViewportHeight: referenceViewportHeight(ctx.settings.aspectRatio),
-      },
-    )
-    entry.fitWidth = plane.width
-    entry.fitHeight = plane.height
-
-    entry.sprite.alpha = layer.opacity
-    this.applyTransform(entry, layer, ctx)
-  }
-
-  private fitColorLayer(entry: LayerSpriteEntry, layer: ColorLayer, ctx: PixiCompositorContext) {
-    if (!entry.texture) return
-
-    const view = pixelView(ctx.size)
-    const widthFrac = Math.max(0.05, Math.min(1, layer.width ?? 1))
-    const heightFrac = Math.max(0.05, Math.min(1, layer.height ?? 1))
-    const scale = layer.scale ?? 1
-
-    entry.fitWidth = view.width * widthFrac * scale
-    entry.fitHeight = view.height * heightFrac * scale
-    entry.sprite.alpha = layer.opacity
-    this.applyTransform(entry, layer, ctx)
-  }
-
-  private fitShapeLayer(entry: LayerSpriteEntry, layer: ShapeLayer, ctx: PixiCompositorContext) {
-    if (!entry.texture) return
-
-    const view = pixelView(ctx.size)
-    const widthFrac = Math.max(0.05, Math.min(1, layer.width ?? 0.35))
-    const heightFrac = Math.max(0.05, Math.min(1, layer.height ?? 0.35))
-    const scale = layer.scale ?? 1
-    const shape = layer.shape ?? 'rectangle'
-
-    if (shape === 'circle' || shape === 'star' || shape === 'hexagon') {
-      const diameter = Math.min(view.width, view.height) * widthFrac * scale
-      entry.fitWidth = diameter
-      entry.fitHeight = diameter
-    } else if (shape === 'line') {
-      entry.fitWidth = view.width * widthFrac * scale
-      entry.fitHeight = Math.max(4, layer.strokeWidth || 4) * scale
-    } else {
-      entry.fitWidth = view.width * widthFrac * scale
-      entry.fitHeight = view.height * heightFrac * scale
-    }
-
-    entry.sprite.alpha = layer.opacity
-    this.applyTransform(entry, layer, ctx)
-  }
-
   private applyColorTexture(layerId: string, layer: ColorLayer, ctx: PixiCompositorContext) {
     const entry = this.layerSprites.get(layerId)
     if (!entry) return
@@ -1166,7 +873,7 @@ export class PixiLayerCompositor {
     entry.contentKey = key
     if (entry.texture) this.releaseEntryTexture(entry)
 
-    const { canvas, width, height } = createColorLayerCanvas({
+    const { canvas, width, height, pad } = createColorLayerCanvas({
       layer,
       viewportWidth: ctx.size.width,
       viewportHeight: ctx.size.height,
@@ -1177,14 +884,15 @@ export class PixiLayerCompositor {
     entry.sprite.texture = texture
     entry.sourceWidth = width
     entry.sourceHeight = height
-    this.fitColorLayer(entry, layer, ctx)
+    entry.contentPad = pad
+    fitColorLayer(this.layerSelectionEnabled, entry, layer, ctx)
   }
 
   private applyShapeTexture(layerId: string, layer: ShapeLayer, ctx: PixiCompositorContext) {
     const entry = this.layerSprites.get(layerId)
     if (!entry) return
 
-    const key = shapeLayerContentKey(layer, ctx.size.width, ctx.size.height)
+    const key = shapeLayerContentKey(layer, ctx.size.width, ctx.size.height, shapeRasterScale(layer, this.renderResolution))
     if (entry.contentKey === key && entry.texture) return
 
     entry.contentKey = key
@@ -1194,6 +902,7 @@ export class PixiLayerCompositor {
       layer,
       viewportWidth: ctx.size.width,
       viewportHeight: ctx.size.height,
+      rasterScale: shapeRasterScale(layer, this.renderResolution),
     })
 
     const texture = Texture.from(canvas)
@@ -1201,7 +910,7 @@ export class PixiLayerCompositor {
     entry.sprite.texture = texture
     entry.sourceWidth = width
     entry.sourceHeight = height
-    this.fitShapeLayer(entry, layer, ctx)
+    fitShapeLayer(this.layerSelectionEnabled, entry, layer, ctx)
   }
 
   private trackPendingLoad(layerId: string, load: Promise<void>) {
@@ -1270,7 +979,7 @@ export class PixiLayerCompositor {
         const layer = ctxNow.settings.layers?.find((l) => l.id === layerId) as ImageLayer | undefined
         if (layer) {
           if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
-          this.fitImageLayer(entry, layer, ctxNow)
+          fitImageLayer(this.layerSelectionEnabled, entry, layer, ctxNow)
         }
       }
       this.onInvalidate?.()
@@ -1312,7 +1021,7 @@ export class PixiLayerCompositor {
       const live = ctxNow.settings.layers?.find((l) => l.id === layerId) as VideoLayer | undefined
       if (live) {
         if (this.layerSelectionEnabled) this.applySpriteInteractivity(entry)
-        this.fitVideoLayer(entry, live, ctxNow)
+        fitVideoLayer(this.layerSelectionEnabled, entry, live, ctxNow)
         this.syncVideoPlayback(entry, live, ctxNow.audio.time)
       }
       this.onInvalidate?.()
@@ -1396,7 +1105,7 @@ export class PixiLayerCompositor {
     entry.sprite.texture = texture
     entry.sourceWidth = width
     entry.sourceHeight = height
-    this.fitTextLayer(entry, layer, ctx)
+    fitTextLayer(this.layerSelectionEnabled, entry, layer, ctx)
   }
 
   private applyTimerTexture(layerId: string, layer: TimerLayer, ctx: PixiCompositorContext) {
@@ -1435,7 +1144,7 @@ export class PixiLayerCompositor {
     entry.sprite.texture = texture
     entry.sourceWidth = width
     entry.sourceHeight = height
-    this.fitTextLayer(entry, layer, ctx)
+    fitTextLayer(this.layerSelectionEnabled, entry, layer, ctx)
   }
 
   private refitAllLayers(ctx: PixiCompositorContext) {
@@ -1443,17 +1152,17 @@ export class PixiLayerCompositor {
       const layer = ctx.settings.layers?.find((l) => l.id === layerId)
       if (!layer || !entry.texture) continue
       if (layer.type === 'image') {
-        this.fitImageLayer(entry, layer as ImageLayer, ctx)
+        fitImageLayer(this.layerSelectionEnabled, entry, layer as ImageLayer, ctx)
       } else if (layer.type === 'video') {
-        this.fitVideoLayer(entry, layer as VideoLayer, ctx)
+        fitVideoLayer(this.layerSelectionEnabled, entry, layer as VideoLayer, ctx)
       } else if (layer.type === 'text') {
-        this.fitTextLayer(entry, layer as TextLayer, ctx)
+        fitTextLayer(this.layerSelectionEnabled, entry, layer as TextLayer, ctx)
       } else if (layer.type === 'timer') {
-        this.fitTextLayer(entry, layer as TimerLayer, ctx)
+        fitTextLayer(this.layerSelectionEnabled, entry, layer as TimerLayer, ctx)
       } else if (layer.type === 'color') {
-        this.fitColorLayer(entry, layer as ColorLayer, ctx)
+        fitColorLayer(this.layerSelectionEnabled, entry, layer as ColorLayer, ctx)
       } else if (layer.type === 'shape') {
-        this.fitShapeLayer(entry, layer as ShapeLayer, ctx)
+        fitShapeLayer(this.layerSelectionEnabled, entry, layer as ShapeLayer, ctx)
       }
     }
   }
@@ -1470,9 +1179,9 @@ export class PixiLayerCompositor {
         const preview = this.textTransform.getDragPreview(layer.id)
         const effective = preview ? { ...img, ...preview } : img
         if (entry.texture) {
-          this.fitImageLayer(entry, effective, ctx)
+          fitImageLayer(this.layerSelectionEnabled, entry, effective, ctx)
         } else {
-          this.applyTransform(entry, effective, ctx, effective.flipH, effective.flipV, effective.tint || '#ffffff')
+          applySpriteTransform(this.layerSelectionEnabled, entry, effective, ctx, effective.flipH, effective.flipV, effective.tint || '#ffffff')
         }
         syncImageLayerSpriteFilters(
           entry.sprite,
@@ -1487,9 +1196,9 @@ export class PixiLayerCompositor {
         const preview = this.textTransform.getDragPreview(layer.id)
         const effective = preview ? { ...video, ...preview } : video
         if (entry.texture) {
-          this.fitVideoLayer(entry, effective, ctx)
+          fitVideoLayer(this.layerSelectionEnabled, entry, effective, ctx)
         } else {
-          this.applyTransform(entry, effective, ctx, effective.flipH, effective.flipV, effective.tint || '#ffffff')
+          applySpriteTransform(this.layerSelectionEnabled, entry, effective, ctx, effective.flipH, effective.flipV, effective.tint || '#ffffff')
         }
         syncImageLayerSpriteFilters(
           entry.sprite,
@@ -1508,7 +1217,7 @@ export class PixiLayerCompositor {
         if (entry.contentKey !== key || !entry.texture) {
           this.applyTextTexture(layer.id, effective, ctx)
         } else {
-          this.fitTextLayer(entry, effective, ctx)
+          fitTextLayer(this.layerSelectionEnabled, entry, effective, ctx)
         }
       } else if (layer.type === 'timer') {
         const timer = layer as TimerLayer
@@ -1518,7 +1227,7 @@ export class PixiLayerCompositor {
         if (entry.contentKey !== key || !entry.texture) {
           this.applyTimerTexture(layer.id, effective, ctx)
         } else {
-          this.fitTextLayer(entry, effective, ctx)
+          fitTextLayer(this.layerSelectionEnabled, entry, effective, ctx)
         }
       } else if (layer.type === 'color') {
         const color = layer as ColorLayer
@@ -1528,17 +1237,17 @@ export class PixiLayerCompositor {
         if (entry.contentKey !== key || !entry.texture) {
           this.applyColorTexture(layer.id, effective, ctx)
         } else {
-          this.fitColorLayer(entry, effective, ctx)
+          fitColorLayer(this.layerSelectionEnabled, entry, effective, ctx)
         }
       } else if (layer.type === 'shape') {
         const shape = layer as ShapeLayer
         const preview = this.textTransform.getDragPreview(layer.id)
         const effective = preview ? { ...shape, ...preview } : shape
-        const key = shapeLayerContentKey(effective, ctx.size.width, ctx.size.height)
+        const key = shapeLayerContentKey(effective, ctx.size.width, ctx.size.height, shapeRasterScale(effective, this.renderResolution))
         if (entry.contentKey !== key || !entry.texture) {
           this.applyShapeTexture(layer.id, effective, ctx)
         } else {
-          this.fitShapeLayer(entry, effective, ctx)
+          fitShapeLayer(this.layerSelectionEnabled, entry, effective, ctx)
         }
       }
     }
@@ -1590,7 +1299,7 @@ export class PixiLayerCompositor {
           ? (layer as ImageLayer | VideoLayer).tint || '#ffffff'
           : '#ffffff'
 
-      this.applyTransform(
+      applySpriteTransform(this.layerSelectionEnabled, 
         entry,
         transformLayer,
         ctx,
@@ -1923,7 +1632,7 @@ export class PixiLayerCompositor {
     this.lastAudioTime = audioTime
 
     const layers = ctx.settings.layers ?? []
-    const structSig = this.layerStructureSignatureOf(layers)
+    const structSig = layerStructureSignature(layers)
     const vpKey = `${ctx.size.width}x${ctx.size.height}`
 
     if (structSig !== this.layerStructureSignature) {
@@ -1966,69 +1675,6 @@ export class PixiLayerCompositor {
     } catch {
       /* selection overlay teardown race */
     }
-  }
-
-  private layerStructureSignatureOf(layers: VisualizerLayer[]) {
-    return layers
-      .map((l) => {
-        if (l.type === 'image') {
-          const img = l as ImageLayer
-          return `${l.id}:image:${l.visible}:${img.imageUrl ?? ''}`
-        }
-        if (l.type === 'video') {
-          const video = l as VideoLayer
-          return `${l.id}:video:${l.visible}:${video.videoUrl ?? ''}`
-        }
-        if (l.type === 'timer') {
-          return `${l.id}:timer:${l.visible}`
-        }
-        if (l.type === 'specific') {
-          return `${l.id}:specific:${l.visible}`
-        }
-        if (l.type === 'circularBars') {
-          return `${l.id}:circularBars:${l.visible}`
-        }
-        if (l.type === 'waveform') {
-          return `${l.id}:waveform:${l.visible}`
-        }
-        if (l.type === 'stereoTrace') {
-          return `${l.id}:stereoTrace:${l.visible}`
-        }
-        if (l.type === 'snow') {
-          return `${l.id}:snow:${l.visible}`
-        }
-        if (l.type === 'mist') {
-          return `${l.id}:mist:${l.visible}`
-        }
-        if (l.type === 'mist3d') {
-          return `${l.id}:mist3d:${l.visible}`
-        }
-        if (l.type === 'stars') {
-          return `${l.id}:stars:${l.visible}`
-        }
-        if (l.type === 'spectrogram') {
-          return `${l.id}:spectrogram:${l.visible}`
-        }
-        if (l.type === 'cassette') {
-          const cassette = l as CassetteLayer
-          return `${l.id}:cassette:${l.visible}:${cassette.styleId}`
-        }
-        if (l.type === 'color') {
-          return `${l.id}:color:${l.visible}`
-        }
-        if (l.type === 'shape') {
-          return `${l.id}:shape:${l.visible}`
-        }
-        if (l.type === 'text3d' || l.type === 'object3d') {
-          return `${l.id}:${l.type}:${l.visible}`
-        }
-        if (l.type === 'shader') {
-          const shader = l as ShaderLayer
-          return `${l.id}:shader:${l.visible}:${shader.presetId}`
-        }
-        return `${l.id}:text:${l.visible}`
-      })
-      .join('|')
   }
 
   onResize(size: EngineSize) {

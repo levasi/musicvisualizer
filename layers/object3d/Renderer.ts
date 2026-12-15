@@ -12,7 +12,7 @@ import {
 } from '@/layers/text3d/model'
 import type { Object3DTemplate } from '~/types/object3dTemplate'
 import { createBuiltinDefaultTextTemplate } from '~/types/object3dTemplate'
-import { hexToRgb } from '~/utils/frequencyBands'
+import { hexToRgb } from '~/features/audio/frequencyBands'
 import { mergeObject3DOptionValues, resolveText3DFromObject3D } from '~/utils/object3dResolve'
 import {
   clearObject3DRoot,

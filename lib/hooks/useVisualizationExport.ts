@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createExportRecorder } from '@/engine/export/ExportRecorder'
 import { useRemotionExport, type ExportStatus } from '@/lib/hooks/useRemotionExport'
 import type { VideoExportOptions } from '@/types/export'
-import { saveExportBlob } from '@/utils/exportSave'
-import { saveExportLocation } from '@/utils/exportLocationStore'
-import { appendExportHistory } from '@/utils/exportHistory'
-import { saveRememberedExportSettings } from '@/utils/exportSettings'
+import { saveExportBlob } from '@/features/export/exportSave'
+import { saveExportLocation } from '@/features/export/exportLocationStore'
+import { appendExportHistory } from '@/features/export/exportHistory'
+import { saveRememberedExportSettings } from '@/features/export/exportSettings'
 import { sanitizeFilename } from '@/utils/download'
-import { getExportErrorMessage } from '@/utils/exportErrors'
+import { getExportErrorMessage } from '@/features/export/exportErrors'
 
 export type { ExportStatus }
 
@@ -247,5 +247,6 @@ export function useVisualizationExport(options: {
     seekStart: options.seekStart,
   })
 
-  return preferRemotion ? remotion : legacy
+  // Image export renders through Remotion; canvas (non-WebGL) mode has no image export.
+  return preferRemotion ? remotion : { ...legacy, exportImage: remotion.exportImage }
 }

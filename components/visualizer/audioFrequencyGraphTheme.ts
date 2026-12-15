@@ -1,4 +1,4 @@
-import { hexToRgb } from '@/utils/frequencyBands'
+import { hexToRgb } from '@/features/audio/frequencyBands'
 
 export interface BandOverlayStyle {
   mask: string

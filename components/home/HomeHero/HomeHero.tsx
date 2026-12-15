@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Plus, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DEFAULT_EDITOR_HREF, DEFAULT_TEMPLATE_ID } from '@/utils/templates'
+import { DEFAULT_EDITOR_HREF, DEFAULT_TEMPLATE_ID } from '@/features/templates/templates'
 import {
   WavetableLevaControls,
   type HeroBackgroundMode,

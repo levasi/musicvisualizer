@@ -2,8 +2,8 @@
 
 import { useCallback, useRef, useState } from 'react'
 import type { VisualizerSettings } from '@/types/visualizer'
-import { cloneVisualizerSettings } from '@/utils/settingsClone'
-import { stripLayerSelection } from '@/utils/settingsSelection'
+import { cloneVisualizerSettings } from '@/features/project/settingsClone'
+import { stripLayerSelection } from '@/features/project/settingsSelection'
 
 const DEFAULT_MAX_ENTRIES = 50
 /** Coalesce rapid edits (slider drag, etc.) into one undo step. */

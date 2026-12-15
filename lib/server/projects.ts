@@ -3,7 +3,7 @@ import type { ProjectKind } from '@/types/template'
 import { PROJECT_FILE_VERSION } from '@/types/project'
 import { ApiError } from './api-error'
 import { getDatabase } from './database'
-import { findDuplicateProjectName, normalizeProjectName, projectNameSlug } from '@/utils/projectName'
+import { findDuplicateProjectName, normalizeProjectName, projectNameSlug } from '@/features/project/projectName'
 
 const MAX_PROJECT_BYTES = 100 * 1024 * 1024
 

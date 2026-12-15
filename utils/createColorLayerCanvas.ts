@@ -93,7 +93,7 @@ export function colorLayerContentKey(layer: ColorLayer, viewportWidth: number, v
 
 export function createColorLayerCanvas(
   options: ColorLayerCanvasOptions,
-): { canvas: HTMLCanvasElement; width: number; height: number } {
+): { canvas: HTMLCanvasElement; width: number; height: number; pad: number } {
   const { layer, viewportWidth, viewportHeight } = options
   const widthFrac = clamp(layer.width ?? 1, 0.05, 1)
   const heightFrac = clamp(layer.height ?? 1, 0.05, 1)
@@ -148,9 +148,19 @@ export function createColorLayerCanvas(
 
   const borderWidth = Math.max(0, layer.borderWidth ?? 0)
   if (borderWidth > 0) {
+    // Inside border: stroke a path inset by half the width so the whole border sits on the
+    // fill. A centered stroke put half of it outside the fill, cut off at the canvas edge.
+    const inset = Math.min(borderWidth / 2, drawW / 2, drawH / 2)
     ctx.strokeStyle = layer.borderColor ?? '#ffffff'
     ctx.lineWidth = borderWidth
-    roundRectPath(ctx, x, y, drawW, drawH, radius)
+    roundRectPath(
+      ctx,
+      x + inset,
+      y + inset,
+      drawW - inset * 2,
+      drawH - inset * 2,
+      Math.max(0, radius - inset),
+    )
     ctx.stroke()
   }
   ctx.restore()
@@ -159,5 +169,7 @@ export function createColorLayerCanvas(
     canvas,
     width: canvas.width,
     height: canvas.height,
+    // Transparent margin (each side) for blur/shadow/border; the fill sits inside it.
+    pad,
   }
 }

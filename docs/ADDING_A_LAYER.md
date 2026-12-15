@@ -61,8 +61,8 @@ Re-export from [`layers/index.ts`](../layers/index.ts) and keep a temporary shim
 
 | File | What to add |
 |------|-------------|
-| `utils/projectSettings.ts` | `normalizeLayer()` branch that calls `create*Layer` + `normalizeLayerParamModulations`; include the type in `mergeLayerTransformsForSave` when canvas drag applies |
-| `utils/layerResetBaseline.ts` | Dispatch via `getLayerDefinition` registry helpers |
+| `features/project/projectSettings.ts` | `normalizeLayer()` branch that calls `create*Layer` + `normalizeLayerParamModulations`; include the type in `mergeLayerTransformsForSave` when canvas drag applies |
+| `layers/shared/layerResetBaseline.ts` | Dispatch via `getLayerDefinition` registry helpers |
 
 List ops: `@/layers` / `@/layers/shared/listOps` (`insertLayerAfter`, `updateLayer`, `duplicateLayer`).
 
@@ -70,9 +70,10 @@ List ops: `@/layers` / `@/layers/shared/listOps` (`insertLayerAfter`, `updateLay
 
 ## 3. Editor UI
 
-1. **`AddLayerDialog`** — driven by `listAddableLayerCatalog()` (+ shape kind expansion). Wire a select callback for the new type.
-2. **`LayersPanel`** — insert via `create*Layer`, mount Settings from `@/layers/<type>/Settings`, reset via registry `resetToFactory`.
-3. Prefer shared UI chrome: `LayerParamWithAnimation`, `LayerColorField`, `LayerMediaDropzone`.
+1. **`AddLayerDialog`** — driven by `listAddableLayerCatalog()`; set `catalog.namePrefix` and the dialog + panel insert it automatically.
+2. **`layers/settingsRegistry.tsx`** — add one entry that renders `@/layers/<type>/Settings`; `LayersPanel` looks it up, so don't mount it there. Extras the panel owns (media upload, presets, templates) come from `LayerSettingsServices`.
+3. **`LayersPanel`** — insert via `create*Layer`, reset via registry `resetToFactory`.
+4. Build Settings from the shared field kit in `layers/shared/fields/` (`LayerParamWithAnimation`, `LayerColorField`, `LayerMediaDropzone`, …). Settings must not import from `components/visualizer` or `components/editor`.
 
 ---
 
@@ -112,8 +113,8 @@ No separate Remotion renderer when the layer is drawn by the Pixi compositor.
 4. Custom only: `layers/renderRegistry.ts` factory
 5. `projectSettings` normalize (+ transform merge)
 6. `layerResetBaseline` / registry reset
-7. Add Layer select callback (catalog picks up the rest)
-8. LayersPanel mount Settings + insert/reset
+7. `catalog.namePrefix` in the registry (Add Layer dialog picks up the rest)
+8. `layers/settingsRegistry.tsx` entry + LayersPanel insert/reset
 9. Audio path only if not already covered by `audioNeeds`
 
 ---

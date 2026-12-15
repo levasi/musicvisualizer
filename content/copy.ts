@@ -32,7 +32,11 @@ export const copy = {
     },
     export: {
       dialogTitle: 'Export',
-      dialogDescription: 'Render the video to MP4 or WebM.',
+      dialogDescription: 'Render a video or a still image of the current frame.',
+      tabVideo: 'Video',
+      tabImage: 'Image',
+      imageCta: 'Export image',
+      imageNeedsWebgl: 'Image export needs the WebGL renderer.',
       /** OS / browser downloads destination label (folder name). */
       downloadsFolder: 'Downloads',
       cta: 'Export',

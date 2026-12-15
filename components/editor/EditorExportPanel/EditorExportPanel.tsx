@@ -14,13 +14,15 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
-import { DoubleRangeWithTooltip } from '@/components/visualizer/DoubleRangeWithTooltip'
+import { DoubleRangeWithTooltip } from '@/components/ui/DoubleRangeWithTooltip'
 import { useVideoExportForm } from '@/lib/hooks/useVideoExportForm'
+import type { ImageExportOptions } from '@/types/export'
+import { ImageExportTab } from './ImageExportTab'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import type { ExportPlatformPreset } from '@/types/export'
-import { EXPORT_PLATFORM_PRESETS } from '@/utils/exportSettings'
-import { supportsSaveFilePicker } from '@/utils/exportSave'
-import { showExportInFolder } from '@/utils/exportReveal'
+import { EXPORT_PLATFORM_PRESETS } from '@/features/export/exportSettings'
+import { supportsSaveFilePicker } from '@/features/export/exportSave'
+import { showExportInFolder } from '@/features/export/exportReveal'
 import { formatTrackTime } from '@/utils/formatTrackTime'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
@@ -60,12 +62,22 @@ export function EditorExportPanel({
   })
 
   const [folderRevealMessage, setFolderRevealMessage] = useState<string | null>(null)
+  const [tab, setTab] = useState<'video' | 'image'>('video')
 
   const handleExport = useCallback(async () => {
     onExportStarted?.()
     await visualizerRef.current?.exportFullVideo(form.buildOptions())
     form.refreshHistory()
   }, [form, onExportStarted, visualizerRef])
+
+  const handleExportImage = useCallback(
+    async (options: ImageExportOptions) => {
+      onExportStarted?.()
+      await visualizerRef.current?.exportImage(options)
+      form.refreshHistory()
+    },
+    [form, onExportStarted, visualizerRef],
+  )
 
   const handleShowInFolder = useCallback(async (exportId: string, savedViaPicker: boolean) => {
     setFolderRevealMessage(null)
@@ -81,8 +93,44 @@ export function EditorExportPanel({
 
   const settingsDisabled = isBusy
 
+  const tabs = (
+    <div className={styles.tabs} role="tablist" aria-label="Export type">
+      {(['video', 'image'] as const).map((id) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          className={cn(appBtn(`export-tab-${id}`), styles.tab, tab === id && styles.tabActive)}
+          disabled={isBusy}
+          onClick={() => setTab(id)}
+        >
+          {id === 'video' ? copy.editor.export.tabVideo : copy.editor.export.tabImage}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (tab === 'image') {
+    return (
+      <div className={styles.panel}>
+        {tabs}
+        <ImageExportTab
+          trackTitle={trackTitle}
+          projectAspectRatio={projectAspectRatio}
+          currentTimeSec={live?.state.currentTime ?? 0}
+          canExport={canExport}
+          isBusy={isBusy}
+          supported={supportsRemotion}
+          onExport={handleExportImage}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className={styles.panel}>
+      {tabs}
       <div className={cn(styles.body, 'studio-sidebar-scroll')}>
         <div className={styles.field}>
           <Label className={styles.label}>Platform preset</Label>

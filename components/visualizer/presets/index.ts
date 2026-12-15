@@ -1,5 +1,5 @@
 import type { AnalyserFrame, LegacyVisualizerPreset, VisualizerSettings } from '~/types/visualizer'
-import { hexToRgb } from '~/utils/frequencyBands'
+import { hexToRgb } from '~/features/audio/frequencyBands'
 
 export interface RenderContext {
   ctx: CanvasRenderingContext2D

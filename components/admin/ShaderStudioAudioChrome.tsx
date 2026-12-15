@@ -7,8 +7,8 @@ import type { ShaderPreviewAudioFrame } from '@/components/admin/ShaderPreviewCa
 import { useAudioAnalyzer } from '@/lib/hooks/useAudioAnalyzer'
 import { useAudioReactive } from '@/lib/hooks/useAudioReactive'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { PRIMARY_DEFAULT_TRACK } from '@/utils/defaultTracks'
-import { createEmptyReactive } from '@/utils/audioAnalysis'
+import { PRIMARY_DEFAULT_TRACK } from '@/features/audio/defaultTracks'
+import { createEmptyReactive } from '@/features/audio/audioAnalysis'
 import { cn } from '@/lib/utils'
 
 /** Shared audio analyzer + reactive sampling for the admin shader studio. */

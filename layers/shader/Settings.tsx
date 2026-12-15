@@ -10,18 +10,18 @@ import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { ShaderPreset, ShaderUniformDef } from '@/types/shaderPreset'
 import { defaultShaderUniformValues } from '@/types/shaderPreset'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
-import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
-import { LayerColorField } from '@/components/visualizer/LayerColorField'
+import { RangeWithTooltip } from '@/components/ui/RangeWithTooltip'
+import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
+import { LayerColorField } from '@/layers/shared/fields/LayerColorField'
 import {
   formatOffsetValue,
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 import {
   LayerFieldLabel,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import {
@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { isLegacyAudioDrive } from '@/utils/layerBandDrives'
+import { isLegacyAudioDrive } from '@/layers/shared/layerBandDrives'
 
 const NO_DRIVE_VALUE = 'none'
 

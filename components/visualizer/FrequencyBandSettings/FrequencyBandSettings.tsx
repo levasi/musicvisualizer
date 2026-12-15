@@ -18,7 +18,7 @@ import {
   snapSpectrumDragHz,
   SPECTRUM_BAND_PRESETS,
   spectrumBandWidthPercent,
-} from '@/utils/frequencySpectrum'
+} from '@/features/audio/frequencySpectrum'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import { LAYER_TYPE_LABELS, type VisualizerLayer } from '@/types/layers'
 import { Button } from '@/components/ui/button'

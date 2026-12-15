@@ -8,8 +8,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { AUDIO_ACCEPTED_EXT, validateAudioFile } from '@/utils/audioUpload'
-import { DEFAULT_TRACKS } from '@/utils/defaultTracks'
+import { AUDIO_ACCEPTED_EXT, validateAudioFile } from '@/features/audio/audioUpload'
+import { DEFAULT_TRACKS } from '@/features/audio/defaultTracks'
 import { cn } from '@/lib/utils'
 
 interface EditorAudioPanelProps {

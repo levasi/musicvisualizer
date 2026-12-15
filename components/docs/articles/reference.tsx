@@ -117,8 +117,8 @@ export function EngineArticle() {
         <DocsInlineCode>types/layers.ts</DocsInlineCode>; modulation keys in{' '}
         <DocsInlineCode>types/layerParamModulation.ts</DocsInlineCode>; load/save via{' '}
         <DocsInlineCode>normalizeLayer</DocsInlineCode> in{' '}
-        <DocsInlineCode>utils/projectSettings.ts</DocsInlineCode>; reset baselines in{' '}
-        <DocsInlineCode>utils/layerResetBaseline.ts</DocsInlineCode>; editor insert through{' '}
+        <DocsInlineCode>features/project/projectSettings.ts</DocsInlineCode>; reset baselines in{' '}
+        <DocsInlineCode>layers/shared/layerResetBaseline.ts</DocsInlineCode>; editor insert through{' '}
         <DocsInlineCode>AddLayerDialog</DocsInlineCode> + <DocsInlineCode>LayersPanel</DocsInlineCode>{' '}
         and a dedicated <DocsInlineCode>*LayerSettings</DocsInlineCode> panel; drawing through a Pixi
         renderer owned by <DocsInlineCode>PixiLayerCompositor</DocsInlineCode>. Preview and Remotion

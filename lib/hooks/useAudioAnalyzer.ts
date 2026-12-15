@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { extractFrequencyBands, smoothBands } from '@/utils/frequencyBands'
+import { extractFrequencyBands, smoothBands } from '@/features/audio/frequencyBands'
 import type { FrequencyBands } from '@/types/visualizer'
 import type { DetailSpectrumFrame } from '@/types/frequencySpectrum'
-import { ANALYSER_MAX_DB, ANALYSER_MIN_DB, ANALYSER_SMOOTHING } from '@/utils/frequencySpectrum'
+import { ANALYSER_MAX_DB, ANALYSER_MIN_DB, ANALYSER_SMOOTHING } from '@/features/audio/frequencySpectrum'
 
 /**
  * FFT size of the display-only analyser behind the frequency graph: ~2.7–2.9 Hz per bin

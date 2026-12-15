@@ -2,8 +2,8 @@ import type { ShaderLayer, ShaderUniformDrive } from '~/types/layers'
 import type { ShaderPreset } from '~/types/shaderPreset'
 import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 import type { AudioReactiveState } from '~/types/visualizer'
-import { getBandDriveValue } from '~/utils/layerBandDrives'
-import type { SpectrumBandHitTrackerStore } from '~/utils/spectrumBandHits'
+import { getBandDriveValue } from '~/layers/shared/layerBandDrives'
+import type { SpectrumBandHitTrackerStore } from '~/features/audio/spectrumBandHits'
 
 /** Applies per-uniform audio drives (float uniforms only) on top of the layer's base uniform values. */
 export function resolveShaderUniformValues(

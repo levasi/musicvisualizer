@@ -6,14 +6,14 @@ import type { BakedAudioExport } from '@/engine/export/exportBakeCache'
 import type { AspectRatio, VisualizerSettings } from '@/types/visualizer'
 import type { ShaderPreset } from '@/types/shaderPreset'
 import type { Object3DTemplate } from '@/types/object3dTemplate'
-import { createEmptyReactive } from '@/utils/audioAnalysis'
-import { normalizeVisualizerSettings } from '@/utils/projectSettings'
-import { bakePreviewLoop, PREVIEW_LOOP_BPM, PREVIEW_LOOP_FPS } from '@/utils/previewAudioLoop'
+import { createEmptyReactive } from '@/features/audio/audioAnalysis'
+import { normalizeVisualizerSettings } from '@/features/project/projectSettings'
+import { bakePreviewLoop, PREVIEW_LOOP_BPM, PREVIEW_LOOP_FPS } from '@/features/audio/previewAudioLoop'
 import {
   PREVIEW_FFT_SIZE,
   PREVIEW_SAMPLE_RATE,
   sampleSyntheticBeat,
-} from '@/utils/syntheticPreviewAudio'
+} from '@/features/audio/syntheticPreviewAudio'
 import { cn } from '@/lib/utils'
 
 interface TemplatePreviewPixiProps {

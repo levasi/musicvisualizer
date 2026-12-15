@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { EditorThemeDropdown } from '@/components/editor/EditorThemeDropdown'
 import { copy } from '@/content/copy'
 import { cn } from '@/lib/utils'
-import type { StoredProjectMeta } from '@/utils/projectStore'
+import type { StoredProjectMeta } from '@/features/project/projectStore'
 
 interface EditorHeaderProps {
   projectBusy: boolean

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { parseEmbedQuery } from '@/utils/frequencyBands'
-import { DEFAULT_TRACK_URL } from '@/utils/defaultTracks'
+import { parseEmbedQuery } from '@/features/audio/frequencyBands'
+import { DEFAULT_TRACK_URL } from '@/features/audio/defaultTracks'
 import { PRESET_LIST, type VisualizerPreset, type VisualizerSettings } from '@/types/visualizer'
 import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
 import { useEmbedMessaging } from '@/lib/hooks/useEmbedMessaging'

@@ -5,9 +5,9 @@ import type { TemplateDefinition, CatalogTemplateMeta } from '@/types/template'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
 import { catalogMetaWithSettings } from '@/lib/server/catalog'
 import { getDatabase } from '@/lib/server/database'
-import { STUDIO_TEMPLATES } from '@/utils/templates'
-import { mapSettingsUrls } from '@/utils/projectAssets'
-import { definitionToTemplateJson, validateTemplateDefinition } from '@/utils/validateTemplate'
+import { STUDIO_TEMPLATES } from '@/features/templates/templates'
+import { mapSettingsUrls } from '@/features/project/projectAssets'
+import { definitionToTemplateJson, validateTemplateDefinition } from '@/features/templates/validateTemplate'
 
 function builtinTemplatePath(id: string): string {
   return path.join(process.cwd(), 'content', 'templates', `${id}.json`)

@@ -9,7 +9,7 @@ import {
   readBuiltinTemplateOverride,
   writeBuiltinTemplateFile,
 } from '../lib/server/builtinTemplateOverrides'
-import { STUDIO_TEMPLATES } from '../utils/templates'
+import { STUDIO_TEMPLATES } from '../features/templates/templates'
 
 const rows = getDatabase()
   .prepare(`SELECT id FROM builtin_template_overrides`)

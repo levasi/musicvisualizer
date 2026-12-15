@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
 import { MIST_MAX_COUNT, clampMistParam, type MistLayer } from '@/layers/mist/model'
-import { hexToRgb } from '~/utils/frequencyBands'
+import { hexToRgb } from '~/features/audio/frequencyBands'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface MistTransform {

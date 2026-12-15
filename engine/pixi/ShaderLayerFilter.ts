@@ -2,7 +2,7 @@ import { Filter, GlProgram } from 'pixi.js'
 import { vertex } from 'pixi-filters/defaults'
 import type { ShaderUniformDef } from '~/types/shaderPreset'
 import type { AudioReactiveState } from '~/types/visualizer'
-import { hexToRgb } from '~/utils/frequencyBands'
+import { hexToRgb } from '~/features/audio/frequencyBands'
 
 const MAIN_IMAGE_RE = /\bvoid\s+mainImage\s*\(/
 const MAIN_RE = /\bvoid\s+main\s*\(/

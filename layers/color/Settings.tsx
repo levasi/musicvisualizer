@@ -4,19 +4,19 @@ import type { ColorFillType, ColorLayer } from '@/layers/color/model'
 import { COLOR_LAYER_DEFAULTS } from '@/layers/color/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
-import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
-import { LayerColorField } from '@/components/visualizer/LayerColorField'
+import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
+import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
+import { LayerColorField } from '@/layers/shared/fields/LayerColorField'
 import {
   formatOffsetValue,
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 import {
   LayerFieldResetButton,
-  layerCheckboxLabelClassName,
-} from '@/components/visualizer/layerOptionsLayout'
+  LayerOptionsGroup,
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -218,109 +218,114 @@ export function ColorLayerSettings({
         onPatchModulations={onPatchModulations}
       />
 
-      <p className="studio-section-label">Border</p>
-      <LayerRangeField
-        label="Border width"
-        value={layer.borderWidth}
-        defaultValue={resetValue((entry) => entry.borderWidth, defaults.borderWidth)}
-        min={0}
-        max={24}
-        step={1}
-        format={formatPxValue}
-        resetBtnClass={layerFieldResetBtnClass}
-        onChange={(borderWidth) => onPatch({ borderWidth })}
-      />
-      {layer.borderWidth > 0 && (
-        <LayerColorField
-          label="Border color"
-          value={layer.borderColor}
-          defaultValue={resetValue((entry) => entry.borderColor, defaults.borderColor)}
+      <LayerOptionsGroup title="Border">
+        <LayerRangeField
+          label="Width"
+          value={layer.borderWidth}
+          defaultValue={resetValue((entry) => entry.borderWidth, defaults.borderWidth)}
+          min={0}
+          max={24}
+          step={1}
+          format={formatPxValue}
           resetBtnClass={layerFieldResetBtnClass}
-          onChange={(borderColor) => onPatch({ borderColor })}
+          onChange={(borderWidth) => onPatch({ borderWidth })}
         />
-      )}
-      <LayerRangeField
-        label="Corner radius"
-        value={layer.borderRadius}
-        defaultValue={resetValue((entry) => entry.borderRadius, defaults.borderRadius)}
-        min={0}
-        max={128}
-        step={1}
-        format={formatPxValue}
-        resetBtnClass={layerFieldResetBtnClass}
-        onChange={(borderRadius) => onPatch({ borderRadius })}
-      />
-
-      <p className="studio-section-label">Effects</p>
-      <LayerRangeField
-        label="Blur"
-        value={layer.blur}
-        defaultValue={resetValue((entry) => entry.blur, defaults.blur)}
-        min={0}
-        max={40}
-        step={1}
-        format={formatPxValue}
-        resetBtnClass={layerFieldResetBtnClass}
-        onChange={(blur) => onPatch({ blur })}
-      />
-      <div className="layer-checkbox-row">
-        <Label className={layerCheckboxLabelClassName}>
-          <Checkbox
-            checked={layer.shadowEnabled}
-            onCheckedChange={(checked) => onPatch({ shadowEnabled: checked === true })}
-          />
-          Drop shadow
-        </Label>
-        <LayerFieldResetButton
-          className={layerFieldResetBtnClass}
-          disabled={layer.shadowEnabled === resetValue((entry) => entry.shadowEnabled, defaults.shadowEnabled)}
-          onReset={() => onPatch({ shadowEnabled: resetValue((entry) => entry.shadowEnabled, defaults.shadowEnabled) })}
-        />
-      </div>
-      {layer.shadowEnabled && (
-        <>
-          <LayerRangeField
-            label="Shadow blur"
-            value={layer.shadowBlur}
-            defaultValue={resetValue((entry) => entry.shadowBlur, defaults.shadowBlur)}
-            min={0}
-            max={48}
-            step={1}
-            format={formatPxValue}
-            resetBtnClass={layerFieldResetBtnClass}
-            onChange={(shadowBlur) => onPatch({ shadowBlur })}
-          />
+        {layer.borderWidth > 0 && (
           <LayerColorField
-            label="Shadow color"
-            value={layer.shadowColor}
-            defaultValue={resetValue((entry) => entry.shadowColor, defaults.shadowColor)}
+            label="Color"
+            value={layer.borderColor}
+            defaultValue={resetValue((entry) => entry.borderColor, defaults.borderColor)}
             resetBtnClass={layerFieldResetBtnClass}
-            onChange={(shadowColor) => onPatch({ shadowColor })}
+            onChange={(borderColor) => onPatch({ borderColor })}
           />
-          <LayerRangeField
-            label="Shadow offset X"
-            value={layer.shadowOffsetX}
-            defaultValue={resetValue((entry) => entry.shadowOffsetX, defaults.shadowOffsetX)}
-            min={-48}
-            max={48}
-            step={1}
-            format={formatPxValue}
-            resetBtnClass={layerFieldResetBtnClass}
-            onChange={(shadowOffsetX) => onPatch({ shadowOffsetX })}
+        )}
+        <LayerRangeField
+          label="Corner radius"
+          value={layer.borderRadius}
+          defaultValue={resetValue((entry) => entry.borderRadius, defaults.borderRadius)}
+          min={0}
+          max={128}
+          step={1}
+          format={formatPxValue}
+          resetBtnClass={layerFieldResetBtnClass}
+          onChange={(borderRadius) => onPatch({ borderRadius })}
+        />
+      </LayerOptionsGroup>
+
+      <LayerOptionsGroup title="Effects">
+        <LayerRangeField
+          label="Blur"
+          value={layer.blur}
+          defaultValue={resetValue((entry) => entry.blur, defaults.blur)}
+          min={0}
+          max={40}
+          step={1}
+          format={formatPxValue}
+          resetBtnClass={layerFieldResetBtnClass}
+          onChange={(blur) => onPatch({ blur })}
+        />
+      </LayerOptionsGroup>
+
+      <LayerOptionsGroup title="Shadow">
+        <div className="layer-field-row">
+          <Label className="layer-check-row layer-check-row-lg">
+            <Checkbox
+              checked={layer.shadowEnabled}
+              onCheckedChange={(checked) => onPatch({ shadowEnabled: checked === true })}
+            />
+            Enabled
+          </Label>
+          <LayerFieldResetButton
+            className={layerFieldResetBtnClass}
+            disabled={layer.shadowEnabled === resetValue((entry) => entry.shadowEnabled, defaults.shadowEnabled)}
+            onReset={() => onPatch({ shadowEnabled: resetValue((entry) => entry.shadowEnabled, defaults.shadowEnabled) })}
           />
-          <LayerRangeField
-            label="Shadow offset Y"
-            value={layer.shadowOffsetY}
-            defaultValue={resetValue((entry) => entry.shadowOffsetY, defaults.shadowOffsetY)}
-            min={-48}
-            max={48}
-            step={1}
-            format={formatPxValue}
-            resetBtnClass={layerFieldResetBtnClass}
-            onChange={(shadowOffsetY) => onPatch({ shadowOffsetY })}
-          />
-        </>
-      )}
+        </div>
+        {layer.shadowEnabled && (
+          <>
+            <LayerRangeField
+              label="Blur"
+              value={layer.shadowBlur}
+              defaultValue={resetValue((entry) => entry.shadowBlur, defaults.shadowBlur)}
+              min={0}
+              max={48}
+              step={1}
+              format={formatPxValue}
+              resetBtnClass={layerFieldResetBtnClass}
+              onChange={(shadowBlur) => onPatch({ shadowBlur })}
+            />
+            <LayerColorField
+              label="Color"
+              value={layer.shadowColor}
+              defaultValue={resetValue((entry) => entry.shadowColor, defaults.shadowColor)}
+              resetBtnClass={layerFieldResetBtnClass}
+              onChange={(shadowColor) => onPatch({ shadowColor })}
+            />
+            <LayerRangeField
+              label="Offset X"
+              value={layer.shadowOffsetX}
+              defaultValue={resetValue((entry) => entry.shadowOffsetX, defaults.shadowOffsetX)}
+              min={-48}
+              max={48}
+              step={1}
+              format={formatPxValue}
+              resetBtnClass={layerFieldResetBtnClass}
+              onChange={(shadowOffsetX) => onPatch({ shadowOffsetX })}
+            />
+            <LayerRangeField
+              label="Offset Y"
+              value={layer.shadowOffsetY}
+              defaultValue={resetValue((entry) => entry.shadowOffsetY, defaults.shadowOffsetY)}
+              min={-48}
+              max={48}
+              step={1}
+              format={formatPxValue}
+              resetBtnClass={layerFieldResetBtnClass}
+              onChange={(shadowOffsetY) => onPatch({ shadowOffsetY })}
+            />
+          </>
+        )}
+      </LayerOptionsGroup>
     </>
   )
 }

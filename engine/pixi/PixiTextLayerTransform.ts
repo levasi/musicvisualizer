@@ -1,6 +1,6 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
-import { snapLayerCenter, type LayerSnapResult } from '~/utils/layerSnap'
+import { snapLayerCenter, type LayerSnapResult } from '~/layers/shared/layerSnap'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface LayerTransformPatch {
@@ -75,8 +75,8 @@ const SELECTION_PAD = 0
 const HANDLE_RADIUS = 6
 const HANDLE_HIT_PAD = 10
 const DRAG_THRESHOLD = 4
-const MIN_SCALE = 0.25
-const MAX_SCALE = 2
+/** Floor for handle scaling: no upper limit, but a layer must stay big enough to grab again. */
+const MIN_SCALE = 0.05
 const MIN_OFFSET = -1
 const MAX_OFFSET = 1
 /** Theme primary green — matches `--primary` in dark mode. */
@@ -618,7 +618,7 @@ export class PixiTextLayerTransform {
     if (this.activeDrag) {
       if (event.pointerId !== this.activeDrag.pointerId) return
       const global = this.clientToRenderer(event.clientX, event.clientY)
-      this.updateDragAt(global.x, global.y, event.shiftKey)
+      this.updateDragAt(global.x, global.y, event.ctrlKey || event.metaKey)
       return
     }
 
@@ -640,7 +640,7 @@ export class PixiTextLayerTransform {
             pending.startY,
             [pending.layerId],
           )
-          this.updateDragAt(global.x, global.y, event.shiftKey)
+          this.updateDragAt(global.x, global.y, event.ctrlKey || event.metaKey)
         }
       }
       this.pendingSelect = null
@@ -685,7 +685,7 @@ export class PixiTextLayerTransform {
     this.removeWindowListeners()
   }
 
-  private updateDragAt(globalX: number, globalY: number, shiftKey = false) {
+  private updateDragAt(globalX: number, globalY: number, anchorOppositeEdge = false) {
     if (!this.activeDrag || !this.getViewport) return
     const viewport = this.getViewport()
 
@@ -726,8 +726,8 @@ export class PixiTextLayerTransform {
     const mode = this.activeDrag.scaleMode
     const handle = this.activeDrag.scaleHandle
     const { centerX, centerY, halfWidth, halfHeight } = this.activeDrag
-    // Side handles: default = opposite edge fixed; Shift = scale from center.
-    const fromCenter = mode === 'radial' || shiftKey
+    // Side handles: default = symmetric from center; Ctrl/Cmd = opposite edge stays fixed.
+    const fromCenter = mode === 'radial' || !anchorOppositeEdge
 
     let factor: number
     if (mode === 'x') {
@@ -754,19 +754,6 @@ export class PixiTextLayerTransform {
 
     this.clearSnapGuides()
 
-    let clampedFactor = factor
-    for (const id of this.activeDrag.groupLayerIds) {
-      const startAxis =
-        mode === 'x'
-          ? (this.activeDrag.groupStartScaleX[id] ?? 1)
-          : mode === 'y'
-            ? (this.activeDrag.groupStartScaleY[id] ?? 1)
-            : (this.activeDrag.groupStartScales[id] ?? 1)
-      if (startAxis <= 0) continue
-      if (startAxis * clampedFactor < MIN_SCALE) clampedFactor = MIN_SCALE / startAxis
-      if (startAxis * clampedFactor > MAX_SCALE) clampedFactor = MAX_SCALE / startAxis
-    }
-
     const fixedX =
       mode === 'x' && !fromCenter
         ? (handle === 'w' ? centerX + halfWidth : centerX - halfWidth)
@@ -788,15 +775,15 @@ export class PixiTextLayerTransform {
       let nextCy = startCy
       if (mode === 'x') {
         nextCx = fromCenter
-          ? centerX + (startCx - centerX) * clampedFactor
-          : fixedX + (startCx - fixedX) * clampedFactor
+          ? centerX + (startCx - centerX) * factor
+          : fixedX + (startCx - fixedX) * factor
       } else if (mode === 'y') {
         nextCy = fromCenter
-          ? centerY + (startCy - centerY) * clampedFactor
-          : fixedY + (startCy - fixedY) * clampedFactor
+          ? centerY + (startCy - centerY) * factor
+          : fixedY + (startCy - fixedY) * factor
       } else {
-        nextCx = centerX + (startCx - centerX) * clampedFactor
-        nextCy = centerY + (startCy - centerY) * clampedFactor
+        nextCx = centerX + (startCx - centerX) * factor
+        nextCy = centerY + (startCy - centerY) * factor
       }
 
       const { offsetX, offsetY } = this.offsetsFromCenter(nextCx, nextCy, viewport)
@@ -806,21 +793,21 @@ export class PixiTextLayerTransform {
         this.dragPreviewByLayer.set(id, {
           offsetX,
           offsetY,
-          scaleX: clamp(startScaleX * clampedFactor, MIN_SCALE, MAX_SCALE),
+          scaleX: Math.max(MIN_SCALE, startScaleX * factor),
         })
       } else if (mode === 'y') {
         const startScaleY = this.activeDrag.groupStartScaleY[id] ?? 1
         this.dragPreviewByLayer.set(id, {
           offsetX,
           offsetY,
-          scaleY: clamp(startScaleY * clampedFactor, MIN_SCALE, MAX_SCALE),
+          scaleY: Math.max(MIN_SCALE, startScaleY * factor),
         })
       } else {
         const startScale = this.activeDrag.groupStartScales[id] ?? 1
         this.dragPreviewByLayer.set(id, {
           offsetX,
           offsetY,
-          scale: clamp(startScale * clampedFactor, MIN_SCALE, MAX_SCALE),
+          scale: Math.max(MIN_SCALE, startScale * factor),
         })
       }
     }

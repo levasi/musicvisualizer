@@ -23,6 +23,8 @@ export interface LayerCatalogMeta {
   /** Lucide icon key resolved in AddLayerDialog */
   icon: string
   appButton: string
+  /** Default name for new layers ("Bars 3"); omit when the layer is added through a picker. */
+  namePrefix?: string
 }
 
 export interface LayerRenderSize {

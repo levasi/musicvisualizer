@@ -51,7 +51,7 @@ import {
   BUILTIN_DESIGN_PRESETS,
   DEFAULT_BUILTIN_PRESET_ID,
   findMatchingBuiltinPresetId,
-} from '@/utils/builtinDesignPresets'
+} from '@/features/templates/builtinDesignPresets'
 import styles from './DesignSystemDialog.module.scss'
 
 interface DesignSystemDialogProps {

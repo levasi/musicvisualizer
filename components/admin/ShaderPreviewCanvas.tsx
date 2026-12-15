@@ -6,9 +6,9 @@ import type { ShaderUniformDef } from '@/types/shaderPreset'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
 import type { AudioReactiveState } from '@/types/visualizer'
 import { ShaderLayerFilter } from '@/engine/pixi/ShaderLayerFilter'
-import { createEmptyReactive } from '@/utils/audioAnalysis'
+import { createEmptyReactive } from '@/features/audio/audioAnalysis'
 import { resolveShaderUniformValues } from '@/utils/shaderUniformModulation'
-import { SpectrumBandHitTrackerStore } from '@/utils/spectrumBandHits'
+import { SpectrumBandHitTrackerStore } from '@/features/audio/spectrumBandHits'
 
 export interface ShaderPreviewAudioFrame {
   audio: AudioReactiveState

@@ -41,23 +41,8 @@ type LayerCategoryId = 'all' | 'media' | 'shapes' | 'text' | '3d' | 'spectrum' |
 interface AddLayerDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSelectImage: () => void
-  onSelectVideo: () => void
-  onSelectText: () => void
-  onSelectTimer: () => void
-  onSelectCircularBars: () => void
-  onSelectWaveform: () => void
-  onSelectStereoTrace: () => void
-  onSelectColor: () => void
-  onSelectShape: () => void
-  onSelectText3D: () => void
-  onSelectShader: () => void
-  onSelectSnow: () => void
-  onSelectStars: () => void
-  onSelectSpectrogram: () => void
-  onSelectMist: () => void
-  onSelectMist3D: () => void
-  onSelectCassette: () => void
+  /** Called with the catalog type the user picked. */
+  onSelect: (type: LayerType) => void
 }
 
 interface LayerOption {
@@ -121,23 +106,7 @@ function matchesSearch(option: LayerOption, query: string) {
 export function AddLayerDialog({
   open,
   onOpenChange,
-  onSelectImage,
-  onSelectVideo,
-  onSelectText,
-  onSelectTimer,
-  onSelectCircularBars,
-  onSelectWaveform,
-  onSelectStereoTrace,
-  onSelectColor,
-  onSelectShape,
-  onSelectText3D,
-  onSelectShader,
-  onSelectSnow,
-  onSelectStars,
-  onSelectSpectrogram,
-  onSelectMist,
-  onSelectMist3D,
-  onSelectCassette,
+  onSelect,
 }: AddLayerDialogProps) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<LayerCategoryId>('all')
@@ -149,29 +118,7 @@ export function AddLayerDialog({
   }, [open])
 
   const options = useMemo<LayerOption[]>(() => {
-    const selectByType: Partial<Record<LayerType, () => void>> = {
-      image: onSelectImage,
-      video: onSelectVideo,
-      color: onSelectColor,
-      shape: onSelectShape,
-      text: onSelectText,
-      timer: onSelectTimer,
-      text3d: onSelectText3D,
-      circularBars: onSelectCircularBars,
-      waveform: onSelectWaveform,
-      stereoTrace: onSelectStereoTrace,
-      shader: onSelectShader,
-      snow: onSelectSnow,
-      stars: onSelectStars,
-      spectrogram: onSelectSpectrogram,
-      mist: onSelectMist,
-      mist3d: onSelectMist3D,
-      cassette: onSelectCassette,
-    }
-
     const fromRegistry: LayerOption[] = listAddableLayerCatalog().flatMap((entry) => {
-      const onSelect = selectByType[entry.type]
-      if (!onSelect) return []
       const icon = CATALOG_ICONS[entry.catalog.icon] ?? LayoutGrid
       return [
         {
@@ -182,7 +129,7 @@ export function AddLayerDialog({
           keywords: entry.catalog.keywords,
           icon,
           appButton: entry.catalog.appButton,
-          onSelect,
+          onSelect: () => onSelect(entry.type),
         },
       ]
     })
@@ -196,24 +143,7 @@ export function AddLayerDialog({
       return a.label.localeCompare(b.label)
     })
     return fromRegistry
-  }, [
-    onSelectCircularBars,
-    onSelectWaveform,
-    onSelectStereoTrace,
-    onSelectColor,
-    onSelectShape,
-    onSelectImage,
-    onSelectShader,
-    onSelectSnow,
-    onSelectStars,
-    onSelectSpectrogram,
-    onSelectMist,
-    onSelectMist3D,
-    onSelectText,
-    onSelectText3D,
-    onSelectTimer,
-    onSelectVideo,
-  ])
+  }, [onSelect])
 
   const query = search.trim().toLowerCase()
 

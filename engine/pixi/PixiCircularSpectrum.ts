@@ -3,8 +3,8 @@ import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
 import { EXPORT_RESOLUTION_SHORT_SIDE } from '~/types/export'
 import { DEFAULT_CIRCULAR_SPECTRUM, type CircularSpectrumSettings } from '~/types/visualizer'
-import { hexToRgb } from '~/utils/frequencyBands'
-import { clampSpectrumBandPass, hzToBin } from '~/utils/frequencySpectrum'
+import { hexToRgb } from '~/features/audio/frequencyBands'
+import { clampSpectrumBandPass, hzToBin } from '~/features/audio/frequencySpectrum'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface CircularSpectrumTransform {

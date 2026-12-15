@@ -1,4 +1,4 @@
-import { projectNameSlug } from '@/utils/projectName'
+import { projectNameSlug } from '@/features/project/projectName'
 
 export const EDITOR_PATH = '/editor'
 

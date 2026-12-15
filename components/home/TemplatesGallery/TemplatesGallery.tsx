@@ -11,13 +11,13 @@ import {
   type BuiltinStudioTemplate,
   type CatalogStudioTemplate,
   type GalleryTemplate,
-} from '@/utils/templates'
+} from '@/features/templates/templates'
 import {
   deleteCatalogTemplate,
   fetchBuiltinCatalog,
   hideBuiltinTemplate,
   listCatalogTemplates,
-} from '@/utils/catalogTemplates'
+} from '@/features/templates/catalogTemplates'
 import { Button } from '@/components/ui/button'
 import { ListingAspectRatioToggle } from '@/components/home/ListingAspectRatioToggle/ListingAspectRatioToggle'
 import {

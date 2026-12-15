@@ -6,7 +6,7 @@ import type { VisualizerLayer } from '@/types/layers'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FrequencyBandSettings } from '@/components/visualizer/FrequencyBandSettings/FrequencyBandSettings'
-import { formatSpectrumHz } from '@/utils/frequencySpectrum'
+import { formatSpectrumHz } from '@/features/audio/frequencySpectrum'
 import { cn } from '@/lib/utils'
 import styles from './EditorBandsPanel.module.scss'
 

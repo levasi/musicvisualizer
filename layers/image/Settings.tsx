@@ -20,15 +20,15 @@ import {
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
-import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
-import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
+} from '@/layers/shared/layerParamFormatters'
+import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
+import { LayerMediaDropzone } from '@/layers/shared/fields/LayerMediaDropzone'
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
   LayerOptionsGroup,
   studioLayerOptionsSurfaceClassName,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -283,56 +283,58 @@ export function ImageLayerSettings({
                         ))}
                       </div>
 
-                      <div className="layer-field studio-section-label">
-                        <span className="layer-field-row">
-                          <LayerFieldLabel>Tint</LayerFieldLabel>
-                          <LayerFieldResetButton
-                            className={layerFieldResetBtnClass}
-                            disabled={layer.tint === resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint)}
-                            onReset={() =>
-                              onPatch({
-                                tint: resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint),
-                              })
-                            }
-                          />
-                        </span>
-                        <div className="layer-inline-row">
-                          <input
-                            type="color"
-                            className="layer-color-field-swatch"
-                            value={toColorInputValue(layer.tint, '#ffffff')}
-                            onChange={(e) => onPatch({ tint: e.target.value })}
-                          />
-                          <Input
-                            type="text"
-                            className="layer-color-field-hex"
-                            value={layer.tint}
-                            onChange={(e) => onPatch({ tint: e.target.value })}
-                          />
+                      <LayerOptionsGroup title="Effects">
+                        <div className="layer-field studio-section-label">
+                          <span className="layer-field-row">
+                            <LayerFieldLabel>Tint</LayerFieldLabel>
+                            <LayerFieldResetButton
+                              className={layerFieldResetBtnClass}
+                              disabled={layer.tint === resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint)}
+                              onReset={() =>
+                                onPatch({
+                                  tint: resetValue((entry) => entry.tint, IMAGE_LAYER_DEFAULTS.tint),
+                                })
+                              }
+                            />
+                          </span>
+                          <div className="layer-inline-row">
+                            <input
+                              type="color"
+                              className="layer-color-field-swatch"
+                              value={toColorInputValue(layer.tint, '#ffffff')}
+                              onChange={(e) => onPatch({ tint: e.target.value })}
+                            />
+                            <Input
+                              type="text"
+                              className="layer-color-field-hex"
+                              value={layer.tint}
+                              onChange={(e) => onPatch({ tint: e.target.value })}
+                            />
+                          </div>
                         </div>
-                      </div>
 
-                      {(['filmGrain', 'glitch'] as const).map((effectKey) => (
-                        <LayerParamWithAnimation
-                          key={effectKey}
-                          label={effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}
-                          layer={layer}
-                          layerType="image"
-                          paramKey={effectKey}
-                          frequencyBands={frequencyBands}
-                          value={
-                            effectKey === 'filmGrain'
-                              ? Math.min(layer.filmGrain, 0.20)
-                              : Math.min(layer.glitch, 0.01)
-                          }
-                          defaultValue={resetValue((entry) => entry[effectKey], IMAGE_LAYER_DEFAULTS[effectKey])}
-                          format={formatEffectAmountValue}
-                          resetBtnClass={layerFieldResetBtnClass}
-                          baselineLayer={baselineLayer}
-                          onValueChange={(value) => onPatch({ [effectKey]: value })}
-                          onPatchModulations={(mod) => onPatchModulations(mod)}
-                        />
-                      ))}
+                        {(['filmGrain', 'glitch'] as const).map((effectKey) => (
+                          <LayerParamWithAnimation
+                            key={effectKey}
+                            label={effectKey === 'filmGrain' ? 'Film grain' : 'Glitch'}
+                            layer={layer}
+                            layerType="image"
+                            paramKey={effectKey}
+                            frequencyBands={frequencyBands}
+                            value={
+                              effectKey === 'filmGrain'
+                                ? Math.min(layer.filmGrain, 0.20)
+                                : Math.min(layer.glitch, 0.01)
+                            }
+                            defaultValue={resetValue((entry) => entry[effectKey], IMAGE_LAYER_DEFAULTS[effectKey])}
+                            format={formatEffectAmountValue}
+                            resetBtnClass={layerFieldResetBtnClass}
+                            baselineLayer={baselineLayer}
+                            onValueChange={(value) => onPatch({ [effectKey]: value })}
+                            onPatchModulations={(mod) => onPatchModulations(mod)}
+                          />
+                        ))}
+                      </LayerOptionsGroup>
                     </>
                   )}
 

@@ -13,21 +13,21 @@ import type { VisualizerSettings } from '@/types/visualizer'
 import {
   getDefaultTrack,
   PRIMARY_DEFAULT_TRACK,
-} from '@/utils/defaultTracks'
-import { getStudioTemplate } from '@/utils/templates'
-import { createEmptyProject } from '@/utils/defaultProject'
-import { mergeProjectSettings } from '@/utils/projectFile'
-import { mergeVisualizerSettingsPatch } from '@/utils/projectSettings'
+} from '@/features/audio/defaultTracks'
+import { getStudioTemplate } from '@/features/templates/templates'
+import { createEmptyProject } from '@/features/project/defaultProject'
+import { mergeProjectSettings } from '@/features/project/projectFile'
+import { mergeVisualizerSettingsPatch } from '@/features/project/projectSettings'
 import { switchAspectRatio } from '@/utils/aspectLayouts'
 import { aspectRatioToCss, aspectRatioToParts } from '@/utils/aspectRatio'
-import { updateLayer } from '@/utils/layers'
-import { selectOnlyLayer, toggleLayerInSelection } from '@/utils/layerSelection'
-import { isLayerSelectionOnlyChange } from '@/utils/settingsSelection'
+import { updateLayer } from '@/layers/shared/layers'
+import { selectOnlyLayer, toggleLayerInSelection } from '@/layers/shared/layerSelection'
+import { isLayerSelectionOnlyChange } from '@/features/project/settingsSelection'
 import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
-import { LayersPanel } from '@/components/visualizer/LayersPanel'
+import { LayersPanel } from '@/components/visualizer/LayersPanel/LayersPanel'
 import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar, type EditorSidebarTab } from '@/components/editor/EditorSidebar'
-import { EditorNavigationContext } from '@/components/editor/editorNavigationContext'
+import { EditorNavigationContext } from '@/layers/shared/fields/editorNavigationContext'
 import { EditorBandsPanel } from '@/components/editor/EditorBandsPanel/EditorBandsPanel'
 import { EditorExportDialog } from '@/components/editor/EditorExportDialog/EditorExportDialog'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'
@@ -48,7 +48,7 @@ import { useLayerSnapEnabled } from '@/lib/hooks/useLayerSnapEnabled'
 import { EDITOR_TOUR_SEEN_KEY, useEditorTourSeen } from '@/lib/hooks/useEditorTourSeen'
 import { useEditorKeyboardShortcuts } from '@/lib/hooks/useEditorKeyboardShortcuts'
 import { useAuth } from '@/lib/providers/auth-provider'
-import { detectBpm } from '@/utils/detectBpm'
+import { detectBpm } from '@/features/audio/detectBpm'
 
 export interface EditorPageClientProps {
   templateId: string | null
@@ -387,10 +387,13 @@ export function EditorPageClient({
     studioReady,
   ])
 
+  const handleResetView = useCallback(() => visualizerRef.current?.resetCanvasView(), [])
+
   useEditorKeyboardShortcuts({
     onSave: handleSaveShortcut,
     onUndo: handleUndo,
     onRedo: handleRedo,
+    onResetView: handleResetView,
   })
 
   const onLayerImage = useCallback(({ layerId, url }: { layerId: string; url: string }) => {

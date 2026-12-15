@@ -4,7 +4,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { validateTemplateDefinition } from '../utils/validateTemplate'
+import { validateTemplateDefinition } from '../features/templates/validateTemplate'
 
 const DIR = join(process.cwd(), 'content', 'templates')
 const files = readdirSync(DIR).filter((name) => name.endsWith('.json'))

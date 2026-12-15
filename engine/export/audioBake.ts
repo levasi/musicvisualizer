@@ -4,7 +4,7 @@ import {
   createEmptyReactive,
   IsolatedOnsetDetector,
   smoothReactive,
-} from '~/utils/audioAnalysis'
+} from '~/features/audio/audioAnalysis'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
 import { DEFAULT_EXPORT_FPS, durationInFrames } from '~/engine/export/exportDimensions'
 import {
@@ -14,8 +14,8 @@ import {
 } from '~/engine/export/offlineSpectrum'
 import type { BakedAudioExport, BakedAudioFrame } from '~/engine/export/exportBakeCache'
 import type { OfflineAnalyserScratch } from '~/engine/export/offlineSpectrum'
-import { ANALYSER_REFERENCE_FPS, ANALYSER_SMOOTHING } from '~/utils/frequencySpectrum'
-import { SpectrumBandHitTrackerStore } from '~/utils/spectrumBandHits'
+import { ANALYSER_REFERENCE_FPS, ANALYSER_SMOOTHING } from '~/features/audio/frequencySpectrum'
+import { SpectrumBandHitTrackerStore } from '~/features/audio/spectrumBandHits'
 import type { SpectrumFrequencyBand } from '~/types/frequencySpectrum'
 
 /**

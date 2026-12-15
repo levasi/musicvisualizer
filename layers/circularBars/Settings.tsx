@@ -4,19 +4,19 @@ import type { CircularBarsLayer } from '@/layers/circularBars/model'
 import { CIRCULAR_BARS_LAYER_DEFAULTS } from '@/layers/circularBars/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
-import { DoubleRangeWithTooltip } from '@/components/visualizer/DoubleRangeWithTooltip'
-import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
-import { LayerColorField } from '@/components/visualizer/LayerColorField'
+import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
+import { DoubleRangeWithTooltip } from '@/components/ui/DoubleRangeWithTooltip'
+import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
+import { LayerColorField } from '@/layers/shared/fields/LayerColorField'
 import {
   formatOffsetValue,
   formatOpacityValue,
   formatRotationValue,
   formatScaleValue,
-} from '@/utils/layerParamFormatters'
+} from '@/layers/shared/layerParamFormatters'
 import {
   LayerFieldResetButton,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -31,7 +31,7 @@ import {
   formatSpectrumHz,
   hzFromLogT,
   logTFromHz,
-} from '@/utils/frequencySpectrum'
+} from '@/features/audio/frequencySpectrum'
 
 interface CircularBarsLayerSettingsProps {
   layer: CircularBarsLayer

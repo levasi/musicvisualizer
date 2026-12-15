@@ -6,7 +6,7 @@ import {
   clampSnowParam,
   type SnowLayer,
 } from '@/layers/snow/model'
-import { hexToRgb } from '~/utils/frequencyBands'
+import { hexToRgb } from '~/features/audio/frequencyBands'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
 
 export interface SnowTransform {

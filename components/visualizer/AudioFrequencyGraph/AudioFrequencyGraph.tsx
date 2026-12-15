@@ -26,7 +26,7 @@ import {
   SPECTRUM_MAX_HZ,
   SPECTRUM_MIN_HZ,
   type SpectrumView,
-} from '@/utils/frequencySpectrum'
+} from '@/features/audio/frequencySpectrum'
 import type {
   DetailSpectrumFrame,
   FrequencySpectrumFrame,
@@ -36,7 +36,7 @@ import {
   bandEnergyForSpectrumBand,
   isSpectrumBandLive,
   SpectrumBandHitTrackerStore,
-} from '@/utils/spectrumBandHits'
+} from '@/features/audio/spectrumBandHits'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {

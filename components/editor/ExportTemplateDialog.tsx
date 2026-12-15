@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { TemplateCategory } from '@/types/template'
-import { TEMPLATE_CATEGORIES } from '@/utils/templates'
+import { TEMPLATE_CATEGORIES } from '@/features/templates/templates'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
