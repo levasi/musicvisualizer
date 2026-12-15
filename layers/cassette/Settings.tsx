@@ -10,7 +10,7 @@ import {
 import { CASSETTE_STYLES } from '@/layers/cassette/styles'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
+import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
 import {
   formatOffsetValue,
   formatOpacityValue,
@@ -20,7 +20,7 @@ import {
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import {
   Select,
   SelectContent,

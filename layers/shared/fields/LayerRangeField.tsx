@@ -1,10 +1,10 @@
 'use client'
 
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { RangeWithTooltip } from '@/components/ui/RangeWithTooltip'
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 
 /** Labelled slider with a reset button: the standard numeric layer field. */
 export function LayerRangeField({

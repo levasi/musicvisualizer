@@ -10,12 +10,12 @@ import {
   type LayerParamModulations,
   type RangeParamKey,
 } from '@/types/layerParamModulation'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
-import { LayerParamModulationButton } from '@/components/visualizer/LayerParamModulationButton'
+import { RangeWithTooltip } from '@/components/ui/RangeWithTooltip'
+import { LayerParamModulationButton } from '@/layers/shared/fields/LayerParamModulationButton'
 import {
   LayerFieldResetButton,
   layerParamGroupClassName,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import {
   paramModulationEquals,

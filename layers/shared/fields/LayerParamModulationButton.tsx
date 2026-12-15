@@ -29,7 +29,7 @@ import {
 } from '@/utils/layerParamModulation'
 import { Info } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { RangeWithTooltip } from '@/components/visualizer/RangeWithTooltip'
+import { RangeWithTooltip } from '@/components/ui/RangeWithTooltip'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -44,9 +44,9 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { appBtn } from '@/utils/appButton'
-import { LayerFieldLabel } from '@/components/visualizer/layerOptionsLayout'
-import { ProjectBpmContext } from '@/components/visualizer/projectBpmContext'
-import { EditorNavigationContext } from '@/components/editor/editorNavigationContext'
+import { LayerFieldLabel } from '@/layers/shared/fields/layerOptionsLayout'
+import { ProjectBpmContext } from '@/layers/shared/fields/projectBpmContext'
+import { EditorNavigationContext } from '@/layers/shared/fields/editorNavigationContext'
 
 export interface LayerParamModulationButtonProps {
   layer: VisualizerLayer

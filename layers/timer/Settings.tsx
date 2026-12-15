@@ -20,17 +20,17 @@ import {
   formatRotationValue,
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
-import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
-import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
+import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
+import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
 import {
   TextStyleColorField,
   TextStyleFontFamilyField,
-} from '@/components/visualizer/layerTextStyleFields'
+} from '@/layers/shared/fields/layerTextStyleFields'
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
   LayerOptionsGroup,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

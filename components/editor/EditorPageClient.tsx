@@ -27,7 +27,7 @@ import { MusicVisualizer, type MusicVisualizerHandle } from '@/components/visual
 import { LayersPanel } from '@/components/visualizer/LayersPanel'
 import { EditorHeader } from '@/components/editor/EditorHeader'
 import { EditorSidebar, type EditorSidebarTab } from '@/components/editor/EditorSidebar'
-import { EditorNavigationContext } from '@/components/editor/editorNavigationContext'
+import { EditorNavigationContext } from '@/layers/shared/fields/editorNavigationContext'
 import { EditorBandsPanel } from '@/components/editor/EditorBandsPanel/EditorBandsPanel'
 import { EditorExportDialog } from '@/components/editor/EditorExportDialog/EditorExportDialog'
 import { EditorAudioPanel } from '@/components/editor/EditorAudioPanel'

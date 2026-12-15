@@ -4,9 +4,9 @@ import type { ShapeKind, ShapeLayer } from '@/layers/shape/model'
 import { SHAPE_KIND_LABELS, SHAPE_LAYER_DEFAULTS } from '@/layers/shape/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
-import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
-import { LayerColorField } from '@/components/visualizer/LayerColorField'
+import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
+import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
+import { LayerColorField } from '@/layers/shared/fields/LayerColorField'
 import {
   formatOffsetValue,
   formatOpacityValue,
@@ -14,7 +14,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 import {
   Select,

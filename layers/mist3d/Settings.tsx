@@ -7,9 +7,9 @@ import {
 } from '@/layers/mist3d/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
-import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
-import { LayerColorField } from '@/components/visualizer/LayerColorField'
+import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
+import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
+import { LayerColorField } from '@/layers/shared/fields/LayerColorField'
 import {
   formatOffsetValue,
   formatOpacityValue,

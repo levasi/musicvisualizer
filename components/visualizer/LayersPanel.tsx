@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VisualizerSettingsPatch } from '@/lib/hooks/useVisualizerSettings'
 import type { VisualizerSettings } from '@/types/visualizer'
-import { ProjectBpmContext } from '@/components/visualizer/projectBpmContext'
+import { ProjectBpmContext } from '@/layers/shared/fields/projectBpmContext'
 import {
   createImageLayer,
   createVideoLayer,
@@ -106,7 +106,7 @@ import { TextLayerSettings } from '@/layers/text/Settings'
 import { TimerLayerSettings } from '@/layers/timer/Settings'
 import { ShaderPresetPickerDialog } from '@/components/visualizer/ShaderPresetPickerDialog'
 import { Object3DPresetPickerDialog } from '@/components/visualizer/Object3DPresetPickerDialog'
-import { studioLayerOptionsSurfaceClassName } from '@/components/visualizer/layerOptionsLayout'
+import { studioLayerOptionsSurfaceClassName } from '@/layers/shared/fields/layerOptionsLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'

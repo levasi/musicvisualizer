@@ -21,14 +21,14 @@ import {
   formatRotationValue,
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
-import { LayerParamWithAnimation } from '@/components/visualizer/LayerParamWithAnimation'
-import { LayerMediaDropzone } from '@/components/visualizer/LayerMediaDropzone'
+import { LayerParamWithAnimation } from '@/layers/shared/fields/LayerParamWithAnimation'
+import { LayerMediaDropzone } from '@/layers/shared/fields/LayerMediaDropzone'
 import {
   LayerFieldLabel,
   LayerFieldResetButton,
   LayerOptionsGroup,
   studioLayerOptionsSurfaceClassName,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'

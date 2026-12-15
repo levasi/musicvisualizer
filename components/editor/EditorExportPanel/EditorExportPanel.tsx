@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { MusicVisualizerHandle } from '@/components/visualizer/MusicVisualizer'
-import { DoubleRangeWithTooltip } from '@/components/visualizer/DoubleRangeWithTooltip'
+import { DoubleRangeWithTooltip } from '@/components/ui/DoubleRangeWithTooltip'
 import { useVideoExportForm } from '@/lib/hooks/useVideoExportForm'
 import { useVisualizerPoll } from '@/lib/hooks/useVisualizerPoll'
 import type { ExportPlatformPreset } from '@/types/export'

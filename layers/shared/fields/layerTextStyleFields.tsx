@@ -1,7 +1,7 @@
 'use client'
 
-import { LayerFieldResetButton, LayerFieldLabel } from '@/components/visualizer/layerOptionsLayout'
-import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
+import { LayerFieldResetButton, LayerFieldLabel } from '@/layers/shared/fields/layerOptionsLayout'
+import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
 import { Input } from '@/components/ui/input'
 import {
   Select,

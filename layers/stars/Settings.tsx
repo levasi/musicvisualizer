@@ -7,8 +7,8 @@ import {
 } from '@/layers/stars/model'
 import type { LayerParamModulations } from '@/types/layerParamModulation'
 import type { SpectrumFrequencyBand } from '@/types/frequencySpectrum'
-import { LayerRangeField } from '@/components/visualizer/LayerRangeField'
-import { LayerColorField } from '@/components/visualizer/LayerColorField'
+import { LayerRangeField } from '@/layers/shared/fields/LayerRangeField'
+import { LayerColorField } from '@/layers/shared/fields/LayerColorField'
 import {
   formatOffsetValue,
   formatOpacityValue,
@@ -16,7 +16,7 @@ import {
   formatScaleValue,
 } from '@/utils/layerParamFormatters'
 import {
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { Label } from '@/components/ui/label'
 
 interface StarsLayerSettingsProps {

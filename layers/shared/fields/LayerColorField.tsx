@@ -9,7 +9,7 @@ import {
   layerColorFieldLabelClassName,
   layerColorFieldRowClassName,
   layerColorFieldSwatchClassName,
-} from '@/components/visualizer/layerOptionsLayout'
+} from '@/layers/shared/fields/layerOptionsLayout'
 import { toColorInputValue } from '@/utils/colorInput'
 
 export function LayerColorField({
