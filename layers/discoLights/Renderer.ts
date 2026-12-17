@@ -84,30 +84,6 @@ function beamProfileFor(spread: number): BeamProfile {
   return BEAM_PROFILES[Math.min(BEAM_PROFILE_MAX_STRIPS, Math.max(BEAM_PROFILE_MIN_STRIPS, n))]!
 }
 
-/**
- * How far a point must travel along (dx, dy) to leave the frame expanded by `margin`.
- * Returns 0 when the point is already outside.
- */
-function distanceToLeaveFrame(
-  x: number,
-  y: number,
-  dx: number,
-  dy: number,
-  width: number,
-  height: number,
-  margin: number,
-): number {
-  const minX = -margin
-  const minY = -margin
-  const maxX = width + margin
-  const maxY = height + margin
-  if (x <= minX || x >= maxX || y <= minY || y >= maxY) return 0
-  const tx = dx > 1e-6 ? (maxX - x) / dx : dx < -1e-6 ? (minX - x) / dx : Infinity
-  const ty = dy > 1e-6 ? (maxY - y) / dy : dy < -1e-6 ? (minY - y) / dy : Infinity
-  const t = Math.min(tx, ty)
-  return Number.isFinite(t) ? t : 0
-}
-
 function mixColor(base: number, toward: number, t: number): number {
   const br = (base >> 16) & 0xff
   const bg = (base >> 8) & 0xff
@@ -159,13 +135,16 @@ function hexToInt(hex: string): number {
 }
 
 /**
- * Club-style light show: sweeping beams from the top edge,
+ * Club-style light show: sweeping beams from the top edge of the layer's box,
  * stepping colors on the beat. Fixture motion is seeded from the
  * layer id and driven by elapsed time so preview and export stay aligned.
  */
 export class PixiDiscoLightsRenderer {
   private readonly root: Container
   private readonly container: Container
+  /** Beam graphics, clipped at the box's top edge so no light (or blurred glow) shows above it. */
+  private readonly beams: Container
+  private readonly topClip: Graphics
   private readonly hazeGraphics: Graphics
   private readonly graphics: Graphics
   private readonly hazeBlur: BlurFilter
@@ -190,8 +169,13 @@ export class PixiDiscoLightsRenderer {
     this.hazeBlur = new BlurFilter({ strength: 10 + HAZE_AMOUNT * 26, quality: 3, kernelSize: 5 })
     this.hazeBlur.padding = 48
     this.hazeGraphics.filters = [this.hazeBlur]
-    this.container.addChild(this.hazeGraphics)
-    this.container.addChild(this.graphics)
+    this.beams = new Container()
+    this.beams.addChild(this.hazeGraphics)
+    this.beams.addChild(this.graphics)
+    this.topClip = new Graphics()
+    this.beams.mask = this.topClip
+    this.container.addChild(this.beams)
+    this.container.addChild(this.topClip)
     this.root.addChild(this.container)
   }
 
@@ -234,7 +218,7 @@ export class PixiDiscoLightsRenderer {
    * Volumetric beam: a cone that starts at the lens aperture, built from lengthwise
    * slices (intensity falls off with distance and drifts like smoke) and nested
    * strips (soft edges, white-hot core), all blended additively. The source
-   * itself is not drawn; fixtures sit above the frame.
+   * itself is not drawn; fixtures sit on the top edge of the layer's box.
    */
   private drawBeam(
     ox: number,
@@ -339,6 +323,7 @@ export class PixiDiscoLightsRenderer {
     if (
       !safeGraphicsClear(this.hazeGraphics)
       || !safeGraphicsClear(this.graphics)
+      || !safeGraphicsClear(this.topClip)
     ) {
       this.container.visible = false
       return
@@ -364,16 +349,17 @@ export class PixiDiscoLightsRenderer {
     const maxSwing = sweep * 0.85
     const span = viewW * 0.8 * layerScale
     const profile = beamProfileFor(spread)
-    const rot = this.container.rotation
-    const cosR = Math.cos(rot)
-    const sinR = Math.sin(rot)
-    const margin = aperture * 6
+    // Beams start on the box's top edge; clip everything above it (the haze blur spreads
+    // upward otherwise). Unbounded on the other sides so beams still leave the frame.
+    const clipReach = length * 2
+    this.topClip
+      .rect(-clipReach, -halfH, clipReach * 2, clipReach + halfH)
+      .fill({ color: 0xffffff })
+    const oy = -halfH
     for (let i = 0; i < count; i++) {
       const f = this.fixtures[i]!
       const t = count === 1 ? 0.5 : i / (count - 1)
       const ox = (t - 0.5) * span
-      // Fixtures hang just above the frame: only the beams are visible, never the source.
-      let oy = -halfH - margin
       // Mirror alternate fixtures so beams cross each other.
       const dir = i % 2 === 0 ? 1 : -1
       const phase = motionTime * f.sweepRate
@@ -383,28 +369,8 @@ export class PixiDiscoLightsRenderer {
       const angle =
         Math.PI / 2
         + dir * swing * maxSwing
-      // Position Y / rotation can carry the fixture into view: slide it back along its
-      // beam until it sits outside the frame again, extending the beam to compensate.
-      const ux = Math.cos(angle)
-      const uy = Math.sin(angle)
-      const pullBack = distanceToLeaveFrame(
-        cx + cosR * ox - sinR * oy,
-        cy + sinR * ox + cosR * oy,
-        -(cosR * ux - sinR * uy),
-        -(sinR * ux + cosR * uy),
-        viewW,
-        viewH,
-        margin,
-      )
-      let ox2 = ox
-      let beamLength = length
-      if (pullBack > 0) {
-        ox2 -= ux * pullBack
-        oy -= uy * pullBack
-        beamLength += pullBack
-      }
       const color = this.fixtureColor(layer, i, count, elapsed, speed, palette, f)
-      this.drawBeam(ox2, oy, angle, beamLength, halfAngle, aperture, color, lightAlpha, elapsed, f, profile)
+      this.drawBeam(ox, oy, angle, length, halfAngle, aperture, color, lightAlpha, elapsed, f, profile)
     }
 
     this.selectionBounds = {
@@ -451,6 +417,7 @@ export class PixiDiscoLightsRenderer {
     while (current) {
       if (
         current === this.container
+        || current === this.beams
         || current === this.graphics
         || current === this.hazeGraphics
         || current === this.hitArea
