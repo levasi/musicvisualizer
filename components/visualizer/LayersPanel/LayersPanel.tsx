@@ -990,13 +990,14 @@ function LayersPanelInner({
                       <DropdownMenuItem
                         variant="destructive"
                         className="layer-menu-item"
+                        title="Delete layer"
+                        aria-label="Delete layer"
                         onClick={(e) => {
                           e.stopPropagation()
                           deleteLayer(layer.id)
                         }}
                       >
                         <Trash2 aria-hidden />
-                        Delete layer
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
