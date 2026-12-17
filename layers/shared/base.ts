@@ -20,6 +20,7 @@ export type LayerType =
   | 'stars'
   | 'spectrogram'
   | 'cassette'
+  | 'discoLights'
 
 /** Live audio signals that can drive layer motion. */
 export type LayerAudioDrive =

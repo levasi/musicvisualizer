@@ -214,6 +214,19 @@ export {
 import type { SnowLayer } from '@/layers/snow/model'
 
 export {
+  DISCO_LIGHTS_LAYER_DEFAULTS,
+  DISCO_LIGHTS_LAYER_LABEL,
+  DISCO_LIGHTS_LAYER_PARAM_KEYS,
+  createDiscoLightsLayer,
+  isDiscoLightsAtFactoryDefaults,
+  discoLightsLayersMatch,
+  resetDiscoLightsToFactory,
+  type DiscoLightsLayer,
+} from '@/layers/discoLights/model'
+import type { DiscoLightsLayer } from '@/layers/discoLights/model'
+import { DISCO_LIGHTS_LAYER_LABEL } from '@/layers/discoLights/model'
+
+export {
   MIST_LAYER_DEFAULTS,
   MIST_LAYER_LABEL,
   MIST_LAYER_PARAM_KEYS,
@@ -293,6 +306,7 @@ export type VisualizerLayer =
   | Object3DLayer
   | ShaderLayer
   | SnowLayer
+  | DiscoLightsLayer
   | MistLayer
   | Mist3DLayer
   | StarsLayer
@@ -316,6 +330,7 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   object3d: OBJECT3D_LAYER_LABEL,
   shader: SHADER_LAYER_LABEL,
   snow: SNOW_LAYER_LABEL,
+  discoLights: DISCO_LIGHTS_LAYER_LABEL,
   mist: MIST_LAYER_LABEL,
   mist3d: MIST3D_LAYER_LABEL,
   stars: STARS_LAYER_LABEL,

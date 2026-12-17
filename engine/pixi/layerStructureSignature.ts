@@ -30,6 +30,9 @@ export function layerStructureSignature(layers: VisualizerLayer[]) {
       if (l.type === 'snow') {
         return `${l.id}:snow:${l.visible}`
       }
+      if (l.type === 'discoLights') {
+        return `${l.id}:discoLights:${l.visible}`
+      }
       if (l.type === 'mist') {
         return `${l.id}:mist:${l.visible}`
       }

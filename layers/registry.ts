@@ -140,6 +140,16 @@ import {
   resetStereoTraceToFactory,
   stereoTraceLayersMatch,
 } from '@/layers/stereoTrace/model'
+import type { DiscoLightsLayer } from '@/layers/discoLights/model'
+import {
+  DISCO_LIGHTS_LAYER_DEFAULTS,
+  DISCO_LIGHTS_LAYER_LABEL,
+  DISCO_LIGHTS_LAYER_PARAM_KEYS,
+  createDiscoLightsLayer,
+  discoLightsLayersMatch,
+  isDiscoLightsAtFactoryDefaults,
+  resetDiscoLightsToFactory,
+} from '@/layers/discoLights/model'
 import type { SnowLayer } from '@/layers/snow/model'
 import {
   SNOW_LAYER_DEFAULTS,
@@ -551,6 +561,32 @@ const snowDefinition = {
   },
 } satisfies LayerDefinition<'snow'>
 
+const discoLightsDefinition = {
+  type: 'discoLights' as const,
+  label: DISCO_LIGHTS_LAYER_LABEL,
+  paramKeys: DISCO_LIGHTS_LAYER_PARAM_KEYS,
+  defaults: DISCO_LIGHTS_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createDiscoLightsLayer(partial as Partial<DiscoLightsLayer>),
+  isAtFactoryDefaults: (layer: { type: 'discoLights' }) =>
+    isDiscoLightsAtFactoryDefaults(layer as DiscoLightsLayer),
+  matchesBaseline: (layer: { type: 'discoLights' }, baseline: { type: 'discoLights' }) =>
+    discoLightsLayersMatch(layer as DiscoLightsLayer, baseline as DiscoLightsLayer),
+  resetToFactory: (layer: { type: 'discoLights'; id: string }) =>
+    resetDiscoLightsToFactory(layer as DiscoLightsLayer),
+  mergeTransformsForSave: true,
+  audioNeeds: ['reactive'] as const,
+  renderMode: 'custom',
+  catalog: {
+    namePrefix: 'Disco',
+    category: 'effects',
+    description: 'Sweeping club beams that change color on the beat',
+    keywords: ['disco', 'lights', 'club', 'party', 'beams', 'spotlight', 'laser'],
+    icon: 'discoLights',
+    appButton: 'add-layer-disco-lights',
+  },
+} satisfies LayerDefinition<'discoLights'>
+
 const mistDefinition = {
   type: 'mist' as const,
   label: MIST_LAYER_LABEL,
@@ -685,6 +721,7 @@ export const LAYER_DEFINITIONS = {
   waveform: waveformDefinition,
   stereoTrace: stereoTraceDefinition,
   snow: snowDefinition,
+  discoLights: discoLightsDefinition,
   mist: mistDefinition,
   mist3d: mist3dDefinition,
   stars: starsDefinition,

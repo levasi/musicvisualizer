@@ -367,6 +367,7 @@ export class PixiLayerCompositor {
       || layer.type === 'waveform'
       || layer.type === 'stereoTrace'
       || layer.type === 'snow'
+      || layer.type === 'discoLights'
       || layer.type === 'mist'
       || layer.type === 'mist3d'
       || layer.type === 'stars'
@@ -595,6 +596,7 @@ export class PixiLayerCompositor {
     if (layer.type === 'waveform') return true
     if (layer.type === 'stereoTrace') return true
     if (layer.type === 'snow') return true
+    if (layer.type === 'discoLights') return true
     if (layer.type === 'mist') return true
     if (layer.type === 'mist3d') return true
     if (layer.type === 'stars') return true
@@ -741,6 +743,7 @@ export class PixiLayerCompositor {
         || layer.type === 'waveform'
         || layer.type === 'stereoTrace'
         || layer.type === 'snow'
+        || layer.type === 'discoLights'
         || layer.type === 'mist'
         || layer.type === 'mist3d'
         || layer.type === 'stars'

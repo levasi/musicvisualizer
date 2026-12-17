@@ -15,6 +15,7 @@ import { CircularBarsLayerSettings } from '@/layers/circularBars/Settings'
 import { WaveformLayerSettings } from '@/layers/waveform/Settings'
 import { StereoTraceLayerSettings } from '@/layers/stereoTrace/Settings'
 import { SnowLayerSettings } from '@/layers/snow/Settings'
+import { DiscoLightsLayerSettings } from '@/layers/discoLights/Settings'
 import { MistLayerSettings } from '@/layers/mist/Settings'
 import { SpectrogramLayerSettings } from '@/layers/spectrogram/Settings'
 import { Mist3DLayerSettings } from '@/layers/mist3d/Settings'
@@ -119,6 +120,7 @@ const LAYER_SETTINGS: LayerSettingsRegistry = {
   waveform: { render: (l, b, s) => <WaveformLayerSettings {...baseProps(l, b, s)} /> },
   stereoTrace: { render: (l, b, s) => <StereoTraceLayerSettings {...baseProps(l, b, s)} /> },
   snow: { render: (l, b, s) => <SnowLayerSettings {...baseProps(l, b, s)} /> },
+  discoLights: { render: (l, b, s) => <DiscoLightsLayerSettings {...baseProps(l, b, s)} /> },
   mist: { render: (l, b, s) => <MistLayerSettings {...baseProps(l, b, s)} /> },
   spectrogram: { render: (l, b, s) => <SpectrogramLayerSettings {...baseProps(l, b, s)} /> },
   mist3d: { render: (l, b, s) => <Mist3DLayerSettings {...baseProps(l, b, s)} /> },

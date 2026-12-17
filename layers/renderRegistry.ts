@@ -9,6 +9,11 @@ import { PixiWaveformRenderer } from '@/layers/waveform/Renderer'
 import type { WaveformLayer } from '@/layers/waveform/model'
 import { PixiSnowRenderer } from '@/layers/snow/Renderer'
 import { SNOW_BRIGHTNESS_MOD_GAIN, type SnowLayer } from '@/layers/snow/model'
+import { PixiDiscoLightsRenderer } from '@/layers/discoLights/Renderer'
+import {
+  DISCO_LIGHTS_BRIGHTNESS_MOD_GAIN,
+  type DiscoLightsLayer,
+} from '@/layers/discoLights/model'
 import { PixiMistRenderer } from '@/layers/mist/Renderer'
 import { MIST_THICKNESS_MOD_GAIN, type MistLayer } from '@/layers/mist/model'
 import { createMist3DLayerRenderer } from '@/layers/mist3d/lazyRenderer'
@@ -85,6 +90,39 @@ function createSnowRenderer(root: Container): LayerRenderer {
           brightness:
             (layer.brightness ?? 1) + (ctx.transform.intensityAdd ?? 0) * SNOW_BRIGHTNESS_MOD_GAIN,
         },
+      )
+    },
+    dispose: () => impl.dispose(),
+    getContainer: () => impl.getContainer(),
+    getBoundsRect: () => impl.getBoundsRect(),
+    containsTarget: (node) => impl.containsTarget(node),
+    setPointerDownHandler: wrapPointerBridge((h) => impl.setPointerDownHandler(h)),
+  }
+}
+
+function createDiscoLightsRenderer(root: Container): LayerRenderer {
+  const impl = new PixiDiscoLightsRenderer(root)
+  return {
+    update(ctx: LayerRenderContext) {
+      const layer = ctx.layer as DiscoLightsLayer
+      impl.update(
+        layer,
+        { width: ctx.size.width, height: ctx.size.height },
+        ctx.elapsed,
+        {
+          offsetX: ctx.transform.offsetX,
+          offsetY: ctx.transform.offsetY,
+          scale: ctx.transform.scale,
+          scaleX: ctx.transform.scaleX,
+          scaleY: ctx.transform.scaleY,
+          rotation: ctx.transform.rotation,
+          opacity: ctx.transform.opacity,
+          zIndex: ctx.transform.zIndex,
+          brightness:
+            (layer.brightness ?? 1)
+            + (ctx.transform.intensityAdd ?? 0) * DISCO_LIGHTS_BRIGHTNESS_MOD_GAIN,
+        },
+        ctx.audio.analysis,
       )
     },
     dispose: () => impl.dispose(),
@@ -277,6 +315,7 @@ function createStereoTraceRenderer(root: Container): LayerRenderer {
 export const LAYER_RENDERER_FACTORIES: Partial<Record<LayerType, LayerRendererFactory>> = {
   waveform: createWaveformRenderer,
   snow: createSnowRenderer,
+  discoLights: createDiscoLightsRenderer,
   mist: createMistRenderer,
   mist3d: createMist3DLayerRenderer,
   stars: createStarsRenderer,
