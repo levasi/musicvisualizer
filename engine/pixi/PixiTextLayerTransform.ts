@@ -2,6 +2,15 @@ import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } fr
 import type { EngineSize } from '~/engine/types'
 import { snapLayerCenter, type LayerSnapResult } from '~/layers/shared/layerSnap'
 import { safeGraphicsClear } from '~/utils/pixiGraphics'
+import {
+  isInRotateZone,
+  pointerAngleDeg,
+  rotationPatch,
+  rotationStartOf,
+  snapClockwiseTurn,
+  type RotatableLayer,
+  type RotationStart,
+} from '~/engine/pixi/layerRotation'
 
 export interface LayerTransformPatch {
   offsetX?: number
@@ -11,6 +20,9 @@ export interface LayerTransformPatch {
   scaleX?: number
   /** Non-uniform vertical scale (1 = none). Set by north/south handles. */
   scaleY?: number
+  rotation?: number
+  /** On-screen rotation of 3D objects. */
+  rotationZ?: number
   /** Cassette sticker label offsets in art-local units. */
   titleOffsetX?: number
   titleOffsetY?: number
@@ -21,7 +33,7 @@ export interface LayerTransformPatch {
 /** @deprecated Use LayerTransformPatch */
 export type TextLayerTransformPatch = LayerTransformPatch
 
-export interface SelectableLayerTransform {
+export interface SelectableLayerTransform extends RotatableLayer {
   offsetX?: number
   offsetY?: number
   scale?: number
@@ -33,7 +45,7 @@ export interface SelectableLayerTransform {
 type ScaleHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 'e' | 's' | 'w'
 
 interface ActiveDrag {
-  kind: 'move' | 'scale'
+  kind: 'move' | 'scale' | 'rotate'
   layerId: string
   /** All layers transformed together for move/scale. */
   groupLayerIds: string[]
@@ -62,6 +74,8 @@ interface ActiveDrag {
   grabOffsetY: number
   halfWidth: number
   halfHeight: number
+  /** Set for rotate drags: pointer angle and layer rotations at drag start. */
+  rotate?: { startAngle: number; starts: Record<string, RotationStart> }
 }
 
 interface PendingSelect {
@@ -93,6 +107,15 @@ const HANDLE_CURSORS: Record<ScaleHandle, string> = {
   e: 'ew-resize',
   w: 'ew-resize',
 }
+
+/** CSS has no rotate cursor: a circular arrow with a white outline, readable on any artwork. */
+const ROTATE_CURSOR = (() => {
+  const arrow = '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5"/>'
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="-2 -2 28 28" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+    + `<g stroke="white" stroke-width="5">${arrow}</g><g stroke="black" stroke-width="2">${arrow}</g></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 12 12, grab`
+})()
 
 const ALL_SCALE_HANDLES: ScaleHandle[] = ['nw', 'ne', 'sw', 'se', 'n', 'e', 's', 'w']
 
@@ -147,13 +170,15 @@ export interface SelectionBounds {
 }
 
 /**
- * Selection chrome + pointer drag for text layer position and scale.
+ * Selection chrome + pointer drag for layer position, scale and rotation.
  */
 export class PixiTextLayerTransform {
   private readonly root: Container
   private readonly snapGuides: Graphics
   private readonly border: Graphics
   private readonly handles: Record<ScaleHandle, Graphics>
+  /** Invisible area around the box corners, below the scale handles. */
+  private readonly rotateZone: Container
   private enabled = false
   private callbacks: LayerTransformCallbacks | null = null
   private getLayer: ((layerId: string) => SelectableLayerTransform | null) | null = null
@@ -197,6 +222,14 @@ export class PixiTextLayerTransform {
     this.border.eventMode = 'none'
     this.border.cursor = 'default'
     this.root.addChild(this.border)
+
+    this.rotateZone = new Container()
+    this.rotateZone.zIndex = -1
+    this.rotateZone.eventMode = 'static'
+    this.rotateZone.cursor = ROTATE_CURSOR
+    this.rotateZone.visible = false
+    this.rotateZone.on('pointerdown', (event) => this.onRotateZonePointerDown(event))
+    this.root.addChild(this.rotateZone)
 
     this.handles = {} as Record<ScaleHandle, Graphics>
     for (const handleId of ALL_SCALE_HANDLES) {
@@ -259,12 +292,12 @@ export class PixiTextLayerTransform {
     return this.dragPreviewByLayer.get(layerId) ?? null
   }
 
-  /** True when the pointer hit the selection box or a scale handle. */
+  /** True when the pointer hit the selection box, a scale handle or the rotate area. */
   isInteractiveTarget(node: Container | null): boolean {
     if (!node) return false
     let current: Container | null = node
     while (current) {
-      if (current === this.border) return true
+      if (current === this.border || current === this.rotateZone) return true
       for (const handle of Object.values(this.handles)) {
         if (current === handle) return true
       }
@@ -343,6 +376,19 @@ export class PixiTextLayerTransform {
         e: { x: left + width, y: top + height / 2 },
         s: { x: left + width / 2, y: top + height },
         w: { x: left, y: top + height / 2 },
+      }
+
+      if (!locked) {
+        const rotating = this.activeDrag?.kind === 'rotate'
+        const box = { x: left, y: top, width, height }
+        const viewport = this.getViewport?.() ?? { width: 0, height: 0 }
+        this.rotateZone.visible = true
+        this.rotateZone.hitArea = {
+          // While rotating, cover everything so the cursor stays put as the box changes shape.
+          contains: (x, y) => rotating || isInRotateZone(box, viewport, { x, y }),
+        }
+        // The handles would slide around under the pointer; they come back on release.
+        if (rotating) return
       }
 
       for (const handleId of ALL_SCALE_HANDLES) {
@@ -542,6 +588,101 @@ export class PixiTextLayerTransform {
     this.ensureWindowListeners()
   }
 
+  private onRotateZonePointerDown(event: FederatedPointerEvent) {
+    if (!this.enabled || !this.callbacks || !this.getLayer || !this.getViewport) return
+    if (event.button !== 0) return
+
+    event.stopPropagation()
+    const selectedIds = this.getSelectedLayerIds()
+    const layerId = this.getSelectedLayerId() ?? selectedIds[selectedIds.length - 1]
+    if (!layerId) return
+
+    const layer = this.getLayer(layerId)
+    if (!layer) return
+    if (selectedIds.some((id) => isLayerLocked(this.getLayer?.(id)))) return
+
+    const group = this.collectGroupStarts(selectedIds.length ? selectedIds : [layerId])
+    const starts: Record<string, RotationStart> = {}
+    for (const id of group.groupLayerIds) {
+      const member = this.getLayer(id)
+      const start = member && rotationStartOf(member)
+      if (start) starts[id] = start
+    }
+    if (Object.keys(starts).length === 0) return
+
+    // One layer turns around its own center (its box can be clipped to the canvas);
+    // several turn together around the middle of the selection.
+    const union =
+      group.groupLayerIds.length > 1 ? this.getUnionBoundsForIds(group.groupLayerIds) : null
+    const center = union
+      ? { x: union.x + union.width / 2, y: union.y + union.height / 2 }
+      : this.layerCenter(layer, this.getViewport())
+    const global = this.eventToRenderer(event)
+
+    this.pendingSelect = null
+    this.activeDrag = {
+      kind: 'rotate',
+      layerId,
+      ...group,
+      pointerId: event.pointerId,
+      startGlobalX: global.x,
+      startGlobalY: global.y,
+      startOffsetX: layer.offsetX ?? 0,
+      startOffsetY: layer.offsetY ?? 0,
+      startScale: layer.scale ?? 1,
+      centerX: center.x,
+      centerY: center.y,
+      startDist: 1,
+      scaleMode: 'radial',
+      scaleHandle: null,
+      grabOffsetX: 0,
+      grabOffsetY: 0,
+      halfWidth: union ? union.width / 2 : 0,
+      halfHeight: union ? union.height / 2 : 0,
+      rotate: { startAngle: pointerAngleDeg(center, global), starts },
+    }
+    this.capturePointer(event.pointerId)
+    this.ensureWindowListeners()
+    this.onPreviewChange?.()
+  }
+
+  private updateRotateDrag(drag: ActiveDrag, globalX: number, globalY: number, snap: boolean) {
+    if (!drag.rotate || !this.getViewport) return
+    const viewport = this.getViewport()
+    const { startAngle, starts } = drag.rotate
+    const center = { x: drag.centerX, y: drag.centerY }
+    let turn = pointerAngleDeg(center, { x: globalX, y: globalY }) - startAngle
+    const primary = starts[drag.layerId]
+    if (snap && primary) turn = snapClockwiseTurn(primary, turn)
+
+    const cos = Math.cos((turn * Math.PI) / 180)
+    const sin = Math.sin((turn * Math.PI) / 180)
+    const isGroup = drag.groupLayerIds.length > 1
+
+    this.dragPreviewByLayer.clear()
+    for (const id of drag.groupLayerIds) {
+      const start = starts[id]
+      const startOffset = drag.groupStartOffsets[id]
+      if (!start || !startOffset) continue
+      const patch: LayerTransformPatch = rotationPatch(start, turn)
+      if (isGroup) {
+        const from = this.layerCenter(startOffset, viewport)
+        const dx = from.x - center.x
+        const dy = from.y - center.y
+        Object.assign(
+          patch,
+          this.offsetsFromCenter(
+            center.x + dx * cos - dy * sin,
+            center.y + dx * sin + dy * cos,
+            viewport,
+          ),
+        )
+      }
+      this.dragPreviewByLayer.set(id, patch)
+    }
+    this.onPreviewChange?.()
+  }
+
   private beginMoveDrag(
     layerId: string,
     layer: SelectableLayerTransform,
@@ -618,7 +759,7 @@ export class PixiTextLayerTransform {
     if (this.activeDrag) {
       if (event.pointerId !== this.activeDrag.pointerId) return
       const global = this.clientToRenderer(event.clientX, event.clientY)
-      this.updateDragAt(global.x, global.y, event.ctrlKey || event.metaKey)
+      this.updateDragAt(global.x, global.y, event.ctrlKey || event.metaKey, event.shiftKey)
       return
     }
 
@@ -685,8 +826,12 @@ export class PixiTextLayerTransform {
     this.removeWindowListeners()
   }
 
-  private updateDragAt(globalX: number, globalY: number, anchorOppositeEdge = false) {
+  private updateDragAt(globalX: number, globalY: number, anchorOppositeEdge = false, snapAngle = false) {
     if (!this.activeDrag || !this.getViewport) return
+    if (this.activeDrag.kind === 'rotate') {
+      this.updateRotateDrag(this.activeDrag, globalX, globalY, snapAngle)
+      return
+    }
     const viewport = this.getViewport()
 
     // Preview-only during drag — do not call onTransform here. Pushing React
@@ -903,6 +1048,8 @@ export class PixiTextLayerTransform {
     if (this.disposed) return false
     if (!safeGraphicsClear(this.border)) return false
     safeGraphicsClear(this.secondaryBorders)
+    this.rotateZone.visible = false
+    this.rotateZone.hitArea = null
     for (const handle of Object.values(this.handles)) {
       safeGraphicsClear(handle)
       handle.visible = false
