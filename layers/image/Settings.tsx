@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   IMAGE_LAYER_DEFAULTS,
   imageLayerFit,
@@ -47,6 +47,8 @@ function formatEffectAmountValue(value: number) {
 }
 
 interface ImageLayerSettingsProps {
+  /** Shared fields (blend mode) shown first in the body. */
+  leading?: ReactNode
   layer: ImageLayer
   baselineLayer?: ImageLayer
   frequencyBands: SpectrumFrequencyBand[]
@@ -62,6 +64,7 @@ interface ImageLayerSettingsProps {
 }
 
 export function ImageLayerSettings({
+  leading,
   layer,
   baselineLayer,
   frequencyBands,
@@ -111,6 +114,7 @@ export function ImageLayerSettings({
       }}
       onDrop={onDrop}
     >
+      {leading}
                   <LayerOptionsGroup title="Image">
                     <LayerMediaDropzone
                       emptyText="Upload an image or paste a URL"

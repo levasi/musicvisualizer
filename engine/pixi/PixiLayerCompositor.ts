@@ -15,6 +15,7 @@ import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { loadPixiVideoSource } from '~/utils/loadPixiVideoSource'
 import { applyAnimatedParams, computeLayerModulationDeltas } from '~/layers/shared/layerParamModulation'
 import { resolveSelectedLayerIds } from '~/layers/shared/layerSelection'
+import { isAdvancedLayerBlendMode, resolveLayerBlendMode } from '~/layers/shared/blendModes'
 import { resolveShaderUniformValues } from '~/utils/shaderUniformModulation'
 import {
   SpectrumBandHitTrackerStore,
@@ -108,6 +109,7 @@ export class PixiLayerCompositor {
   private disposed = false
   private lastAudioTime = 0
   private audioSeemsPlaying = false
+  private advancedBlendInUse = false
   /** In-flight image/video texture loads keyed by layer id. */
   private readonly pendingLoads = new Map<string, Promise<void>>()
 
@@ -409,6 +411,7 @@ export class PixiLayerCompositor {
       this.reconcileLayers(layers, ctx)
     }
     this.applyAllLayerVisuals(ctx)
+    this.applyLayerBlendModes(layers)
   }
 
   private disposeLayerEntry(id: string) {
@@ -1673,11 +1676,42 @@ export class PixiLayerCompositor {
     } catch {
       /* spectrum must not stop layer compositing */
     }
+    this.applyLayerBlendModes(layers)
     try {
       this.updateSelectionOverlay(ctx)
     } catch {
       /* selection overlay teardown race */
     }
+  }
+
+  /** The root display object a layer draws into, whichever renderer owns it. */
+  private layerRootNode(layerId: string): Container | null {
+    return (
+      this.layerSprites.get(layerId)?.sprite
+      ?? this.circularBarsLayers.get(layerId)?.getContainer()
+      ?? this.customLayers.get(layerId)?.getContainer()
+      ?? this.object3dLayers.get(layerId)?.getContainer()
+      ?? this.shaderLayers.get(layerId)?.getContainer()
+      ?? null
+    )
+  }
+
+  /** Assign each layer's Photoshop-style blend mode to its root display object. */
+  private applyLayerBlendModes(layers: VisualizerLayer[]) {
+    let advanced = false
+    for (const layer of layers) {
+      const node = this.layerRootNode(layer.id)
+      if (!node) continue
+      const mode = resolveLayerBlendMode(layer.blendMode)
+      if (node.blendMode !== mode) node.blendMode = mode
+      if (layer.visible && isAdvancedLayerBlendMode(mode)) advanced = true
+    }
+    this.advancedBlendInUse = advanced
+  }
+
+  /** True when a visible layer uses a blend mode that reads the pixels beneath it. */
+  needsBackBuffer(): boolean {
+    return this.advancedBlendInUse
   }
 
   onResize(size: EngineSize) {

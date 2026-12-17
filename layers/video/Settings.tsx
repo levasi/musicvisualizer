@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import {
   VIDEO_LAYER_DEFAULTS,
   videoLayerFit,
@@ -36,6 +37,8 @@ import {
 import { cn } from '@/lib/utils'
 
 interface VideoLayerSettingsProps {
+  /** Shared fields (blend mode) shown first in the body. */
+  leading?: ReactNode
   layer: VideoLayer
   baselineLayer?: VideoLayer
   frequencyBands: SpectrumFrequencyBand[]
@@ -50,6 +53,7 @@ interface VideoLayerSettingsProps {
 }
 
 export function VideoLayerSettings({
+  leading,
   layer,
   baselineLayer,
   frequencyBands,
@@ -83,6 +87,7 @@ export function VideoLayerSettings({
       }}
       onDrop={onDrop}
     >
+      {leading}
                   <LayerMediaDropzone
                     label="Video"
                     emptyText="Upload a video to show it on the canvas"

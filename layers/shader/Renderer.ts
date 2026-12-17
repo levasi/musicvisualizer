@@ -107,6 +107,10 @@ export class PixiShaderLayerRenderer {
     }
   }
 
+  getContainer(): Container {
+    return this.container
+  }
+
   containsTarget(node: Container | null): boolean {
     if (!node) return false
     let current: Container | null = node

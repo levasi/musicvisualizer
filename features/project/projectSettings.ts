@@ -49,6 +49,7 @@ import {
   type VisualizerSettings,
 } from '~/types/visualizer'
 import { normalizeLayerParamModulations } from '~/layers/shared/layerParamModulation'
+import { DEFAULT_LAYER_BLEND_MODE, resolveLayerBlendMode } from '~/layers/shared/blendModes'
 import { sanitizeSelectedLayerIds } from '~/layers/shared/layerSelection'
 import { migrateText3DLayerToObject3D } from '~/utils/object3dResolve'
 import { normalizeAspectLayouts } from '~/utils/aspectLayouts'
@@ -89,6 +90,15 @@ function normalizeFrequencyBands(bands: unknown, legacyHalfWidthLog: unknown): S
 }
 
 function normalizeLayer(layer: VisualizerLayer): VisualizerLayer {
+  const normalized = normalizeLayerFields(layer)
+  const blendMode = resolveLayerBlendMode(layer.blendMode)
+  // Normal is the default: leave it off so saved projects stay unchanged.
+  const next: VisualizerLayer = { ...normalized, blendMode }
+  if (blendMode === DEFAULT_LAYER_BLEND_MODE) delete next.blendMode
+  return next
+}
+
+function normalizeLayerFields(layer: VisualizerLayer): VisualizerLayer {
   const paramModulations = normalizeLayerParamModulations(layer.type, layer.paramModulations)
 
   if (layer.type === 'image') {

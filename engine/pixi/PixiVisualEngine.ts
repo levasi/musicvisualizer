@@ -1,4 +1,6 @@
 import { Application, Container } from 'pixi.js'
+// Registers the Photoshop-style blend modes beyond normal/add/multiply/screen.
+import 'pixi.js/advanced-blend-modes'
 import { PixiLayerCompositor } from '~/engine/pixi/PixiLayerCompositor'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState, VisualizerSettings } from '~/types/visualizer'
@@ -456,7 +458,7 @@ export class PixiVisualEngine {
       )
 
       if (!this.disposed && this.app === app) {
-        app.render()
+        this.renderApp(app)
       }
     } catch {
       this.stop()
@@ -530,12 +532,26 @@ export class PixiVisualEngine {
     } finally {
       this.compositor.setBakedBandPulses(null)
     }
-    this.app.render()
+    this.renderApp(this.app)
+  }
+
+  /**
+   * Advanced blend modes read the pixels beneath a layer, which WebGL can only do when the
+   * scene renders into a back-buffer texture first. That costs an extra full-screen copy, so
+   * it is switched on only while a visible layer needs it.
+   */
+  private renderApp(app: Application) {
+    const renderer = app.renderer
+    if ('backBuffer' in renderer) {
+      const wanted = this.compositor.needsBackBuffer()
+      if (renderer.backBuffer.useBackBuffer !== wanted) renderer.backBuffer.useBackBuffer = wanted
+    }
+    app.render()
   }
 
   async captureFrame(): Promise<Blob | null> {
     if (!this.app) return null
-    this.app.render()
+    this.renderApp(this.app)
     return new Promise((resolve) => {
       this.app!.canvas.toBlob(resolve, 'image/png')
     })

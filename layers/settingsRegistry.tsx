@@ -25,6 +25,7 @@ import { ColorLayerSettings } from '@/layers/color/Settings'
 import { ShapeLayerSettings } from '@/layers/shape/Settings'
 import { Object3DLayerSettings } from '@/layers/object3d/Settings'
 import { ShaderLayerSettings } from '@/layers/shader/Settings'
+import { LayerBlendModeField } from '@/layers/shared/fields/LayerBlendModeField'
 
 /** Everything the host panel provides to a layer's settings UI. */
 export interface LayerSettingsServices {
@@ -54,7 +55,13 @@ export interface LayerSettingsServices {
 type LayerOf<T extends LayerType> = Extract<VisualizerLayer, { type: T }>
 
 interface LayerSettingsEntry<L extends VisualizerLayer> {
-  render: (layer: L, baseline: L | undefined, services: LayerSettingsServices) => ReactNode
+  /** `leading` is shared UI (the blend mode field) an `ownsBody` component renders first. */
+  render: (
+    layer: L,
+    baseline: L | undefined,
+    services: LayerSettingsServices,
+    leading: ReactNode,
+  ) => ReactNode
   /** The settings component renders its own `layer-accordion-body` wrapper (e.g. as a drop zone). */
   ownsBody?: boolean
 }
@@ -81,9 +88,10 @@ function baseProps<L extends VisualizerLayer>(
 const LAYER_SETTINGS: LayerSettingsRegistry = {
   image: {
     ownsBody: true,
-    render: (layer, baseline, s) => (
+    render: (layer, baseline, s, leading) => (
       <ImageLayerSettings
         {...baseProps(layer, baseline, s)}
+        leading={leading}
         isDragging={s.media.isImageDragging}
         onDragStateChange={s.media.setImageDragging}
         onDrop={(e) => s.media.drop(e, layer.id)}
@@ -94,9 +102,10 @@ const LAYER_SETTINGS: LayerSettingsRegistry = {
   },
   video: {
     ownsBody: true,
-    render: (layer, baseline, s) => (
+    render: (layer, baseline, s, leading) => (
       <VideoLayerSettings
         {...baseProps(layer, baseline, s)}
+        leading={leading}
         isDragging={s.media.isVideoDragging}
         onDragStateChange={s.media.setVideoDragging}
         onDrop={(e) => s.media.drop(e, layer.id)}
@@ -152,5 +161,25 @@ export function renderLayerSettings(
   const entry = LAYER_SETTINGS[layer.type] as LayerSettingsEntry<VisualizerLayer> | undefined
   if (!entry) return null
   const sameTypeBaseline = baseline?.type === layer.type ? baseline : undefined
-  return { node: entry.render(layer, sameTypeBaseline, services), ownsBody: !!entry.ownsBody }
+  // Template-specific layers are not drawn by the compositor, so blending does not apply.
+  const leading =
+    layer.type === 'specific' ? null : (
+      <LayerBlendModeField
+        value={layer.blendMode}
+        resetValue={sameTypeBaseline?.blendMode}
+        resetBtnClass={services.layerFieldResetBtnClass}
+        onChange={(blendMode) => services.patchLayer(layer.id, { blendMode })}
+      />
+    )
+  const ownsBody = !!entry.ownsBody
+  const content = entry.render(layer, sameTypeBaseline, services, leading)
+  return {
+    node: ownsBody ? content : (
+      <>
+        {leading}
+        {content}
+      </>
+    ),
+    ownsBody,
+  }
 }

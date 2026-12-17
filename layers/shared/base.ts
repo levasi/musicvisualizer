@@ -1,4 +1,5 @@
 import type { LayerParamModulations } from '~/types/layerParamModulation'
+import type { LayerBlendMode } from '~/layers/shared/blendModes'
 
 export type LayerType =
   | 'image'
@@ -119,6 +120,8 @@ export interface BaseLayer {
   type: LayerType
   visible: boolean
   opacity: number
+  /** How the layer mixes with the layers below it (Photoshop-style). Missing means normal. */
+  blendMode?: LayerBlendMode
   /** When true, the layer cannot be moved or scaled via canvas drag. */
   locked: boolean
   /** Non-uniform horizontal scale from side handles (1 = none). */

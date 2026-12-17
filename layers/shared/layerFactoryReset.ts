@@ -40,6 +40,7 @@ export function buildLayerFactoryReset(
       rotationX: transform?.rotationX ?? OBJECT3D_LAYER_DEFAULTS.rotationX,
       rotationY: transform?.rotationY ?? OBJECT3D_LAYER_DEFAULTS.rotationY,
       rotationZ: transform?.rotationZ ?? OBJECT3D_LAYER_DEFAULTS.rotationZ,
+      blendMode: undefined,
       paramModulations: resetLayerParamModulations(layer),
       audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
     } as Partial<VisualizerLayer>
@@ -57,6 +58,7 @@ export function buildLayerFactoryReset(
       rotation: SHADER_LAYER_DEFAULTS.rotation,
       uniformValues: preset ? defaultShaderUniformValues(preset.data.uniformDefs) : {},
       uniformModulations: undefined,
+      blendMode: undefined,
       paramModulations: resetLayerParamModulations(layer),
       audioAnimation: { ...EMPTY_LAYER_AUDIO_ANIMATION },
     } as Partial<VisualizerLayer>
@@ -72,6 +74,7 @@ export function buildLayerFactoryReset(
     name: layer.name,
     ...(layer.type === 'image' ? { imageUrl: layer.imageUrl } : {}),
     ...(layer.type === 'video' ? { videoUrl: layer.videoUrl } : {}),
+    blendMode: undefined,
     paramModulations: resetLayerParamModulations(layer),
   } as Partial<VisualizerLayer>
 }

@@ -5,6 +5,7 @@ import {
   paramModulationEquals,
   resolveParamModulation,
 } from '@/layers/shared/layerParamModulation'
+import { DEFAULT_LAYER_BLEND_MODE, resolveLayerBlendMode } from '@/layers/shared/blendModes'
 
 export function buildLayerBaselineMap(
   layers: VisualizerLayer[] | undefined,
@@ -49,6 +50,7 @@ export function isLayerAtFactoryDefaults(layer: VisualizerLayer): boolean {
   if (!def) return true
   return (
     def.isAtFactoryDefaults(layer as never)
+    && resolveLayerBlendMode(layer.blendMode) === DEFAULT_LAYER_BLEND_MODE
     && layerParamModulationsAtDefaults(layer)
   )
 }
@@ -59,6 +61,7 @@ export function layersMatchResetBaseline(layer: VisualizerLayer, baseline: Visua
   if (!def) return true
   return (
     def.matchesBaseline(layer as never, baseline as never)
+    && resolveLayerBlendMode(layer.blendMode) === resolveLayerBlendMode(baseline.blendMode)
     && paramModulationsMatchBaseline(layer, baseline)
   )
 }
