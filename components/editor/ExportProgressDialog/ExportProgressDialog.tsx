@@ -45,11 +45,12 @@ export function ExportProgressDialog({ visualizerRef }: ExportProgressDialogProp
   const succeeded = !busy && Boolean(successMessage) && !failed
 
   const title = failed ? 'Export failed' : succeeded ? 'Export complete' : 'Exporting'
+  // While busy the stage label already sits above the progress bar, so don't repeat it here.
   const description = failed
     ? error
     : succeeded
       ? successMessage
-      : exportStageLabel(live?.exportStatus)
+      : 'Keep this tab open until the export finishes.'
 
   const dismiss = () => {
     visualizerRef.current?.clearExportSuccessMessage()
