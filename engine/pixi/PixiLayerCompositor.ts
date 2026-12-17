@@ -13,6 +13,8 @@ import { shapeLayerContentKey, createShapeLayerCanvas, shapeRasterScale } from '
 import { formatTrackTime } from '~/utils/formatTrackTime'
 import { loadPixiImageSource } from '~/utils/loadPixiImageSource'
 import { loadPixiVideoSource } from '~/utils/loadPixiVideoSource'
+import { OfflineVideoFrames } from '~/engine/pixi/offlineVideoFrames'
+import { getActiveExportLog } from '~/features/export/exportLog'
 import { applyAnimatedParams, computeLayerModulationDeltas } from '~/layers/shared/layerParamModulation'
 import { resolveSelectedLayerIds } from '~/layers/shared/layerSelection'
 import { isAdvancedLayerBlendMode, resolveLayerBlendMode } from '~/layers/shared/blendModes'
@@ -109,6 +111,13 @@ export class PixiLayerCompositor {
   private disposed = false
   private lastAudioTime = 0
   private audioSeemsPlaying = false
+  /**
+   * Offline export: videos never play on their own. Each frame seeks them to the exact
+   * timeline time first (seekVideosForFrame), so renders can run faster or slower than real time.
+   */
+  private offlineVideo = false
+  /** Export log counters for video layers that fell back to <video> seeking, by layer id. */
+  private readonly seekFallbackStats = new Map<string, { seeks: number; ms: number; maxMs: number }>()
   private advancedBlendInUse = false
   /** In-flight image/video texture loads keyed by layer id. */
   private readonly pendingLoads = new Map<string, Promise<void>>()
@@ -427,6 +436,10 @@ export class PixiLayerCompositor {
   /** Detach sprite texture without destroying Assets-managed sources. */
   private releaseEntryTexture(entry: LayerSpriteEntry) {
     entry.sprite.texture = Texture.EMPTY
+    if (entry.offlineFrames) {
+      void entry.offlineFrames.then((frames) => frames?.dispose())
+      entry.offlineFrames = undefined
+    }
     if (entry.video) {
       entry.video.pause()
       entry.video.removeAttribute('src')
@@ -1036,6 +1049,79 @@ export class PixiLayerCompositor {
     }
   }
 
+  /** Enable frame-accurate video for offline export (see `offlineVideo`). */
+  setOfflineVideo(enabled: boolean) {
+    this.offlineVideo = enabled
+    if (!enabled) return
+    for (const entry of this.layerSprites.values()) {
+      if (entry.video && !entry.video.paused) entry.video.pause()
+    }
+  }
+
+  hasVideoLayers(): boolean {
+    for (const entry of this.layerSprites.values()) {
+      if (entry.video) return true
+    }
+    return false
+  }
+
+  /**
+   * Offline export: seek every video layer to its frame at `timeSec` and resolve once the
+   * decoded frame is in its texture. Layers that don't sync to audio follow the timeline too,
+   * since an export has no wall clock for them to play against.
+   */
+  async seekVideosForFrame(timeSec: number): Promise<void> {
+    const layers = this.lastCtx?.settings.layers ?? []
+    const seeks: Promise<void>[] = []
+    for (const entry of this.layerSprites.values()) {
+      const video = entry.video
+      if (!video) continue
+      const layer = layers.find((l) => l.id === entry.layerId) as VideoLayer | undefined
+      if (!layer || layer.type !== 'video' || !layer.visible) continue
+      if (!video.paused) video.pause()
+      const target = videoTargetTime(video, layer, timeSec)
+      entry.offlineFrames ??= OfflineVideoFrames.create(video.currentSrc || video.src, layer.id)
+      const framesPromise = entry.offlineFrames
+      seeks.push(
+        framesPromise.then(async (frames) => {
+          // The layer's video may have been swapped or removed while the decoder was opening.
+          if (entry.video !== video || entry.offlineFrames !== framesPromise) return
+          if (frames) {
+            if (entry.sprite.texture !== frames.texture) entry.sprite.texture = frames.texture
+            await frames.showFrameAt(target)
+            return
+          }
+          // Codec WebCodecs can't decode: fall back to seeking the <video> element (slower).
+          if (Math.abs(video.currentTime - target) < 1e-4 && !video.seeking) return
+          const seekStartedAt = performance.now()
+          await seekVideo(video, target)
+          entry.texture?.source.update()
+          this.recordSeekFallback(layer.id, performance.now() - seekStartedAt)
+        }),
+      )
+    }
+    if (seeks.length) await Promise.all(seeks)
+  }
+
+  private recordSeekFallback(layerId: string, ms: number) {
+    let stats = this.seekFallbackStats.get(layerId)
+    if (!stats) {
+      const created = { seeks: 0, ms: 0, maxMs: 0 }
+      stats = created
+      this.seekFallbackStats.set(layerId, created)
+      getActiveExportLog()?.addSummary(`video ${layerId}`, () => ({
+        mode: 'seek-fallback',
+        seeks: created.seeks,
+        totalMs: Math.round(created.ms),
+        maxMs: Math.round(created.maxMs),
+        avgMs: Number((created.ms / Math.max(1, created.seeks)).toFixed(2)),
+      }))
+    }
+    stats.seeks++
+    stats.ms += ms
+    if (ms > stats.maxMs) stats.maxMs = ms
+  }
+
   private syncVideoPlayback(entry: LayerSpriteEntry, layer: VideoLayer, audioTime: number) {
     const video = entry.video
     if (!video) return
@@ -1044,15 +1130,12 @@ export class PixiLayerCompositor {
     video.defaultMuted = layer.muted
     video.loop = layer.loop
 
-    const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0
-    let targetTime = Math.max(0, audioTime)
-    if (duration > 0) {
-      if (layer.loop) {
-        targetTime = targetTime % duration
-      } else {
-        targetTime = Math.min(targetTime, duration)
-      }
+    if (this.offlineVideo) {
+      if (!video.paused) video.pause()
+      return
     }
+
+    const targetTime = videoTargetTime(video, layer, audioTime)
 
     if (layer.syncToAudio) {
       if (Math.abs(video.currentTime - targetTime) > 0.25) {
@@ -1787,4 +1870,35 @@ export class PixiLayerCompositor {
       /* overlay may already be destroyed */
     }
   }
+}
+
+/** Where a video layer should be at timeline time `timeSec` (looped or held on its last frame). */
+function videoTargetTime(video: HTMLVideoElement, layer: VideoLayer, timeSec: number): number {
+  const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0
+  const target = Math.max(0, timeSec)
+  if (duration <= 0) return target
+  return layer.loop ? target % duration : Math.min(target, duration)
+}
+
+const VIDEO_SEEK_TIMEOUT_MS = 5_000
+
+/** Seek and wait for the frame; gives up after a timeout so one bad file can't hang an export. */
+function seekVideo(video: HTMLVideoElement, targetTime: number): Promise<void> {
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const done = () => {
+      video.removeEventListener('seeked', done)
+      video.removeEventListener('error', done)
+      if (timer) clearTimeout(timer)
+      resolve()
+    }
+    video.addEventListener('seeked', done)
+    video.addEventListener('error', done)
+    timer = setTimeout(done, VIDEO_SEEK_TIMEOUT_MS)
+    try {
+      video.currentTime = targetTime
+    } catch {
+      done()
+    }
+  })
 }

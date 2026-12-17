@@ -76,6 +76,8 @@ export class PixiVisualEngine {
     this.audio = this.emptyAudio()
     this.layerRoot = new Container()
     this.compositor = new PixiLayerCompositor(this.layerRoot, () => this.onCompositorInvalidate())
+    // Export renders frame by frame at its own pace; videos must seek per frame, not play.
+    if (this.headless) this.compositor.setOfflineVideo(true)
     this.initPromise = this.initApp(options.transparent ?? false)
     if (typeof document !== 'undefined' && !this.headless) {
       document.addEventListener('visibilitychange', this.onVisibility)
@@ -483,6 +485,17 @@ export class PixiVisualEngine {
 
   getCanvas(): HTMLCanvasElement | null {
     return this.app?.canvas ?? null
+  }
+
+  /** True when any layer has a video, so export must seek it before each frame. */
+  hasVideoLayers(): boolean {
+    return this.compositor.hasVideoLayers()
+  }
+
+  /** Export: move every video layer to its frame at `timeSec`, ready for renderFrameAtTime. */
+  async seekVideosForFrame(timeSec: number): Promise<void> {
+    if (this.disposed) return
+    await this.compositor.seekVideosForFrame(timeSec)
   }
 
   renderFrameAtTime(params: RenderFrameAtTimeParams) {

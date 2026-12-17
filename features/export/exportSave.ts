@@ -1,4 +1,5 @@
 import { downloadBlob } from '~/utils/download'
+import { getActiveExportLog } from '~/features/export/exportLog'
 import type { ExportFileFormat } from '~/types/export'
 import {
   buildExportDisplayPath,
@@ -56,8 +57,17 @@ export async function pickSaveFileHandle(
     })
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') return null
-    return null
+    // SecurityError / NotAllowedError: the picker needs a recent user gesture.
+    throw e
   }
+}
+
+/** The save-file picker only opens within a few seconds of a click (transient user activation). */
+function hasUserActivation(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } })
+    .userActivation
+  return activation?.isActive ?? false
 }
 
 /**
@@ -70,7 +80,12 @@ export async function pickExportLocation(
   suggestedName: string,
   format: ExportFileFormat,
 ): Promise<ExportLocationPick | null> {
-  const fileHandle = await pickSaveFileHandle(suggestedName, format, 'downloads')
+  let fileHandle: FileSystemFileHandle | null
+  try {
+    fileHandle = await pickSaveFileHandle(suggestedName, format, 'downloads')
+  } catch {
+    return null
+  }
   if (!fileHandle) return null
 
   const displayPath = await buildFileExportDisplayPath(fileHandle, null)
@@ -141,21 +156,34 @@ export async function saveExportBlob(
 
   // Prefer the save-file picker so a cancelled dialog is detectable.
   // The <a download> fallback cannot tell cancel from success.
-  if (supportsSaveFilePicker()) {
-    const handle = await pickSaveFileHandle(
-      filename,
-      formatFromFilename(filename),
-      'downloads',
-    )
-    if (!handle) return { status: 'cancelled' }
+  // After a long render the click's user activation has expired and the picker would throw,
+  // so fall back to a plain download instead of silently dropping the file.
+  const log = getActiveExportLog()
+  if (supportsSaveFilePicker() && !hasUserActivation()) {
+    log?.event('save:picker-skipped', { reason: 'user activation expired' })
+  }
+  if (supportsSaveFilePicker() && hasUserActivation()) {
+    let handle: FileSystemFileHandle | null = null
+    let pickerFailed = false
+    try {
+      handle = await pickSaveFileHandle(filename, formatFromFilename(filename), 'downloads')
+    } catch (e) {
+      pickerFailed = true
+      log?.event('save:picker-failed', {
+        error: e instanceof Error ? `${e.name}: ${e.message}` : String(e),
+      })
+    }
+    if (!pickerFailed) {
+      if (!handle) return { status: 'cancelled' }
 
-    await writeBlobToFileHandle(handle, blob)
-    const destinationLabel = await buildFileExportDisplayPath(handle, null)
-    return {
-      status: 'saved',
-      destinationLabel,
-      usedPicker: true,
-      fileHandle: handle,
+      await writeBlobToFileHandle(handle, blob)
+      const destinationLabel = await buildFileExportDisplayPath(handle, null)
+      return {
+        status: 'saved',
+        destinationLabel,
+        usedPicker: true,
+        fileHandle: handle,
+      }
     }
   }
 

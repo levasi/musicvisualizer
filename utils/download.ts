@@ -7,10 +7,12 @@ export function downloadBlob(blob: Blob, filename: string) {
   a.style.display = 'none'
   document.body.appendChild(a)
   a.click()
+  // Large video blobs can take a moment to hand off to the download manager; revoking the
+  // URL too early can cancel the download.
   window.setTimeout(() => {
     a.remove()
     URL.revokeObjectURL(url)
-  }, 200)
+  }, 60_000)
 }
 
 export function sanitizeFilename(name: string, ext: string) {

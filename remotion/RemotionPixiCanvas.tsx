@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useCurrentFrame, useDelayRender } from 'remotion'
+import { useCurrentFrame, useDelayRender, useVideoConfig } from 'remotion'
 import type { PixiVisualEngine } from '~/engine/pixi/PixiVisualEngine'
 import { getExportBake } from '~/engine/export/exportBakeCache'
 import type { VisualizerSettings } from '~/types/visualizer'
@@ -14,15 +14,6 @@ export interface RemotionPixiCanvasProps {
   transparent?: boolean
 }
 
-/** Wait until the browser has presented the latest canvas draw (double rAF). */
-function waitForCanvasPresentation(): Promise<void> {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => resolve())
-    })
-  })
-}
-
 export function RemotionPixiCanvas({
   exportId,
   settings,
@@ -31,6 +22,7 @@ export function RemotionPixiCanvas({
   transparent = false,
 }: RemotionPixiCanvasProps) {
   const frame = useCurrentFrame()
+  const { fps } = useVideoConfig()
   const { delayRender, continueRender, cancelRender } = useDelayRender()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const engineRef = useRef<PixiVisualEngine | null>(null)
@@ -107,19 +99,24 @@ export function RemotionPixiCanvas({
     if (!engineReady) return
 
     const handle = delayRender(`Pixi paint frame ${frame}`)
-    let cancelled = false
+    const engine = engineRef.current
+    const baked = getExportBake(exportId)
+    const entry = baked?.frames[frame]
+    let released = false
+    const release = () => {
+      if (released) return
+      released = true
+      continueRender(handle)
+    }
 
-    const paint = async () => {
-      const engine = engineRef.current
-      const baked = getExportBake(exportId)
-      const entry = baked?.frames[frame]
+    if (!engine || !baked || !entry) {
+      release()
+      return release
+    }
 
-      if (!engine || !baked || !entry) {
-        if (!cancelled) continueRender(handle)
-        return
-      }
-
-      engine.setSettings(settings)
+    const paint = () => {
+      // Settings are fixed for the whole export and were applied when the engine started
+      // (ready() syncs them, and update() inside renderFrameAtTime re-applies layer visuals).
       engine.renderFrameAtTime({
         timeSec: entry.reactive.time,
         audio: entry.reactive,
@@ -130,28 +127,44 @@ export function RemotionPixiCanvas({
         sampleRate: baked.sampleRate,
         fftSize: baked.fftSize,
         bandPulses: entry.bandPulses ?? null,
+        // Step animations by the export's frame interval, not the preview's 60 fps.
+        dt: 1 / fps,
       })
 
       const canvas = engine.getCanvas()
-      if (canvas) canvas.style.visibility = 'visible'
+      // Drop the inline `hidden` rather than forcing `visible`: the web renderer mounts the
+      // composition in a fixed, `visibility: hidden` wrapper behind the page, and a `visible`
+      // child would show through translucent editor UI. The renderer copies canvases whatever
+      // their CSS visibility, so inheriting `hidden` doesn't affect the export.
+      if (canvas) canvas.style.removeProperty('visibility')
 
-      await waitForCanvasPresentation()
-      if (cancelled) return
-
-      continueRender(handle)
+      // No wait for the browser to present the frame: the canvas keeps its drawing buffer
+      // (preserveDrawingBuffer), and the web renderer copies it with drawImage, which reads
+      // the buffer app.render() just drew. Waiting on requestAnimationFrame capped the export
+      // at the display refresh rate and stalled it in background tabs.
+      release()
       if (initHandleRef.current != null) {
         continueRender(initHandleRef.current)
         initHandleRef.current = null
       }
     }
 
-    void paint()
-
-    return () => {
-      cancelled = true
-      continueRender(handle)
+    if (engine.hasVideoLayers()) {
+      // Video layers seek to this frame's time first, so they stay in step at any render speed.
+      engine
+        .seekVideosForFrame(entry.reactive.time)
+        .then(() => {
+          if (!released) paint()
+        })
+        .catch((err: unknown) => {
+          cancelRender(err instanceof Error ? err : new Error(String(err)))
+        })
+    } else {
+      paint()
     }
-  }, [continueRender, delayRender, engineReady, exportId, frame, settings])
+
+    return release
+  }, [cancelRender, continueRender, delayRender, engineReady, exportId, fps, frame])
 
   return (
     <div

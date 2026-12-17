@@ -166,7 +166,7 @@ function useMediaRecorderExport(options: {
 
         const message = saveResult.usedPicker
           ? `Saved to ${saveResult.destinationLabel}`
-          : `Saved to Downloads as ${filename}`
+          : 'Saved'
 
         setProgress(1)
         setSuccessMessage(message)

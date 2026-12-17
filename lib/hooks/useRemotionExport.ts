@@ -10,6 +10,9 @@ import {
   durationInFrames,
   exportDimensionsForAspect,
 } from '~/engine/export/exportDimensions'
+import { resolveExportHardwareAcceleration } from '~/engine/export/encoderPreference'
+import { canMuxExportAudio, muxExportAudio } from '~/engine/export/muxExportAudio'
+import { startExportLog, type ExportLog } from '~/features/export/exportLog'
 import type {
   ExportFileFormat,
   ExportHistoryEntry,
@@ -46,8 +49,10 @@ async function saveAndRecordExport(params: {
   exportId: string
   destination: Pick<VideoExportOptions, 'fileHandle' | 'directoryHandle' | 'pickerDisplayPath'>
   history: Omit<ExportHistoryEntry, 'id' | 'filename' | 'fileSizeBytes' | 'savedAt' | 'destinationLabel' | 'savedViaPicker'>
+  log: ExportLog
 }): Promise<string | null> {
-  const { blob, filename, exportId, destination, history } = params
+  const { blob, filename, exportId, destination, history, log } = params
+  const endSave = log.stage('save')
   const saveResult = await saveExportBlob(
     blob,
     filename,
@@ -55,6 +60,14 @@ async function saveAndRecordExport(params: {
     destination.directoryHandle,
     destination.pickerDisplayPath,
   )
+  endSave()
+  log.event('save:result', {
+    status: saveResult.status,
+    ...(saveResult.status === 'saved'
+      ? { usedPicker: saveResult.usedPicker, destination: saveResult.destinationLabel }
+      : {}),
+    fileSizeBytes: blob.size,
+  })
   if (saveResult.status === 'cancelled') return null
   if (saveResult.usedPicker) {
     await saveExportLocation(exportId, {
@@ -73,7 +86,20 @@ async function saveAndRecordExport(params: {
   })
   return saveResult.usedPicker
     ? `Saved to ${saveResult.destinationLabel}`
-    : `Saved to Downloads as ${filename}`
+    : 'Saved'
+}
+
+/** How often a running video render records a throughput sample in the export log. */
+const PROGRESS_LOG_INTERVAL_MS = 5_000
+
+/** Layer types and visibility for the export log (no user content such as text or URLs). */
+function summarizeLayers(settings: VisualizerSettings) {
+  const layers = settings.layers ?? []
+  return {
+    count: layers.length,
+    visible: layers.filter((layer) => layer.visible !== false).length,
+    types: layers.map((layer) => (layer.visible === false ? `${layer.type} (hidden)` : layer.type)),
+  }
 }
 
 function newExportId() {
@@ -152,13 +178,43 @@ export function useRemotionExport(options: {
         exportOptions.format,
       )
 
+      const log = startExportLog(exportId, 'video', {
+        filename,
+        format: exportOptions.format,
+        resolution: exportOptions.resolution,
+        size: `${width}x${height}`,
+        aspectRatio: exportOptions.aspectRatio,
+        fps,
+        quality: exportOptions.quality,
+        transparent: exportOptions.transparent,
+        destination: exportOptions.destination,
+        trimStartSec: exportOptions.trimStartSec,
+        trimEndSec: exportOptions.trimEndSec,
+        audio: { name: audioPack.name, bytes: audioPack.blob.size, type: audioPack.blob.type },
+        layers: summarizeLayers(settings),
+      })
+      let outcome: 'saved' | 'cancelled' | 'aborted' | 'failed' = 'failed'
+      let failure: unknown
+
       try {
+        const endDecode = log.stage('decodeAudio')
         const audioBuffer = await decodeAudioBlob(audioPack.blob)
-        if (abort.signal.aborted) return null
+        endDecode()
+        if (abort.signal.aborted) {
+          outcome = 'aborted'
+          return null
+        }
 
         const trimEndSec = Math.min(exportOptions.trimEndSec, audioBuffer.duration)
         const exportDurationSec = Math.max(0, trimEndSec - exportOptions.trimStartSec)
+        log.set({
+          audioDurationSec: audioBuffer.duration,
+          audioSampleRate: audioBuffer.sampleRate,
+          audioChannels: audioBuffer.numberOfChannels,
+          exportDurationSec,
+        })
 
+        const endBake = log.stage('bake')
         const baked = await bakeAudioFrames({
           audioBuffer,
           settings,
@@ -168,6 +224,7 @@ export function useRemotionExport(options: {
           signal: abort.signal,
           onProgress: (p) => setProgress(p * 0.35),
         })
+        endBake()
 
         if (exportOptions.transparent) {
           settings = { ...settings, backgroundColor: '#00000000' }
@@ -180,12 +237,30 @@ export function useRemotionExport(options: {
         const trimBeforeFrames = Math.round(exportOptions.trimStartSec * fps)
         const trimAfterFrames = Math.round(trimEndSec * fps)
 
+        const endLoad = log.stage('loadRenderer')
         // Pixi touches `navigator` at import time — load Remotion composition only in the browser.
         const { VisualizerComposition } = await import('~/remotion/VisualizerComposition')
         // Remotion's renderer is large; load it only when an export actually starts.
         const { renderMediaOnWeb } = await import('@remotion/web-renderer')
+        const hardwareAcceleration = await resolveExportHardwareAcceleration({
+          container: exportOptions.format,
+          width,
+          height,
+          fps,
+        })
+        // Render muted and add the song afterwards when possible: audio extraction during the
+        // render made every frame wait a display refresh (see muxExportAudio).
+        const muxAudioAfter = await canMuxExportAudio(exportOptions.format)
+        endLoad()
+        log.set({ totalFrames, hardwareAcceleration, audioPath: muxAudioAfter ? 'mux-after' : 'during-render' })
+        // Share of the progress bar the render takes; the rest is the audio mux.
+        const renderShare = muxAudioAfter ? 0.6 : 0.65
 
-        const { getBlob } = await renderMediaOnWeb({
+        const endRender = log.stage('render')
+        const renderStartedAt = performance.now()
+        let nextProgressLogAt = renderStartedAt
+        let firstFrameLogged = false
+        const { getBlob, internalState } = await renderMediaOnWeb({
           composition: {
             id: 'VisualizerExport',
             component: VisualizerComposition,
@@ -217,17 +292,76 @@ export function useRemotionExport(options: {
           },
           container: exportOptions.format,
           transparent: exportOptions.transparent,
+          muted: muxAudioAfter,
+          hardwareAcceleration,
           videoBitrate: EXPORT_QUALITY_TO_REMOTION[exportOptions.quality],
           signal: abort.signal,
-          onProgress: ({ progress: renderProgress }) => {
-            setProgress(0.35 + renderProgress * 0.65)
+          onProgress: (p) => {
+            setProgress(0.35 + p.progress * renderShare)
+            const now = performance.now()
+            if (!firstFrameLogged && p.renderedFrames > 0) {
+              firstFrameLogged = true
+              log.event('render:firstFrame', { ms: Math.round(now - renderStartedAt) })
+            }
+            // Throughput samples every few seconds show slowdowns over the course of the render.
+            if (now >= nextProgressLogAt) {
+              nextProgressLogAt = now + PROGRESS_LOG_INTERVAL_MS
+              const sec = Math.max(0.001, (now - renderStartedAt) / 1000)
+              log.event('render:progress', {
+                renderedFrames: p.renderedFrames,
+                encodedFrames: p.encodedFrames,
+                renderedFps: Number((p.renderedFrames / sec).toFixed(1)),
+                estimatedRemainingMs: Math.round(p.renderEstimatedTime),
+                visibility: document.visibilityState,
+              })
+            }
           },
         })
 
-        const blob = await getBlob()
-        if (!blob || blob.size === 0) {
+        const renderedBlob = await getBlob()
+        endRender()
+        if (!renderedBlob || renderedBlob.size === 0) {
           throw new Error('Render produced an empty file.')
         }
+
+        let blob = renderedBlob
+        if (muxAudioAfter) {
+          setExportStatus('processing')
+          const endMux = log.stage('muxAudio')
+          const muxed = await muxExportAudio({
+            videoBlob: renderedBlob,
+            audioBuffer,
+            startSec: exportOptions.trimStartSec,
+            endSec: trimEndSec,
+            container: exportOptions.format,
+            signal: abort.signal,
+          })
+          endMux()
+          blob = muxed.blob
+          log.set({
+            mux: {
+              audioCodec: muxed.audioCodec,
+              videoPackets: muxed.videoPackets,
+              audioSeconds: Number(muxed.audioSeconds.toFixed(3)),
+              renderedBytes: renderedBlob.size,
+            },
+          })
+          setProgress(0.99)
+        }
+
+        const renderMs = performance.now() - renderStartedAt
+        log.set({
+          render: {
+            totalMs: Math.round(renderMs),
+            renderedFps: Number((totalFrames / Math.max(0.001, renderMs / 1000)).toFixed(1)),
+            waitForReadyMs: Math.round(internalState.getWaitForReadyTime()),
+            createFrameMs: Math.round(internalState.getCreateFrameTime()),
+            addSampleMs: Math.round(internalState.getAddSampleTime()),
+            audioMixingMs: Math.round(internalState.getAudioMixingTime()),
+          },
+          fileSizeBytes: blob.size,
+          fileType: blob.type,
+        })
 
         const message = await saveAndRecordExport({
           blob,
@@ -240,21 +374,29 @@ export function useRemotionExport(options: {
             fps: exportOptions.fps,
             durationSec: exportDurationSec,
           },
+          log,
         })
-        if (message === null) return null
+        if (message === null) {
+          outcome = 'cancelled'
+          return null
+        }
 
         if (exportOptions.rememberSettings) {
           saveRememberedExportSettings(exportOptions)
         }
 
+        outcome = 'saved'
         setProgress(1)
         setSuccessMessage(message)
         return { successMessage: message }
       } catch (e) {
+        failure = e
+        outcome = abort.signal.aborted ? 'aborted' : 'failed'
         const message = getExportErrorMessage(e)
         if (message) setError(message)
         return null
       } finally {
+        log.finish(outcome, failure)
         clearExportBake(exportId)
         URL.revokeObjectURL(audioSrc)
         abortRef.current = null
@@ -303,9 +445,29 @@ export function useRemotionExport(options: {
       setProgress(0)
       setExportStatus('baking')
 
+      const log = startExportLog(exportId, 'image', {
+        filename,
+        format: imageOptions.format,
+        resolution: imageOptions.resolution,
+        size: `${width}x${height}`,
+        aspectRatio: imageOptions.aspectRatio,
+        transparent,
+        destination: imageOptions.destination,
+        timeSec: imageOptions.timeSec,
+        audio: { name: audioPack.name, bytes: audioPack.blob.size, type: audioPack.blob.type },
+        layers: summarizeLayers(settings),
+      })
+      let outcome: 'saved' | 'cancelled' | 'aborted' | 'failed' = 'failed'
+      let failure: unknown
+
       try {
+        const endDecode = log.stage('decodeAudio')
         const audioBuffer = await decodeAudioBlob(audioPack.blob)
-        if (abort.signal.aborted) return null
+        endDecode()
+        if (abort.signal.aborted) {
+          outcome = 'aborted'
+          return null
+        }
 
         // Bake a short run-in up to the playhead and render its last frame. The bake's reactive
         // smoothing starts from silence, so a single frame would show audio-reactive layers far
@@ -313,6 +475,7 @@ export function useRemotionExport(options: {
         const frameSec = 1 / fps
         const timeSec = Math.max(0, Math.min(imageOptions.timeSec, audioBuffer.duration - frameSec))
         const runInStartSec = Math.max(0, timeSec - IMAGE_EXPORT_RUN_IN_SEC)
+        const endBake = log.stage('bake')
         const baked = await bakeAudioFrames({
           audioBuffer,
           settings,
@@ -322,11 +485,14 @@ export function useRemotionExport(options: {
           signal: abort.signal,
           onProgress: (p) => setProgress(p * 0.6),
         })
+        endBake()
         setExportBake(exportId, baked)
         setExportStatus('rendering')
 
+        const endLoad = log.stage('loadRenderer')
         const { VisualizerComposition } = await import('~/remotion/VisualizerComposition')
         const { renderStillOnWeb } = await import('@remotion/web-renderer')
+        endLoad()
         const props = {
           exportId,
           settings,
@@ -339,6 +505,7 @@ export function useRemotionExport(options: {
         }
         const lastFrame = baked.frames.length - 1
         if (lastFrame < 0) throw new Error('Nothing to render at this time.')
+        const endRender = log.stage('render')
         const still = await renderStillOnWeb({
           composition: {
             id: 'VisualizerStill',
@@ -359,7 +526,9 @@ export function useRemotionExport(options: {
           format: imageOptions.format,
           ...(imageOptions.format === 'jpeg' ? { quality: 0.92 } : {}),
         })
+        endRender()
         if (!blob || blob.size === 0) throw new Error('Render produced an empty image.')
+        log.set({ fileSizeBytes: blob.size, fileType: blob.type })
 
         const message = await saveAndRecordExport({
           blob,
@@ -371,17 +540,25 @@ export function useRemotionExport(options: {
             resolution: imageOptions.resolution,
             durationSec: 0,
           },
+          log,
         })
-        if (message === null) return null
+        if (message === null) {
+          outcome = 'cancelled'
+          return null
+        }
 
+        outcome = 'saved'
         setProgress(1)
         setSuccessMessage(message)
         return { successMessage: message }
       } catch (e) {
+        failure = e
+        outcome = abort.signal.aborted ? 'aborted' : 'failed'
         const message = getExportErrorMessage(e)
         if (message) setError(message)
         return null
       } finally {
+        log.finish(outcome, failure)
         clearExportBake(exportId)
         URL.revokeObjectURL(audioSrc)
         abortRef.current = null
