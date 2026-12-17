@@ -7,6 +7,11 @@ export function normalizeProjectName(name: string): string {
   return trimmed || FALLBACK_PROJECT_NAME
 }
 
+/** True when the user never named the project: it is blank or still has the placeholder name. */
+export function isUnnamedProject(name: string): boolean {
+  return normalizeProjectName(name).toLowerCase() === FALLBACK_PROJECT_NAME.toLowerCase()
+}
+
 /**
  * URL form of a project name ("Winter Cassette mine" → "winter-cassette-mine"). Letters in any
  * script, digits and emoji are kept; everything else collapses to single hyphens. Accents are

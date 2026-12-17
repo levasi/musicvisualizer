@@ -42,6 +42,7 @@ import { saveSignInDraft, takeSignInDraft } from '@/features/project/signInDraft
 import {
   duplicateProjectNameMessage,
   findDuplicateProjectName,
+  isUnnamedProject,
   projectSlugIsShared,
 } from '@/features/project/projectName'
 import { useAuth } from '@/lib/providers/auth-provider'
@@ -424,6 +425,19 @@ export function useStudioProjects(options: {
       try {
         let overwriteId: string | undefined
 
+        if (currentKind === 'project' && isUnnamedProject(name)) {
+          const namePrompt = await askName({
+            title: 'Name your project',
+            description: 'Enter a name to save this project.',
+            label: 'Project name',
+            confirmLabel: 'Save',
+            placeholder: 'My project',
+          })
+          if (namePrompt.action === 'cancel') return
+          name = namePrompt.name
+          setProjectName(name)
+        }
+
         if (currentKind === 'project') {
           const resolved = await resolveDuplicateName({
             known: await loadKnownProjects(),
@@ -469,6 +483,7 @@ export function useStudioProjects(options: {
       currentKind,
       currentProjectId,
       loadKnownProjects,
+      askName,
       askDuplicateProjectName,
       buildCurrentProject,
       persistProject,

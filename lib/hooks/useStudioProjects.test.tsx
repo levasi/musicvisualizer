@@ -3,10 +3,14 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MusicVisualizerProject } from '@/types/project'
 import type { StoredProjectMeta } from '@/features/project/projectStore'
+import type { NamePromptResolution } from '@/lib/providers/name-prompt-provider'
 
 const account = vi.hoisted(() => ({
   projects: [] as StoredProjectMeta[],
 }))
+const askName = vi.hoisted(() =>
+  vi.fn(async (): Promise<NamePromptResolution> => ({ action: 'cancel' })),
+)
 
 vi.mock('@/lib/providers/auth-provider', () => ({
   useAuth: () => ({ user: { id: 'user-1' }, isLoggedIn: true, loaded: true }),
@@ -21,7 +25,7 @@ vi.mock('@/lib/providers/duplicate-project-name-provider', () => ({
   useDuplicateProjectNameDialog: () => ({ ask: vi.fn(async () => ({ action: 'cancel' })) }),
 }))
 vi.mock('@/lib/providers/name-prompt-provider', () => ({
-  useNamePromptDialog: () => ({ ask: vi.fn(async () => null) }),
+  useNamePromptDialog: () => ({ ask: askName }),
 }))
 vi.mock('@/features/project/signInDraftStore', () => ({
   saveSignInDraft: vi.fn(async () => {}),
@@ -95,6 +99,7 @@ function renderStudio() {
 
 beforeEach(() => {
   vi.mocked(projectAccount.saveProjectToAccount).mockClear()
+  askName.mockReset().mockResolvedValue({ action: 'cancel' })
   account.projects = []
   window.history.replaceState(null, '', '/editor?template=white-snow')
 })
@@ -155,6 +160,65 @@ describe('useStudioProjects draft rename saves', () => {
     })
     await waitFor(() => expect(result.current.currentProjectId).not.toBeNull())
 
+    expect(projectAccount.saveProjectToAccount).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useStudioProjects save without a name', () => {
+  async function renderBlankProject() {
+    const { result } = renderStudio()
+    await waitFor(() => expect(result.current.studioReady).toBe(true))
+    await act(async () => {
+      await result.current.createNew()
+    })
+    act(() => result.current.markDirty())
+    return result
+  }
+
+  it('asks for a name and saves under it', async () => {
+    askName.mockResolvedValue({ action: 'confirm', name: 'My song' })
+    const result = await renderBlankProject()
+
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(askName).toHaveBeenCalledTimes(1)
+    expect(account.projects.map((p) => p.name)).toEqual(['My song'])
+    expect(result.current.projectName).toBe('My song')
+    expect(window.location.pathname).toBe('/editor/my-song')
+
+    // Named now: the next save does not ask again.
+    act(() => result.current.markDirty())
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(askName).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves nothing and keeps the changes when the prompt is cancelled', async () => {
+    const result = await renderBlankProject()
+
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(askName).toHaveBeenCalledTimes(1)
+    expect(projectAccount.saveProjectToAccount).not.toHaveBeenCalled()
+    expect(result.current.isDirty).toBe(true)
+    expect(result.current.busy).toBe(false)
+  })
+
+  it('does not ask when the project already has a name', async () => {
+    const { result } = renderStudio()
+    await waitFor(() => expect(result.current.studioReady).toBe(true))
+    act(() => result.current.markDirty())
+
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(askName).not.toHaveBeenCalled()
     expect(projectAccount.saveProjectToAccount).toHaveBeenCalledTimes(1)
   })
 })
