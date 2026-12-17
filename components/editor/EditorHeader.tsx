@@ -81,6 +81,13 @@ export function EditorHeader({
   const saveLabel = isEditingGalleryTemplate
     ? copy.editor.header.saveTemplate
     : copy.common.save
+  const saveTooltip = !studioReady
+    ? copy.common.loading
+    : isDirty
+      ? copy.editor.header.saveShortcutTitle
+      : currentProjectId
+        ? copy.editor.header.allChangesSaved
+        : copy.editor.header.noChangesToSave
 
   return (
     <header data-editor-chrome className="editor-header">
@@ -135,32 +142,32 @@ export function EditorHeader({
 
             {isLoggedIn ? (
               // One button for every state, so saving never swaps in a differently styled control.
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                appButton="editor-save"
-                className="editor-header-desktop-only"
-                disabled={projectBusy || !studioReady || !isDirty}
-                title={
-                  !studioReady
-                    ? copy.common.loading
-                    : isDirty
-                      ? copy.editor.header.saveShortcutTitle
-                      : copy.editor.header.noChangesToSave
-                }
-                aria-busy={projectBusy || !studioReady || undefined}
-                onClick={onSave}
-              >
-                {/* The label never changes; only the icon turns into a spinner while the editor is
-                    loading or a save is running. */}
-                {projectBusy || !studioReady ? (
-                  <Loader2 className="ui-btn-spinner" aria-hidden />
-                ) : (
-                  <Save aria-hidden />
-                )}
-                {saveLabel}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  {/* A disabled button ignores the pointer, so the wrapper is what gets hovered. */}
+                  <span className="editor-header-desktop-only">
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      appButton="editor-save"
+                      disabled={projectBusy || !studioReady || !isDirty}
+                      aria-busy={projectBusy || !studioReady || undefined}
+                      onClick={onSave}
+                    >
+                      {/* The label never changes; only the icon turns into a spinner while the editor is
+                          loading or a save is running. */}
+                      {projectBusy || !studioReady ? (
+                        <Loader2 className="ui-btn-spinner" aria-hidden />
+                      ) : (
+                        <Save aria-hidden />
+                      )}
+                      {saveLabel}
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{saveTooltip}</TooltipContent>
+              </Tooltip>
             ) : authLoaded ? (
               <Button
                 type="button"

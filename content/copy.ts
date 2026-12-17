@@ -28,6 +28,7 @@ export const copy = {
       signInToSave: 'Sign in to save',
       takeATour: 'Take a tour',
       noChangesToSave: 'No changes to save',
+      allChangesSaved: 'All changes are saved',
       saveShortcutTitle: 'Save (⌘S / Ctrl+S)',
     },
     export: {

@@ -458,12 +458,12 @@ export function useStudioProjects(options: {
           return
         }
 
-        const meta = await persistProject(project, forceNew && !overwriteId, { overwriteId })
+        await persistProject(project, forceNew && !overwriteId, { overwriteId })
         applySavedProjectState(project)
         setSaveAsMode(false)
 
-        const audioNote = project.audio ? '' : ' Audio was not embedded.'
-        setMessage(`Saved “${meta.name}”.${audioNote}`)
+        // The Save button turning off already confirms the save; only report missing audio.
+        if (!project.audio) setMessage('Audio was not embedded.')
 
         if (menuOpen) await refreshProjects()
       } catch (err) {
