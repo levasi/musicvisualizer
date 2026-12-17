@@ -201,7 +201,7 @@ export function AddLayerDialog({
         <div className={styles.body}>
           <nav
             aria-label="Layer categories"
-            className={styles.nav}
+            className={cn(styles.nav, 'ui-scrollbar')}
           >
             {CATEGORIES.map((item) => {
               const Icon = item.icon
@@ -228,7 +228,7 @@ export function AddLayerDialog({
             })}
           </nav>
 
-          <div className={styles.gridWrap}>
+          <div className={cn(styles.gridWrap, 'ui-scrollbar')}>
             {filtered.length === 0 ? (
               <p className={styles.empty}>
                 {`No layer types match "${search.trim()}".`}

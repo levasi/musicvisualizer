@@ -84,7 +84,7 @@ export function EditorAudioPanel({
       </CardHeader>
 
       <CardContent
-        className={cn('audio-panel-body studio-sidebar-scroll', bpmDetecting && 'audio-panel-busy')}
+        className={cn('audio-panel-body ui-scrollbar', bpmDetecting && 'audio-panel-busy')}
         aria-busy={bpmDetecting}
       >
         {/* A disabled fieldset disables every button and input in the panel at once. */}

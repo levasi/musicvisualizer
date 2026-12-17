@@ -105,7 +105,7 @@ export function EditorPlaybackChrome({
       />
 
       {spectrumVisible ? (
-        <div className="editor-playback-spectrum studio-chrome-scroll">
+        <div className="editor-playback-spectrum ui-scrollbar">
           <AudioFrequencyGraph
             theme={appearance}
             getFrame={getFrame}

@@ -798,7 +798,7 @@ function LayersPanelInner({
       <div
         ref={scrollContainerRef}
         className={cn(
-          'layers-panel-list studio-sidebar-scroll',
+          'layers-panel-list ui-scrollbar',
           reorderDrag && 'layers-panel-list-reordering',
         )}
       >

@@ -1,0 +1,25 @@
+// Thin themed scrollbar for any scrolling container. The track is transparent so it matches
+// whatever surface it sits on (panel, dialog, menu).
+.ui-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--foreground) 25%, transparent) transparent;
+  scrollbar-gutter: stable;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--foreground) 20%, transparent);
+    border-radius: 999px;
+
+    &:hover {
+      background: color-mix(in oklch, var(--foreground) 35%, transparent);
+    }
+  }
+}

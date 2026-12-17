@@ -59,7 +59,7 @@ export function ImageExportTab({
 
   return (
     <>
-      <div className={cn(styles.body, 'studio-sidebar-scroll')}>
+      <div className={cn(styles.body, 'ui-scrollbar')}>
         <div className={styles.grid}>
           <div className={styles.field}>
             <Label className={styles.label}>Format</Label>

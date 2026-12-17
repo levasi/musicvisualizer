@@ -78,31 +78,6 @@
   }
 }
 
-.studio-sidebar-scroll,
-.studio-chrome-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklch, var(--foreground) 25%, transparent) var(--background);
-  scrollbar-gutter: stable;
-
-  &::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: var(--background);
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: color-mix(in oklch, var(--foreground) 20%, transparent);
-    border-radius: 999px;
-
-    &:hover {
-      background: color-mix(in oklch, var(--foreground) 35%, transparent);
-    }
-  }
-}
-
 .studio-section-label {
   font-size: var(--text-xs);
   font-weight: 500;

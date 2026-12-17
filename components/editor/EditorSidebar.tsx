@@ -144,7 +144,7 @@ export function EditorSidebar({
             <div className="editor-sidebar-slot">{bandsPanel}</div>
           ) : null}
           {tab !== 'layers' && tab !== 'audio' && tab !== 'bands' ? (
-            <div className="editor-sidebar-placeholder studio-sidebar-scroll">
+            <div className="editor-sidebar-placeholder ui-scrollbar">
               <p className="editor-sidebar-placeholder-title">
                 {SIDEBAR_TABS.find((t) => t.id === tab)?.label}
               </p>

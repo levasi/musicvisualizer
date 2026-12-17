@@ -416,7 +416,7 @@ export function ProjectMenu({
                 <p className="project-menu-hint">No saved projects yet.</p>
               )}
               {projects.length > 0 && (
-                <ul className="project-menu-list studio-sidebar-scroll">
+                <ul className="project-menu-list ui-scrollbar">
                   {projects.map((item) => (
                     <li key={item.id} className="project-menu-item">
                       <Button

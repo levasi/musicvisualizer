@@ -131,7 +131,7 @@ export function EditorExportPanel({
   return (
     <div className={styles.panel}>
       {tabs}
-      <div className={cn(styles.body, 'studio-sidebar-scroll')}>
+      <div className={cn(styles.body, 'ui-scrollbar')}>
         <div className={styles.field}>
           <Label className={styles.label}>Platform preset</Label>
           <Select

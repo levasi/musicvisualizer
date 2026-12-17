@@ -34,7 +34,7 @@ export function EditorBandsPanel({
         <CardTitle className="studio-panel-title">Frequency bands</CardTitle>
       </CardHeader>
 
-      <CardContent className="studio-panel-body studio-sidebar-scroll">
+      <CardContent className="studio-panel-body ui-scrollbar">
         {bands.length === 0 ? (
           <p className={styles.hint}>
             Double-click the spectrum graph below the canvas to add a band.
