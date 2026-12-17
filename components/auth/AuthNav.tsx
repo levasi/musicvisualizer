@@ -1,11 +1,13 @@
 'use client'
 
+import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useAuth } from '@/lib/providers/auth-provider'
 import { useAuthUi } from '@/lib/providers/auth-ui-provider'
 import { useDesignSystem } from '@/lib/providers/design-system-provider'
 import { Button } from '@/components/ui/button'
-import { Box, FlaskConical, Palette } from 'lucide-react'
+import { Box, FlaskConical, Keyboard, Palette } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +21,15 @@ import { appBtn } from '@/utils/appButton'
 import { editorLoginRedirect } from '@/utils/editorUrl'
 import { UserAvatar, userLabel } from '@/components/auth/UserAvatar/UserAvatar'
 
+// Loaded on first open so the dialog (and its CSS) stays out of every route's initial bundle.
+const KeyboardShortcutsDialog = dynamic(
+  () =>
+    import('@/components/editor/KeyboardShortcutsDialog/KeyboardShortcutsDialog').then(
+      (m) => m.KeyboardShortcutsDialog,
+    ),
+  { ssr: false },
+)
+
 export function AuthNav({
   className,
   variant = 'default',
@@ -31,6 +42,14 @@ export function AuthNav({
   const { user, loaded, pending, isLoggedIn, isAdmin, logout } = useAuth()
   const { openLogin } = useAuthUi()
   const { openDialog: openDesignSystem } = useDesignSystem()
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  // Stays true after the first open so the dialog can animate closed.
+  const [shortcutsMounted, setShortcutsMounted] = useState(false)
+
+  const openShortcuts = () => {
+    setShortcutsMounted(true)
+    setShortcutsOpen(true)
+  }
 
   const onLogout = async () => {
     await logout()
@@ -103,6 +122,10 @@ export function AuthNav({
                 </Link>
               </DropdownMenuItem>
             ) : null}
+            <DropdownMenuItem className="auth-nav-menu-item" onClick={openShortcuts}>
+              <Keyboard className="editor-header-icon" aria-hidden />
+              Keyboard shortcuts
+            </DropdownMenuItem>
             <DropdownMenuItem
               disabled={pending}
               onClick={onLogout}
@@ -112,6 +135,9 @@ export function AuthNav({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {shortcutsMounted ? (
+          <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+        ) : null}
       </div>
     )
   }
