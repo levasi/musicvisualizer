@@ -95,15 +95,14 @@ export async function createShaderPreset(name: string, data: ShaderPresetData, c
   const id = randomUUID()
   const now = new Date().toISOString()
 
-  await execute(
+  const row = await queryOne<ShaderPresetRow>(
     `INSERT INTO shader_presets (id, name, data, created_by, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, name, data, created_by, created_at, updated_at`,
     [id, name, JSON.stringify(data), createdBy, now, now],
   )
-
-  const preset = await getShaderPreset(id)
-  if (!preset) throw new ApiError(500, 'Failed to save shader preset')
-  return preset
+  if (!row) throw new ApiError(500, 'Failed to save shader preset')
+  return rowToPreset(row)
 }
 
 export async function updateShaderPreset(id: string, name: string, data: ShaderPresetData): Promise<ShaderPreset> {
@@ -113,16 +112,13 @@ export async function updateShaderPreset(id: string, name: string, data: ShaderP
   await assertUniqueShaderPresetName(name, id)
   const now = new Date().toISOString()
 
-  const changed = await execute(
-    'UPDATE shader_presets SET name = $1, data = $2, updated_at = $3 WHERE id = $4',
+  const row = await queryOne<ShaderPresetRow>(
+    `UPDATE shader_presets SET name = $1, data = $2, updated_at = $3 WHERE id = $4
+     RETURNING id, name, data, created_by, created_at, updated_at`,
     [name, JSON.stringify(data), now, id],
   )
-
-  if (changed === 0) throw new ApiError(404, 'Shader preset not found')
-
-  const preset = await getShaderPreset(id)
-  if (!preset) throw new ApiError(500, 'Failed to update shader preset')
-  return preset
+  if (!row) throw new ApiError(404, 'Shader preset not found')
+  return rowToPreset(row)
 }
 
 export async function deleteShaderPreset(id: string): Promise<void> {

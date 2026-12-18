@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { runMigrations } from './migrations'
 
 /**
  * Postgres access for the app.
@@ -16,75 +17,16 @@ export interface QueryResult<T> {
   rowCount: number
 }
 
-export interface Database {
-  query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<QueryResult<T>>
-  /** Run schema statements (no parameters). */
-  migrate(statements: string[]): Promise<void>
+export interface Statement {
+  text: string
+  params?: unknown[]
 }
 
-/** Idempotent schema: safe to run on every cold start. */
-export const SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS users (
-     id TEXT PRIMARY KEY,
-     email TEXT NOT NULL,
-     password_hash TEXT NOT NULL DEFAULT '',
-     google_id TEXT,
-     name TEXT,
-     picture TEXT,
-     theme TEXT,
-     created_at TEXT NOT NULL
-   )`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_idx ON users (lower(email))`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS users_google_id_idx ON users (google_id) WHERE google_id IS NOT NULL`,
-  `CREATE TABLE IF NOT EXISTS projects (
-     id TEXT PRIMARY KEY,
-     user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-     name TEXT NOT NULL,
-     saved_at TEXT NOT NULL,
-     data TEXT NOT NULL,
-     kind TEXT NOT NULL DEFAULT 'project',
-     source_template_id TEXT,
-     published INTEGER NOT NULL DEFAULT 0,
-     catalog_description TEXT,
-     catalog_category TEXT,
-     catalog_tags TEXT,
-     catalog_badge TEXT,
-     catalog_author TEXT,
-     catalog_gradient TEXT
-   )`,
-  // Answers the project/template lists without reading the large `data` column.
-  `CREATE INDEX IF NOT EXISTS projects_user_kind_list_idx
-     ON projects (user_id, kind, saved_at DESC) INCLUDE (id, name, source_template_id)`,
-  `CREATE INDEX IF NOT EXISTS projects_published_templates_idx
-     ON projects (saved_at DESC) WHERE kind = 'template' AND published = 1`,
-  `CREATE TABLE IF NOT EXISTS object3d_templates (
-     id TEXT PRIMARY KEY,
-     name TEXT NOT NULL,
-     data TEXT NOT NULL,
-     created_by TEXT,
-     created_at TEXT NOT NULL,
-     updated_at TEXT NOT NULL
-   )`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS object3d_templates_name_lower_idx ON object3d_templates (lower(name))`,
-  `CREATE TABLE IF NOT EXISTS shader_presets (
-     id TEXT PRIMARY KEY,
-     name TEXT NOT NULL,
-     data TEXT NOT NULL,
-     created_by TEXT,
-     created_at TEXT NOT NULL,
-     updated_at TEXT NOT NULL
-   )`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS shader_presets_name_lower_idx ON shader_presets (lower(name))`,
-  `CREATE TABLE IF NOT EXISTS builtin_template_overrides (
-     id TEXT PRIMARY KEY,
-     data TEXT NOT NULL,
-     updated_at TEXT NOT NULL
-   )`,
-  `CREATE TABLE IF NOT EXISTS hidden_builtin_templates (
-     id TEXT PRIMARY KEY,
-     hidden_at TEXT NOT NULL
-   )`,
-]
+export interface Database {
+  query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<QueryResult<T>>
+  /** Run statements atomically, in one round trip on Neon. */
+  transaction(statements: Statement[]): Promise<QueryResult<Record<string, unknown>>[]>
+}
 
 async function createNeonDatabase(url: string): Promise<Database> {
   const { neon } = await import('@neondatabase/serverless')
@@ -94,9 +36,11 @@ async function createNeonDatabase(url: string): Promise<Database> {
       const result = await sql.query(text, params)
       return { rows: result.rows as T[], rowCount: result.rowCount ?? 0 }
     },
-    async migrate(statements) {
-      // One HTTP round trip for the whole schema.
-      await sql.transaction(statements.map((statement) => sql.query(statement)))
+    async transaction(statements) {
+      const results = await sql.transaction(
+        statements.map((statement) => sql.query(statement.text, statement.params ?? [])),
+      )
+      return results.map((result) => ({ rows: result.rows, rowCount: result.rowCount ?? 0 }))
     },
   }
 }
@@ -111,14 +55,21 @@ export async function createPgliteDatabase(dataDir?: string): Promise<Database> 
       const result = await pg.query<T>(text, params)
       return { rows: result.rows, rowCount: result.affectedRows ?? result.rows.length }
     },
-    async migrate(statements) {
-      await pg.exec(statements.join(';\n'))
+    async transaction(statements) {
+      return pg.transaction(async (tx) => {
+        const results: QueryResult<Record<string, unknown>>[] = []
+        for (const statement of statements) {
+          const result = await tx.query<Record<string, unknown>>(statement.text, statement.params ?? [])
+          results.push({ rows: result.rows, rowCount: result.affectedRows ?? result.rows.length })
+        }
+        return results
+      })
     },
   }
 }
 
 export function localDatabaseDir(): string {
-  return join(process.cwd(), 'data', 'pglite')
+  return process.env.PGLITE_DIR || join(process.cwd(), 'data', 'pglite')
 }
 
 async function openDatabase(): Promise<Database> {
@@ -132,7 +83,7 @@ async function openDatabase(): Promise<Database> {
   } else {
     db = await createPgliteDatabase(localDatabaseDir())
   }
-  await db.migrate(SCHEMA_STATEMENTS)
+  await runMigrations(db)
   return db
 }
 
@@ -161,7 +112,7 @@ export function setDatabaseForTests(db: Database | null): void {
 /** A migrated in-memory database (tests). */
 export async function createTestDatabase(): Promise<Database> {
   const db = await createPgliteDatabase()
-  await db.migrate(SCHEMA_STATEMENTS)
+  await runMigrations(db)
   return db
 }
 

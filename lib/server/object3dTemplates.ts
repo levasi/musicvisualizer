@@ -180,15 +180,14 @@ export async function createObject3DTemplate(
   const id = randomUUID()
   const now = new Date().toISOString()
 
-  await execute(
+  const row = await queryOne<Object3DTemplateRow>(
     `INSERT INTO object3d_templates (id, name, data, created_by, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, name, data, created_by, created_at, updated_at`,
     [id, name, JSON.stringify(data), createdBy, now, now],
   )
-
-  const template = await getObject3DTemplate(id)
-  if (!template) throw new ApiError(500, 'Failed to save 3D template')
-  return template
+  if (!row) throw new ApiError(500, 'Failed to save 3D template')
+  return rowToTemplate(row)
 }
 
 export async function updateObject3DTemplate(
@@ -202,16 +201,13 @@ export async function updateObject3DTemplate(
   await assertUniqueObject3DTemplateName(name, id)
   const now = new Date().toISOString()
 
-  const changed = await execute(
-    'UPDATE object3d_templates SET name = $1, data = $2, updated_at = $3 WHERE id = $4',
+  const row = await queryOne<Object3DTemplateRow>(
+    `UPDATE object3d_templates SET name = $1, data = $2, updated_at = $3 WHERE id = $4
+     RETURNING id, name, data, created_by, created_at, updated_at`,
     [name, JSON.stringify(data), now, id],
   )
-
-  if (changed === 0) throw new ApiError(404, '3D template not found')
-
-  const template = await getObject3DTemplate(id)
-  if (!template) throw new ApiError(500, 'Failed to update 3D template')
-  return template
+  if (!row) throw new ApiError(404, '3D template not found')
+  return rowToTemplate(row)
 }
 
 export async function deleteObject3DTemplate(id: string): Promise<void> {
