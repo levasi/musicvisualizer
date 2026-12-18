@@ -18,6 +18,7 @@ export type LayerType =
   | 'snow'
   | 'mist'
   | 'mist3d'
+  | 'lights3d'
   | 'stars'
   | 'spectrogram'
   | 'cassette'

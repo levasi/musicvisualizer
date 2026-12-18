@@ -180,6 +180,16 @@ import {
   mist3dLayersMatch,
   resetMist3DToFactory,
 } from '@/layers/mist3d/model'
+import type { Lights3DLayer } from '@/layers/lights3d/model'
+import {
+  LIGHTS3D_LAYER_DEFAULTS,
+  LIGHTS3D_LAYER_LABEL,
+  LIGHTS3D_LAYER_PARAM_KEYS,
+  createLights3DLayer,
+  isLights3DAtFactoryDefaults,
+  lights3dLayersMatch,
+  resetLights3DToFactory,
+} from '@/layers/lights3d/model'
 import type { StarsLayer } from '@/layers/stars/model'
 import {
   STARS_LAYER_DEFAULTS,
@@ -639,6 +649,32 @@ const mist3dDefinition = {
   },
 } satisfies LayerDefinition<'mist3d'>
 
+const lights3dDefinition = {
+  type: 'lights3d' as const,
+  label: LIGHTS3D_LAYER_LABEL,
+  paramKeys: LIGHTS3D_LAYER_PARAM_KEYS,
+  defaults: LIGHTS3D_LAYER_DEFAULTS as unknown as Record<string, unknown>,
+  create: (partial?: Record<string, unknown>) =>
+    createLights3DLayer(partial as Partial<Lights3DLayer>),
+  isAtFactoryDefaults: (layer: { type: 'lights3d' }) =>
+    isLights3DAtFactoryDefaults(layer as Lights3DLayer),
+  matchesBaseline: (layer: { type: 'lights3d' }, baseline: { type: 'lights3d' }) =>
+    lights3dLayersMatch(layer as Lights3DLayer, baseline as Lights3DLayer),
+  resetToFactory: (layer: { type: 'lights3d'; id: string }) =>
+    resetLights3DToFactory(layer as Lights3DLayer),
+  mergeTransformsForSave: true,
+  audioNeeds: [],
+  renderMode: 'custom',
+  catalog: {
+    namePrefix: 'Lights',
+    category: '3d',
+    description: 'Stage lit by three.js ambient, hemisphere, directional, point, spot or rect area lights',
+    keywords: ['light', 'lights', 'spotlight', 'lamp', 'stage', 'ambient', 'point', 'spot', 'area', '3d', 'three'],
+    icon: 'lights3d',
+    appButton: 'add-layer-lights3d',
+  },
+} satisfies LayerDefinition<'lights3d'>
+
 const starsDefinition = {
   type: 'stars' as const,
   label: STARS_LAYER_LABEL,
@@ -724,6 +760,7 @@ export const LAYER_DEFINITIONS = {
   discoLights: discoLightsDefinition,
   mist: mistDefinition,
   mist3d: mist3dDefinition,
+  lights3d: lights3dDefinition,
   stars: starsDefinition,
   spectrogram: spectrogramDefinition,
   cassette: cassetteDefinition,

@@ -19,6 +19,7 @@ import { DiscoLightsLayerSettings } from '@/layers/discoLights/Settings'
 import { MistLayerSettings } from '@/layers/mist/Settings'
 import { SpectrogramLayerSettings } from '@/layers/spectrogram/Settings'
 import { Mist3DLayerSettings } from '@/layers/mist3d/Settings'
+import { Lights3DLayerSettings } from '@/layers/lights3d/Settings'
 import { StarsLayerSettings } from '@/layers/stars/Settings'
 import { CassetteLayerSettings } from '@/layers/cassette/Settings'
 import { ColorLayerSettings } from '@/layers/color/Settings'
@@ -133,6 +134,7 @@ const LAYER_SETTINGS: LayerSettingsRegistry = {
   mist: { render: (l, b, s) => <MistLayerSettings {...baseProps(l, b, s)} /> },
   spectrogram: { render: (l, b, s) => <SpectrogramLayerSettings {...baseProps(l, b, s)} /> },
   mist3d: { render: (l, b, s) => <Mist3DLayerSettings {...baseProps(l, b, s)} /> },
+  lights3d: { render: (l, b, s) => <Lights3DLayerSettings {...baseProps(l, b, s)} /> },
   stars: { render: (l, b, s) => <StarsLayerSettings {...baseProps(l, b, s)} /> },
   cassette: { render: (l, b, s) => <CassetteLayerSettings {...baseProps(l, b, s)} /> },
   color: { render: (l, b, s) => <ColorLayerSettings {...baseProps(l, b, s)} /> },

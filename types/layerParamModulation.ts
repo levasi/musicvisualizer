@@ -19,6 +19,7 @@ import {
 } from '@/layers/discoLights/model'
 import { MIST_LAYER_PARAM_KEYS, MIST_PARAM_RANGES } from '@/layers/mist/model'
 import { MIST3D_LAYER_PARAM_KEYS, MIST3D_PARAM_RANGES } from '@/layers/mist3d/model'
+import { LIGHTS3D_LAYER_PARAM_KEYS, LIGHTS3D_PARAM_RANGES } from '@/layers/lights3d/model'
 import { STARS_LAYER_PARAM_KEYS, STARS_PARAM_RANGES } from '@/layers/stars/model'
 import {
   SPECTROGRAM_LAYER_PARAM_KEYS,
@@ -70,6 +71,7 @@ export const PARAM_RANGES_BY_TYPE = {
   discoLights: DISCO_LIGHTS_PARAM_RANGES,
   mist: MIST_PARAM_RANGES,
   mist3d: MIST3D_PARAM_RANGES,
+  lights3d: LIGHTS3D_PARAM_RANGES,
   stars: STARS_PARAM_RANGES,
   spectrogram: SPECTROGRAM_PARAM_RANGES,
   cassette: CASSETTE_PARAM_RANGES,
@@ -291,6 +293,7 @@ const BUILTIN_PARAM_KEYS_BY_TYPE: Record<LayerType, LayerParamKey[]> = {
   discoLights: DISCO_LIGHTS_LAYER_PARAM_KEYS,
   mist: MIST_LAYER_PARAM_KEYS,
   mist3d: MIST3D_LAYER_PARAM_KEYS,
+  lights3d: LIGHTS3D_LAYER_PARAM_KEYS,
   stars: STARS_LAYER_PARAM_KEYS,
   spectrogram: SPECTROGRAM_LAYER_PARAM_KEYS,
   cassette: CASSETTE_LAYER_PARAM_KEYS,

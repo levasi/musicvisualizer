@@ -17,6 +17,7 @@ import {
 import { PixiMistRenderer } from '@/layers/mist/Renderer'
 import { MIST_THICKNESS_MOD_GAIN, type MistLayer } from '@/layers/mist/model'
 import { createMist3DLayerRenderer } from '@/layers/mist3d/lazyRenderer'
+import { createLights3DLayerRenderer } from '@/layers/lights3d/lazyRenderer'
 import { PixiStarsRenderer } from '@/layers/stars/Renderer'
 import type { StarsLayer } from '@/layers/stars/model'
 import { PixiSpectrogramRenderer } from '@/layers/spectrogram/Renderer'
@@ -318,6 +319,7 @@ export const LAYER_RENDERER_FACTORIES: Partial<Record<LayerType, LayerRendererFa
   discoLights: createDiscoLightsRenderer,
   mist: createMistRenderer,
   mist3d: createMist3DLayerRenderer,
+  lights3d: createLights3DLayerRenderer,
   stars: createStarsRenderer,
   spectrogram: createSpectrogramRenderer,
   cassette: createCassetteRenderer,

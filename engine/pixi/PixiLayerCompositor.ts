@@ -381,6 +381,7 @@ export class PixiLayerCompositor {
       || layer.type === 'discoLights'
       || layer.type === 'mist'
       || layer.type === 'mist3d'
+      || layer.type === 'lights3d'
       || layer.type === 'stars'
       || layer.type === 'spectrogram'
       || layer.type === 'cassette'
@@ -615,6 +616,7 @@ export class PixiLayerCompositor {
     if (layer.type === 'discoLights') return true
     if (layer.type === 'mist') return true
     if (layer.type === 'mist3d') return true
+    if (layer.type === 'lights3d') return true
     if (layer.type === 'stars') return true
     if (layer.type === 'spectrogram') return true
     if (layer.type === 'cassette') return true
@@ -762,6 +764,7 @@ export class PixiLayerCompositor {
         || layer.type === 'discoLights'
         || layer.type === 'mist'
         || layer.type === 'mist3d'
+        || layer.type === 'lights3d'
         || layer.type === 'stars'
         || layer.type === 'spectrogram'
         || layer.type === 'cassette'

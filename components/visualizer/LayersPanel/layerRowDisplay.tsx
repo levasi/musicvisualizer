@@ -8,6 +8,7 @@ import {
   CircleDot,
   CloudFog,
   Cloudy,
+  Lightbulb,
   Film,
   Disc3,
   FlaskConical,
@@ -30,7 +31,7 @@ import {
 /** Layer types with a dedicated header thumbnail; anything else gets the dashed "?" placeholder. */
 export const THUMB_LAYER_TYPES = new Set<string>([
   'image', 'video', 'text', 'timer', 'specific', 'circularBars', 'waveform', 'stereoTrace',
-  'snow', 'discoLights', 'mist', 'mist3d', 'stars', 'spectrogram', 'cassette', 'color', 'shape', 'object3d', 'shader',
+  'snow', 'discoLights', 'mist', 'mist3d', 'lights3d', 'stars', 'spectrogram', 'cassette', 'color', 'shape', 'object3d', 'shader',
 ])
 
 const THUMB_CONTENT: Partial<Record<LayerType, ReactNode>> = {
@@ -46,6 +47,7 @@ const THUMB_CONTENT: Partial<Record<LayerType, ReactNode>> = {
   spectrogram: <AudioLines aria-hidden />,
   mist: <CloudFog aria-hidden />,
   mist3d: <Cloudy aria-hidden />,
+  lights3d: <Lightbulb aria-hidden />,
   cassette: <CassetteTape aria-hidden />,
   color: null,
   shape: <Shapes aria-hidden />,
@@ -110,6 +112,7 @@ const EMPTY_LAYER_LABELS: Partial<Record<LayerType, string>> = {
   spectrogram: 'Spectrogram',
   mist: 'Drifting fog',
   mist3d: 'Volumetric fog',
+  lights3d: '3D stage lights',
   cassette: 'Cassette tape',
   color: 'Color fill',
   shape: 'Shape',

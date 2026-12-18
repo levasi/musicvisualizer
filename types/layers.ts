@@ -251,6 +251,18 @@ export {
 } from '@/layers/mist3d/model'
 import type { Mist3DLayer } from '@/layers/mist3d/model'
 import { MIST3D_LAYER_LABEL } from '@/layers/mist3d/model'
+export {
+  LIGHTS3D_LAYER_DEFAULTS,
+  LIGHTS3D_LAYER_LABEL,
+  LIGHTS3D_LAYER_PARAM_KEYS,
+  createLights3DLayer,
+  isLights3DAtFactoryDefaults,
+  lights3dLayersMatch,
+  resetLights3DToFactory,
+  type Lights3DLayer,
+} from '@/layers/lights3d/model'
+import type { Lights3DLayer } from '@/layers/lights3d/model'
+import { LIGHTS3D_LAYER_LABEL } from '@/layers/lights3d/model'
 
 export {
   STARS_LAYER_DEFAULTS,
@@ -309,6 +321,7 @@ export type VisualizerLayer =
   | DiscoLightsLayer
   | MistLayer
   | Mist3DLayer
+  | Lights3DLayer
   | StarsLayer
   | SpectrogramLayer
   | CassetteLayer
@@ -333,6 +346,7 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   discoLights: DISCO_LIGHTS_LAYER_LABEL,
   mist: MIST_LAYER_LABEL,
   mist3d: MIST3D_LAYER_LABEL,
+  lights3d: LIGHTS3D_LAYER_LABEL,
   stars: STARS_LAYER_LABEL,
   spectrogram: SPECTROGRAM_LAYER_LABEL,
   cassette: CASSETTE_LAYER_LABEL,

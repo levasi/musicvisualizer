@@ -39,6 +39,9 @@ export function layerStructureSignature(layers: VisualizerLayer[]) {
       if (l.type === 'mist3d') {
         return `${l.id}:mist3d:${l.visible}`
       }
+      if (l.type === 'lights3d') {
+        return `${l.id}:lights3d:${l.visible}`
+      }
       if (l.type === 'stars') {
         return `${l.id}:stars:${l.visible}`
       }

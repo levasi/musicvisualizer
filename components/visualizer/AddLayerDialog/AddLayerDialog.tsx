@@ -10,6 +10,7 @@ import {
   CircleDot,
   CloudFog,
   Cloudy,
+  Lightbulb,
   Disc3,
   Film,
   FlaskConical,
@@ -94,6 +95,7 @@ const CATALOG_ICONS: Record<
   spectrogram: AudioLines,
   mist: CloudFog,
   mist3d: Cloudy,
+  lights3d: Lightbulb,
   cassette: CassetteTape,
 }
 
