@@ -3,6 +3,7 @@ import { ApiError } from '@/lib/server/api-error'
 import { queryOne } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
 import { deserializeProject } from '@/lib/server/projects'
+import { parseRange } from '@/lib/server/httpRange'
 
 const PREVIEW_MAX_WIDTH = 960
 
@@ -27,13 +28,14 @@ export async function GET(request: Request, context: RouteContext) {
     const asset = row ? deserializeProject(row.data).assets?.[assetId] : undefined
     if (!asset) throw new ApiError(404, 'Asset not found')
 
-    // Files uploaded to Blob are served from there; only card previews are made here.
-    if (asset.url && !wantsPreview) {
-      return Response.redirect(asset.url, 308)
+    // Stored files are served by /api/files (this route is for templates saved with inline files).
+    if (asset.url) {
+      const target = wantsPreview && asset.url.endsWith('.webp')
+        ? asset.url.replace(/\.webp$/, '.preview.webp')
+        : asset.url
+      return Response.redirect(new URL(target, request.url), 308)
     }
-    let body: Buffer = asset.url
-      ? await fetchBlobFile(asset.url)
-      : Buffer.from(asset.dataBase64 ?? '', 'base64')
+    let body: Buffer = Buffer.from(asset.dataBase64 ?? '', 'base64')
     let mime = asset.mime || 'application/octet-stream'
     if (wantsPreview) {
       const preview = await cardPreview(`${id}/${assetId}`, body)
@@ -82,12 +84,6 @@ export async function GET(request: Request, context: RouteContext) {
   }
 }
 
-async function fetchBlobFile(url: string): Promise<Buffer> {
-  const res = await fetch(url)
-  if (!res.ok) throw new ApiError(404, 'Asset not found')
-  return Buffer.from(await res.arrayBuffer())
-}
-
 /** Shrunk WebP for template cards, or null to serve the original (animated or undecodable). */
 async function cardPreview(key: string, original: Buffer): Promise<Buffer | null> {
   const cached = previewCache.get(key)
@@ -114,28 +110,4 @@ async function cardPreview(key: string, original: Buffer): Promise<Buffer | null
   } catch {
     return null
   }
-}
-
-/** A single `bytes=` range (the form browsers send for media), clamped to the body. */
-function parseRange(
-  header: string | null,
-  size: number,
-): { start: number; end: number } | 'unsatisfiable' | null {
-  const match = header?.match(/^bytes=(\d*)-(\d*)$/)
-  if (!match) return null
-  const [, startText = '', endText = ''] = match
-  if (!startText && !endText) return null
-
-  let start: number
-  let end: number
-  if (!startText) {
-    // Suffix range: the last N bytes.
-    start = Math.max(0, size - Number(endText))
-    end = size - 1
-  } else {
-    start = Number(startText)
-    end = endText ? Math.min(Number(endText), size - 1) : size - 1
-  }
-  if (start >= size || start > end) return 'unsatisfiable'
-  return { start, end }
 }

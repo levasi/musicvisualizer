@@ -1,14 +1,14 @@
-import { get, put } from '@vercel/blob'
-import { writeFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { ApiError } from '@/lib/server/api-error'
 import type { TemplateDefinition, CatalogTemplateMeta } from '@/types/template'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
 import { catalogMetaWithSettings } from '@/lib/server/catalog'
-import { execute, queryOne } from '@/lib/server/database'
+import { execute, queryOne, queryRows } from '@/lib/server/database'
 import { STUDIO_TEMPLATES } from '@/features/templates/templates'
-import { mapSettingsUrls } from '@/features/project/projectAssets'
+import { PROJECT_ASSET_PREFIX, mapSettingsUrls } from '@/features/project/projectAssets'
+import { filePreviewUrl, parseFileUrl } from '@/features/project/fileUrls'
+import { prepareProjectFiles, withFileRefs } from '@/lib/server/files/files'
+import { getFileStore } from '@/lib/server/files/fileStore'
 import { definitionToTemplateJson, validateTemplateDefinition } from '@/features/templates/validateTemplate'
 
 function builtinTemplatePath(id: string): string {
@@ -20,40 +20,47 @@ export async function readBuiltinTemplateFile(id: string): Promise<TemplateDefin
   return validateTemplateDefinition(JSON.parse(raw))
 }
 
-export function writeBuiltinTemplateFile(definition: TemplateDefinition): void {
-  if (process.env.VERCEL === '1') return
-  const data = definitionToTemplateJson(definition)
-  writeFileSync(builtinTemplatePath(definition.id), data, 'utf8')
+/**
+ * Local dev: also write content/templates/<id>.json, so the edit can be committed and ship in
+ * the bundle. Its stored files are copied to public/images/templates/, since the JSON must not
+ * point at this machine's file store.
+ */
+export async function writeBuiltinTemplateFile(definition: TemplateDefinition): Promise<void> {
+  const store = getFileStore()
+  if (store.kind !== 'local') return
+  const exported: Record<string, string> = {}
+  for (const asset of Object.values(definition.project.assets ?? {})) {
+    const parsed = parseFileUrl(asset.url)
+    if (!parsed || exported[asset.url!]) continue
+    const body = await store.readBuffer(parsed.pathname)
+    if (!body) continue
+    const name = `${definition.id}-${parsed.name.slice(0, 12)}.${parsed.name.split('.').pop()}`
+    await mkdir(path.join(process.cwd(), 'public', 'images', 'templates'), { recursive: true })
+    await writeFile(path.join(process.cwd(), 'public', 'images', 'templates', name), body)
+    exported[asset.url!] = `/images/templates/${name}`
+  }
+  const assets = definition.project.assets ?? {}
+  const settings = mapSettingsUrls(definition.project.settings, (url) => {
+    if (!url?.startsWith(PROJECT_ASSET_PREFIX)) return url
+    const asset = assets[url.slice(PROJECT_ASSET_PREFIX.length)]
+    return (asset?.url && exported[asset.url]) || url
+  })
+  const keptAssets = Object.fromEntries(
+    Object.entries(assets).filter(([, asset]) => !asset.url || !exported[asset.url]),
+  )
+  const data = definitionToTemplateJson({
+    ...definition,
+    project: { ...definition.project, settings, assets: keptAssets },
+  })
+  await writeFile(builtinTemplatePath(definition.id), data, 'utf8')
 }
 
 /**
- * Where saved built-in template edits live:
- * - `blob`: Vercel Blob. Used whenever BLOB_READ_WRITE_TOKEN is set (Production and Preview),
- *   so a save is live straight away and survives deploys without committing the JSON.
- * - `local`: the database override table plus content/templates/<id>.json, for local dev
- *   (commit the JSON to ship the change in the bundle).
+ * Saved built-in template edits live in the database (shared by every server instance), with
+ * the files they use recorded so anyone can load them. `local` means content/templates/<id>.json
+ * was written too (local dev): commit it to ship the edit in the bundle.
  */
-export type BuiltinTemplateStorage = 'blob' | 'local'
-
-function blobToken(): string | null {
-  return process.env.BLOB_READ_WRITE_TOKEN || null
-}
-
-function builtinTemplateBlobPath(id: string): string {
-  return `builtin-templates/${id}.json`
-}
-
-export function builtinTemplateStorage(): BuiltinTemplateStorage {
-  return blobToken() ? 'blob' : 'local'
-}
-
-async function readBuiltinTemplateBlob(id: string, token: string): Promise<TemplateDefinition | null> {
-  // useCache: false reads from origin, so a fresh save is visible straight away.
-  const result = await get(builtinTemplateBlobPath(id), { access: 'public', useCache: false, token })
-  if (!result || result.statusCode !== 200) return null
-  const text = await new Response(result.stream).text()
-  return validateTemplateDefinition(JSON.parse(text))
-}
+export type BuiltinTemplateStorage = 'database' | 'local'
 
 export async function readBuiltinTemplateOverride(id: string): Promise<TemplateDefinition | null> {
   const row = await queryOne<{ data: string }>(
@@ -66,64 +73,56 @@ export async function readBuiltinTemplateOverride(id: string): Promise<TemplateD
 }
 
 /** The saved edit of a built-in template, or null when it still matches its bundled JSON. */
-export async function loadBuiltinTemplateOverride(id: string): Promise<TemplateDefinition | null> {
-  const token = blobToken()
-  if (token) return readBuiltinTemplateBlob(id, token)
-  // Production keeps these edits in Blob only; the table is for local dev.
-  return readBuiltinTemplateOverride(id)
-}
+export const loadBuiltinTemplateOverride = readBuiltinTemplateOverride
 
 export async function loadBuiltinTemplateDefinition(id: string): Promise<TemplateDefinition> {
   return (await loadBuiltinTemplateOverride(id)) ?? readBuiltinTemplateFile(id)
 }
 
 export async function saveBuiltinTemplateOverride(
-  definition: TemplateDefinition,
-): Promise<BuiltinTemplateStorage> {
-  const data = definitionToTemplateJson(definition)
-  const token = blobToken()
-
-  if (token) {
-    await put(builtinTemplateBlobPath(definition.id), data, {
-      access: 'public',
-      token,
-      contentType: 'application/json',
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      cacheControlMaxAge: 60,
-    })
-    return 'blob'
-  }
-
-  if (process.env.VERCEL === '1') {
-    throw new ApiError(
-      500,
-      'Saving templates needs Vercel Blob in production: set BLOB_READ_WRITE_TOKEN for this project.',
-    )
-  }
-
+  userId: string,
+  input: TemplateDefinition,
+): Promise<{ storage: BuiltinTemplateStorage; definition: TemplateDefinition }> {
+  const { project, pathnames } = await prepareProjectFiles(userId, input.project)
+  const definition = { ...input, project }
   await execute(
-    `INSERT INTO builtin_template_overrides (id, data, updated_at)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
-    [definition.id, data, new Date().toISOString()],
+    withFileRefs(
+      `INSERT INTO builtin_template_overrides (id, data, updated_at)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at
+       RETURNING id`,
+      'builtin_id',
+      '$4',
+    ),
+    [definition.id, definitionToTemplateJson(definition), new Date().toISOString(), pathnames],
   )
-  writeBuiltinTemplateFile(definition)
-  return 'local'
+  if (getFileStore().kind === 'local') {
+    await writeBuiltinTemplateFile(definition)
+    return { storage: 'local', definition }
+  }
+  return { storage: 'database', definition }
 }
 
 function toPreviewImageUrl(url: string | null): string | null {
-  return url?.startsWith('/images/') && url.endsWith('.webp')
-    ? url.replace(/\.webp$/, '.preview.webp')
-    : url
+  if (!url) return url
+  if (url.startsWith('/images/') && url.endsWith('.webp')) return url.replace(/\.webp$/, '.preview.webp')
+  return filePreviewUrl(url)
 }
 
 export async function listBuiltinTemplatesForGallery(): Promise<
   Array<CatalogTemplateMeta & { settings: VisualizerSettings; preset: VisualizerPreset }>
 > {
+  // One query for every saved edit, instead of one per template.
+  const rows = await queryRows<{ id: string; data: string }>(
+    `SELECT id, data FROM builtin_template_overrides`,
+  )
+  const overrides = new Map(rows.map((row) => [row.id, row.data]))
   const entries = await Promise.all(
     STUDIO_TEMPLATES.map(async (template) => {
-      const definition = await loadBuiltinTemplateDefinition(template.id)
+      const saved = overrides.get(template.id)
+      const definition = saved
+        ? validateTemplateDefinition(JSON.parse(saved))
+        : await readBuiltinTemplateFile(template.id)
       const meta: CatalogTemplateMeta = {
         id: definition.id,
         name: definition.name,
@@ -137,12 +136,9 @@ export async function listBuiltinTemplatesForGallery(): Promise<
         ...(definition.badge ? { badge: definition.badge } : {}),
         ...(definition.author ? { author: definition.author } : {}),
       }
-      // Cards are small: use the build-time .preview.webp copies of static images.
-      const project = {
-        ...definition.project,
-        settings: mapSettingsUrls(definition.project.settings, toPreviewImageUrl),
-      }
-      return catalogMetaWithSettings(meta, project)
+      const entry = catalogMetaWithSettings(meta, definition.project)
+      // Cards are small: use the .preview.webp copies of images.
+      return { ...entry, settings: mapSettingsUrls(entry.settings, toPreviewImageUrl) }
     }),
   )
   return entries

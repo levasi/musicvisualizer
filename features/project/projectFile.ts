@@ -51,6 +51,11 @@ function assertLayerMediaEmbedded(
   }
 }
 
+/** Audio loaded from a stored file: saving again points at it instead of re-uploading. */
+const storedAudio = new WeakMap<Blob, ProjectAudio>()
+/** Base64 of audio already read once (the editor hands back the same Blob on every save). */
+const inlineAudio = new WeakMap<Blob, string>()
+
 export async function buildProjectFile(params: {
   name: string
   preset: VisualizerPreset
@@ -63,14 +68,22 @@ export async function buildProjectFile(params: {
   assertLayerMediaEmbedded(settings, assets)
 
   let audio: ProjectAudio | null = null
-  if (params.audioBlob && params.audioBlob.size > 0) {
-    if (params.audioBlob.size > MAX_AUDIO_BYTES) {
+  const audioBlob = params.audioBlob
+  if (audioBlob && audioBlob.size > 0) {
+    if (audioBlob.size > MAX_AUDIO_BYTES) {
       throw new Error('Audio file is too large to embed (max 80 MB). Use a shorter track or export without audio.')
     }
-    audio = {
-      name: params.audioName ?? 'audio',
-      mime: params.audioBlob.type || 'audio/mpeg',
-      dataBase64: await blobToBase64(params.audioBlob),
+    const name = params.audioName ?? 'audio'
+    const stored = storedAudio.get(audioBlob)
+    if (stored) {
+      audio = { ...stored, name }
+    } else {
+      let dataBase64 = inlineAudio.get(audioBlob)
+      if (dataBase64 === undefined) {
+        dataBase64 = await blobToBase64(audioBlob)
+        inlineAudio.set(audioBlob, dataBase64)
+      }
+      audio = { name, mime: audioBlob.type || 'audio/mpeg', dataBase64 }
     }
   }
 
@@ -99,5 +112,29 @@ export async function projectAudioToFile(audio: ProjectAudio): Promise<File> {
   } else {
     blob = base64ToBlob(audio)
   }
-  return new File([blob], audio.name, { type: audio.mime || blob.type })
+  const file = new File([blob], audio.name, { type: audio.mime || blob.type })
+  if (audio.url) storedAudio.set(file, { name: audio.name, mime: audio.mime, url: audio.url })
+  return file
+}
+
+/**
+ * The project with every stored file downloaded inline, for a standalone JSON file (a template
+ * export) that must not depend on this server's file storage.
+ */
+export async function inlineProjectFiles(project: MusicVisualizerProject): Promise<MusicVisualizerProject> {
+  const inline = async <T extends { url?: string; dataBase64?: string; mime: string }>(file: T): Promise<T> => {
+    if (!file.url) return file
+    const res = await fetch(file.url)
+    if (!res.ok) throw new Error('Could not download a project file for the export.')
+    const blob = await res.blob()
+    const inlined = { ...file, mime: blob.type || file.mime, dataBase64: await blobToBase64(blob) }
+    delete inlined.url
+    return inlined
+  }
+  const assets = Object.fromEntries(
+    await Promise.all(
+      Object.entries(project.assets ?? {}).map(async ([id, asset]) => [id, await inline(asset)] as const),
+    ),
+  )
+  return { ...project, assets, audio: project.audio ? await inline(project.audio) : null }
 }

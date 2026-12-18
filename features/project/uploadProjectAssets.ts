@@ -4,16 +4,52 @@ import { assetExtension, base64ToBlob } from '~/features/project/projectAssets'
 
 /** Uploads at or above this size go in parts, so a slow connection can't stall one request. */
 const MULTIPART_BYTES = 8 * 1024 * 1024
+/** Re-check stored files with the server after this long (it deletes files unused for a day). */
+const CACHE_MS = 60 * 60 * 1000
 
-/** `<sha256>.<ext>` → Blob URL, so saving again in the same session skips the lookup. */
-const uploadedByName = new Map<string, string>()
+interface StoredFileInfo {
+  url: string
+  mime: string
+}
+
+interface CacheEntry {
+  file: StoredFileInfo
+  at: number
+}
+
+/**
+ * Files stored this session, keyed by the inline data itself: saving again finds them without
+ * decoding or hashing anything. (serializeSettingsAssets hands back the same string instance on
+ * every save, so the lookup is cheap.)
+ */
+const storedByData = new Map<string, CacheEntry>()
+/** The same, by SHA-256: identical files from different sources are stored once. */
+const storedByHash = new Map<string, CacheEntry>()
+
+function cached<K>(map: Map<K, CacheEntry>, key: K): StoredFileInfo | null {
+  const entry = map.get(key)
+  if (!entry) return null
+  if (Date.now() - entry.at > CACHE_MS) {
+    map.delete(key)
+    return null
+  }
+  return entry.file
+}
 
 interface PendingFile {
-  file: ProjectAsset | ProjectAudio
+  dataBase64: string
   blob: Blob
-  /** `<sha256>.<ext>`; the server decides the folder. */
-  name: string
-  apply: (url: string) => void
+  hash: string
+  ext: string
+  apply: (file: StoredFileInfo) => void
+}
+
+interface LookupResult {
+  /** `blob`: upload straight to the Blob store; `local`: to this app (local dev). */
+  upload: 'blob' | 'local'
+  /** The user's staging folder, where uploads go before they are committed. */
+  stagingPrefix: string
+  files: Record<string, StoredFileInfo>
 }
 
 async function sha256Hex(blob: Blob): Promise<string> {
@@ -28,25 +64,43 @@ function audioExtension(audio: ProjectAudio): string {
   return subtype === 'mpeg' ? 'mp3' : subtype && /^[a-z0-9]{2,5}$/.test(subtype) ? subtype : 'bin'
 }
 
-async function lookup(
-  names: string[],
-): Promise<{ enabled: boolean; prefix: string; urls: Record<string, string> }> {
-  const res = await fetch('/api/assets/lookup', {
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ names }),
+    body: JSON.stringify(body),
   })
-  if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Could not check project files')
+  if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Could not store project files')
   return res.json()
 }
 
+async function uploadToStaging(lookup: LookupResult, entry: PendingFile): Promise<void> {
+  if (lookup.upload === 'blob') {
+    await upload(`${lookup.stagingPrefix}${entry.hash}.${entry.ext}`, entry.blob, {
+      access: 'private',
+      handleUploadUrl: '/api/files/upload',
+      contentType: entry.blob.type || 'application/octet-stream',
+      multipart: entry.blob.size >= MULTIPART_BYTES,
+    })
+    return
+  }
+  const res = await fetch(`/api/files/upload?hash=${entry.hash}&ext=${entry.ext}`, {
+    method: 'PUT',
+    body: entry.blob,
+  })
+  if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Could not upload a project file')
+}
+
+/** Images come back as WebP: keep the file name in step with the type. */
+function storedName(name: string, mime: string): string {
+  return mime === 'image/webp' ? `${name.replace(/\.[^.]+$/, '')}.webp` : name
+}
+
 /**
- * Move a project's inline files (images, video, audio) to Vercel Blob and point the project at
- * them, so saving it sends only a small JSON body. Files are named by content hash: unchanged
- * files are found and reused, never uploaded twice.
- *
- * When the server has no Blob store (local dev) the project is returned unchanged and keeps its
- * files inline.
+ * Store a project's inline files (images, video, audio) and point the project at them, so a
+ * save sends only a small JSON body. Files are identified by the SHA-256 of their bytes: a file
+ * already stored is reused, never uploaded twice. The server converts images to WebP once, when
+ * they are first stored.
  */
 export async function uploadProjectAssets(
   project: MusicVisualizerProject,
@@ -55,58 +109,62 @@ export async function uploadProjectAssets(
   let audio: ProjectAudio | null = project.audio ? { ...project.audio } : null
   const pending: PendingFile[] = []
 
+  const queue = async (
+    file: ProjectAsset | ProjectAudio,
+    ext: string,
+    apply: (stored: StoredFileInfo) => void,
+  ) => {
+    const data = file.dataBase64!
+    const known = cached(storedByData, data)
+    if (known) return apply(known)
+    const blob = base64ToBlob(file)
+    pending.push({ dataBase64: data, blob, hash: await sha256Hex(blob), ext, apply })
+  }
+
   for (const [id, asset] of Object.entries(assets)) {
     if (asset.dataBase64 === undefined) continue
-    const blob = base64ToBlob(asset)
-    pending.push({
-      file: asset,
-      blob,
-      name: `${await sha256Hex(blob)}.${assetExtension(asset)}`,
-      apply: (url) => {
-        assets[id] = { mime: asset.mime, name: asset.name, url }
-      },
+    await queue(asset, assetExtension(asset), (stored) => {
+      assets[id] = { name: storedName(asset.name, stored.mime), ...stored }
     })
   }
   if (audio?.dataBase64 !== undefined) {
     const current = audio
-    const blob = base64ToBlob(current)
-    pending.push({
-      file: current,
-      blob,
-      name: `${await sha256Hex(blob)}.${audioExtension(current)}`,
-      apply: (url) => {
-        audio = { name: current.name, mime: current.mime, url }
-      },
+    await queue(current, audioExtension(current), (stored) => {
+      audio = { name: current.name, ...stored }
     })
   }
-  if (pending.length === 0) return project
+  if (pending.length === 0) return { ...project, assets, audio }
 
-  const unknown = pending.filter((entry) => !uploadedByName.has(entry.name))
-  if (unknown.length === 0) {
-    for (const entry of pending) entry.apply(uploadedByName.get(entry.name)!)
-    return { ...project, assets, audio }
+  const unknown = [
+    ...new Set(pending.filter((entry) => !cached(storedByHash, entry.hash)).map((entry) => entry.hash)),
+  ]
+  if (unknown.length > 0) {
+    const lookup = await postJson<LookupResult>('/api/files/lookup', { hashes: unknown })
+    for (const [hash, file] of Object.entries(lookup.files)) {
+      storedByHash.set(hash, { file, at: Date.now() })
+    }
+    const toStore = new Map<string, PendingFile>()
+    for (const entry of pending) {
+      if (!storedByHash.has(entry.hash)) toStore.set(entry.hash, entry)
+    }
+    await Promise.all(
+      [...toStore.values()].map(async (entry) => {
+        await uploadToStaging(lookup, entry)
+        const file = await postJson<StoredFileInfo>('/api/files/commit', {
+          hash: entry.hash,
+          ext: entry.ext,
+          mime: entry.blob.type || 'application/octet-stream',
+          size: entry.blob.size,
+        })
+        storedByHash.set(entry.hash, { file, at: Date.now() })
+      }),
+    )
   }
 
-  const { enabled, prefix, urls } = await lookup([...new Set(unknown.map((entry) => entry.name))])
-  if (!enabled) return project
-  for (const [name, url] of Object.entries(urls)) uploadedByName.set(name, url)
-
-  const toUpload = new Map<string, PendingFile>()
   for (const entry of pending) {
-    if (!uploadedByName.has(entry.name)) toUpload.set(entry.name, entry)
+    const file = storedByHash.get(entry.hash)!.file
+    storedByData.set(entry.dataBase64, { file, at: Date.now() })
+    entry.apply(file)
   }
-  await Promise.all(
-    [...toUpload.values()].map(async (entry) => {
-      const result = await upload(`${prefix}${entry.name}`, entry.blob, {
-        access: 'public',
-        handleUploadUrl: '/api/assets/upload',
-        contentType: entry.file.mime || 'application/octet-stream',
-        multipart: entry.blob.size >= MULTIPART_BYTES,
-      })
-      uploadedByName.set(entry.name, result.url)
-    }),
-  )
-
-  for (const entry of pending) entry.apply(uploadedByName.get(entry.name)!)
   return { ...project, assets, audio }
 }

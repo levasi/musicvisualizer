@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PROJECT_FILE_VERSION } from '@/types/project'
 import { createTestDatabase, setDatabaseForTests, type Database } from '@/lib/server/database'
+import { projectNameSlug } from '@/features/project/projectName'
 
 let db: Database
 
@@ -19,9 +20,9 @@ async function insertProject(id: string, name: string) {
     settings: {},
   })
   await db.query(
-    `INSERT INTO projects (id, user_id, name, saved_at, data, kind)
-     VALUES ($1, 'user-1', $2, '2026-12-01T00:00:00.000Z', $3, 'project')`,
-    [id, name, data],
+    `INSERT INTO projects (id, user_id, name, name_slug, saved_at, data, kind)
+     VALUES ($1, 'user-1', $2, $4, '2026-12-01T00:00:00.000Z', $3, 'project')`,
+    [id, name, data, projectNameSlug(name)],
   )
 }
 

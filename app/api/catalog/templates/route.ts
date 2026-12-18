@@ -8,6 +8,7 @@ import {
 } from '@/lib/server/catalog'
 import { deserializeProject } from '@/lib/server/projects'
 import { assetExtension, linkSettingsAssets } from '@/features/project/projectAssets'
+import { filePreviewUrl } from '@/features/project/fileUrls'
 
 const isRasterImage = (mime?: string) => /^image\/(jpeg|png|webp|avif)$/.test(mime ?? '')
 
@@ -33,8 +34,11 @@ export async function GET() {
           project.settings,
           project.assets ?? {},
           // Raster images get a small WebP preview; other files (video, SVG, GIF) are served as-is.
-          (assetId, asset) =>
-            `/api/catalog/templates/${row.id}/assets/${assetId}.${isRasterImage(asset.mime) ? 'preview.webp' : assetExtension(asset)}`,
+          (assetId, asset) => {
+            // Stored files: their own URL (anyone may read a published template's files).
+            if (asset.url) return isRasterImage(asset.mime) ? filePreviewUrl(asset.url) : asset.url
+            return `/api/catalog/templates/${row.id}/assets/${assetId}.${isRasterImage(asset.mime) ? 'preview.webp' : assetExtension(asset)}`
+          },
         ),
       }
     })

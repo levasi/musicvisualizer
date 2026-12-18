@@ -2,11 +2,12 @@ import type { MusicVisualizerProject } from '@/types/project'
 import type { ProjectKind } from '@/types/template'
 import { PROJECT_FILE_VERSION } from '@/types/project'
 import { ApiError } from './api-error'
-import { queryRows } from './database'
-import { findDuplicateProjectName, normalizeProjectName, projectNameSlug } from '@/features/project/projectName'
-import { isOwnProjectAssetUrl } from './projectAssetBlobs'
+import { queryOne, queryRows } from './database'
+import { isUniqueViolation } from './migrations'
+import { normalizeProjectName, projectNameSlug } from '@/features/project/projectName'
 
-const MAX_PROJECT_BYTES = 100 * 1024 * 1024
+/** Files are stored separately, so a project is settings only; stay well under the 4.5 MB body limit. */
+const MAX_PROJECT_BYTES = 4 * 1024 * 1024
 
 export interface ProjectRow {
   id: string
@@ -46,24 +47,14 @@ export function parseProjectPayload(raw: unknown): MusicVisualizerProject {
   if (!project.settings || !project.preset || typeof project.name !== 'string') {
     throw new ApiError(400, 'Invalid project file')
   }
-  for (const [id, asset] of Object.entries(project.assets ?? {})) {
-    assertStoredFile(asset, `asset ${id}`)
-  }
-  if (project.audio) assertStoredFile(project.audio, 'audio')
+  // Files are checked (and must be stored) in prepareProjectFiles.
   return project
-}
-
-/** Each file is inline bytes or one of our uploaded Blob files — never an arbitrary URL. */
-function assertStoredFile(file: { dataBase64?: unknown; url?: unknown }, label: string): void {
-  if (typeof file?.dataBase64 === 'string') return
-  if (file?.url !== undefined && isOwnProjectAssetUrl(file.url)) return
-  throw new ApiError(400, `Invalid project file: ${label} has no stored data`)
 }
 
 export function serializeProject(project: MusicVisualizerProject): string {
   const data = JSON.stringify(project)
   if (data.length > MAX_PROJECT_BYTES) {
-    throw new ApiError(413, 'Project is too large to save (max 100 MB). Try a shorter audio track.')
+    throw new ApiError(413, 'Project is too large to save.')
   }
   return data
 }
@@ -101,26 +92,48 @@ export function parseSaveOptions(body: unknown): {
   return { kind, sourceTemplateId }
 }
 
-export async function assertUniqueProjectName(
-  userId: string,
-  name: string,
-  kind: ProjectKind,
-  excludeId?: string | null,
-): Promise<void> {
-  const rows = await queryRows<{ id: string; name: string; kind: ProjectKind }>(
-    `SELECT id, name, kind FROM projects WHERE user_id = $1 AND kind = $2`,
-    [userId, kind],
-  )
-  const clash = findDuplicateProjectName(rows, name, { excludeId, kind })
-
-  if (clash) {
+/**
+ * Run a save, turning a clash on the unique (user, kind, name slug) index into a 409 naming the
+ * existing project. The database is the only check, so two saves at once can't both take a name.
+ * `kind` may be a function: a rename only looks it up if there is a clash.
+ */
+export async function withUniqueProjectName<T>(
+  target: { userId: string; kind: ProjectKind | (() => Promise<ProjectKind>); name: string },
+  save: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await save()
+  } catch (err) {
+    if (!isUniqueViolation(err) || (err as { constraint?: string }).constraint !== PROJECT_NAME_INDEX) {
+      throw err
+    }
+    const kind = typeof target.kind === 'function' ? await target.kind() : target.kind
+    const clash = await queryOne<{ name: string }>(
+      `SELECT name FROM projects
+       WHERE user_id = $1 AND kind = $2 AND split_part(name_slug, '~', 1) = $3
+       ORDER BY saved_at DESC LIMIT 1`,
+      [target.userId, kind, projectNameSlug(target.name)],
+    )
     const label = kind === 'template' ? 'template' : 'project'
     throw new ApiError(
       409,
-      `A ${label} named “${normalizeProjectName(clash.name)}” already exists. Choose a different name.`,
+      `A ${label} named “${normalizeProjectName(clash?.name ?? target.name)}” already exists. Choose a different name.`,
     )
   }
 }
+
+/**
+ * SQL for the `name_slug` column on update, with `$n` the new slug: a row keeps its stored value
+ * while its slug is unchanged (so legacy `<slug>~<id>` duplicates still save), else takes the new.
+ */
+export function nameSlugUpdate(param: string): string {
+  return `CASE WHEN split_part(name_slug, '~', 1) = ${param} THEN name_slug ELSE ${param} END`
+}
+
+/** The unique index behind project names (see migrations). */
+const PROJECT_NAME_INDEX = 'projects_user_kind_slug_idx'
+
+export const PROJECT_LIST_COLUMNS = 'id, name, saved_at, kind, source_template_id'
 
 export function deserializeProject(data: string): MusicVisualizerProject {
   try {

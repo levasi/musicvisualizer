@@ -1,19 +1,23 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { ApiError } from '@/lib/server/api-error'
 import { execute, queryOne } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
-import { optimizeProjectImages } from '@/lib/server/optimizeImages'
+import { prepareProjectFiles, sweepUserFiles, withFileRefs } from '@/lib/server/files/files'
 import {
   deserializeProject,
   parseProjectPayload,
   parseSaveOptions,
   rowToMeta,
   serializeProject,
-  assertUniqueProjectName,
+  withUniqueProjectName,
   type ProjectListRow,
   type ProjectRow,
+  nameSlugUpdate,
+  PROJECT_LIST_COLUMNS,
 } from '@/lib/server/projects'
+import { projectNameSlug } from '@/features/project/projectName'
 import { requireUser } from '@/lib/server/session'
+import type { ProjectKind } from '@/types/template'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -48,23 +52,39 @@ export async function PUT(request: Request, context: RouteContext) {
     if (!id) throw new ApiError(400, 'Project id is required')
 
     const body = await request.json()
-    const project = parseProjectPayload(body?.project)
+    const parsed = parseProjectPayload(body?.project)
     const { kind, sourceTemplateId } = parseSaveOptions(body)
-    const data = serializeProject(await optimizeProjectImages(project))
+    const { project, pathnames } = await prepareProjectFiles(user.id, parsed)
+    const data = serializeProject(project)
 
-    await assertUniqueProjectName(user.id, project.name, kind, id)
-
-    const changed = await execute(
-      `UPDATE projects SET name = $1, saved_at = $2, data = $3, kind = $4, source_template_id = $5
-       WHERE id = $6 AND user_id = $7`,
-      [project.name, project.savedAt, data, kind, sourceTemplateId, id, user.id],
+    const row = await withUniqueProjectName({ userId: user.id, kind, name: project.name }, () =>
+      queryOne<ProjectListRow>(
+        withFileRefs(
+          `UPDATE projects
+           SET name = $1, name_slug = ${nameSlugUpdate('$8')}, saved_at = $2, data = $3, kind = $4,
+               source_template_id = $5
+           WHERE id = $6 AND user_id = $7
+           RETURNING ${PROJECT_LIST_COLUMNS}`,
+          'project_id',
+          '$9',
+        ),
+        [
+          project.name,
+          project.savedAt,
+          data,
+          kind,
+          sourceTemplateId,
+          id,
+          user.id,
+          projectNameSlug(project.name),
+          pathnames,
+        ],
+      ),
     )
+    if (!row) throw new ApiError(404, 'Project not found')
+    after(() => sweepUserFiles(user.id))
 
-    if (changed === 0) throw new ApiError(404, 'Project not found')
-
-    return NextResponse.json({
-      project: rowToMeta({ id, name: project.name, saved_at: project.savedAt }),
-    })
+    return NextResponse.json({ project: rowToMeta(row) })
   } catch (err) {
     return handleApiError(err)
   }
@@ -80,27 +100,20 @@ export async function PATCH(request: Request, context: RouteContext) {
     const name = typeof body?.name === 'string' ? body.name.trim() || 'Untitled project' : null
     if (!name) throw new ApiError(400, 'Name is required')
 
-    const existing = await queryOne<{ kind: string }>(
-      `SELECT kind FROM projects WHERE id = $1 AND user_id = $2`,
-      [id, user.id],
-    )
-    if (!existing) throw new ApiError(404, 'Project not found')
-
-    const kind = existing.kind === 'template' ? 'template' : 'project'
-    await assertUniqueProjectName(user.id, name, kind, id)
-
     // Keep the name stored inside the project data in step with the column.
-    const changed = await execute(
-      `UPDATE projects SET name = $1, data = jsonb_set(data::jsonb, '{name}', to_jsonb($1::text))::text
-       WHERE id = $2 AND user_id = $3`,
-      [name, id, user.id],
-    )
-
-    if (changed === 0) throw new ApiError(404, 'Project not found')
-
-    const row = await queryOne<ProjectListRow>(
-      `SELECT id, name, saved_at, kind, source_template_id FROM projects WHERE id = $1`,
-      [id],
+    // Only a clash needs the kind (for the message).
+    const kind = async () =>
+      (await queryOne<{ kind: ProjectKind }>(`SELECT kind FROM projects WHERE id = $1`, [id]))
+        ?.kind ?? 'project'
+    const row = await withUniqueProjectName({ userId: user.id, kind, name }, () =>
+      queryOne<ProjectListRow>(
+        `UPDATE projects
+         SET name = $1, name_slug = ${nameSlugUpdate('$4')},
+             data = jsonb_set(data::jsonb, '{name}', to_jsonb($1::text))::text
+         WHERE id = $2 AND user_id = $3
+         RETURNING ${PROJECT_LIST_COLUMNS}`,
+        [name, id, user.id, projectNameSlug(name)],
+      ),
     )
     if (!row) throw new ApiError(404, 'Project not found')
 
@@ -122,6 +135,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     ])
 
     if (changed === 0) throw new ApiError(404, 'Project not found')
+    after(() => sweepUserFiles(user.id))
 
     return NextResponse.json({ ok: true })
   } catch (err) {

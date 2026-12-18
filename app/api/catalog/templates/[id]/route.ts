@@ -35,7 +35,8 @@ export async function GET(_request: Request, context: RouteContext) {
         settings: linkSettingsAssets(
           project.settings,
           project.assets ?? {},
-          (assetId, asset) => `/api/catalog/templates/${id}/assets/${assetId}.${assetExtension(asset)}`,
+          (assetId, asset) =>
+            asset.url ?? `/api/catalog/templates/${id}/assets/${assetId}.${assetExtension(asset)}`,
         ),
         assets: {},
       },

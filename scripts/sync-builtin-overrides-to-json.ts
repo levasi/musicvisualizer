@@ -27,7 +27,7 @@ async function main() {
       console.warn(`Skipping unknown template id: ${id}`)
       continue
     }
-    writeBuiltinTemplateFile(definition)
+    await writeBuiltinTemplateFile(definition)
     synced += 1
     console.log(`Synced ${id}.json`)
   }
@@ -35,4 +35,10 @@ async function main() {
   console.log(`Wrote ${synced} template file(s). Commit content/templates/ and redeploy.`)
 }
 
-void main()
+main()
+  // An open PGlite database keeps Node running: exit once done.
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })

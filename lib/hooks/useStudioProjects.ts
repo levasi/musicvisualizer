@@ -14,7 +14,7 @@ import {
   saveTemplateToAccount,
   updateProjectInAccount,
 } from '@/features/project/projectAccount'
-import { buildProjectFile, mergeProjectSettings } from '@/features/project/projectFile'
+import { buildProjectFile, inlineProjectFiles, mergeProjectSettings } from '@/features/project/projectFile'
 import { normalizeVisualizerSettings, mergeLayerTransformsForSave } from '@/features/project/projectSettings'
 import { resolveSettingsAssets } from '@/features/project/projectAssets'
 import type { StoredProjectMeta } from '@/features/project/projectStore'
@@ -676,7 +676,7 @@ export function useStudioProjects(options: {
       if (!project) return
       const definition = buildTemplateDefinition(
         { ...catalog, name: projectName.trim() || catalog.id },
-        { ...project, audio: null },
+        await inlineProjectFiles({ ...project, audio: null }),
       )
       downloadTemplateJson(definition)
       setMessage(`Exported template JSON for “${definition.name}”.`)

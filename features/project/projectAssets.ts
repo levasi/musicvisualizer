@@ -3,6 +3,7 @@ import type { ImageLayer, VideoLayer, VisualizerLayer } from '~/types/layers'
 import type { VisualizerSettings } from '~/types/visualizer'
 import { getImageBlobSource, registerImageBlobSource } from '~/layers/shared/layerImageBlobStore'
 import { cloneVisualizerSettings } from '~/features/project/settingsClone'
+import { parseFileUrl } from '~/features/project/fileUrls'
 
 export const PROJECT_ASSET_PREFIX = 'asset://'
 
@@ -33,25 +34,7 @@ export function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
-/** Where uploaded project files live in the Blob store; names are `<sha256>.<ext>`. */
-export const PROJECT_ASSET_BLOB_PREFIX = 'project-assets/'
-
-/** True for a public Vercel Blob URL of an uploaded project file. */
-export function isProjectAssetBlobUrl(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  try {
-    const url = new URL(value)
-    return (
-      url.protocol === 'https:'
-      && url.hostname.endsWith('.public.blob.vercel-storage.com')
-      && url.pathname.startsWith(`/${PROJECT_ASSET_BLOB_PREFIX}`)
-    )
-  } catch {
-    return false
-  }
-}
-
-/** Uploaded files seen while loading, so saving again reuses them instead of re-downloading. */
+/** Stored files seen while loading, so saving again reuses them instead of re-downloading. */
 const remoteAssets = new Map<string, ProjectAsset>()
 
 function rememberRemoteAsset(asset: ProjectAsset & { url: string }): string {
@@ -62,13 +45,26 @@ function rememberRemoteAsset(asset: ProjectAsset & { url: string }): string {
 function remoteAssetFor(url: string): ProjectAsset | null {
   const known = remoteAssets.get(url)
   if (known) return { ...known }
-  if (!isProjectAssetBlobUrl(url)) return null
-  // A Blob URL we didn't load ourselves (e.g. a linked catalog file): infer the type from its name.
-  const name = new URL(url).pathname.split('/').pop() ?? 'file'
-  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  const parsed = parseFileUrl(url)
+  if (!parsed) return null
+  // A stored file we didn't load ourselves (e.g. a catalog template's): infer the type from its name.
+  const ext = parsed.name.split('.').pop() ?? ''
   const mime =
     Object.entries(MIME_EXTENSIONS).find(([, known]) => known === ext)?.[0] ?? 'application/octet-stream'
-  return { mime, name, url }
+  return { mime, name: parsed.name, url }
+}
+
+/**
+ * Inline copies of local files (blob:, data:, bundled /images/…), by URL. Those URLs never change
+ * content, so saving again reuses the same bytes, and the same string instance, which lets
+ * uploadProjectAssets recognise files it already stored without hashing them again.
+ */
+const INLINE_CACHE_LIMIT = 100
+const inlineBySrc = new Map<string, ProjectAsset>()
+
+function rememberInline(src: string, asset: ProjectAsset): void {
+  inlineBySrc.set(src, asset)
+  if (inlineBySrc.size > INLINE_CACHE_LIMIT) inlineBySrc.delete(inlineBySrc.keys().next().value!)
 }
 
 export function base64ToBlob(asset: ProjectAsset): Blob {
@@ -175,10 +171,15 @@ async function embedUrl(
   if (!embeddable) return src
 
   const id = crypto.randomUUID()
-  // Already uploaded to Blob: keep pointing at it rather than downloading it to inline again.
+  // Already stored: keep pointing at it rather than downloading it to inline again.
   const remote = remoteAssetFor(src)
   if (remote) {
     assets[id] = remote
+    return projectAssetRef(id)
+  }
+  const known = inlineBySrc.get(src)
+  if (known) {
+    assets[id] = known
     return projectAssetRef(id)
   }
   try {
@@ -188,6 +189,7 @@ async function embedUrl(
       name,
       dataBase64: await blobToBase64(blob),
     }
+    if (!src.startsWith('http')) rememberInline(src, assets[id])
     return projectAssetRef(id)
   } catch {
     throw new Error(

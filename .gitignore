@@ -11,6 +11,7 @@ tsconfig.tsbuildinfo
 data/*.sqlite
 data/*.sqlite-*
 data/pglite/
+data/files/
 
 # Dependencies
 node_modules

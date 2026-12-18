@@ -74,7 +74,7 @@ export async function updateCatalogTemplate(
 }
 
 /** Where the server kept the edit: `blob` is live for everyone; `local` wrote the repo JSON. */
-export type BuiltinTemplateStorage = 'blob' | 'local'
+export type BuiltinTemplateStorage = 'database' | 'local'
 
 export async function updateBuiltinTemplate(
   id: string,
@@ -87,7 +87,7 @@ export async function updateBuiltinTemplate(
   })
   if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Could not update template')
   const { storage } = await res.json()
-  return storage === 'blob' ? 'blob' : 'local'
+  return storage === 'local' ? 'local' : 'database'
 }
 
 /** Status line after saving a built-in template. */
@@ -96,7 +96,7 @@ export function builtinTemplateSavedMessage(
   id: string,
   storage: BuiltinTemplateStorage,
 ): string {
-  return storage === 'blob'
+  return storage === 'database'
     ? `Updated template “${name}”. It is live now.`
     : `Updated template “${name}”. Commit content/templates/${id}.json to deploy.`
 }

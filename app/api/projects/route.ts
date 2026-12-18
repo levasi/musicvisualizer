@@ -1,30 +1,32 @@
 import { randomUUID } from 'node:crypto'
-import { NextResponse } from 'next/server'
-import { execute, queryOne, queryRows } from '@/lib/server/database'
+import { after, NextResponse } from 'next/server'
+import { queryOne, queryRows } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
-import { optimizeProjectImages } from '@/lib/server/optimizeImages'
+import { prepareProjectFiles, sweepUserFiles, withFileRefs } from '@/lib/server/files/files'
 import {
   parseProjectPayload,
   parseSaveOptions,
   rowToMeta,
   serializeProject,
-  assertUniqueProjectName,
+  withUniqueProjectName,
   type ProjectListRow,
+  PROJECT_LIST_COLUMNS,
 } from '@/lib/server/projects'
+import { projectNameSlug } from '@/features/project/projectName'
 import { requireUser } from '@/lib/server/session'
 
 export async function GET(request: Request) {
   try {
     const user = await requireUser()
-    const kind = new URL(request.url).searchParams.get('kind')
-    const whereKind = kind === 'template' ? `AND kind = 'template'` : `AND kind = 'project'`
+    const kind =
+      new URL(request.url).searchParams.get('kind') === 'template' ? 'template' : 'project'
 
     const rows = await queryRows<ProjectListRow>(
-      `SELECT id, name, saved_at, kind, source_template_id
+      `SELECT ${PROJECT_LIST_COLUMNS}
        FROM projects
-       WHERE user_id = $1 ${whereKind}
+       WHERE user_id = $1 AND kind = $2
        ORDER BY saved_at DESC`,
-      [user.id],
+      [user.id, kind],
     )
 
     return NextResponse.json({ projects: rows.map(rowToMeta) })
@@ -37,27 +39,36 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser()
     const body = await request.json()
-    const project = parseProjectPayload(body?.project)
+    const parsed = parseProjectPayload(body?.project)
     const { kind, sourceTemplateId } = parseSaveOptions(body)
-    const data = serializeProject(await optimizeProjectImages(project))
-    const id = randomUUID()
+    const { project, pathnames } = await prepareProjectFiles(user.id, parsed)
+    const data = serializeProject(project)
 
-    await assertUniqueProjectName(user.id, project.name, kind)
-
-    await execute(
-      `INSERT INTO projects (id, user_id, name, saved_at, data, kind, source_template_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [id, user.id, project.name, project.savedAt, data, kind, sourceTemplateId],
+    const row = await withUniqueProjectName({ userId: user.id, kind, name: project.name }, () =>
+      queryOne<ProjectListRow>(
+        withFileRefs(
+          `INSERT INTO projects (id, user_id, name, name_slug, saved_at, data, kind, source_template_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           RETURNING ${PROJECT_LIST_COLUMNS}`,
+          'project_id',
+          '$9',
+        ),
+        [
+          randomUUID(),
+          user.id,
+          project.name,
+          projectNameSlug(project.name),
+          project.savedAt,
+          data,
+          kind,
+          sourceTemplateId,
+          pathnames,
+        ],
+      ),
     )
+    after(() => sweepUserFiles(user.id))
 
-    const row = await queryOne<ProjectListRow>(
-      `SELECT id, name, saved_at, kind, source_template_id FROM projects WHERE id = $1`,
-      [id],
-    )
-
-    return NextResponse.json({
-      project: rowToMeta(row ?? { id, name: project.name, saved_at: project.savedAt, kind }),
-    })
+    return NextResponse.json({ project: rowToMeta(row!) })
   } catch (err) {
     return handleApiError(err)
   }

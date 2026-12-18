@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/server/api-error'
 import { isAppAdmin } from '@/lib/server/admin'
 import { handleApiError } from '@/lib/server/handler'
-import { optimizeProjectImages } from '@/lib/server/optimizeImages'
 import {
   loadBuiltinTemplateDefinition,
   loadBuiltinTemplateOverride,
@@ -66,9 +65,8 @@ export async function PUT(request: Request, context: RouteContext) {
       throw new ApiError(400, 'Template id mismatch')
     }
 
-    const optimized = { ...definition, project: await optimizeProjectImages(definition.project) }
-    const storage = await saveBuiltinTemplateOverride(optimized)
-    return NextResponse.json({ ok: true, storage, template: optimized })
+    const saved = await saveBuiltinTemplateOverride(user.id, definition)
+    return NextResponse.json({ ok: true, storage: saved.storage, template: saved.definition })
   } catch (err) {
     return handleApiError(err)
   }
