@@ -1,4 +1,4 @@
-import type { Filter, Sprite } from 'pixi.js'
+import { ColorMatrixFilter, type Filter, type Sprite } from 'pixi.js'
 import { OldFilmFilter } from 'pixi-filters/old-film'
 import type { AudioReactiveState } from '~/types/visualizer'
 import type { LayerParamModulations } from '~/types/layerParamModulation'
@@ -8,21 +8,47 @@ import {
   computeAudioReactiveGlitchAmount,
   mapGlitchShaderStrength,
 } from '~/utils/imageLayerEffects'
+import {
+  buildImageColorMatrix,
+  isColorAdjustNeutral,
+  type ImageColorAdjust,
+} from '~/layers/image/colorAdjust'
+import { CenteredZoomBlurFilter } from '~/engine/pixi/imageDistortionFilters'
 
 export interface ImageLayerFilterBundle {
+  /** Brightness / contrast / saturation / hue in one pass (runs first). */
+  color: ColorMatrixFilter
+  zoomBlur: CenteredZoomBlurFilter
   grain: OldFilmFilter
   glitch: ImageGlitchFilter
-  activeMask: number
+  /** The filters currently on the sprite, to skip reassigning an unchanged list. */
+  active: Filter[]
+  /** The adjust values `color` was last built for, to skip rebuilding an unchanged matrix. */
+  colorKey: string
 }
 
 type MediaFilterLayer = {
   filmGrain?: number
   glitch?: number
+  brightness?: number
+  contrast?: number
+  saturation?: number
+  hue?: number
+  zoomBlur?: number
   paramModulations?: LayerParamModulations
 }
 
-const GRAIN_BIT = 1
-const GLITCH_BIT = 2
+/** Below this, an effect amount counts as off. */
+const EFFECT_EPSILON = 0.001
+
+function resolveColorAdjust(layer: MediaFilterLayer): ImageColorAdjust {
+  return {
+    brightness: layer.brightness ?? 0,
+    contrast: layer.contrast ?? 0,
+    saturation: layer.saturation ?? 0,
+    hue: layer.hue ?? 0,
+  }
+}
 
 function resolveGlitchAmount(
   layer: MediaFilterLayer,
@@ -51,19 +77,28 @@ export function createImageLayerFilterBundle(): ImageLayerFilterBundle {
   })
 
   return {
+    color: new ColorMatrixFilter(),
+    zoomBlur: new CenteredZoomBlurFilter(),
     grain,
     glitch: new ImageGlitchFilter(),
-    activeMask: 0,
+    active: [],
+    colorKey: '',
   }
 }
 
 export function destroyImageLayerFilterBundle(bundle: ImageLayerFilterBundle | undefined) {
   if (!bundle) return
+  bundle.color.destroy()
+  bundle.zoomBlur.destroy()
   bundle.grain.destroy()
   bundle.glitch.destroy()
 }
 
-/** Apply per-layer film grain + glitch filters to a sprite. */
+/**
+ * Apply a layer's effects to its sprite. Only effects that are switched on get a filter pass,
+ * in this order: colour → zoom blur → film grain → glitch (blur before grain, so the grain
+ * stays crisp).
+ */
 export function syncImageLayerSpriteFilters(
   sprite: Sprite,
   layer: MediaFilterLayer,
@@ -77,43 +112,42 @@ export function syncImageLayerSpriteFilters(
     return
   }
 
-  const grainAmount = Math.max(0, Math.min(1, layer.filmGrain ?? 0))
-  const glitchAmount = resolveGlitchAmount(layer, audio, projectIntensity)
-  const grainOn = grainAmount > 0.001
-  const glitchOn = glitchAmount > 0.001
-  const nextMask = (grainOn ? GRAIN_BIT : 0) | (glitchOn ? GLITCH_BIT : 0)
+  const active: Filter[] = []
 
-  if (nextMask === 0) {
-    if (bundle.activeMask !== 0) {
-      sprite.filters = null
-      bundle.activeMask = 0
+  const colorAdjust = resolveColorAdjust(layer)
+  if (!isColorAdjustNeutral(colorAdjust)) {
+    const key = `${colorAdjust.brightness}|${colorAdjust.contrast}|${colorAdjust.saturation}|${colorAdjust.hue}`
+    if (key !== bundle.colorKey) {
+      bundle.color.matrix = buildImageColorMatrix(colorAdjust) as ColorMatrixFilter['matrix']
+      bundle.colorKey = key
     }
-    return
+    active.push(bundle.color)
   }
 
-  if (grainOn) {
+  const zoomBlur = Math.max(0, Math.min(1, layer.zoomBlur ?? 0))
+  if (zoomBlur > EFFECT_EPSILON) {
+    bundle.zoomBlur.amount = zoomBlur
+    active.push(bundle.zoomBlur)
+  }
+
+  const grainAmount = Math.max(0, Math.min(1, layer.filmGrain ?? 0))
+  if (grainAmount > EFFECT_EPSILON) {
     bundle.grain.noise = grainAmount
     bundle.grain.noiseSize = 1 + grainAmount * 0.8
+    active.push(bundle.grain)
   }
 
-  if (glitchOn) {
+  const glitchAmount = resolveGlitchAmount(layer, audio, projectIntensity)
+  if (glitchAmount > EFFECT_EPSILON) {
     bundle.glitch.glitch = mapGlitchShaderStrength(glitchAmount)
     bundle.glitch.time = time
+    active.push(bundle.glitch)
   }
 
-  if (nextMask !== bundle.activeMask) {
-    const active: Filter[] = []
-    if (grainOn) active.push(bundle.grain)
-    if (glitchOn) active.push(bundle.glitch)
-    sprite.filters = active
-    bundle.activeMask = nextMask
-    return
-  }
-
-  if (sprite.filters === null) {
-    const active: Filter[] = []
-    if (grainOn) active.push(bundle.grain)
-    if (glitchOn) active.push(bundle.glitch)
-    sprite.filters = active
-  }
+  const unchanged =
+    active.length === bundle.active.length && active.every((filter, i) => filter === bundle.active[i])
+  // Also reassign if something else cleared the sprite's filters since the last sync.
+  if (unchanged && active.length === (sprite.filters?.length ?? 0)) return
+  bundle.active = active
+  sprite.filters = active.length ? active : null
 }

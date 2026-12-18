@@ -2,8 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import {
+  IMAGE_COLOR_PARAM_KEYS,
+  IMAGE_DISTORTION_PARAM_KEYS,
   IMAGE_LAYER_DEFAULTS,
   imageLayerFit,
+  type ImageColorParamKey,
+  type ImageDistortionParamKey,
   type ImageLayer,
 } from '@/layers/image/model'
 import type { ImageFitMode } from '@/layers/shared/media'
@@ -46,8 +50,32 @@ function formatEffectAmountValue(value: number) {
   return `${(value * 100).toFixed(2)}%`
 }
 
+const IMAGE_COLOR_LABELS: Record<ImageColorParamKey, string> = {
+  brightness: 'Brightness',
+  contrast: 'Contrast',
+  saturation: 'Saturation',
+  hue: 'Hue',
+}
+
+function formatSigned(value: number, unit: string) {
+  const rounded = Math.round(value)
+  return `${rounded > 0 ? '+' : ''}${rounded}${unit}`
+}
+
+function formatColorParamValue(key: ImageColorParamKey, value: number) {
+  return key === 'hue' ? formatSigned(value, '°') : formatSigned(value * 100, '%')
+}
+
+const IMAGE_DISTORTION_LABELS: Record<ImageDistortionParamKey, string> = {
+  zoomBlur: 'Zoom blur',
+}
+
+function formatDistortionParamValue(value: number) {
+  return `${Math.round(value * 100)}%`
+}
+
 interface ImageLayerSettingsProps {
-  /** Shared fields (blend mode) shown first in the body. */
+  /** Shared fields (blend mode), shown in the Image group after Fit. */
   leading?: ReactNode
   layer: ImageLayer
   baselineLayer?: ImageLayer
@@ -114,7 +142,6 @@ export function ImageLayerSettings({
       }}
       onDrop={onDrop}
     >
-      {leading}
                   <LayerOptionsGroup title="Image">
                     <LayerMediaDropzone
                       emptyText="Upload an image or paste a URL"
@@ -198,6 +225,8 @@ export function ImageLayerSettings({
                         </Select>
                       </div>
                     )}
+
+                    {leading}
                   </LayerOptionsGroup>
 
                   {layer.imageUrl && (
@@ -287,6 +316,26 @@ export function ImageLayerSettings({
                         ))}
                       </div>
 
+                      <LayerOptionsGroup title="Color">
+                        {IMAGE_COLOR_PARAM_KEYS.map((colorKey) => (
+                          <LayerParamWithAnimation
+                            key={colorKey}
+                            label={IMAGE_COLOR_LABELS[colorKey]}
+                            layer={layer}
+                            layerType="image"
+                            paramKey={colorKey}
+                            frequencyBands={frequencyBands}
+                            value={layer[colorKey]}
+                            defaultValue={resetValue((entry) => entry[colorKey], IMAGE_LAYER_DEFAULTS[colorKey])}
+                            format={(value) => formatColorParamValue(colorKey, value)}
+                            resetBtnClass={layerFieldResetBtnClass}
+                            baselineLayer={baselineLayer}
+                            onValueChange={(value) => onPatch({ [colorKey]: value })}
+                            onPatchModulations={(mod) => onPatchModulations(mod)}
+                          />
+                        ))}
+                      </LayerOptionsGroup>
+
                       <LayerOptionsGroup title="Effects">
                         <div className="layer-field studio-section-label">
                           <span className="layer-field-row">
@@ -335,6 +384,24 @@ export function ImageLayerSettings({
                             resetBtnClass={layerFieldResetBtnClass}
                             baselineLayer={baselineLayer}
                             onValueChange={(value) => onPatch({ [effectKey]: value })}
+                            onPatchModulations={(mod) => onPatchModulations(mod)}
+                          />
+                        ))}
+
+                        {IMAGE_DISTORTION_PARAM_KEYS.map((distortionKey) => (
+                          <LayerParamWithAnimation
+                            key={distortionKey}
+                            label={IMAGE_DISTORTION_LABELS[distortionKey]}
+                            layer={layer}
+                            layerType="image"
+                            paramKey={distortionKey}
+                            frequencyBands={frequencyBands}
+                            value={layer[distortionKey]}
+                            defaultValue={resetValue((entry) => entry[distortionKey], IMAGE_LAYER_DEFAULTS[distortionKey])}
+                            format={formatDistortionParamValue}
+                            resetBtnClass={layerFieldResetBtnClass}
+                            baselineLayer={baselineLayer}
+                            onValueChange={(value) => onPatch({ [distortionKey]: value })}
                             onPatchModulations={(mod) => onPatchModulations(mod)}
                           />
                         ))}
