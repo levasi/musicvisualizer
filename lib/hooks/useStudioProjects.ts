@@ -34,6 +34,8 @@ import {
   loadBuiltinTemplateForEdit,
   loadCatalogTemplate,
   updateBuiltinTemplate,
+  builtinTemplateSavedMessage,
+  fetchBuiltinTemplateOverride,
   updateCatalogTemplate,
 } from '@/features/templates/catalogTemplates'
 import { createProjectFromTemplate, getStudioTemplate, resolveDefaultEditorTemplateId } from '@/features/templates/templates'
@@ -561,13 +563,11 @@ export function useStudioProjects(options: {
           { id: overwriteTarget.id, name: overwriteTarget.name, ...catalog },
           stripped,
         )
-        await updateBuiltinTemplate(overwriteTarget.id, definition)
+        const storage = await updateBuiltinTemplate(overwriteTarget.id, definition)
         setProjectName(overwriteTarget.name)
         applySavedProjectState(stripped)
         setSaveAsMode(false)
-        setMessage(
-          `Updated template “${overwriteTarget.name}”. Commit content/templates/${overwriteTarget.id}.json to deploy.`,
-        )
+        setMessage(builtinTemplateSavedMessage(overwriteTarget.name, overwriteTarget.id, storage))
         if (menuOpen) await refreshProjects()
         return
       }
@@ -646,12 +646,12 @@ export function useStudioProjects(options: {
           { id: galleryEditTarget.id, name, ...galleryEditTarget.catalog },
           stripped,
         )
-        await updateBuiltinTemplate(galleryEditTarget.id, definition)
+        const storage = await updateBuiltinTemplate(galleryEditTarget.id, definition)
         setProjectName(name)
         applySavedProjectState(stripped)
         syncEditorProjectUrl(null, galleryEditTarget.id, null, true)
         syncCleanSnapshot(stripped.preset, mergeProjectSettings(stripped))
-        setMessage(`Updated template “${name}”. Commit content/templates/${galleryEditTarget.id}.json to deploy.`)
+        setMessage(builtinTemplateSavedMessage(name, galleryEditTarget.id, storage))
       }
     } catch (err) {
       setMessage(apiErrorMessage(err, 'Could not save template'), true)
@@ -733,7 +733,10 @@ export function useStudioProjects(options: {
 
   const applyDefaultProject = useCallback(async (templateId?: string | null) => {
     const resolvedTemplateId = resolveDefaultEditorTemplateId(templateId)
-    // Prefer the bundled template — avoids a multi‑MB catalog round-trip on editor open.
+    // Prefer the bundled template — avoids a multi‑MB catalog round-trip on editor open. An admin
+    // edit saved since the last deploy (Vercel Blob in production) wins; the check returns
+    // null when there is none, and any failure falls back to the bundled copy.
+    const override = fetchBuiltinTemplateOverride(resolvedTemplateId).catch(() => null)
     // Yield so soft-nav from a gallery card can tear down listing WebGL before we mount
     // the editor canvas (admin edit already waits on a fetch, which masks this race).
     await new Promise<void>((resolve) => {
@@ -741,7 +744,7 @@ export function useStudioProjects(options: {
         window.setTimeout(resolve, 50)
       })
     })
-    const project = createProjectFromTemplate(resolvedTemplateId)
+    const project = (await override) ?? createProjectFromTemplate(resolvedTemplateId)
     setDocument({
       id: null,
       name: project.name,

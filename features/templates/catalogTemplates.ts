@@ -72,16 +72,40 @@ export async function updateCatalogTemplate(
   return res.json()
 }
 
+/** Where the server kept the edit: `blob` is live for everyone; `local` wrote the repo JSON. */
+export type BuiltinTemplateStorage = 'blob' | 'local'
+
 export async function updateBuiltinTemplate(
   id: string,
   definition: TemplateDefinition,
-): Promise<void> {
+): Promise<BuiltinTemplateStorage> {
   const res = await fetch(`/api/catalog/builtin/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(definition),
   })
   if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Could not update template')
+  const { storage } = await res.json()
+  return storage === 'blob' ? 'blob' : 'local'
+}
+
+/** Status line after saving a built-in template. */
+export function builtinTemplateSavedMessage(
+  name: string,
+  id: string,
+  storage: BuiltinTemplateStorage,
+): string {
+  return storage === 'blob'
+    ? `Updated template “${name}”. It is live now.`
+    : `Updated template “${name}”. Commit content/templates/${id}.json to deploy.`
+}
+
+/** The saved edit of a built-in template, or null when the bundled JSON is current. */
+export async function fetchBuiltinTemplateOverride(id: string): Promise<MusicVisualizerProject | null> {
+  const res = await fetch(`/api/catalog/builtin/${id}?override=1`, { cache: 'no-store' })
+  if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Could not load template')
+  const { definition } = (await res.json()) as { definition: TemplateDefinition | null }
+  return definition?.project ?? null
 }
 
 export async function loadBuiltinTemplateForEdit(id: string): Promise<{

@@ -4,6 +4,7 @@ import { isAppAdmin } from '@/lib/server/admin'
 import { handleApiError } from '@/lib/server/handler'
 import {
   loadBuiltinTemplateDefinition,
+  loadBuiltinTemplateOverride,
   saveBuiltinTemplateOverride,
 } from '@/lib/server/builtinTemplateOverrides'
 import {
@@ -16,7 +17,14 @@ import { requireUser } from '@/lib/server/session'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
-export async function GET(_request: Request, context: RouteContext) {
+export const dynamic = 'force-dynamic'
+
+/**
+ * GET returns the template as served (saved edit, else bundled JSON).
+ * With ?override=1 it returns `{ definition: null }` when there is no saved edit, so the editor
+ * can keep using its bundled copy without downloading the template again.
+ */
+export async function GET(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params
     if (!id || !isValidBuiltinTemplateId(id)) {
@@ -26,8 +34,11 @@ export async function GET(_request: Request, context: RouteContext) {
       throw new ApiError(404, 'Template not found')
     }
 
-    const definition = await loadBuiltinTemplateDefinition(id)
-    return NextResponse.json({ definition })
+    const overrideOnly = new URL(request.url).searchParams.get('override') === '1'
+    const definition = overrideOnly
+      ? await loadBuiltinTemplateOverride(id)
+      : await loadBuiltinTemplateDefinition(id)
+    return NextResponse.json({ definition }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     return handleApiError(err)
   }
@@ -54,8 +65,8 @@ export async function PUT(request: Request, context: RouteContext) {
       throw new ApiError(400, 'Template id mismatch')
     }
 
-    saveBuiltinTemplateOverride(definition)
-    return NextResponse.json({ ok: true, template: definition })
+    const storage = await saveBuiltinTemplateOverride(definition)
+    return NextResponse.json({ ok: true, storage, template: definition })
   } catch (err) {
     return handleApiError(err)
   }

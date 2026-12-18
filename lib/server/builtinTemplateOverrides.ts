@@ -1,6 +1,8 @@
+import { get, put } from '@vercel/blob'
 import { writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { ApiError } from '@/lib/server/api-error'
 import type { TemplateDefinition, CatalogTemplateMeta } from '@/types/template'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
 import { catalogMetaWithSettings } from '@/lib/server/catalog'
@@ -24,6 +26,35 @@ export function writeBuiltinTemplateFile(definition: TemplateDefinition): void {
   writeFileSync(builtinTemplatePath(definition.id), data, 'utf8')
 }
 
+/**
+ * Where saved built-in template edits live:
+ * - `blob`: Vercel Blob. Used whenever BLOB_READ_WRITE_TOKEN is set, which production needs,
+ *   because the SQLite file on Vercel sits in per-instance /tmp and would lose the edit.
+ * - `local`: the SQLite override table plus content/templates/<id>.json, for local dev
+ *   (commit the JSON to ship the change in the bundle).
+ */
+export type BuiltinTemplateStorage = 'blob' | 'local'
+
+function blobToken(): string | null {
+  return process.env.BLOB_READ_WRITE_TOKEN || null
+}
+
+function builtinTemplateBlobPath(id: string): string {
+  return `builtin-templates/${id}.json`
+}
+
+export function builtinTemplateStorage(): BuiltinTemplateStorage {
+  return blobToken() ? 'blob' : 'local'
+}
+
+async function readBuiltinTemplateBlob(id: string, token: string): Promise<TemplateDefinition | null> {
+  // useCache: false reads from origin, so a fresh save is visible straight away.
+  const result = await get(builtinTemplateBlobPath(id), { access: 'public', useCache: false, token })
+  if (!result || result.statusCode !== 200) return null
+  const text = await new Response(result.stream).text()
+  return validateTemplateDefinition(JSON.parse(text))
+}
+
 export function readBuiltinTemplateOverride(id: string): TemplateDefinition | null {
   const row = getDatabase()
     .prepare(`SELECT data FROM builtin_template_overrides WHERE id = ?`)
@@ -33,16 +64,44 @@ export function readBuiltinTemplateOverride(id: string): TemplateDefinition | nu
   return validateTemplateDefinition(JSON.parse(row.data))
 }
 
-export async function loadBuiltinTemplateDefinition(id: string): Promise<TemplateDefinition> {
-  if (process.env.VERCEL !== '1') {
-    const override = readBuiltinTemplateOverride(id)
-    if (override) return override
-  }
-  return readBuiltinTemplateFile(id)
+/** The saved edit of a built-in template, or null when it still matches its bundled JSON. */
+export async function loadBuiltinTemplateOverride(id: string): Promise<TemplateDefinition | null> {
+  const token = blobToken()
+  if (token) return readBuiltinTemplateBlob(id, token)
+  // On Vercel without Blob, /tmp SQLite rows are per-instance leftovers: never serve them.
+  if (process.env.VERCEL === '1') return null
+  return readBuiltinTemplateOverride(id)
 }
 
-export function saveBuiltinTemplateOverride(definition: TemplateDefinition): void {
+export async function loadBuiltinTemplateDefinition(id: string): Promise<TemplateDefinition> {
+  return (await loadBuiltinTemplateOverride(id)) ?? readBuiltinTemplateFile(id)
+}
+
+export async function saveBuiltinTemplateOverride(
+  definition: TemplateDefinition,
+): Promise<BuiltinTemplateStorage> {
   const data = definitionToTemplateJson(definition)
+  const token = blobToken()
+
+  if (token) {
+    await put(builtinTemplateBlobPath(definition.id), data, {
+      access: 'public',
+      token,
+      contentType: 'application/json',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      cacheControlMaxAge: 60,
+    })
+    return 'blob'
+  }
+
+  if (process.env.VERCEL === '1') {
+    throw new ApiError(
+      500,
+      'Saving templates needs Vercel Blob in production: set BLOB_READ_WRITE_TOKEN for this project.',
+    )
+  }
+
   getDatabase()
     .prepare(
       `INSERT INTO builtin_template_overrides (id, data, updated_at)
@@ -51,6 +110,7 @@ export function saveBuiltinTemplateOverride(definition: TemplateDefinition): voi
     )
     .run(definition.id, data, new Date().toISOString())
   writeBuiltinTemplateFile(definition)
+  return 'local'
 }
 
 function toPreviewImageUrl(url: string | null): string | null {
