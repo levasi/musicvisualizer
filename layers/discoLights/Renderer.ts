@@ -1,4 +1,14 @@
-import { BlurFilter, Container, Graphics, type FederatedPointerEvent } from 'pixi.js'
+import {
+  BlurFilter,
+  BufferImageSource,
+  Container,
+  Graphics,
+  Matrix,
+  Mesh,
+  MeshGeometry,
+  Texture,
+  type FederatedPointerEvent,
+} from 'pixi.js'
 import type { EngineSize } from '~/engine/types'
 import type { AudioReactiveState } from '@/types/visualizer'
 import {
@@ -27,9 +37,6 @@ interface Fixture {
   sweepPhase: number
   /** Secondary sweep harmonic phase so motion isn't a pure pendulum. */
   sweepPhase2: number
-  /** Phases for the drifting haze texture along the beam. */
-  smokePhase: number
-  smokePhase2: number
   /** Per-light hue offset jitter (0–1). */
   hueJitter: number
 }
@@ -39,59 +46,131 @@ const MAX_FIXTURES = 12
 /** Strength of the blurred scattered-light glow around each beam. */
 const HAZE_AMOUNT = 0.5
 
-/** Lengthwise slices per beam (denser near the lens) for distance falloff + haze texture. */
-const BEAM_SEGMENTS = 12
-
-/** Strip-count range for a beam's cross-section; wide beams need more to avoid visible bands. */
-const BEAM_PROFILE_MIN_STRIPS = 6
-const BEAM_PROFILE_MAX_STRIPS = 16
-/** Summed alpha at the beam's center line. */
-const BEAM_PROFILE_PEAK = 0.63
-
-type BeamProfile = ReadonlyArray<readonly [number, number, number]>
+/**
+ * Texels in the haze glow's lengthwise intensity ramp: one cone filled with this texture fades
+ * smoothly along the beam.
+ */
+export const RAMP_TEXELS = 256
+/**
+ * Pixi repeats texture fills, so the texel after the beam's far end is the bright first one.
+ * The end stops this many texels short, on transparent texels, so nothing wraps into the beam.
+ */
+export const RAMP_END_PAD = 8
+const RAMP_LENGTH_TEXELS = RAMP_TEXELS - RAMP_END_PAD - 0.5
 
 /**
- * Nested strips stacked additively to build a smooth Gaussian cross-section:
- * [width fraction, alpha weight, whiten toward a hot core]. Strip k covers
- * |x| ≤ k/N, so the summed alpha at lateral position x follows exp(-4.5x²)
- * in steps of 1/N — fine enough that wide beams don't break into visible bands.
+ * Texture fill matrix (ramp pixels → layer space): texel 0.5 sits on the lens at (ox, oy) and
+ * the ramp runs along the beam, reaching the first transparent texel at `length`.
  */
-function buildBeamProfile(stripCount: number): BeamProfile {
-  const profile = (x: number) => Math.exp(-4.5 * x * x)
-  const strips: Array<readonly [number, number, number]> = []
-  for (let k = 1; k <= stripCount; k++) {
-    const inner = (k - 1) / stripCount
-    const outer = k / stripCount
-    const next = k === stripCount ? 0 : profile(outer)
-    const weight = BEAM_PROFILE_PEAK * (profile(inner) - next)
-    const whiten = Math.max(0, 1 - outer * 3.2) * 0.7
-    strips.push([outer, weight, whiten] as const)
-  }
-  // Widest first so the hot core is drawn last.
-  return strips.reverse()
-}
-
-const BEAM_PROFILES: readonly BeamProfile[] = Array.from(
-  { length: BEAM_PROFILE_MAX_STRIPS + 1 },
-  (_, n) => (n >= BEAM_PROFILE_MIN_STRIPS ? buildBeamProfile(n) : []),
-)
-
-/** Fewer strips for narrow beams (bands are sub-pixel there), the full set for wide ones. */
-function beamProfileFor(spread: number): BeamProfile {
-  const n = Math.round(
-    BEAM_PROFILE_MIN_STRIPS + spread * (BEAM_PROFILE_MAX_STRIPS - BEAM_PROFILE_MIN_STRIPS),
+export function beamRampMatrix(ox: number, oy: number, angle: number, length: number): Matrix {
+  const ux = Math.cos(angle)
+  const uy = Math.sin(angle)
+  const texelLength = length / RAMP_LENGTH_TEXELS
+  return new Matrix(
+    ux * texelLength,
+    uy * texelLength,
+    -uy,
+    ux,
+    ox - ux * texelLength * 0.5,
+    oy - uy * texelLength * 0.5,
   )
-  return BEAM_PROFILES[Math.min(BEAM_PROFILE_MAX_STRIPS, Math.max(BEAM_PROFILE_MIN_STRIPS, n))]!
 }
 
-function mixColor(base: number, toward: number, t: number): number {
-  const br = (base >> 16) & 0xff
-  const bg = (base >> 8) & 0xff
-  const bb = base & 0xff
-  const r = Math.round(br + (((toward >> 16) & 0xff) - br) * t)
-  const g = Math.round(bg + (((toward >> 8) & 0xff) - bg) * t)
-  const b = Math.round(bb + ((toward & 0xff) - bb) * t)
-  return (r << 16) | (g << 8) | b
+/**
+ * Light intensity along a beam: white, with alpha falling off with distance. A smooth fade on
+ * purpose; a drifting brightness wave here read as bands travelling down the light.
+ */
+function createBeamRamp(): Texture {
+  const pixels = new Uint8Array(RAMP_TEXELS * 4)
+  for (let i = 0; i < RAMP_TEXELS; i++) {
+    const d = i / RAMP_LENGTH_TEXELS
+    // Premultiplied white: color channels equal alpha.
+    pixels.fill(d < 1 ? Math.round(beamFalloff(d) * 255) : 0, i * 4, i * 4 + 4)
+  }
+  const source = new BufferImageSource({
+    resource: pixels,
+    width: RAMP_TEXELS,
+    height: 1,
+    format: 'rgba8unorm',
+    alphaMode: 'premultiplied-alpha',
+    scaleMode: 'linear',
+  })
+  return new Texture({ source })
+}
+
+/** Summed light at the beam's center line. */
+const BEAM_PROFILE_PEAK = 0.63
+/** Rows along a beam mesh (denser near the lens, where the cone widens fastest). */
+const BEAM_ROWS = 40
+/** Beam texture size: across the beam × along it. */
+const LUT_ACROSS = 64
+const LUT_ALONG = 256
+
+/**
+ * Light density across a beam at lateral position x (±1 at the cone edge): a Gaussian
+ * exp(-4.5x²) summing to BEAM_PROFILE_PEAK at the center, split into the light's own color and
+ * a white-hot core that fades in toward the center line.
+ */
+export function beamCrossSection(x: number): { color: number; white: number } {
+  const profile = (t: number) => Math.exp(-4.5 * t * t)
+  // 0.43 keeps the core as white as the old strip-built beams at the default spread.
+  const whiten = (t: number) => Math.max(0, 1 - t * 3.2) * 0.43
+  const from = Math.abs(x)
+  const total = BEAM_PROFILE_PEAK * profile(from)
+  // White share: integrate the profile's falloff, weighted by how white each band of it is.
+  const steps = 200
+  let white = 0
+  for (let i = 0; i < steps; i++) {
+    const t0 = from + ((1 - from) * i) / steps
+    const t1 = from + ((1 - from) * (i + 1)) / steps
+    white += BEAM_PROFILE_PEAK * (profile(t0) - profile(t1)) * whiten((t0 + t1) / 2)
+  }
+  return { color: total - white, white }
+}
+
+/**
+ * The whole beam in one texture (across × along, premultiplied white, scaled by
+ * 1 / BEAM_PROFILE_PEAK), so each beam is drawn once instead of as a stack of faint strips:
+ * stacked strips each rounded to whole color steps, and the rounding lined up into bands.
+ */
+function createBeamTexture(part: 'color' | 'white'): Texture {
+  const pixels = new Uint8Array(LUT_ACROSS * LUT_ALONG * 4)
+  const across = Array.from({ length: LUT_ACROSS }, (_, i) =>
+    beamCrossSection(-1 + (2 * i) / (LUT_ACROSS - 1))[part] / BEAM_PROFILE_PEAK,
+  )
+  for (let row = 0; row < LUT_ALONG; row++) {
+    const falloff = beamFalloff(row / (LUT_ALONG - 1))
+    for (let col = 0; col < LUT_ACROSS; col++) {
+      const at = (row * LUT_ACROSS + col) * 4
+      pixels.fill(Math.round(Math.min(1, falloff * across[col]!) * 255), at, at + 4)
+    }
+  }
+  const source = new BufferImageSource({
+    resource: pixels,
+    width: LUT_ACROSS,
+    height: LUT_ALONG,
+    format: 'rgba8unorm',
+    alphaMode: 'premultiplied-alpha',
+    scaleMode: 'linear',
+    addressMode: 'clamp-to-edge',
+  })
+  return new Texture({ source })
+}
+
+/** Row position along the beam, 0 at the lens … 1 at the far end. */
+function beamRowDistance(row: number): number {
+  return Math.pow(row / BEAM_ROWS, 1.4)
+}
+
+/** One light's beam: the color pass and the white core share geometry. */
+interface BeamMesh {
+  geometry: MeshGeometry
+  /**
+   * Each pass has a second copy for brightness past full strength: Pixi stores a mesh's
+   * opacity in a byte, so alpha above 1 would be clipped.
+   */
+  color: [Mesh, Mesh]
+  white: [Mesh, Mesh]
 }
 
 /** Light intensity along a beam (d = 0 at the lens … 1 at the far end). */
@@ -146,8 +225,13 @@ export class PixiDiscoLightsRenderer {
   private readonly beams: Container
   private readonly topClip: Graphics
   private readonly hazeGraphics: Graphics
-  private readonly graphics: Graphics
+  /** Beam meshes, one per light, created as lights are first shown. */
+  private readonly core: Container
+  private beamMeshes: BeamMesh[] = []
+  private readonly colorTexture = createBeamTexture('color')
+  private readonly whiteTexture = createBeamTexture('white')
   private readonly hazeBlur: BlurFilter
+  private readonly beamRamp = createBeamRamp()
   private hitArea: Graphics | null = null
   private selectionBounds = { x: 0, y: 0, width: 1, height: 1 }
   private fixtures: Fixture[] = []
@@ -163,15 +247,14 @@ export class PixiDiscoLightsRenderer {
     this.root = root
     this.container = new Container()
     this.hazeGraphics = new Graphics()
-    this.graphics = new Graphics()
+    this.core = new Container()
     this.hazeGraphics.blendMode = 'add'
-    this.graphics.blendMode = 'add'
     this.hazeBlur = new BlurFilter({ strength: 10 + HAZE_AMOUNT * 26, quality: 3, kernelSize: 5 })
     this.hazeBlur.padding = 48
     this.hazeGraphics.filters = [this.hazeBlur]
     this.beams = new Container()
     this.beams.addChild(this.hazeGraphics)
-    this.beams.addChild(this.graphics)
+    this.beams.addChild(this.core)
     this.topClip = new Graphics()
     this.beams.mask = this.topClip
     this.container.addChild(this.beams)
@@ -183,15 +266,18 @@ export class PixiDiscoLightsRenderer {
     if (this.seedKey === seedKey && this.fixtures.length === MAX_FIXTURES) return
     this.seedKey = seedKey
     const rand = mulberry32(hashString(seedKey))
-    this.fixtures = Array.from({ length: MAX_FIXTURES }, () => ({
-      sweepRate: 0.7 + rand() * 0.8,
-      sweepPhase: rand() * Math.PI * 2,
-      sweepPhase2: rand() * Math.PI * 2,
-      smokePhase: rand() * Math.PI * 2,
-      smokePhase2: rand() * Math.PI * 2,
-      hueJitter: rand() * 0.08,
-    }))
+    this.fixtures = Array.from({ length: MAX_FIXTURES }, () => {
+      const sweepRate = 0.7 + rand() * 0.8
+      const sweepPhase = rand() * Math.PI * 2
+      const sweepPhase2 = rand() * Math.PI * 2
+      // Two draws that used to seed a haze drift: kept so hue jitter stays the same per light.
+      rand()
+      rand()
+      return { sweepRate, sweepPhase, sweepPhase2, hueJitter: rand() * 0.08 }
+    })
   }
+
+
 
   private fixtureColor(
     layer: DiscoLightsLayer,
@@ -214,13 +300,52 @@ export class PixiDiscoLightsRenderer {
     return hslToHex(hue, 1, 0.56)
   }
 
+  private beamMesh(index: number): BeamMesh {
+    const existing = this.beamMeshes[index]
+    if (existing) return existing
+    const vertexCount = (BEAM_ROWS + 1) * 2
+    const uvs = new Float32Array(vertexCount * 2)
+    const indices = new Uint32Array(BEAM_ROWS * 6)
+    // Texel centers: the cone edges sit on the outer columns, the lens and far end on the
+    // first and last rows.
+    const uLeft = 0.5 / LUT_ACROSS
+    const uRight = 1 - uLeft
+    for (let row = 0; row <= BEAM_ROWS; row++) {
+      const v = (0.5 + beamRowDistance(row) * (LUT_ALONG - 1)) / LUT_ALONG
+      uvs.set([uLeft, v, uRight, v], row * 4)
+      if (row < BEAM_ROWS) {
+        const a = row * 2
+        indices.set([a, a + 1, a + 3, a, a + 3, a + 2], row * 6)
+      }
+    }
+    const geometry = new MeshGeometry({ positions: new Float32Array(vertexCount * 2), uvs, indices })
+    const pass = (texture: Texture): [Mesh, Mesh] => {
+      const copies = [0, 1].map(() => {
+        const mesh = new Mesh({ geometry, texture })
+        mesh.blendMode = 'add'
+        mesh.eventMode = 'none'
+        this.core.addChild(mesh)
+        return mesh
+      })
+      return [copies[0]!, copies[1]!]
+    }
+    // Color first, white core on top.
+    const beam = { geometry, color: pass(this.colorTexture), white: pass(this.whiteTexture) }
+    this.beamMeshes[index] = beam
+    return beam
+  }
+
+  private showBeam(beam: BeamMesh, visible: boolean) {
+    for (const mesh of [...beam.color, ...beam.white]) mesh.visible = visible
+  }
+
   /**
-   * Volumetric beam: a cone that starts at the lens aperture, built from lengthwise
-   * slices (intensity falls off with distance and drifts like smoke) and nested
-   * strips (soft edges, white-hot core), all blended additively. The source
-   * itself is not drawn; fixtures sit on the top edge of the layer's box.
+   * Volumetric beam: a cone that starts at the lens aperture, its light falling off with
+   * distance, with soft edges and a white-hot core, blended additively. The source itself is
+   * not drawn; fixtures sit on the top edge of the layer's box.
    */
   private drawBeam(
+    beam: BeamMesh,
     ox: number,
     oy: number,
     angle: number,
@@ -229,9 +354,6 @@ export class PixiDiscoLightsRenderer {
     aperture: number,
     color: number,
     alpha: number,
-    elapsed: number,
-    fixture: Fixture,
-    profile: BeamProfile,
   ) {
     const ux = Math.cos(angle)
     const uy = Math.sin(angle)
@@ -239,48 +361,51 @@ export class PixiDiscoLightsRenderer {
     const ny = ux
     const spreadRate = Math.tan(halfAngle)
 
-    // Distances + per-slice intensity shared by every strip of this beam.
-    const dists: number[] = []
-    const weights: number[] = []
-    for (let j = 0; j <= BEAM_SEGMENTS; j++) {
-      const d = Math.pow(j / BEAM_SEGMENTS, 1.4)
-      dists.push(d * length)
-      const smoke =
-        0.78
-        + 0.14 * Math.sin(d * 11 - elapsed * 0.9 + fixture.smokePhase)
-        + 0.08 * Math.sin(d * 23 + elapsed * 0.55 + fixture.smokePhase2)
-      weights.push(beamFalloff(d) * smoke)
+    const positions = beam.geometry.positions
+    for (let row = 0; row <= BEAM_ROWS; row++) {
+      const along = beamRowDistance(row) * length
+      const half = aperture + along * spreadRate
+      const cx = ox + ux * along
+      const cy = oy + uy * along
+      positions.set([cx + nx * half, cy + ny * half, cx - nx * half, cy - ny * half], row * 4)
     }
+    beam.geometry.getBuffer('aPosition').update()
 
-    const strip = (target: Graphics, widthMul: number, stripColor: number, stripAlpha: number) => {
-      for (let j = 0; j < BEAM_SEGMENTS; j++) {
-        const a = Math.min(1, stripAlpha * (weights[j]! + weights[j + 1]!) * 0.5)
-        if (a < 0.002) continue
-        const s0 = dists[j]!
-        const s1 = dists[j + 1]!
-        const w0 = (aperture + s0 * spreadRate) * widthMul
-        const w1 = (aperture + s1 * spreadRate) * widthMul
-        const cx0 = ox + ux * s0
-        const cy0 = oy + uy * s0
-        const cx1 = ox + ux * s1
-        const cy1 = oy + uy * s1
-        target
-          .poly([
-            cx0 + nx * w0, cy0 + ny * w0,
-            cx1 + nx * w1, cy1 + ny * w1,
-            cx1 - nx * w1, cy1 - ny * w1,
-            cx0 - nx * w0, cy0 - ny * w0,
-          ])
-          .fill({ color: stripColor, alpha: a })
-      }
+    const strength = Math.max(0, alpha * BEAM_PROFILE_PEAK)
+    const setPass = ([base, boost]: [Mesh, Mesh], tint: number) => {
+      base.tint = tint
+      boost.tint = tint
+      base.alpha = Math.min(1, strength)
+      boost.alpha = Math.min(1, Math.max(0, strength - 1))
+      base.visible = strength > 0.002
+      boost.visible = boost.alpha > 0.002
     }
+    setPass(beam.color, color)
+    setPass(beam.white, 0xffffff)
 
-    for (const [widthMul, weight, whiten] of profile) {
-      strip(this.graphics, widthMul, whiten > 0 ? mixColor(color, 0xffffff, whiten) : color, alpha * weight)
-    }
-    // Wide scattered light in the haze (blurred layer).
-    strip(this.hazeGraphics, 1.5, color, alpha * HAZE_AMOUNT * 0.16)
+    // Wide scattered light in the haze (blurred layer): one flat cone faded along its length.
+    const hazeAlpha = Math.min(1, alpha * HAZE_AMOUNT * 0.16)
+    if (hazeAlpha < 0.002) return
+    const w0 = aperture * 1.5
+    const w1 = (aperture + length * spreadRate) * 1.5
+    const endX = ox + ux * length
+    const endY = oy + uy * length
+    this.hazeGraphics
+      .poly([
+        ox + nx * w0, oy + ny * w0,
+        endX + nx * w1, endY + ny * w1,
+        endX - nx * w1, endY - ny * w1,
+        ox - nx * w0, oy - ny * w0,
+      ])
+      .fill({
+        texture: this.beamRamp,
+        textureSpace: 'global',
+        matrix: beamRampMatrix(ox, oy, angle, length),
+        color,
+        alpha: hazeAlpha,
+      })
   }
+
 
   update(
     layer: DiscoLightsLayer,
@@ -322,7 +447,6 @@ export class PixiDiscoLightsRenderer {
 
     if (
       !safeGraphicsClear(this.hazeGraphics)
-      || !safeGraphicsClear(this.graphics)
       || !safeGraphicsClear(this.topClip)
     ) {
       this.container.visible = false
@@ -348,7 +472,6 @@ export class PixiDiscoLightsRenderer {
     const aperture = Math.max(2, Math.min(viewW, viewH) * 0.009 * layerScale)
     const maxSwing = sweep * 0.85
     const span = viewW * 0.8 * layerScale
-    const profile = beamProfileFor(spread)
     // Beams start on the box's top edge; clip everything above it (the haze blur spreads
     // upward otherwise). Unbounded on the other sides so beams still leave the frame.
     const clipReach = length * 2
@@ -370,7 +493,12 @@ export class PixiDiscoLightsRenderer {
         Math.PI / 2
         + dir * swing * maxSwing
       const color = this.fixtureColor(layer, i, count, elapsed, speed, palette, f)
-      this.drawBeam(ox, oy, angle, length, halfAngle, aperture, color, lightAlpha, elapsed, f, profile)
+      this.drawBeam(this.beamMesh(i), ox, oy, angle, length, halfAngle, aperture, color, lightAlpha)
+    }
+    // Lights beyond the current count keep their meshes for later, hidden.
+    for (let i = count; i < this.beamMeshes.length; i++) {
+      const beam = this.beamMeshes[i]
+      if (beam) this.showBeam(beam, false)
     }
 
     this.selectionBounds = {
@@ -418,7 +546,7 @@ export class PixiDiscoLightsRenderer {
       if (
         current === this.container
         || current === this.beams
-        || current === this.graphics
+        || current === this.core
         || current === this.hazeGraphics
         || current === this.hitArea
       ) {
@@ -437,6 +565,11 @@ export class PixiDiscoLightsRenderer {
   dispose() {
     this.setPointerDownHandler(null)
     this.hazeGraphics.filters = null
+    this.beamRamp.destroy(true)
+    this.colorTexture.destroy(true)
+    this.whiteTexture.destroy(true)
+    for (const beam of this.beamMeshes) beam.geometry.destroy()
+    this.beamMeshes = []
     try {
       this.hazeBlur.destroy()
     } catch {
