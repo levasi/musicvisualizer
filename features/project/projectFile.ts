@@ -30,7 +30,7 @@ function assertLayerMediaEmbedded(
         )
       }
       const assetId = img.imageUrl.slice('asset://'.length)
-      if (!assets[assetId]?.dataBase64) {
+      if (!assets[assetId]?.dataBase64 && !assets[assetId]?.url) {
         throw new Error(`Image layer “${layer.name}” is missing embedded data.`)
       }
       continue
@@ -44,7 +44,7 @@ function assertLayerMediaEmbedded(
         )
       }
       const assetId = video.videoUrl.slice('asset://'.length)
-      if (!assets[assetId]?.dataBase64) {
+      if (!assets[assetId]?.dataBase64 && !assets[assetId]?.url) {
         throw new Error(`Video layer “${layer.name}” is missing embedded data.`)
       }
     }
@@ -90,7 +90,14 @@ export function mergeProjectSettings(project: MusicVisualizerProject): Visualize
   return normalizeVisualizerSettings(hydrated)
 }
 
-export function projectAudioToFile(audio: ProjectAudio): File {
-  const blob = base64ToBlob(audio)
+export async function projectAudioToFile(audio: ProjectAudio): Promise<File> {
+  let blob: Blob
+  if (audio.url) {
+    const res = await fetch(audio.url)
+    if (!res.ok) throw new Error(`Could not load the project audio “${audio.name}”.`)
+    blob = await res.blob()
+  } else {
+    blob = base64ToBlob(audio)
+  }
   return new File([blob], audio.name, { type: audio.mime || blob.type })
 }

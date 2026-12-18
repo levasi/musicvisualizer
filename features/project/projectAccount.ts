@@ -1,6 +1,7 @@
 import type { MusicVisualizerProject } from '~/types/project'
 import type { ProjectKind, PublishTemplateCatalog } from '~/types/template'
 import type { StoredProjectMeta } from '~/features/project/projectStore'
+import { uploadProjectAssets } from '~/features/project/uploadProjectAssets'
 
 export interface SaveAccountOptions {
   kind?: ProjectKind
@@ -15,7 +16,7 @@ export async function saveProjectToAccount(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      project,
+      project: await uploadProjectAssets(project),
       kind: options.kind ?? 'project',
       sourceTemplateId: options.sourceTemplateId ?? null,
     }),
@@ -34,7 +35,7 @@ export async function updateProjectInAccount(
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      project,
+      project: await uploadProjectAssets(project),
       kind: options.kind ?? 'project',
       sourceTemplateId: options.sourceTemplateId ?? null,
     }),
@@ -100,7 +101,7 @@ export async function saveTemplateToAccount(
     catalog?: PublishTemplateCatalog
   } = {},
 ): Promise<StoredProjectMeta> {
-  const stripped = { ...project, audio: null }
+  const stripped = await uploadProjectAssets({ ...project, audio: null })
   const publish = Boolean(options.catalog)
   const res = await fetch('/api/templates', {
     method: 'POST',

@@ -263,7 +263,7 @@ export function ArchitectureArticle() {
           ['Visuals', 'PixiJS 8, pixi-filters, Three.js (3D layers + home hero)'],
           ['Audio', 'Web Audio API, Essentia.js worker'],
           ['Export', 'Remotion web renderer, MediaRecorder fallback'],
-          ['Backend', 'Route handlers, better-sqlite3, jose JWT, Google OAuth'],
+          ['Backend', 'Route handlers, Postgres (Neon; PGlite locally), Vercel Blob, jose JWT, Google OAuth'],
         ]}
       />
 

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/server/api-error'
 import { isAppAdmin } from '@/lib/server/admin'
 import { CATALOG_TEMPLATE_SELECT, parseCatalogPayload } from '@/lib/server/catalog'
-import { getDatabase } from '@/lib/server/database'
+import { execute, queryOne } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
 import {
   deserializeProject,
@@ -23,13 +23,12 @@ export async function GET(_request: Request, context: RouteContext) {
     const { id } = await context.params
     if (!id) throw new ApiError(400, 'Template id is required')
 
-    const row = getDatabase()
-      .prepare(
-        `SELECT id, user_id, name, saved_at, data, kind, source_template_id
-         FROM projects
-         WHERE id = ? AND user_id = ? AND kind = 'template'`,
-      )
-      .get(id, user.id) as ProjectRow | undefined
+    const row = await queryOne<ProjectRow>(
+      `SELECT id, user_id, name, saved_at, data, kind, source_template_id
+       FROM projects
+       WHERE id = $1 AND user_id = $2 AND kind = 'template'`,
+      [id, user.id],
+    )
 
     if (!row) throw new ApiError(404, 'Template not found')
 
@@ -59,15 +58,13 @@ export async function PUT(request: Request, context: RouteContext) {
     const catalog = publish ? parseCatalogPayload(body?.catalog) : null
     const data = serializeProject(await optimizeProjectImages({ ...project, audio: null }))
 
-    const result = getDatabase()
-      .prepare(
-        `UPDATE projects
-         SET name = ?, saved_at = ?, data = ?, source_template_id = ?,
-             published = ?, catalog_description = ?, catalog_category = ?,
-             catalog_tags = ?, catalog_badge = ?, catalog_author = ?, catalog_gradient = ?
-         WHERE id = ? AND kind = 'template' AND (user_id = ? OR published = 1)`,
-      )
-      .run(
+    const changed = await execute(
+      `UPDATE projects
+       SET name = $1, saved_at = $2, data = $3, source_template_id = $4,
+           published = $5, catalog_description = $6, catalog_category = $7,
+           catalog_tags = $8, catalog_badge = $9, catalog_author = $10, catalog_gradient = $11
+       WHERE id = $12 AND kind = 'template' AND (user_id = $13 OR published = 1)`,
+      [
         project.name,
         project.savedAt,
         data,
@@ -81,13 +78,15 @@ export async function PUT(request: Request, context: RouteContext) {
         catalog?.gradientClass ?? null,
         id,
         user.id,
-      )
+      ],
+    )
 
-    if (result.changes === 0) throw new ApiError(404, 'Template not found')
+    if (changed === 0) throw new ApiError(404, 'Template not found')
 
-    const row = getDatabase()
-      .prepare(`SELECT ${CATALOG_TEMPLATE_SELECT} FROM projects WHERE id = ?`)
-      .get(id) as ProjectRow | undefined
+    const row = await queryOne<ProjectRow>(
+      `SELECT ${CATALOG_TEMPLATE_SELECT} FROM projects WHERE id = $1`,
+      [id],
+    )
 
     if (!row) throw new ApiError(404, 'Template not found')
 
@@ -110,11 +109,12 @@ export async function DELETE(_request: Request, context: RouteContext) {
     const { id } = await context.params
     if (!id) throw new ApiError(400, 'Template id is required')
 
-    const result = getDatabase()
-      .prepare(`DELETE FROM projects WHERE id = ? AND kind = 'template' AND published = 1`)
-      .run(id)
+    const changed = await execute(
+      `DELETE FROM projects WHERE id = $1 AND kind = 'template' AND published = 1`,
+      [id],
+    )
 
-    if (result.changes === 0) throw new ApiError(404, 'Template not found')
+    if (changed === 0) throw new ApiError(404, 'Template not found')
 
     return NextResponse.json({ ok: true })
   } catch (err) {

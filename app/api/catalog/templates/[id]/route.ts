@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/server/api-error'
-import { getDatabase } from '@/lib/server/database'
+import { queryOne } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
 import {
   CATALOG_TEMPLATE_SELECT,
@@ -17,13 +17,12 @@ export async function GET(_request: Request, context: RouteContext) {
     const { id } = await context.params
     if (!id) throw new ApiError(400, 'Template id is required')
 
-    const row = getDatabase()
-      .prepare(
-        `SELECT ${CATALOG_TEMPLATE_SELECT}
-         FROM projects
-         WHERE id = ? AND kind = 'template' AND published = 1`,
-      )
-      .get(id) as CatalogTemplateRow | undefined
+    const row = await queryOne<CatalogTemplateRow>(
+      `SELECT ${CATALOG_TEMPLATE_SELECT}
+       FROM projects
+       WHERE id = $1 AND kind = 'template' AND published = 1`,
+      [id],
+    )
 
     if (!row) throw new ApiError(404, 'Template not found')
 

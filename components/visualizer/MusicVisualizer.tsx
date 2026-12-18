@@ -295,7 +295,7 @@ export const MusicVisualizer = forwardRef<MusicVisualizerHandle, MusicVisualizer
       async (project: MusicVisualizerProject) => {
         audioReactiveRef.current.reset()
         if (project.audio) {
-          await onFileSelect(projectAudioToFile(project.audio))
+          await onFileSelect(await projectAudioToFile(project.audio))
         } else if (audioUrl) {
           await loadAudioUrl(audioUrl)
         }

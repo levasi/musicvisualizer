@@ -8,7 +8,7 @@ import { requireUser } from '@/lib/server/session'
 export async function GET() {
   try {
     // Public read — templates on the homepage need shader presets to preview.
-    return NextResponse.json({ presets: listShaderPresets() })
+    return NextResponse.json({ presets: await listShaderPresets() })
   } catch (err) {
     return handleApiError(err)
   }
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
     const body = await request.json()
     const { name, data } = parseShaderPresetPayload(body)
-    const preset = createShaderPreset(name, data, user.email)
+    const preset = await createShaderPreset(name, data, user.email)
 
     return NextResponse.json({ preset })
   } catch (err) {

@@ -18,7 +18,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const { id } = await context.params
     if (!id) throw new ApiError(400, 'Shader preset id is required')
 
-    const preset = getShaderPreset(id)
+    const preset = await getShaderPreset(id)
     if (!preset) throw new ApiError(404, 'Shader preset not found')
 
     return NextResponse.json({ preset })
@@ -39,7 +39,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const body = await request.json()
     const { name, data } = parseShaderPresetPayload(body)
-    const preset = updateShaderPreset(id, name, data)
+    const preset = await updateShaderPreset(id, name, data)
 
     return NextResponse.json({ preset })
   } catch (err) {
@@ -57,7 +57,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     const { id } = await context.params
     if (!id) throw new ApiError(400, 'Shader preset id is required')
 
-    deleteShaderPreset(id)
+    await deleteShaderPreset(id)
     return NextResponse.json({ ok: true })
   } catch (err) {
     return handleApiError(err)

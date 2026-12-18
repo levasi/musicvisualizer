@@ -5,6 +5,7 @@ import type {
   TemplateDefinition,
 } from '~/types/template'
 import type { VisualizerPreset, VisualizerSettings } from '~/types/visualizer'
+import { uploadProjectAssets } from '~/features/project/uploadProjectAssets'
 
 export function catalogMetaToPublishCatalog(meta: CatalogTemplateMeta): PublishTemplateCatalog {
   return {
@@ -66,7 +67,7 @@ export async function updateCatalogTemplate(
   const res = await fetch(`/api/templates/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ project, publish: true, catalog }),
+    body: JSON.stringify({ project: await uploadProjectAssets(project), publish: true, catalog }),
   })
   if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Could not update template')
   return res.json()
@@ -82,7 +83,7 @@ export async function updateBuiltinTemplate(
   const res = await fetch(`/api/catalog/builtin/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(definition),
+    body: JSON.stringify({ ...definition, project: await uploadProjectAssets(definition.project) }),
   })
   if (!res.ok) throw new Error((await res.json()).statusMessage ?? 'Could not update template')
   const { storage } = await res.json()

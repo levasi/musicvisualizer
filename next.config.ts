@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url'
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['better-sqlite3'],
+  // PGlite loads its WASM Postgres from node_modules at runtime (local dev only).
+  serverExternalPackages: ['@electric-sql/pglite'],
   transpilePackages: ['three', 'pixi.js', 'remotion', '@remotion/web-renderer', '@remotion/media'],
   images: {
     // Google profile pictures shown in the header avatar.

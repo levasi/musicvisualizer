@@ -75,7 +75,7 @@ export async function GET(request: Request) {
     const config = getGoogleOAuthConfig(origin)
     const tokens = await exchangeGoogleCode(config, code)
     const profile = await fetchGoogleUserInfo(tokens.access_token)
-    const user = findOrCreateGoogleUser(profile)
+    const user = await findOrCreateGoogleUser(profile)
 
     const token = await signSessionToken({
       sub: user.id,

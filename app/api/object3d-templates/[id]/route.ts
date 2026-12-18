@@ -17,7 +17,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const { id } = await context.params
     if (!id) throw new ApiError(400, '3D template id is required')
 
-    const template = getObject3DTemplate(id)
+    const template = await getObject3DTemplate(id)
     if (!template) throw new ApiError(404, '3D template not found')
 
     return NextResponse.json({ template })
@@ -38,7 +38,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const body = await request.json()
     const { name, data } = parseObject3DTemplatePayload(body)
-    const template = updateObject3DTemplate(id, name, data)
+    const template = await updateObject3DTemplate(id, name, data)
 
     return NextResponse.json({ template })
   } catch (err) {
@@ -56,7 +56,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     const { id } = await context.params
     if (!id) throw new ApiError(400, '3D template id is required')
 
-    deleteObject3DTemplate(id)
+    await deleteObject3DTemplate(id)
     return NextResponse.json({ ok: true })
   } catch (err) {
     return handleApiError(err)

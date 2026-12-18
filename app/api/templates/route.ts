@@ -4,33 +4,27 @@ import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/server/api-error'
 import { isAppAdmin } from '@/lib/server/admin'
 import { parseCatalogPayload } from '@/lib/server/catalog'
-import { getDatabase } from '@/lib/server/database'
+import { execute, queryOne, queryRows } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
 import {
   parseProjectPayload,
   parseSaveOptions,
   rowToMeta,
   serializeProject,
+  type ProjectListRow,
 } from '@/lib/server/projects'
 import { requireUser } from '@/lib/server/session'
 
 export async function GET() {
   try {
     const user = await requireUser()
-    const rows = getDatabase()
-      .prepare(
-        `SELECT id, name, saved_at, kind, source_template_id
-         FROM projects
-         WHERE user_id = ? AND kind = 'template'
-         ORDER BY saved_at DESC`,
-      )
-      .all(user.id) as {
-      id: string
-      name: string
-      saved_at: string
-      kind: string
-      source_template_id: string | null
-    }[]
+    const rows = await queryRows<ProjectListRow>(
+      `SELECT id, name, saved_at, kind, source_template_id
+       FROM projects
+       WHERE user_id = $1 AND kind = 'template'
+       ORDER BY saved_at DESC`,
+      [user.id],
+    )
 
     return NextResponse.json({ templates: rows.map(rowToMeta) })
   } catch (err) {
@@ -54,16 +48,14 @@ export async function POST(request: Request) {
     const data = serializeProject(await optimizeProjectImages({ ...project, audio: null }))
     const id = randomUUID()
 
-    getDatabase()
-      .prepare(
-        `INSERT INTO projects (
-           id, user_id, name, saved_at, data, kind, source_template_id,
-           published, catalog_description, catalog_category, catalog_tags,
-           catalog_badge, catalog_author, catalog_gradient
-         )
-         VALUES (?, ?, ?, ?, ?, 'template', ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
+    await execute(
+      `INSERT INTO projects (
+         id, user_id, name, saved_at, data, kind, source_template_id,
+         published, catalog_description, catalog_category, catalog_tags,
+         catalog_badge, catalog_author, catalog_gradient
+       )
+       VALUES ($1, $2, $3, $4, $5, 'template', $6, $7, $8, $9, $10, $11, $12, $13)`,
+      [
         id,
         user.id,
         project.name,
@@ -77,19 +69,17 @@ export async function POST(request: Request) {
         catalog?.badge ?? null,
         catalog?.author ?? null,
         catalog?.gradientClass ?? null,
-      )
+      ],
+    )
 
-    const row = getDatabase()
-      .prepare(`SELECT id, name, saved_at, kind, source_template_id FROM projects WHERE id = ?`)
-      .get(id) as {
-      id: string
-      name: string
-      saved_at: string
-      kind: string
-      source_template_id: string | null
-    }
+    const row = await queryOne<ProjectListRow>(
+      `SELECT id, name, saved_at, kind, source_template_id FROM projects WHERE id = $1`,
+      [id],
+    )
 
-    return NextResponse.json({ template: rowToMeta(row) })
+    return NextResponse.json({
+      template: rowToMeta(row ?? { id, name: project.name, saved_at: project.savedAt, kind: 'template' }),
+    })
   } catch (err) {
     return handleApiError(err)
   }

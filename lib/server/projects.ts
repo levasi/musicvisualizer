@@ -2,8 +2,9 @@ import type { MusicVisualizerProject } from '@/types/project'
 import type { ProjectKind } from '@/types/template'
 import { PROJECT_FILE_VERSION } from '@/types/project'
 import { ApiError } from './api-error'
-import { getDatabase } from './database'
+import { queryRows } from './database'
 import { findDuplicateProjectName, normalizeProjectName, projectNameSlug } from '@/features/project/projectName'
+import { isOwnProjectAssetUrl } from './projectAssetBlobs'
 
 const MAX_PROJECT_BYTES = 100 * 1024 * 1024
 
@@ -14,6 +15,15 @@ export interface ProjectRow {
   saved_at: string
   data: string
   kind: ProjectKind
+  source_template_id: string | null
+}
+
+/** The columns the project/template lists read (never the large `data`). */
+export interface ProjectListRow {
+  id: string
+  name: string
+  saved_at: string
+  kind: string
   source_template_id: string | null
 }
 
@@ -36,7 +46,18 @@ export function parseProjectPayload(raw: unknown): MusicVisualizerProject {
   if (!project.settings || !project.preset || typeof project.name !== 'string') {
     throw new ApiError(400, 'Invalid project file')
   }
+  for (const [id, asset] of Object.entries(project.assets ?? {})) {
+    assertStoredFile(asset, `asset ${id}`)
+  }
+  if (project.audio) assertStoredFile(project.audio, 'audio')
   return project
+}
+
+/** Each file is inline bytes or one of our uploaded Blob files — never an arbitrary URL. */
+function assertStoredFile(file: { dataBase64?: unknown; url?: unknown }, label: string): void {
+  if (typeof file?.dataBase64 === 'string') return
+  if (file?.url !== undefined && isOwnProjectAssetUrl(file.url)) return
+  throw new ApiError(400, `Invalid project file: ${label} has no stored data`)
 }
 
 export function serializeProject(project: MusicVisualizerProject): string {
@@ -80,15 +101,16 @@ export function parseSaveOptions(body: unknown): {
   return { kind, sourceTemplateId }
 }
 
-export function assertUniqueProjectName(
+export async function assertUniqueProjectName(
   userId: string,
   name: string,
   kind: ProjectKind,
   excludeId?: string | null,
-): void {
-  const rows = getDatabase()
-    .prepare(`SELECT id, name, kind FROM projects WHERE user_id = ? AND kind = ?`)
-    .all(userId, kind) as { id: string; name: string; kind: ProjectKind }[]
+): Promise<void> {
+  const rows = await queryRows<{ id: string; name: string; kind: ProjectKind }>(
+    `SELECT id, name, kind FROM projects WHERE user_id = $1 AND kind = $2`,
+    [userId, kind],
+  )
   const clash = findDuplicateProjectName(rows, name, { excludeId, kind })
 
   if (clash) {
@@ -119,14 +141,15 @@ const LEGACY_SHORT_ID_PATTERN = /(?:^|-)([0-9a-f]{8})$/i
  * can share a slug, and the editor links those by id), then the
  * older id-based links: a full id, or a name followed by the id's first 8 characters.
  */
-export function resolveProjectIdForUser(
+export async function resolveProjectIdForUser(
   userId: string,
   segment: string,
   kind: ProjectKind = 'project',
-): string | null {
-  const rows = getDatabase()
-    .prepare(`SELECT id, name, kind FROM projects WHERE user_id = ? ORDER BY saved_at DESC`)
-    .all(userId) as { id: string; name: string; kind: ProjectKind | null }[]
+): Promise<string | null> {
+  const rows = await queryRows<{ id: string; name: string; kind: ProjectKind | null }>(
+    `SELECT id, name, kind FROM projects WHERE user_id = $1 ORDER BY saved_at DESC`,
+    [userId],
+  )
 
   // Normalize the segment the same way names are, so /editor/Café finds "cafe".
   const slug = projectNameSlug(segment)

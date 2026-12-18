@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { GoogleUserInfo } from './google-oauth'
-import { getDatabase, USER_SELECT, type UserRow } from './database'
+import { execute, queryOne, USER_SELECT, type UserRow } from './database'
 import { normalizeEmail } from './validation'
 
 function profileFields(profile: GoogleUserInfo) {
@@ -10,47 +10,49 @@ function profileFields(profile: GoogleUserInfo) {
   }
 }
 
-function syncProfileIfChanged(row: UserRow, profile: GoogleUserInfo): UserRow {
+async function loadUser(id: string): Promise<UserRow> {
+  const row = await queryOne<UserRow>(`${USER_SELECT} WHERE id = $1`, [id])
+  if (!row) throw new Error(`User ${id} disappeared while signing in`)
+  return row
+}
+
+async function syncProfileIfChanged(row: UserRow, profile: GoogleUserInfo): Promise<UserRow> {
   const { name, picture } = profileFields(profile)
   const nameChanged = name && name !== row.name
   const pictureChanged = picture && picture !== row.picture
   if (!nameChanged && !pictureChanged) return row
 
-  getDatabase()
-    .prepare('UPDATE users SET name = COALESCE(?, name), picture = COALESCE(?, picture) WHERE id = ?')
-    .run(name, picture, row.id)
-
-  return getDatabase().prepare(`${USER_SELECT} WHERE id = ?`).get(row.id) as UserRow
+  await execute(
+    'UPDATE users SET name = COALESCE($1, name), picture = COALESCE($2, picture) WHERE id = $3',
+    [name, picture, row.id],
+  )
+  return loadUser(row.id)
 }
 
-export function findOrCreateGoogleUser(profile: GoogleUserInfo): UserRow {
-  const db = getDatabase()
+export async function findOrCreateGoogleUser(profile: GoogleUserInfo): Promise<UserRow> {
   const email = normalizeEmail(profile.email)
   const { name, picture } = profileFields(profile)
 
-  const byGoogleId = db.prepare(`${USER_SELECT} WHERE google_id = ?`).get(profile.sub) as
-    | UserRow
-    | undefined
-
+  const byGoogleId = await queryOne<UserRow>(`${USER_SELECT} WHERE google_id = $1`, [profile.sub])
   if (byGoogleId) {
     return syncProfileIfChanged(byGoogleId, profile)
   }
 
-  const byEmail = db.prepare(`${USER_SELECT} WHERE email = ?`).get(email) as UserRow | undefined
-
+  const byEmail = await queryOne<UserRow>(`${USER_SELECT} WHERE lower(email) = lower($1)`, [email])
   if (byEmail) {
-    db.prepare(
-      'UPDATE users SET google_id = ?, name = COALESCE(?, name), picture = COALESCE(?, picture) WHERE id = ?',
-    ).run(profile.sub, name, picture, byEmail.id)
-    return db.prepare(`${USER_SELECT} WHERE id = ?`).get(byEmail.id) as UserRow
+    await execute(
+      'UPDATE users SET google_id = $1, name = COALESCE($2, name), picture = COALESCE($3, picture) WHERE id = $4',
+      [profile.sub, name, picture, byEmail.id],
+    )
+    return loadUser(byEmail.id)
   }
 
   const id = randomUUID()
   const createdAt = new Date().toISOString()
 
-  db.prepare(
-    'INSERT INTO users (id, email, password_hash, google_id, name, picture, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-  ).run(id, email, '', profile.sub, name, picture, createdAt)
-
-  return db.prepare(`${USER_SELECT} WHERE id = ?`).get(id) as UserRow
+  await execute(
+    'INSERT INTO users (id, email, password_hash, google_id, name, picture, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+    [id, email, '', profile.sub, name, picture, createdAt],
+  )
+  return loadUser(id)
 }

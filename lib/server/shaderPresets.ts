@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { ShaderPreset, ShaderPresetData } from '@/types/shaderPreset'
 import { ApiError } from './api-error'
 import { getBuiltinShaderPreset, listBuiltinShaderPresets } from './builtinShaderPresets'
-import { getDatabase } from './database'
+import { execute, queryOne, queryRows } from './database'
 
 export interface ShaderPresetRow {
   id: string
@@ -49,28 +49,29 @@ export function parseShaderPresetPayload(raw: unknown): { name: string; data: Sh
   }
 }
 
-export function listShaderPresets(): ShaderPreset[] {
+export async function listShaderPresets(): Promise<ShaderPreset[]> {
   const builtins = listBuiltinShaderPresets()
   const builtinIds = new Set(builtins.map((preset) => preset.id))
-  const rows = getDatabase()
-    .prepare('SELECT id, name, data, created_by, created_at, updated_at FROM shader_presets ORDER BY name COLLATE NOCASE')
-    .all() as ShaderPresetRow[]
+  const rows = await queryRows<ShaderPresetRow>(
+    'SELECT id, name, data, created_by, created_at, updated_at FROM shader_presets ORDER BY lower(name)',
+  )
   const dbPresets = rows.map(rowToPreset).filter((preset) => !builtinIds.has(preset.id))
   return [...builtins, ...dbPresets].sort((a, b) =>
     a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
   )
 }
 
-export function getShaderPreset(id: string): ShaderPreset | null {
+export async function getShaderPreset(id: string): Promise<ShaderPreset | null> {
   const builtin = getBuiltinShaderPreset(id)
   if (builtin) return builtin
-  const row = getDatabase()
-    .prepare('SELECT id, name, data, created_by, created_at, updated_at FROM shader_presets WHERE id = ?')
-    .get(id) as ShaderPresetRow | undefined
+  const row = await queryOne<ShaderPresetRow>(
+    'SELECT id, name, data, created_by, created_at, updated_at FROM shader_presets WHERE id = $1',
+    [id],
+  )
   return row ? rowToPreset(row) : null
 }
 
-export function assertUniqueShaderPresetName(name: string, excludeId?: string | null): void {
+export async function assertUniqueShaderPresetName(name: string, excludeId?: string | null): Promise<void> {
   const normalized = name.trim().toLowerCase()
   const builtinCollision = listBuiltinShaderPresets().find(
     (preset) => preset.name.trim().toLowerCase() === normalized,
@@ -79,58 +80,55 @@ export function assertUniqueShaderPresetName(name: string, excludeId?: string | 
     throw new ApiError(409, `A shader preset named "${name}" already exists. Choose a different name.`)
   }
 
-  const row = excludeId
-    ? (getDatabase()
-        .prepare('SELECT id FROM shader_presets WHERE name = ? COLLATE NOCASE AND id != ? LIMIT 1')
-        .get(name, excludeId) as { id: string } | undefined)
-    : (getDatabase()
-        .prepare('SELECT id FROM shader_presets WHERE name = ? COLLATE NOCASE LIMIT 1')
-        .get(name) as { id: string } | undefined)
+  const row = await queryOne<{ id: string }>(
+    'SELECT id FROM shader_presets WHERE lower(name) = lower($1) AND id IS DISTINCT FROM $2 LIMIT 1',
+    [name, excludeId ?? null],
+  )
 
   if (row) {
     throw new ApiError(409, `A shader preset named "${name}" already exists. Choose a different name.`)
   }
 }
 
-export function createShaderPreset(name: string, data: ShaderPresetData, createdBy: string): ShaderPreset {
-  assertUniqueShaderPresetName(name)
+export async function createShaderPreset(name: string, data: ShaderPresetData, createdBy: string): Promise<ShaderPreset> {
+  await assertUniqueShaderPresetName(name)
   const id = randomUUID()
   const now = new Date().toISOString()
 
-  getDatabase()
-    .prepare(
-      `INSERT INTO shader_presets (id, name, data, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(id, name, JSON.stringify(data), createdBy, now, now)
+  await execute(
+    `INSERT INTO shader_presets (id, name, data, created_by, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [id, name, JSON.stringify(data), createdBy, now, now],
+  )
 
-  const preset = getShaderPreset(id)
+  const preset = await getShaderPreset(id)
   if (!preset) throw new ApiError(500, 'Failed to save shader preset')
   return preset
 }
 
-export function updateShaderPreset(id: string, name: string, data: ShaderPresetData): ShaderPreset {
+export async function updateShaderPreset(id: string, name: string, data: ShaderPresetData): Promise<ShaderPreset> {
   if (getBuiltinShaderPreset(id)) {
     throw new ApiError(403, 'Built-in shader presets cannot be edited here')
   }
-  assertUniqueShaderPresetName(name, id)
+  await assertUniqueShaderPresetName(name, id)
   const now = new Date().toISOString()
 
-  const result = getDatabase()
-    .prepare('UPDATE shader_presets SET name = ?, data = ?, updated_at = ? WHERE id = ?')
-    .run(name, JSON.stringify(data), now, id)
+  const changed = await execute(
+    'UPDATE shader_presets SET name = $1, data = $2, updated_at = $3 WHERE id = $4',
+    [name, JSON.stringify(data), now, id],
+  )
 
-  if (result.changes === 0) throw new ApiError(404, 'Shader preset not found')
+  if (changed === 0) throw new ApiError(404, 'Shader preset not found')
 
-  const preset = getShaderPreset(id)
+  const preset = await getShaderPreset(id)
   if (!preset) throw new ApiError(500, 'Failed to update shader preset')
   return preset
 }
 
-export function deleteShaderPreset(id: string): void {
+export async function deleteShaderPreset(id: string): Promise<void> {
   if (getBuiltinShaderPreset(id)) {
     throw new ApiError(403, 'Built-in shader presets cannot be deleted')
   }
-  const result = getDatabase().prepare('DELETE FROM shader_presets WHERE id = ?').run(id)
-  if (result.changes === 0) throw new ApiError(404, 'Shader preset not found')
+  const changed = await execute('DELETE FROM shader_presets WHERE id = $1', [id])
+  if (changed === 0) throw new ApiError(404, 'Shader preset not found')
 }

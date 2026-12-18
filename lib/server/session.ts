@@ -4,7 +4,7 @@ import type { NextResponse } from 'next/server'
 import type { AuthUser } from '@/types/auth'
 import { parseAccountThemeId } from '@/utils/accountThemes'
 import { getAuthSecret } from './api-error'
-import { getDatabase, USER_SELECT, type UserRow } from './database'
+import { execute, queryOne, USER_SELECT, type UserRow } from './database'
 
 export const SESSION_COOKIE_NAME = 'mv_session'
 const COOKIE_NAME = SESSION_COOKIE_NAME
@@ -91,24 +91,34 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const payload = await verifySessionToken(token)
   if (!payload) return null
 
-  const row = getDatabase()
-    .prepare(`${USER_SELECT} WHERE id = ?`)
-    .get(payload.sub) as UserRow | undefined
+  let row = await queryOne<UserRow>(`${USER_SELECT} WHERE id = $1`, [payload.sub])
 
   if (!row) {
-    // Ephemeral SQLite on serverless may not have the user on this instance yet.
-    return {
-      id: payload.sub,
-      email: payload.email,
-      name: payload.name ?? null,
-      picture: payload.picture ?? null,
-      createdAt: new Date().toISOString(),
-      theme: null,
-    }
+    // A valid session whose user row is missing: it was signed in before the database moved to
+    // Postgres, when each server copy made its own user ids. The signed token vouches for the
+    // email (verified by Google at sign-in), so reuse that account if it exists, else recreate it.
+    row =
+      (await queryOne<UserRow>(`${USER_SELECT} WHERE lower(email) = lower($1)`, [payload.email]))
+      ?? (await createUserFromSession(payload))
   }
 
-  if (row.email.toLowerCase() !== payload.email.toLowerCase()) return null
+  if (!row || row.email.toLowerCase() !== payload.email.toLowerCase()) return null
   return rowToAuthUser(row)
+}
+
+async function createUserFromSession(payload: {
+  sub: string
+  email: string
+  name?: string | null
+  picture?: string | null
+}): Promise<UserRow | undefined> {
+  await execute(
+    `INSERT INTO users (id, email, password_hash, name, picture, created_at)
+     VALUES ($1, $2, '', $3, $4, $5)
+     ON CONFLICT DO NOTHING`,
+    [payload.sub, payload.email, payload.name ?? null, payload.picture ?? null, new Date().toISOString()],
+  )
+  return queryOne<UserRow>(`${USER_SELECT} WHERE id = $1`, [payload.sub])
 }
 
 export async function requireUser(): Promise<AuthUser> {

@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { ApiError } from '@/lib/server/api-error'
-import { getDatabase } from '@/lib/server/database'
+import { queryOne } from '@/lib/server/database'
 import { handleApiError } from '@/lib/server/handler'
 import { deserializeProject } from '@/lib/server/projects'
 
@@ -20,13 +20,20 @@ export async function GET(request: Request, context: RouteContext) {
     const assetId = file.split('.')[0] ?? ''
     const wantsPreview = file.endsWith('.preview.webp')
 
-    const row = getDatabase()
-      .prepare(`SELECT data FROM projects WHERE id = ? AND kind = 'template' AND published = 1`)
-      .get(id) as { data: string } | undefined
+    const row = await queryOne<{ data: string }>(
+      `SELECT data FROM projects WHERE id = $1 AND kind = 'template' AND published = 1`,
+      [id],
+    )
     const asset = row ? deserializeProject(row.data).assets?.[assetId] : undefined
     if (!asset) throw new ApiError(404, 'Asset not found')
 
-    let body: Buffer = Buffer.from(asset.dataBase64, 'base64')
+    // Files uploaded to Blob are served from there; only card previews are made here.
+    if (asset.url && !wantsPreview) {
+      return Response.redirect(asset.url, 308)
+    }
+    let body: Buffer = asset.url
+      ? await fetchBlobFile(asset.url)
+      : Buffer.from(asset.dataBase64 ?? '', 'base64')
     let mime = asset.mime || 'application/octet-stream'
     if (wantsPreview) {
       const preview = await cardPreview(`${id}/${assetId}`, body)
@@ -73,6 +80,12 @@ export async function GET(request: Request, context: RouteContext) {
   } catch (err) {
     return handleApiError(err)
   }
+}
+
+async function fetchBlobFile(url: string): Promise<Buffer> {
+  const res = await fetch(url)
+  if (!res.ok) throw new ApiError(404, 'Asset not found')
+  return Buffer.from(await res.arrayBuffer())
 }
 
 /** Shrunk WebP for template cards, or null to serve the original (animated or undecodable). */

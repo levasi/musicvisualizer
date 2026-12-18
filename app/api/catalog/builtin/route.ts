@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   try {
     const [hidden, templates] = await Promise.all([
-      Promise.resolve(listHiddenBuiltinTemplateIds()),
+      listHiddenBuiltinTemplateIds(),
       listBuiltinTemplatesForGallery(),
     ])
     return NextResponse.json({ hidden, templates })

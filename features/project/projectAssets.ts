@@ -33,7 +33,46 @@ export function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
+/** Where uploaded project files live in the Blob store; names are `<sha256>.<ext>`. */
+export const PROJECT_ASSET_BLOB_PREFIX = 'project-assets/'
+
+/** True for a public Vercel Blob URL of an uploaded project file. */
+export function isProjectAssetBlobUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  try {
+    const url = new URL(value)
+    return (
+      url.protocol === 'https:'
+      && url.hostname.endsWith('.public.blob.vercel-storage.com')
+      && url.pathname.startsWith(`/${PROJECT_ASSET_BLOB_PREFIX}`)
+    )
+  } catch {
+    return false
+  }
+}
+
+/** Uploaded files seen while loading, so saving again reuses them instead of re-downloading. */
+const remoteAssets = new Map<string, ProjectAsset>()
+
+function rememberRemoteAsset(asset: ProjectAsset & { url: string }): string {
+  remoteAssets.set(asset.url, { mime: asset.mime, name: asset.name, url: asset.url })
+  return asset.url
+}
+
+function remoteAssetFor(url: string): ProjectAsset | null {
+  const known = remoteAssets.get(url)
+  if (known) return { ...known }
+  if (!isProjectAssetBlobUrl(url)) return null
+  // A Blob URL we didn't load ourselves (e.g. a linked catalog file): infer the type from its name.
+  const name = new URL(url).pathname.split('/').pop() ?? 'file'
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  const mime =
+    Object.entries(MIME_EXTENSIONS).find(([, known]) => known === ext)?.[0] ?? 'application/octet-stream'
+  return { mime, name, url }
+}
+
 export function base64ToBlob(asset: ProjectAsset): Blob {
+  if (asset.dataBase64 === undefined) throw new Error(`“${asset.name}” is not stored inline`)
   const binary = atob(asset.dataBase64)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
@@ -44,7 +83,9 @@ export function assetToObjectUrl(asset: ProjectAsset): string {
   return URL.createObjectURL(base64ToBlob(asset))
 }
 
+/** A URL for an asset that can sit in JSON: the Blob URL, or a data: URL for inline bytes. */
 export function assetToDataUrl(asset: ProjectAsset): string {
+  if (asset.url) return asset.url
   const mime = asset.mime?.trim() || 'application/octet-stream'
   return `data:${mime};base64,${asset.dataBase64}`
 }
@@ -134,6 +175,12 @@ async function embedUrl(
   if (!embeddable) return src
 
   const id = crypto.randomUUID()
+  // Already uploaded to Blob: keep pointing at it rather than downloading it to inline again.
+  const remote = remoteAssetFor(src)
+  if (remote) {
+    assets[id] = remote
+    return projectAssetRef(id)
+  }
   try {
     const { blob, name } = await resolveUrlToBlob(src, defaultName)
     assets[id] = {
@@ -188,6 +235,7 @@ export function resolveSettingsAssets(
 ): VisualizerSettings {
   return mapSettingsUrls(settings, (url) =>
     resolveAssetUrl(url, assets, (asset) => {
+      if (asset.url) return rememberRemoteAsset({ ...asset, url: asset.url })
       const blobUrl = assetToObjectUrl(asset)
       registerImageBlobSource(blobUrl, base64ToBlob(asset))
       return blobUrl

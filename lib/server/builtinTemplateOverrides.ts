@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/server/api-error'
 import type { TemplateDefinition, CatalogTemplateMeta } from '@/types/template'
 import type { VisualizerPreset, VisualizerSettings } from '@/types/visualizer'
 import { catalogMetaWithSettings } from '@/lib/server/catalog'
-import { getDatabase } from '@/lib/server/database'
+import { execute, queryOne } from '@/lib/server/database'
 import { STUDIO_TEMPLATES } from '@/features/templates/templates'
 import { mapSettingsUrls } from '@/features/project/projectAssets'
 import { definitionToTemplateJson, validateTemplateDefinition } from '@/features/templates/validateTemplate'
@@ -28,9 +28,9 @@ export function writeBuiltinTemplateFile(definition: TemplateDefinition): void {
 
 /**
  * Where saved built-in template edits live:
- * - `blob`: Vercel Blob. Used whenever BLOB_READ_WRITE_TOKEN is set, which production needs,
- *   because the SQLite file on Vercel sits in per-instance /tmp and would lose the edit.
- * - `local`: the SQLite override table plus content/templates/<id>.json, for local dev
+ * - `blob`: Vercel Blob. Used whenever BLOB_READ_WRITE_TOKEN is set (Production and Preview),
+ *   so a save is live straight away and survives deploys without committing the JSON.
+ * - `local`: the database override table plus content/templates/<id>.json, for local dev
  *   (commit the JSON to ship the change in the bundle).
  */
 export type BuiltinTemplateStorage = 'blob' | 'local'
@@ -55,10 +55,11 @@ async function readBuiltinTemplateBlob(id: string, token: string): Promise<Templ
   return validateTemplateDefinition(JSON.parse(text))
 }
 
-export function readBuiltinTemplateOverride(id: string): TemplateDefinition | null {
-  const row = getDatabase()
-    .prepare(`SELECT data FROM builtin_template_overrides WHERE id = ?`)
-    .get(id) as { data: string } | undefined
+export async function readBuiltinTemplateOverride(id: string): Promise<TemplateDefinition | null> {
+  const row = await queryOne<{ data: string }>(
+    `SELECT data FROM builtin_template_overrides WHERE id = $1`,
+    [id],
+  )
 
   if (!row) return null
   return validateTemplateDefinition(JSON.parse(row.data))
@@ -68,8 +69,7 @@ export function readBuiltinTemplateOverride(id: string): TemplateDefinition | nu
 export async function loadBuiltinTemplateOverride(id: string): Promise<TemplateDefinition | null> {
   const token = blobToken()
   if (token) return readBuiltinTemplateBlob(id, token)
-  // On Vercel without Blob, /tmp SQLite rows are per-instance leftovers: never serve them.
-  if (process.env.VERCEL === '1') return null
+  // Production keeps these edits in Blob only; the table is for local dev.
   return readBuiltinTemplateOverride(id)
 }
 
@@ -102,13 +102,12 @@ export async function saveBuiltinTemplateOverride(
     )
   }
 
-  getDatabase()
-    .prepare(
-      `INSERT INTO builtin_template_overrides (id, data, updated_at)
-       VALUES (?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
-    )
-    .run(definition.id, data, new Date().toISOString())
+  await execute(
+    `INSERT INTO builtin_template_overrides (id, data, updated_at)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
+    [definition.id, data, new Date().toISOString()],
+  )
   writeBuiltinTemplateFile(definition)
   return 'local'
 }

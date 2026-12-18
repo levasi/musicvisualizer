@@ -3,7 +3,7 @@ import { handleApiError } from '@/lib/server/handler'
 import { isAppAdmin } from '@/lib/server/admin'
 import { isGoogleAuthConfigured } from '@/lib/server/google-oauth'
 import { getCurrentUser, requireUser } from '@/lib/server/session'
-import { getDatabase } from '@/lib/server/database'
+import { execute } from '@/lib/server/database'
 import { parseAccountThemeIdFromBody } from '@/lib/server/validation'
 
 export const dynamic = 'force-dynamic'
@@ -40,7 +40,7 @@ export async function PATCH(request: Request) {
     const body = (await request.json()) as { theme?: unknown }
     const theme = parseAccountThemeIdFromBody(body.theme)
 
-    getDatabase().prepare('UPDATE users SET theme = ? WHERE id = ?').run(theme, user.id)
+    await execute('UPDATE users SET theme = $1 WHERE id = $2', [theme, user.id])
 
     const nextUser = { ...user, theme }
     return NextResponse.json(

@@ -10,7 +10,7 @@ import {
 } from '@/types/object3dTemplate'
 import { RIPPLE_SURFACE_SCENE_CODE } from '@/utils/object3dRippleScene'
 import { ApiError } from './api-error'
-import { getDatabase } from './database'
+import { execute, queryOne, queryRows } from './database'
 
 function builtinTemplates(): Object3DTemplate[] {
   return [
@@ -139,91 +139,85 @@ export function parseObject3DTemplatePayload(raw: unknown): { name: string; data
   return { name, data: normalized }
 }
 
-export function listObject3DTemplates(): Object3DTemplate[] {
-  const rows = getDatabase()
-    .prepare(
-      'SELECT id, name, data, created_by, created_at, updated_at FROM object3d_templates ORDER BY name COLLATE NOCASE',
-    )
-    .all() as Object3DTemplateRow[]
+export async function listObject3DTemplates(): Promise<Object3DTemplate[]> {
+  const rows = await queryRows<Object3DTemplateRow>(
+    'SELECT id, name, data, created_by, created_at, updated_at FROM object3d_templates ORDER BY lower(name)',
+  )
   return [...builtinTemplates(), ...rows.map(rowToTemplate)]
 }
 
-export function getObject3DTemplate(id: string): Object3DTemplate | null {
+export async function getObject3DTemplate(id: string): Promise<Object3DTemplate | null> {
   const builtin = builtinTemplates().find((template) => template.id === id)
   if (builtin) return builtin
-  const row = getDatabase()
-    .prepare(
-      'SELECT id, name, data, created_by, created_at, updated_at FROM object3d_templates WHERE id = ?',
-    )
-    .get(id) as Object3DTemplateRow | undefined
+  const row = await queryOne<Object3DTemplateRow>(
+    'SELECT id, name, data, created_by, created_at, updated_at FROM object3d_templates WHERE id = $1',
+    [id],
+  )
   return row ? rowToTemplate(row) : null
 }
 
-export function assertUniqueObject3DTemplateName(name: string, excludeId?: string | null): void {
+export async function assertUniqueObject3DTemplateName(name: string, excludeId?: string | null): Promise<void> {
   const reserved = new Set(builtinTemplates().map((template) => template.name.trim().toLowerCase()))
   if (reserved.has(name.trim().toLowerCase())) {
     throw new ApiError(409, `A 3D template named "${name}" already exists. Choose a different name.`)
   }
-  const row = excludeId
-    ? (getDatabase()
-        .prepare('SELECT id FROM object3d_templates WHERE name = ? COLLATE NOCASE AND id != ? LIMIT 1')
-        .get(name, excludeId) as { id: string } | undefined)
-    : (getDatabase()
-        .prepare('SELECT id FROM object3d_templates WHERE name = ? COLLATE NOCASE LIMIT 1')
-        .get(name) as { id: string } | undefined)
+  const row = await queryOne<{ id: string }>(
+    'SELECT id FROM object3d_templates WHERE lower(name) = lower($1) AND id IS DISTINCT FROM $2 LIMIT 1',
+    [name, excludeId ?? null],
+  )
 
   if (row) {
     throw new ApiError(409, `A 3D template named "${name}" already exists. Choose a different name.`)
   }
 }
 
-export function createObject3DTemplate(
+export async function createObject3DTemplate(
   name: string,
   data: Object3DTemplateData,
   createdBy: string,
-): Object3DTemplate {
-  assertUniqueObject3DTemplateName(name)
+): Promise<Object3DTemplate> {
+  await assertUniqueObject3DTemplateName(name)
   const id = randomUUID()
   const now = new Date().toISOString()
 
-  getDatabase()
-    .prepare(
-      `INSERT INTO object3d_templates (id, name, data, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(id, name, JSON.stringify(data), createdBy, now, now)
+  await execute(
+    `INSERT INTO object3d_templates (id, name, data, created_by, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [id, name, JSON.stringify(data), createdBy, now, now],
+  )
 
-  const template = getObject3DTemplate(id)
+  const template = await getObject3DTemplate(id)
   if (!template) throw new ApiError(500, 'Failed to save 3D template')
   return template
 }
 
-export function updateObject3DTemplate(
+export async function updateObject3DTemplate(
   id: string,
   name: string,
   data: Object3DTemplateData,
-): Object3DTemplate {
+): Promise<Object3DTemplate> {
   if (id === BUILTIN_DEFAULT_TEXT_TEMPLATE_ID || id === BUILTIN_RIPPLE_SURFACE_TEMPLATE_ID) {
     throw new ApiError(400, 'Built-in templates cannot be updated')
   }
-  assertUniqueObject3DTemplateName(name, id)
+  await assertUniqueObject3DTemplateName(name, id)
   const now = new Date().toISOString()
 
-  const result = getDatabase()
-    .prepare('UPDATE object3d_templates SET name = ?, data = ?, updated_at = ? WHERE id = ?')
-    .run(name, JSON.stringify(data), now, id)
+  const changed = await execute(
+    'UPDATE object3d_templates SET name = $1, data = $2, updated_at = $3 WHERE id = $4',
+    [name, JSON.stringify(data), now, id],
+  )
 
-  if (result.changes === 0) throw new ApiError(404, '3D template not found')
+  if (changed === 0) throw new ApiError(404, '3D template not found')
 
-  const template = getObject3DTemplate(id)
+  const template = await getObject3DTemplate(id)
   if (!template) throw new ApiError(500, 'Failed to update 3D template')
   return template
 }
 
-export function deleteObject3DTemplate(id: string): void {
+export async function deleteObject3DTemplate(id: string): Promise<void> {
   if (id === BUILTIN_DEFAULT_TEXT_TEMPLATE_ID || id === BUILTIN_RIPPLE_SURFACE_TEMPLATE_ID) {
     throw new ApiError(400, 'Built-in templates cannot be deleted')
   }
-  const result = getDatabase().prepare('DELETE FROM object3d_templates WHERE id = ?').run(id)
-  if (result.changes === 0) throw new ApiError(404, '3D template not found')
+  const changed = await execute('DELETE FROM object3d_templates WHERE id = $1', [id])
+  if (changed === 0) throw new ApiError(404, '3D template not found')
 }

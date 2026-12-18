@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/server/api-error'
 import { isAppAdmin } from '@/lib/server/admin'
 import { handleApiError } from '@/lib/server/handler'
+import { optimizeProjectImages } from '@/lib/server/optimizeImages'
 import {
   loadBuiltinTemplateDefinition,
   loadBuiltinTemplateOverride,
@@ -65,8 +66,9 @@ export async function PUT(request: Request, context: RouteContext) {
       throw new ApiError(400, 'Template id mismatch')
     }
 
-    const storage = await saveBuiltinTemplateOverride(definition)
-    return NextResponse.json({ ok: true, storage, template: definition })
+    const optimized = { ...definition, project: await optimizeProjectImages(definition.project) }
+    const storage = await saveBuiltinTemplateOverride(optimized)
+    return NextResponse.json({ ok: true, storage, template: optimized })
   } catch (err) {
     return handleApiError(err)
   }
@@ -87,7 +89,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
       throw new ApiError(404, 'Template not found')
     }
 
-    hideBuiltinTemplate(id)
+    await hideBuiltinTemplate(id)
     return NextResponse.json({ ok: true })
   } catch (err) {
     return handleApiError(err)
