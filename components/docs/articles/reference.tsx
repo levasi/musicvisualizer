@@ -253,7 +253,7 @@ export function ArchitectureArticle() {
   return (
     <>
       <DocsH1>Architecture</DocsH1>
-      <DocsLead>One Next.js app: App Router pages, route handlers, SQLite, Pixi in the browser.</DocsLead>
+      <DocsLead>One Next.js app: App Router pages, route handlers, Postgres, Pixi in the browser.</DocsLead>
 
       <DocsH2 id="stack">Stack</DocsH2>
       <DocsTable
@@ -274,7 +274,7 @@ components/visualizer MusicVisualizer, layers, player
 components/admin/     Shader and Object3D studios
 engine/pixi/          WebGL compositor
 lib/hooks/            Analyzer, projects, export
-lib/server/           SQLite, sessions, catalog
+lib/server/           Postgres, files, sessions, catalog
 types/                Layers, visualizer, export
 utils/                Assets, modulation, templates
 content/templates/    Builtin JSON templates`}</DocsCode>
@@ -282,10 +282,17 @@ content/templates/    Builtin JSON templates`}</DocsCode>
       <DocsH2 id="persistence">Persistence</DocsH2>
       <DocsUl>
         <DocsLi>
-          <DocsStrong>SQLite</DocsStrong> — users, projects, templates, catalog, shader presets,
-          object3d templates. File at <DocsInlineCode>data/app.sqlite</DocsInlineCode> (or{' '}
-          <DocsInlineCode>/tmp</DocsInlineCode> on Vercel). Ephemeral on serverless unless you attach
-          durable storage.
+          <DocsStrong>Postgres</DocsStrong> — users, projects, templates, catalog, shader presets,
+          object3d templates. Neon in Production/Preview, PGlite in{' '}
+          <DocsInlineCode>data/pglite</DocsInlineCode> locally. Schema changes are versioned
+          migrations in <DocsInlineCode>lib/server/migrations.ts</DocsInlineCode>.
+        </DocsLi>
+        <DocsLi>
+          <DocsStrong>Project files</DocsStrong> — private Vercel Blob store (local:{' '}
+          <DocsInlineCode>data/files</DocsInlineCode>), served by{' '}
+          <DocsInlineCode>/api/files</DocsInlineCode> to the owner, or to anyone for published and
+          built-in templates. Images are converted to WebP once, on upload; unused files are cleaned
+          up a day after their last use.
         </DocsLi>
         <DocsLi>
           <DocsStrong>localStorage</DocsStrong> — tour seen, spectrum / thirds / snap prefs, last
@@ -300,8 +307,10 @@ content/templates/    Builtin JSON templates`}</DocsCode>
           ['AUTH_SECRET', 'JWT signing key (min 16 chars in production)'],
           ['GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET', 'OAuth'],
           ['ADMIN_EMAILS', 'Extra admin emails, comma-separated'],
-          ['BLOB_READ_WRITE_TOKEN', 'Vercel Blob for 3D uploads'],
-          ['VERCEL', 'Set by the platform; switches SQLite path'],
+          ['DATABASE_URL', 'Neon Postgres (Production/Preview); local dev uses PGlite in data/pglite'],
+          ['FILES_READ_WRITE_TOKEN', 'Private Vercel Blob store for project files; local dev uses data/files'],
+          ['BLOB_READ_WRITE_TOKEN', 'Public Vercel Blob store for 3D uploads'],
+          ['VERCEL', 'Set by the platform; requires DATABASE_URL and FILES_READ_WRITE_TOKEN'],
         ]}
       />
       <DocsP>

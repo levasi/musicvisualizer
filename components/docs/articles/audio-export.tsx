@@ -137,9 +137,9 @@ export function ProjectsArticle() {
 
       <DocsH2 id="projects">Projects</DocsH2>
       <DocsP>
-        Signed-in saves go to SQLite through <DocsInlineCode>/api/projects</DocsInlineCode>. A
-        project stores visualizer settings, layer stack, embedded assets (audio, images, video), and
-        metadata. The last opened id is remembered per user in localStorage.
+        Signed-in saves go to Postgres through <DocsInlineCode>/api/projects</DocsInlineCode>. A
+        project stores visualizer settings, layer stack and metadata; its audio, images and video
+        are stored once as private files (images as WebP) and reused by every save. The last opened id is remembered per user in localStorage.
       </DocsP>
       <DocsUl>
         <DocsLi>
