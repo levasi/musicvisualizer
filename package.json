@@ -29,7 +29,6 @@
     "@neondatabase/serverless": "^1.2.2",
     "@remotion/cli": "^4.0.484",
     "@remotion/media": "^4.0.484",
-    "@remotion/media-utils": "^4.0.484",
     "@remotion/web-renderer": "^4.0.484",
     "@uiw/react-codemirror": "^4.25.10",
     "@vercel/blob": "^2.6.1",

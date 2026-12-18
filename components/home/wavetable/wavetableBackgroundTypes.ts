@@ -51,18 +51,11 @@ export interface WavetableBackgroundHandle {
   triggerRippleAtClient: (clientX: number, clientY: number) => boolean
 }
 
-export const WAVETABLE_PARAMS_STORAGE_KEY = 'musicvisualizer:wavetable-params'
-export const HERO_BACKGROUND_STORAGE_KEY = 'musicvisualizer:hero-background-mode'
-
 export type HeroBackgroundMode = 'spectrogram' | 'wavetable' | 'musical-notes'
 
 export const DEFAULT_HERO_BACKGROUND_MODE: HeroBackgroundMode = 'spectrogram'
 
 export const WAVETABLE_PARAM_KEYS = Object.keys(DEFAULT_WAVETABLE_PARAMS) as (keyof WavetableParams)[]
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function readNumber(
   source: Record<string, unknown>,
@@ -109,55 +102,6 @@ export function normalizeWavetableParams(source?: Partial<WavetableParams> | nul
     fieldRotationZ: readNumber(input, 'fieldRotationZ', DEFAULT_WAVETABLE_PARAMS.fieldRotationZ),
     rippleIntensity: readNumber(input, 'rippleIntensity', DEFAULT_WAVETABLE_PARAMS.rippleIntensity),
   }
-}
-
-export function loadWavetableParams(): WavetableParams {
-  if (typeof window === 'undefined') return DEFAULT_WAVETABLE_PARAMS
-
-  try {
-    const raw = window.localStorage.getItem(WAVETABLE_PARAMS_STORAGE_KEY)
-    if (!raw) return DEFAULT_WAVETABLE_PARAMS
-    const parsed: unknown = JSON.parse(raw)
-    if (!isRecord(parsed)) return DEFAULT_WAVETABLE_PARAMS
-    return normalizeWavetableParams(parsed as Partial<WavetableParams>)
-  } catch {
-    return DEFAULT_WAVETABLE_PARAMS
-  }
-}
-
-export function saveWavetableParams(params: WavetableParams) {
-  if (typeof window === 'undefined') return
-
-  const payload = Object.fromEntries(
-    WAVETABLE_PARAM_KEYS.map((key) => [key, params[key]]),
-  )
-  window.localStorage.setItem(WAVETABLE_PARAMS_STORAGE_KEY, JSON.stringify(payload))
-}
-
-export function loadHeroBackgroundMode(): HeroBackgroundMode {
-  if (typeof window === 'undefined') return DEFAULT_HERO_BACKGROUND_MODE
-
-  try {
-    const raw = window.localStorage.getItem(HERO_BACKGROUND_STORAGE_KEY)
-    if (raw === 'spectrogram') return 'spectrogram'
-    if (raw === 'musical-notes') return 'musical-notes'
-    if (raw === 'wavetable') return 'wavetable'
-    return DEFAULT_HERO_BACKGROUND_MODE
-  } catch {
-    return DEFAULT_HERO_BACKGROUND_MODE
-  }
-}
-
-export function saveHeroBackgroundMode(mode: HeroBackgroundMode) {
-  if (typeof window === 'undefined') return
-  window.localStorage.setItem(HERO_BACKGROUND_STORAGE_KEY, mode)
-}
-
-export function clearWavetableStoredSettings() {
-  if (typeof window === 'undefined') return
-
-  window.localStorage.removeItem(WAVETABLE_PARAMS_STORAGE_KEY)
-  window.localStorage.removeItem(HERO_BACKGROUND_STORAGE_KEY)
 }
 
 const WAVETABLE_LEVA_FOLDER = 'Wavetable'
@@ -212,11 +156,4 @@ export function buildLevaStoreValues(
   }
 
   return values
-}
-
-export function getDefaultWavetableSettings() {
-  return {
-    params: DEFAULT_WAVETABLE_PARAMS,
-    backgroundMode: DEFAULT_HERO_BACKGROUND_MODE,
-  }
 }

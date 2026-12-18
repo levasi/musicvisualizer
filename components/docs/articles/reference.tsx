@@ -104,9 +104,9 @@ export function EngineArticle() {
           ['engine/pixi/PixiVisualEngine.ts', 'Stage, ticker, resize, export hooks'],
           ['engine/pixi/PixiLayerCompositor.ts', 'Layer stack, filters, video sync'],
           ['engine/pixi/PixiCircularSpectrum.ts', 'Circular bars layers (FFT)'],
-          ['engine/pixi/PixiWaveformRenderer.ts', 'Waveform layers (frequency spectrum)'],
+          ['layers/waveform/Renderer.ts', 'Waveform layers (frequency spectrum)'],
           ['engine/pixi/PixiObject3DRenderer.ts', 'Object3D / 3D text templates into a Pixi texture'],
-          ['engine/pixi/PixiShaderLayerRenderer.ts', 'GLSL preset layers'],
+          ['layers/shader/Renderer.ts', 'GLSL preset layers'],
           ['engine/export/', 'MediaRecorder capture and Remotion bake helpers'],
         ]}
       />
