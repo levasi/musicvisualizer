@@ -907,7 +907,11 @@ function LayersPanelInner({
                   <span className="layer-toggle-controls">
                     <button
                       type="button"
-                      className={cn(appBtn('layer-toggle-visibility'), 'layer-icon-btn')}
+                      className={cn(
+                        appBtn('layer-toggle-visibility'),
+                        'layer-icon-btn',
+                        !layer.visible && 'layer-icon-btn-primary-active',
+                      )}
                       title={layer.visible ? 'Hide layer' : 'Show layer'}
                       aria-label={layer.visible ? 'Hide layer' : 'Show layer'}
                       onClick={(e) => toggleVisibility(layer, e)}

@@ -409,8 +409,14 @@
   }
 }
 
+// Stays primary on hover (the base :hover would otherwise win on specificity);
+// a lighter tint still signals the hover.
 .layer-icon-btn-primary-active {
   color: var(--primary);
+
+  &:hover {
+    color: color-mix(in oklch, var(--primary) 75%, white);
+  }
 }
 
 // Up chevron / drag grip / down chevron, stacked on the left of each layer header.
